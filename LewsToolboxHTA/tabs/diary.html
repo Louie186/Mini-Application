@@ -135,7 +135,7 @@ function exportPdf() {
   var dir = LT.exportsDir() + "\\Diary", f = dir + "\\Diary_" + LT.stamp() + ".html"; LT.mkdirs(dir); LT.writeText(f, pageHtml());
   var pdf = ""; try { pdf = LT.tfPdf(f, f.replace(/\.html$/, ".pdf")); } catch (e) { }
   window.__lastExport = pdf || f;
-  LT.toast(pdf ? "Diary PDF made (" + shown.length + " entries)" : "Diary page made (no PDF maker found - print it to PDF from the browser)");
+  LT.toast(pdf ? "Diary PDF made (" + shown.length + " entries)" : "Diary page made - for a PDF: Ctrl+P > Microsoft Print to PDF");
   try { LT.open(pdf || f); } catch (e) { }
 }
 function exportCsv() {

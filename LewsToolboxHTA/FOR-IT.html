@@ -1,0 +1,57 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Lew's Toolbox (Safe Edition) - for IT</title>
+<style>body{font:14px/1.55 "Segoe UI",Arial,sans-serif;color:#1d2330;max-width:900px;margin:30px auto;padding:0 20px}h1{font-size:24px}h2{font-size:18px;margin-top:26px;border-bottom:1px solid #dde;padding-bottom:4px}
+table{border-collapse:collapse;width:100%;margin:8px 0}th,td{border:1px solid #d6d9e0;padding:6px 8px;text-align:left;vertical-align:top}th{background:#f2f4f8}code{font-family:Consolas,monospace;background:#f2f4f8;padding:0 4px;border-radius:3px}</style></head><body>
+<h1>Lew's Toolbox (Safe Edition): information for IT</h1>
+<p>This note describes what the program does on a PC, so IT can review it and decide whether it may be used. It does not ask for any exception or change to security settings.</p>
+<h2>What it is</h2>
+<ul>
+<li>A desktop HTML Application (<code>LewsToolbox.hta</code>), opened by Windows' own <code>mshta.exe</code>.</li>
+<li>All code is plain, readable HTML and JavaScript in this folder (<code>LewsToolbox.hta</code>, <code>tabs\</code>, <code>core\</code>). There is no compiled code, no installer, no DLL and no executable of its own.</li>
+<li>It is used for BIM document management: drawing registers (MIDP), checking folders of drawings, tasks, delegating work to colleagues and transmittals.</li>
+<li>It runs with the user's normal rights. It needs no admin rights and installs nothing.</li>
+</ul>
+<h2>What it does NOT do</h2>
+<table><tr><th>Area</th><th>Safe Edition</th></tr><tr><td>PowerShell, cmd, cscript / wscript, batch or other scripts</td><td><b>Never started.</b> No <code>WScript.Shell.Run</code> / <code>Exec</code> anywhere in the code</td></tr><tr><td>Hidden or background programs</td><td><b>None.</b> No hidden browser, no hidden Word. Excel is the one exception: it is opened invisibly to read and write workbooks (see below)</td></tr><tr><td>Internet / network requests</td><td><b>None.</b> No HTTP requests, downloads, uploads, web icons or telemetry. Links are opened only when the user clicks them, in the user's normal browser</td></tr><tr><td>Registry</td><td><b>No reads, no writes, no deletes</b></td></tr><tr><td>Shortcuts, start-up entries, scheduled tasks, services</td><td><b>None created</b></td></tr><tr><td>Changing its own files</td><td><b>Never.</b> The program does not rewrite its own <code>.hta</code> / <code>.js</code> files</td></tr><tr><td>Code built or loaded at run time (<code>eval</code>, <code>new Function</code>, scripts read from files)</td><td><b>None</b></td></tr><tr><td>Scrambled / encoded content</td><td><b>None.</b> Files it writes (including the HTML "task packs" sent to colleagues) are plain, readable text</td></tr><tr><td>Credentials, passwords, tokens</td><td><b>Not read, stored or sent</b></td></tr></table>
+<p>The test suite (<code>tests\t63-safe-edition.js</code>, kept with the source) scans every program file for the items above (PowerShell, <code>.Run(</code>, <code>.Exec(</code>, registry calls, <code>CreateShortcut</code>, <code>eval</code> / <code>new Function</code>, HTTP requests, hidden-browser switches, scrambling) and fails if any of them appears.</p>
+<h2>Windows components it uses, and why</h2>
+<table><tr><th>Component</th><th>Used for</th></tr><tr><td><code>Scripting.FileSystemObject</code></td><td>Reading and writing files and folders the user works with: drawing folders they pick, the Toolbox data folder, exports</td></tr><tr><td><code>ADODB.Stream</code></td><td>Reading and writing <b>local</b> text files as UTF-8 (JSON data files, CSV). Never used with a URL</td></tr><tr><td><code>Shell.Application</code></td><td>Opening a file, folder or link the user clicked, visibly (<code>ShellExecute</code> / <code>Explore</code>), and the folder-picker dialog</td></tr><tr><td><code>WScript.Shell</code></td><td>Only <code>ExpandEnvironmentStrings</code> (e.g. <code>%TEMP%</code>) and <code>SpecialFolders</code> (e.g. Desktop). <b>No <code>Run</code>, no registry</b></td></tr><tr><td><code>Excel.Application</code></td><td>Reading the user's Excel lists (MIDP, model list) and writing Excel exports. Excel opens invisibly, does the job and closes</td></tr><tr><td><code>Outlook.Application</code></td><td>"Email it": creates a <b>draft</b> that is shown to the user (<code>Display</code>). It <b>never sends</b> by itself</td></tr><tr><td><code>window.clipboardData</code> (text only)</td><td>"Paste files": reads file paths the user copied with Explorer's <i>Copy as path</i></td></tr></table>
+<h2>Files it writes</h2>
+<ul>
+<li><b>Its data folder.</b> By default this is <code>LewsToolbox-data</code> next to the program, or a folder the user picks in Settings. It holds JSON data files, backups and exports.</li>
+<li><b>Folders the user chooses:</b> task folders, transmittal folders, copies of drawings, and exports (Excel, CSV, HTML).</li>
+<li><b>Nothing</b> in system folders, Program Files or the registry. There are no temporary scripts.</li>
+</ul>
+<h2>Things that run by themselves</h2>
+<ul>
+<li><b>Every 10 minutes while the program is open:</b> checks the folders the user chose to watch, using <code>FileSystemObject</code> to list files only. If the user turned it on, it also makes the weekly report (an HTML file in the exports folder).</li>
+<li>Nothing runs when the program is closed.</li>
+</ul>
+<h2>"Task packs" sent to colleagues</h2>
+<ul>
+<li>These are single HTML files: the task list as plain JSON in a <code>&lt;script type="application/json"&gt;</code> tag, plus readable JavaScript that shows it in the browser.</li>
+<li>The page keeps the colleague's ticks in the browser's own local storage, and lets them save a reply file.</li>
+<li>It makes no network requests and does not run any program.</li>
+</ul>
+<h2>Removed in the Safe Edition (compared with earlier versions)</h2>
+<ol>
+<li>Hidden PowerShell (zips, clipboard screenshots, sounds, and the Launcher's script runner, which used <code>-ExecutionPolicy Bypass</code>).</li>
+<li>A hidden Edge / Chrome (<code>--headless</code>), and Word in the background, both used to make PDFs.</li>
+</ol>
+<p>   The user now prints to PDF themselves (Ctrl+P &gt; Microsoft Print to PDF).</p>
+<ol>
+<li>The registry setting for graphics acceleration (<code>HKCU\...\FEATURE_GPU_RENDERING\mshta.exe</code>).</li>
+</ol>
+<p>   If an earlier version set it, it can be removed by hand.</p>
+<ol>
+<li>Making shortcuts to <code>mshta.exe</code>, and the program rewriting its own <code>.hta</code> file to fix its icon.</li>
+<li>Scrambled (XOR / base64) task packs, which were unpacked with <code>new Function</code>.</li>
+<li>Loading a script file with <code>new Function</code>, and <code>eval</code> of saved lists.</li>
+<li>Website icons loaded from the internet (Google favicons).</li>
+</ol>
+<p>Older copies of the program (including the separate <code>QuickLaunch.hta</code>) still contain these and should be deleted. Older versions may also have left a <code>helper.ps1</code> file in the Launcher's data folder: the Safe Edition deletes it when it starts.</p>
+<h2>How to check</h2>
+<ul>
+<li>Every file is plain text, so you can search the folder for <code>powershell</code>, <code>.Run(</code>, <code>Reg</code>, <code>http</code>, <code>eval</code>, <code>new Function</code>.</li>
+<li><code>tests\t63-safe-edition.js</code> is the automatic version of that check.</li>
+</ul>
+</body></html>

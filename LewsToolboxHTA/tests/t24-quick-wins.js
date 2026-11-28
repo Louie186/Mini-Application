@@ -4,7 +4,7 @@ module.exports = async ({ page, out }) => {
   const F = () => page.evaluate(() => Object.values(window.__mockFs.files).map(x => x.path));
   // pretend Windows: files on disk, PowerShell clipboard (window.__clip = 'img' | ['C:\\...'] | 0), Outlook
   await page.evaluate(() => { const fs = window.__mockFs, add = (p, t) => { fs.files[p.toLowerCase()] = { path: p, text: t, time: Date.now() }; let d = p.substring(0, p.lastIndexOf('\\')); while (d) { fs.dirs[d.toLowerCase()] = d; d = d.substring(0, d.lastIndexOf('\\')); } };
-    window.__add = add; add('C:\\Downloads\\RFI-021 reply.pdf', 'PDF'); add('C:\\Downloads\\Kitchen.dwg', 'DWG'); fs.dirs['c:\\jobs'] = 'C:\\Jobs';
+    window.__add = add; top.__add = add; add('C:\\Downloads\\RFI-021 reply.pdf', 'PDF'); add('C:\\Downloads\\Kitchen.dwg', 'DWG'); fs.dirs['c:\\jobs'] = 'C:\\Jobs';
     const wsh = new ActiveXObject('WScript.Shell'), run = wsh.Run; window.__runs = [];
     wsh.Run = function (cmd, a, b) { window.__runs.push(cmd); var c = top.__clip, m;
       if (c == 'img' && (m = /\$i\.Save\('([^']+)'/.exec(cmd))) add(m[1].replace(/''/g, "'"), 'PNG');
@@ -16,6 +16,9 @@ module.exports = async ({ page, out }) => {
   await page.waitForTimeout(1500); await page.evaluate(() => { LT.$('remind').style.display = 'none'; });   // (the morning card from start-up)
   await page.click('.nb[data-k="tracker"]'); await page.waitForTimeout(500); await page.mouse.move(900, 600);
   const t = page.frame({ url: /tracker\.html/ });
+  /* Safe Edition: only the clipboard's text is read - paths copied with "Copy as path". top.__clip = 'img' stands for a saved snip file */
+  await t.evaluate(() => { var n = 0; Object.defineProperty(window, 'clipboardData', { configurable: true, get: function () { return { getData: function () { var c = top.__clip;
+      if (c == 'img') { n++; var p = 'C:\\Snips\\Snip ' + n + '.png'; top.__add(p, 'PNG'); return '"' + p + '"'; } return c && c.join ? c.map(function (x) { return '"' + x + '"'; }).join('\r\n') : ''; } }; } }); });
   await t.evaluate(() => { window.ActiveXObject = top.ActiveXObject; LT.wsh = new ActiveXObject('WScript.Shell');
     var x = blank(); x.title = 'Roof kitchen update'; x.project = 'Tower 1'; x.who = 'Ben'; x.due = LT.today(); x.notes = 'Update the layout to the new equipment list.';
     x.subs = [{ code: '', title: 'Check duct route', who: 'Ana', due: '', status: 'Done', refs: [] }]; x.refs = [{ kind: 'link', value: 'https://acc.example.com/roof', label: 'ACC model', send: 'copy' }];
@@ -30,7 +33,7 @@ module.exports = async ({ page, out }) => {
   await t.click('#tfBrowse'); await t.click('#tfMakeB'); await page.waitForTimeout(200);
   const D = 'C:\\Jobs\\TL-001 Roof kitchen update';
   let files = await F();
-  ok(files.some(p => p.indexOf(D + '\\Reference\\Screenshot ') == 0), 'folder made, then the snip is saved in Reference straight away');
+  ok(files.some(p => p.indexOf(D + '\\Reference\\Snip ') == 0), 'folder made, then the pasted file (Copy as path) goes into Reference straight away');
   await t.click('#tfClose');
   // 2. copied files (Ctrl+C in Explorer) -> Ctrl+V on the task
   await page.evaluate(() => { top.__clip = ['C:\\Downloads\\RFI-021 reply.pdf', 'C:\\Downloads\\Kitchen.dwg']; });
@@ -49,11 +52,11 @@ module.exports = async ({ page, out }) => {
   ok(nf.length == n0, 'Ctrl+V in a text box is left alone');
   // in the task folder window: into the folder you are looking at
   await t.evaluate(() => { openTF(byCode('TL-001')); tfShow('Incoming'); }); await t.click('#tfPath'); await page.keyboard.press('Control+v'); await page.waitForTimeout(100);
-  ok((await F()).some(p => p.indexOf(D + '\\Incoming\\Screenshot ') == 0), 'task folder window: Ctrl+V into the subfolder shown (Incoming)');
+  ok((await F()).some(p => p.indexOf(D + '\\Incoming\\Snip ') == 0), 'task folder window: Ctrl+V into the subfolder shown (Incoming)');
   await t.click('#tfClose');
   // the Paste button in the task window
   await t.evaluate(() => { edit(byCode('TL-001')); }); await t.click('#ePaste'); await page.waitForTimeout(100);
-  ok((await F()).filter(p => p.indexOf(D + '\\Reference\\Screenshot ') == 0).length == 2, 'task window: Paste screenshot / files button');
+  ok((await F()).filter(p => p.indexOf(D + '\\Reference\\Snip ') == 0).length == 2, 'task window: Paste files button');
   // 5. copy as email + Outlook draft
   const em = await t.evaluate(() => emailText(byCode('TL-001')));
   ok(/^TL-001 Roof kitchen update \(due /.test(em.subject) && /Hi Ben/.test(em.body) && /\[x\] TL-001\.1 Check duct route \(Ana\)/.test(em.body) && /ACC model/.test(em.body) && /Task folder: C:\\Jobs\\TL-001 Roof kitchen update/.test(em.body) && /Reference 4/.test(em.body), 'Copy as email: subject, greeting, checklist, references, task folder');

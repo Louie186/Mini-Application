@@ -60,8 +60,8 @@
      opts.extra = [[source, path inside the transmittal folder], ...] (e.g. a task pack and its References\ files).
      Returns { no, dir, file, copied, errors }. Excel makes the sheet; without Excel a CSV is made. */
   /* opts.copy  = copy each item's files into the TR folder ("folder" package)
-     opts.zip   = one zip, TR-005.zip, made straight from the files where they are - the transmittal sheet + each file once
-                  (no copies in the folder, a name that appears twice goes in once) ("zip" package)
+     opts.zip   = one folder "TR-005_... - to send" with the transmittal sheet + each file once (a name that appears twice goes in once);
+                  Safe Edition: you zip that folder yourself if you need a zip ("zip" package)
      neither     = the sheet only; the files stay where they are and their paths are in the log ("log" package) */
   L.trMake = function (t, opts) {
     opts = opts || {}; var s = L.trLoad();
@@ -80,14 +80,13 @@
       var addSrc = function (p) { if (!p) return; var n = fso.GetFileName(p).toLowerCase(); if (seen[n]) { skipped++; return; } if (!fso.FileExists(p) && !fso.FolderExists(p)) { errs.push(fso.GetFileName(p) + ": not found"); return; } seen[n] = 1; src.push(p); };
       for (var k2 = 0; k2 < t.items.length; k2++) for (var f2 = 0; f2 < (t.items[k2].files || []).length; f2++) addSrc(t.items[k2].files[f2]);
       for (var x2 = 0; x2 < (opts.zipExtra || []).length; x2++) addSrc(opts.zipExtra[x2]);
-      var zip = dir + "\\" + t.no + "_" + L.safeName(t.to || "Transmittal").replace(/ /g, "_") + "_" + L.today() + ".zip";
-      try { if (fso.FileExists(zip)) fso.DeleteFile(zip, true); } catch (e) { }
-      L.zipFiles(src, zip);
-      if (fso.FileExists(zip)) { t.zip = zip; t.zipCount = src.length; copied = src.length - 1; if (skipped) errs.push(skipped + " file(s) with the same name as another went in once"); }
-      else errs.push("The zip couldn't be made (needs Windows PowerShell) - the sheet is in " + dir);
+      /* Safe Edition: the Toolbox makes no zip - one folder "to send" with the sheet and each file once; zip it yourself (right-click > Send to > Compressed (zipped) folder) */
+      var send = dir + "\\" + t.no + "_" + L.safeName(t.to || "Transmittal").replace(/ /g, "_") + "_" + L.today() + " - to send";
+      try { L.mkdirs(send); for (var z = 0; z < src.length; z++) { var zn = send + "\\" + fso.GetFileName(src[z]); if (fso.FileExists(zn) || fso.FolderExists(zn)) continue; if (fso.FolderExists(src[z])) fso.CopyFolder(src[z], zn, false); else fso.CopyFile(src[z], zn, false); } } catch (e) { errs.push("Couldn't fill the folder to send: " + (e.message || e)); }
+      t.sendDir = send; t.zipCount = src.length; copied = src.length - 1; if (skipped) errs.push(skipped + " file(s) with the same name as another went in once");
     }
     t.file = made; t.dir = dir; s.log.push(t); s.next++; if (t.project) s.project = t.project; L.trSave(s);
-    return { no: t.no, dir: dir, file: made, copied: copied, errors: errs, zip: t.zip || "" };
+    return { no: t.no, dir: dir, file: made, copied: copied, errors: errs, zip: "", sendDir: t.sendDir || "" };
   };
 function trCsv(path, t) {
     var rows = [["TRANSMITTAL", t.no], ["Project", t.project], ["To", t.to], ["Attention", t.attn], ["From", t.by], ["Date", t.date], ["Purpose of issue", t.purpose], ["Notes", t.notes], [], ["No.", "Drawing / document number", "Title", "Rev", "Format"]];

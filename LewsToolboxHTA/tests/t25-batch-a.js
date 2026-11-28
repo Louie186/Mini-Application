@@ -49,9 +49,9 @@ module.exports = async ({ page, out }) => {
   const D = 'C:\\Jobs\\TL-001 Coordination round';
   await page.evaluate(D => window.__add(D + '\\Output\\Clash report.pdf', 'PDF'), D);
   await t.click('#tfClose2'); await page.waitForTimeout(100);
-  const files = await F(), cmd = await page.evaluate(() => window.__runs.filter(c => /ZipFile\]::Open/.test(c)).pop() || ''), zl = await page.evaluate(() => window.__zipList || '');
-  ok(files.includes(D + '\\TL-001 Coordination round - close-out ' + await t.evaluate(() => LT.today()) + '.zip'), 'close-out pack: <code title> - close-out <date>.zip in the task folder');
-  ok(/\\Output\r\n.*Task Summary\.html\r\n.*Notes\.txt/.test(zl) && !/ExecutionPolicy/.test(cmd), 'zips Output + summary (HTML, and the PDF when there is one) + notes');
+  const files = await F(), CO = D + '\\TL-001 Coordination round - close-out ' + await t.evaluate(() => LT.today());
+  ok(files.includes(CO + '\\Output\\Clash report.pdf') && files.includes(CO + '\\Task Summary.html') && files.includes(CO + '\\Notes.txt'), 'close-out pack: a folder <code title> - close-out <date> with Output + summary + notes');
+  ok(!files.some(p => /close-out .*\.zip$/.test(p)) && await page.evaluate(() => !window.__runs.length), 'Safe Edition: no zip made, no program run (zip it yourself if needed)');
   await t.click('#tfClose'); await page.waitForTimeout(100);
   const sum = await page.evaluate(D => window.__mockFs.files[(D + '\\Reference\\Backup and Ref\\Task Summary.html').toLowerCase()].text, D);
   ok(/<h2>Timeline<\/h2>/.test(sum) && /Close-out pack made/.test(sum), 'summary has the Timeline');

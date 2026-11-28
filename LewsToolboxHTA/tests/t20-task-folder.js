@@ -26,8 +26,8 @@ module.exports = async ({ page, out }) => {
   ok(await t.evaluate(D => byCode('TL-001').folder == D && ['Reference', 'Incoming', 'Output'].every(s => LT.fso.FolderExists(D + '\\' + s)), D), 'folder made with Reference, Incoming, Output (your typed name)');
   let files = await F();
   const M = D + '\\Reference\\Backup and Ref';
-  ok(files.includes(M + '\\_task.json') && files.includes(M + '\\Task Summary.html') && files.includes(M + '\\Task Summary.pdf') && files.includes(M + '\\Notes.txt') && !files.some(p => /Roof kitchen update\\(Task Summary|Notes|_task)/.test(p)), 'summary, notes and _task.json go in Reference\\Backup and Ref (top of the folder stays clean)');
-  ok(await page.evaluate(() => window.__runs.some(c => /msedge\.exe" --headless .*--print-to-pdf=".*Task Summary\.pdf" "file:\/\/\/C:\/Projects\/Tower%201/.test(c))), 'PDF printed by Edge without a window (links kept)');
+  ok(files.includes(M + '\\_task.json') && files.includes(M + '\\Task Summary.html') && !files.includes(M + '\\Task Summary.pdf') && files.includes(M + '\\Notes.txt') && !files.some(p => /Roof kitchen update\\(Task Summary|Notes|_task)/.test(p)), 'summary, notes and _task.json go in Reference\\Backup and Ref (top of the folder stays clean)');
+  ok(await page.evaluate(() => window.__runs.length == 0), 'Safe Edition: no PDF by a hidden browser - no program run at all (print the HTML to PDF yourself)');
   ok(await t.evaluate(() => $('tfBody').style.display == '' && /Reference/.test($('tfTabs').innerText) && /Notes/.test($('tfTabs').innerText)), 'the folder window: Reference / Incoming / Output / Notes');
   // add files: copy, then move, and the same name twice
   await t.evaluate(() => { var r = LT.tfAdd(tfTask.folder, 'Reference', ['C:\\Downloads\\A-501 Roof plan.pdf', 'C:\\Other\\A-501 Roof plan.pdf'], false); tfAfter(r, 'x'); });
@@ -36,11 +36,12 @@ module.exports = async ({ page, out }) => {
   ok(files.includes(D + '\\Reference\\A-501 Roof plan.pdf') && files.includes(D + '\\Reference\\A-501 Roof plan (2).pdf') && files.includes('C:\\Downloads\\A-501 Roof plan.pdf'), 'copy: both "A-501 Roof plan.pdf" kept, the second as (2); originals stay');
   ok(files.includes(D + '\\Incoming\\Reply from Sam.msg') && !files.includes('C:\\Mail\\Reply from Sam.msg') && await t.evaluate(() => LT.settings().tfMove === true), 'move: the email moved into Incoming (Move is remembered)');
   // screenshot from the clipboard
-  await t.evaluate(() => { tfShow('Reference'); top.__clip = 1; window.__clip = 1; $('tfShot').click(); });
+  await page.evaluate(() => { const fs = window.__mockFs; fs.files['c:\\snips\\sketch 1.png'] = { path: 'C:\\Snips\\Sketch 1.png', text: 'PNG', time: Date.now() }; fs.dirs['c:\\snips'] = 'C:\\Snips'; });
+  await t.evaluate(() => { tfShow('Reference'); window.clipboardData = { getData: () => '"C:\\Snips\\Sketch 1.png"' }; $('tfShot').click(); });
   files = await F();
-  ok(files.some(p => p.indexOf(D + '\\Reference\\Screenshot ') == 0 && /\.png$/.test(p)) && /Screenshot saved/.test(await t.evaluate(() => $('tfMsg').innerText)), 'Paste screenshot: saved as Reference\\Screenshot <date time>.png');
-  await t.evaluate(() => { window.__clip = 0; top.__clip = 0; $('tfShot').click(); });
-  ok(/No picture on the clipboard/.test(await t.evaluate(() => $('tfMsg').innerText)), 'no picture on the clipboard: says so');
+  ok(files.includes(D + '\\Reference\\Sketch 1.png') && /Copied Sketch 1\.png/.test(await t.evaluate(() => $('tfMsg').innerText)), 'Paste files: a path copied with "Copy as path" - the file is copied into Reference');
+  await t.evaluate(() => { window.clipboardData = { getData: () => '' }; $('tfShot').click(); });
+  ok(/No file paths on the clipboard/.test(await t.evaluate(() => $('tfMsg').innerText)) && /Copy as path/.test(await t.evaluate(() => $('tfMsg').innerText)), 'nothing on the clipboard: says how (Copy as path)');
   // notes
   await t.evaluate(() => tfShow('Notes')); await t.fill('#tfNote', 'Sam (Teams): extract fan moves 1.2 m east.'); await t.click('#tfAddN');
   ok(await t.evaluate(() => byCode('TL-001').fnotes.length == 1 && /extract fan/.test($('tfNList').innerText)), 'note added with date and time');
@@ -69,5 +70,5 @@ module.exports = async ({ page, out }) => {
   await page.click('.nb[data-k="delegate"]'); await page.waitForTimeout(400); await page.mouse.move(900, 600);
   const d = page.frame({ url: /delegate\.html/ });
   const refs = await d.evaluate(() => { var L = JSON.parse(JSON.stringify(LT.readJson(LT.dataPath('tracker.json')).tasks[0])); var t = fromLog(L); $('send').style.display = 'none'; return t.refs.map(r => r.kind + ':' + LT.refBase(r.value)).join(' | '); });
-  ok(/file:A-501 Roof plan\.pdf/.test(refs) && /file:A-501 Roof plan \(2\)\.pdf/.test(refs) && /Screenshot/.test(refs) && !/Reply from Sam/.test(refs) && /link:/.test(refs), 'delegating: the Reference files become references (not Incoming): ' + refs);
+  ok(/file:A-501 Roof plan\.pdf/.test(refs) && /file:A-501 Roof plan \(2\)\.pdf/.test(refs) && /Sketch 1/.test(refs) && !/Reply from Sam/.test(refs) && /link:/.test(refs), 'delegating: the Reference files become references (not Incoming): ' + refs);
 };

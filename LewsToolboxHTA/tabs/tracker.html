@@ -65,6 +65,7 @@ table.cal td.busy .ev{display:inline-block;margin-right:3px;max-width:100%}.evc{
 .tfc{cursor:pointer}
 </style>
 <script src="../core/lt-core.js"></script>
+<script src="../core/lt-transmittal.js"></script>
 <script src="../core/lt-refs.js"></script>
 <script src="../core/lt-taskfolder.js"></script>
 </head>
@@ -128,7 +129,7 @@ table.cal td.busy .ev{display:inline-block;margin-right:3px;max-width:100%}.evc{
     <div id="subRefs"><div class="muted" id="subRefsT" style="margin-bottom:4px"></div><div id="subRefsE"></div></div>
   </div>
   <div class="fld"><label>Time</label><span id="eTime"></span> &nbsp; Add: <input type="text" id="eAddH" style="width:70px" placeholder="1.5 or 0:45"> <button class="btn small" id="eAddB">+ h</button></div>
-  <div class="acts"><button class="btn" id="eDel">Delete</button><span class="sp"></span><button class="btn" id="eCancel">Cancel</button><button class="btn" id="ePaste" title="Save, then put what you copied (a snip, or files copied in Explorer) into this task's Reference folder. Same as Ctrl+V on the task in the list.">&#128203; Paste screenshot / files</button><button class="btn" id="eTF" title="Save, then make / open this task's folder">&#128193; Task folder...</button><button class="btn" id="eDeleg" title="Save, then open it in the Delegate tab to hand it out">&#128203; Save and delegate</button><button class="btn primary" id="eOk">Save</button></div>
+  <div class="acts"><button class="btn" id="eDel">Delete</button><span class="sp"></span><button class="btn" id="eCancel">Cancel</button><button class="btn" id="ePaste" title="Save, then copy the files whose paths you copied (Explorer: Shift + right-click &gt; Copy as path) into this task&#39;s Reference folder">&#128203; Paste files</button><button class="btn" id="eTF" title="Save, then make / open this task's folder">&#128193; Task folder...</button><button class="btn" id="eDeleg" title="Save, then open it in the Delegate tab to hand it out">&#128203; Save and delegate</button><button class="btn primary" id="eOk">Save</button></div>
 </div></div>
 <!-- drawings from the MIDP (Drawing Register) -> checklist items -->
 <div class="ov" id="mp"><div class="card" style="width:880px">
@@ -160,7 +161,7 @@ table.cal td.busy .ev{display:inline-block;margin-right:3px;max-width:100%}.evc{
     <div style="margin:6px 0 2px"><button class="btn small" id="tfOpen">&#128194; Open in Explorer</button><button class="btn small" id="tfSum">&#128196; Open the summary</button><button class="btn small primary" id="tfUpd">&#8635; Update summary (HTML + PDF)</button><button class="btn small" id="tfRe">Read again</button><button class="btn small" id="tfClose2" title="Zip the Output folder with the summary (PDF + HTML) and notes - ready to archive or send">&#128230; Close-out pack</button></div>
     <div id="tfTabs"></div>
     <div id="tfFiles">
-      <div class="tfadd"><button class="btn small" id="tfAddF">+ Add files...</button><button class="btn small" id="tfAddD">+ Add a folder...</button><button class="btn small" id="tfShot" title="Take a snip (Win+Shift+S) or copy files in Explorer (Ctrl+C), then click here or press Ctrl+V">&#128203; Paste (Ctrl+V)</button>
+      <div class="tfadd"><button class="btn small" id="tfAddF">+ Add files...</button><button class="btn small" id="tfAddD">+ Add a folder...</button><button class="btn small" id="tfShot" title="In Explorer: select files, Shift + right-click &gt; Copy as path - then click here or press Ctrl+V">&#128203; Paste files (Ctrl+V)</button>
         <span class="lbl">Add files / Add a folder:</span><label class="lbl"><input type="radio" name="tfMode" id="tfCopy" style="height:auto" checked> Copy</label><label class="lbl"><input type="radio" name="tfMode" id="tfMove" style="height:auto"> Move</label></div>
       <div id="tfDrop"></div>
     </div>
@@ -450,7 +451,7 @@ function taskMenu(t, x, y) {
     t.delegated ? { label: "&#128203; Delegated (" + esc(t.delegated.code) + ") &ndash; open in Delegate", fn: function () { if (LT.main()) LT.main().send("delegate", "show-task", t.delegated.code); } }
                 : { label: "&#128203; <b>Delegate this task...</b>", fn: function () { delegate(t); } },
     { label: "&#128193; " + (t.folder ? "Task folder (review, add files, notes)..." : "Make a task folder..."), fn: function () { openTF(t); } },
-    { label: "&#128203; Paste screenshot / copied files (Ctrl+V)", fn: function () { pasteTo(t); } },
+    { label: "&#128203; Paste files (copied with Copy as path) (Ctrl+V)", fn: function () { pasteTo(t); } },
     { label: "&#128230; Close-out pack (zip Output + summary)", fn: function () { closeOut(t); } },
     { label: "&#128209; Save as template...", fn: function () { saveTemplate(t); } },
     { label: "&#9993; Copy as email", fn: function () { if (LT.copyText(emailText(t).body)) LT.toast("Copied - paste it into an email or Teams"); } },
@@ -764,7 +765,7 @@ function tfList() {
   for (var i = 0; i < fs.length; i++) { if (fs[i].sub != tfSub) continue; n++;
     h.push('<tr><td><a href="#" data-tfo="' + esc(fs[i].path) + '">' + esc(fs[i].rel) + '</a></td><td>' + (fs[i].size >= 1048576 ? Math.round(fs[i].size / 104857.6) / 10 + " MB" : Math.max(1, Math.round(fs[i].size / 1024)) + " KB") + "</td><td>" + esc(LT.fmtDate(fs[i].date)) + '</td><td class="a"><span class="x" data-tfin="' + esc(fs[i].path) + '" title="Show in Explorer">&#128194;</span></td></tr>'); }
   h.push("</table>");
-  $("tfDrop").innerHTML = n ? h.join("") : '<div class="muted" style="padding:24px">Nothing in ' + tfSub + ' yet. <b>+ Add files</b>, <b>Paste screenshot</b>, or <b>Open in Explorer</b> and drop files into the ' + tfSub + " folder.</div>";
+  $("tfDrop").innerHTML = n ? h.join("") : '<div class="muted" style="padding:24px">Nothing in ' + tfSub + ' yet. <b>+ Add files</b>, <b>Paste</b> (files copied with Copy as path), or <b>Open in Explorer</b> and drop files into the ' + tfSub + " folder.</div>";
 }
 function tfAfter(res, what) {
   if (what && what != "x") { LT.taskEvent(tfTask, what); save(); }
@@ -782,13 +783,13 @@ function tfTimeline() {
   for (var i = tl.length - 1; i >= 0; i--) h += '<tr><td class="tid">' + esc(tl[i].at) + "</td><td>" + esc(tl[i].text) + (tl[i].from == "Delegate" ? ' <span class="muted">(Delegate)</span>' : "") + "</td></tr>";
   $("tfTime").innerHTML = tl.length ? h + "</table>" : '<div class="muted" style="padding:20px">Nothing recorded yet.</div>';
 }
-/* close-out pack: zip of Output + summary + notes in the task folder */
+/* close-out pack: Output + summary + notes copied into one folder in the task folder (Safe Edition: zip it yourself if needed) */
 function closeOut(t) {
   if (!t.folder || !LT.fso.FolderExists(t.folder)) { alert("This task has no task folder - make one first (Task folder...)."); return; }
   var r; try { r = LT.tfCloseOut(t.folder, t); } catch (e) { alert(e.message || e); return; }
-  LT.taskEvent(t, "Close-out pack made: " + LT.fso.GetFileName(r.zip)); save(); LT.tfSave(t.folder, t, { pdf: false });
-  LT.toast("Close-out pack made"); try { LT.showInFolder(r.zip); } catch (e) { }
-  LT.logOut({ source: "Close-out pack", file: r.zip, items: [], project: t.project || "", notes: (t.code ? t.code + " " : "") + t.title + " - close-out" });
+  LT.taskEvent(t, "Close-out pack made: " + LT.fso.GetFileName(r.folder)); save(); LT.tfSave(t.folder, t, { pdf: false });
+  LT.toast("Close-out folder made - zip it yourself if you need to (right-click > Send to > Compressed folder)"); try { LT.showInFolder(r.folder); } catch (e) { }
+  LT.logOut({ source: "Close-out pack", file: r.folder, items: [], project: t.project || "", notes: (t.code ? t.code + " " : "") + t.title + " - close-out" });
   return r;
 }
 /* ---------- templates: a task with its checklist, to start new tasks from ---------- */
@@ -846,7 +847,7 @@ function pasteTo(t) {
     if (!confirm('"' + t.title + '" has no task folder yet.\n\nMake one now? (What you copied goes into its Reference folder straight after.)')) return;
     pastePending = t; openTF(t); return; }
   var r = LT.tfPaste(t.folder, "Reference");
-  if (!r.kind) { alert("Nothing to paste - there's no picture or file on the clipboard.\n\n- A screenshot: Win+Shift+S, then Ctrl+V\n- Files: select them in Explorer, Ctrl+C, then Ctrl+V here"); return; }
+  if (!r.kind) { alert("Nothing to paste - no file paths on the clipboard.\n\n" + LT.PASTE_HINT); return; }
   LT.taskEvent(t, r.kind == "image" ? "Screenshot added: " + r.added[0] : "Files added to Reference: " + r.added.join(", ")); save();
   LT.tfSave(t.folder, t, { pdf: false });
   LT.toast((r.kind == "image" ? "Screenshot saved in " : r.added.length + " file(s) copied into ") + t.code + " \\ Reference" + (r.errors.length ? " (not added: " + r.errors.join(", ") + ")" : ""));
@@ -857,7 +858,7 @@ function tfPasteHere() {
   var sub = tfSub == "Notes" ? "Reference" : tfSub, r = LT.tfPaste(tfTask.folder, sub);
   if (r.kind == "image") tfAfter(r, "Screenshot saved: " + r.added[0]);
   else if (r.kind == "files") tfAfter(r, r.added.length ? "Copied " + r.added.join(", ") + " to " + sub : "");
-  else $("tfMsg").innerHTML = '<span class="warn">No picture on the clipboard (and no copied files) - take a snip (Win+Shift+S) or copy files in Explorer (Ctrl+C), then paste.</span>';
+  else $("tfMsg").innerHTML = '<span class="warn">No file paths on the clipboard - in Explorer: Shift + right-click the files &gt; Copy as path, then paste. Screenshots: save the snip as a file, then + Add files.</span>';
 }
 /* a task as ready-to-send email text */
 function emailText(t) {
@@ -1133,7 +1134,7 @@ $("tfMakeB").onclick = makeTF; $("tfCancel").onclick = function () { pastePendin
 $("tfClose").onclick = closeTF;
 $("tfOpen").onclick = function () { try { LT.open(tfTask.folder + (tfSub != "Notes" ? "\\" + tfSub : "")); } catch (e) { } };
 $("tfSum").onclick = function () { var p = LT.tfSummaryPath(tfTask.folder); if (!LT.fso.FileExists(p)) LT.tfSave(tfTask.folder, tfTask, { pdf: false }); try { LT.open(p); } catch (e) { } };
-$("tfUpd").onclick = function () { $("tfMsg").innerHTML = "Making the summary..."; var r = LT.tfSave(tfTask.folder, tfTask); tfDirty = false; $("tfMsg").innerHTML = "Summary updated (Reference \\ Backup and Ref): Task Summary.html" + (r.pdf ? " + Task Summary.pdf" : r.locked ? ' &middot; <span class="warn">the PDF is open in a viewer - close it, then Update summary again</span>' : ' &middot; <span class="warn">no PDF (needs Edge, Chrome or Word)</span>'); };
+$("tfUpd").onclick = function () { $("tfMsg").innerHTML = "Making the summary..."; LT.tfSave(tfTask.folder, tfTask); tfDirty = false; $("tfMsg").innerHTML = "Summary updated (Reference \\ Backup and Ref): Task Summary.html &middot; for a PDF: <b>Open the summary</b>, then Ctrl+P &gt; Microsoft Print to PDF"; };
 $("tfRe").onclick = function () { tfShow(tfSub); };
 $("tfTabs").onclick = function (e) { var b = LT.up(e ? e.target : window.event.srcElement, "data-tfs"); if (b) tfShow(b.getAttribute("data-tfs")); };
 $("tfCopy").onclick = function () { tfMode(false); }; $("tfMove").onclick = function () { tfMode(true); };

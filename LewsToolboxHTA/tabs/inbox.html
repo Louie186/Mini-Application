@@ -35,7 +35,7 @@
 <div id="app">
   <div class="step bar">
     <span class="num">1</span><span class="lbl big">Files to sort</span>
-    <button class="btn" id="bFolder">&#128194; From a folder...</button><button class="btn" id="bPaste" title="Copy files in Explorer (Ctrl+C), then press this (or Ctrl+V here)">&#128203; Paste copied files</button><button class="btn" id="bWatch">&#128229; From Incoming</button>
+    <button class="btn" id="bFolder">&#128194; From a folder...</button><button class="btn" id="bPaste" title="In Explorer: select the files, Shift + right-click &gt; Copy as path - then paste">&#128203; Paste copied files</button><button class="btn" id="bWatch">&#128229; From Incoming</button>
     <button class="btn small" id="bClear">Clear</button>
     <span class="lbl muted" id="count"></span>
   </div>
@@ -176,7 +176,7 @@ function optMenu(x, y) {
     "-",
     { label: "Look at the filing folder again", fn: function () { index = null; analyse(); render(); LT.toast("Filing folder read again"); } }]);
 }
-function paste() { var p = []; try { p = LT.clipPaths(); } catch (e) { } if (!p.length) { LT.toast("Copy files or folders in Explorer first (Ctrl+C)"); return; } var n = 0; for (var i = 0; i < p.length; i++) n += addPath(p[i]); added(n, "the clipboard"); }
+function paste() { var p = []; try { p = LT.clipPaths(); } catch (e) { } if (!p.length) { alert("Nothing to paste.\n\n" + LT.PASTE_HINT); return; } var n = 0; for (var i = 0; i < p.length; i++) n += addPath(p[i]); added(n, "the clipboard"); }
 
 $("bFolder").onclick = function () { var f = LT.pickFolder("Pick the folder with the loose files"); if (f) added(addPath(f), fso.GetFileName(f)); };
 $("bPaste").onclick = paste;

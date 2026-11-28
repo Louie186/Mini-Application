@@ -68,7 +68,7 @@
   <div class="step bar" style="border-top-width:1px;border-top-style:solid">
     <span class="num">3</span><button class="btn primary" id="bMake">&#128232; Make the transmittal</button>
     <label class="lbl"><input type="checkbox" id="copyFiles" style="height:auto"> also copy the files into a transmittal folder</label>
-    <label class="lbl" title="One zip with the transmittal sheet and each file once, made straight from where the files are - nothing copied, nothing doubled"><input type="checkbox" id="zipFiles" style="height:auto"> or one zip to send</label>
+    <label class="lbl" title="One folder to send: the transmittal sheet and each file once (nothing doubled). Need a zip? Right-click the folder > Send to > Compressed (zipped) folder"><input type="checkbox" id="zipFiles" style="height:auto"> or one folder to send (zip it yourself)</label>
     <span class="lbl muted" id="outLbl"></span>
   </div>
 </div>
@@ -161,8 +161,8 @@ function make() {
   var r; try { r = LT.trMake(t, { copy: $("copyFiles").checked && !$("zipFiles").checked, zip: $("zipFiles").checked }); } catch (e) { alert("Couldn't make the transmittal:\n" + (e.message || e)); return; }
   if (t.csv) LT.toast("Excel isn't available - saved as CSV");
   load();
-  try { LT.open(r.dir); } catch (e) { }
-  alert(r.no + " is ready:\n" + fso.GetFileName(r.file) + (r.copied ? "\n\n" + r.copied + " file(s) copied into the transmittal folder." : "") + (r.errors.length ? "\n\nNot copied (" + r.errors.length + "):\n" + r.errors.slice(0, 10).join("\n") : "") + "\n\nThe next one will be " + no(store.next) + ".");
+  try { LT.open(r.sendDir || r.dir); } catch (e) { }
+  alert(r.no + " is ready:\n" + fso.GetFileName(r.file) + (r.sendDir ? "\n\nThe folder to send: " + fso.GetFileName(r.sendDir) + "\n(Need a zip? Right-click it > Send to > Compressed (zipped) folder.)" : r.copied ? "\n\n" + r.copied + " file(s) copied into the transmittal folder." : "") + (r.errors.length ? "\n\nNot copied (" + r.errors.length + "):\n" + r.errors.slice(0, 10).join("\n") : "") + "\n\nThe next one will be " + no(store.next) + ".");
   docs = []; $("hNotes").value = ""; header(); render();
 }
 function logMenu(x, y) {

@@ -1,4 +1,7 @@
-"""Makes tabs/launcher.html (the Launcher tab) from QuickLaunch's own code: ../src/QuickLaunch.template.hta.
+"""SAFE EDITION WARNING: tabs/launcher.html has been cleaned by hand (no PowerShell, no script runner, no hidden browser,
+no registry, no shortcuts, no internet icons). Do NOT run this script any more - it would copy QuickLaunch's old code back in.
+
+Makes tabs/launcher.html (the Launcher tab) from QuickLaunch's own code: ../src/QuickLaunch.template.hta.
 QuickLaunch.hta itself is never changed. Run again after QuickLaunch is updated:
     python3 LewsToolboxHTA/tools/build_launcher.py
 What changes for the Toolbox:
@@ -7,7 +10,8 @@ What changes for the Toolbox:
   - the window size, icon file and taskbar shortcut are left to the main window
   - theme and text size follow the Toolbox Settings (and changing them here changes every tab)
 """
-import pathlib, re
+import pathlib, re, sys
+sys.exit('Safe Edition: tabs/launcher.html is maintained by hand now - see the warning at the top of this file.')
 
 here = pathlib.Path(__file__).resolve().parent
 src = (here.parent.parent / 'src' / 'QuickLaunch.template.hta').read_text()

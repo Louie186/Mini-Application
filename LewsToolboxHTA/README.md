@@ -1,16 +1,30 @@
 # Lew's Toolbox (HTA version)
 
-The same kind of file as QuickLaunch, so it runs on PCs where new programs (.exe) are blocked.
-No install, no build step.
+**Safe Edition.** Plain HTML + JavaScript, opened by Windows' own `mshta.exe`. No install, no build step.
+
+## Before you use it at work
+
+- **Only use it on a work PC if IT has approved it.** Give IT **`FOR-IT.html`** (in this folder): it lists everything the program does and doesn't do
+- The Safe Edition runs **no PowerShell, no scripts, no hidden programs**, makes **no registry changes, no shortcuts**, has **no internet access**, and writes nothing scrambled
+- Delete older copies of the Toolbox and **QuickLaunch.hta** – they still have the old PowerShell features
 
 ## Set up
 
-1. Right-click the zip → **Properties** → tick **Unblock** → OK, then **Extract All**
+1. Extract the zip (**Extract All**)
 2. Keep these together in one folder:
    - `LewsToolbox.hta` – double-click this to open
    - `LewsToolbox.ico`
    - `core\` and `tabs\` folders
-3. Optional: ⚙ Settings → **Make taskbar shortcut**, then pin that shortcut
+   - `FOR-IT.html` / `FOR-IT.md` – for IT
+3. Optional, to pin it: right-click `LewsToolbox.hta` › **Send to › Desktop (create shortcut)**, then right-click the shortcut › **Pin to taskbar**
+
+### What works differently in the Safe Edition
+
+- **No PDFs made by the Toolbox** – summaries, lists and the diary open as a page: **Ctrl+P › Microsoft Print to PDF**
+- **No zips made by the Toolbox** – close-out packs and "one folder to send" transmittals are **folders**; to zip one: right-click it › **Send to › Compressed (zipped) folder**. A `.zip` reference is copied as it is (unzip it yourself)
+- **Paste files** (Ctrl+V / the Paste buttons): in Explorer select the files, **Shift + right-click › Copy as path**, then paste. **Screenshots can't be pasted** – save the snip as a file first, then **+ Add files**
+- **Launcher:** opens files, folders and links as before, but **runs no scripts**; website icons aren't loaded from the internet; the timer has no sound
+- **Task packs** sent to people are plain, readable HTML (nothing scrambled) – they look and work the same
 
 - Your work is saved in `LewsToolbox-data` next to it (Settings → Data folder to move it, e.g. to OneDrive)
 - Settings for this PC are in `%APPDATA%\LewsToolbox\settings-hta.json`
@@ -58,8 +72,7 @@ The side menu follows the way the work flows: **WORK** (log it → hand it out �
 
 - **Ctrl+K** (any tab) – **search everything**: tasks and their checklist items, delegated work, transmittals (TR-…), drawings in the Register, people and groups, files in your task folders, and tab names. ↑ ↓ to pick, **Enter** opens it (the task, the person's work, the transmittal folder, the file)
 - **Ctrl+V on a task** (Tasks: click the task, then Ctrl+V) – what you copied goes into its **Reference** folder:
-  - a **snip** (Win+Shift+S) → `Screenshot <date time>.png`
-  - **files or folders copied in Explorer** (Ctrl+C) → copied in (the originals stay)
+  - **files or folders copied with "Copy as path"** (Explorer: Shift + right-click) → copied in (the originals stay). Screenshots: save the snip as a file, then **+ Add files**
   - no task folder yet? It offers to make one, then pastes straight in
   - Ctrl+V while typing in a box is the normal paste
 - **What's new** – after an update, a short list of the new things (once). Settings → Reminders → **What's new** shows it again
@@ -153,7 +166,7 @@ Three steps on screen. Nothing changes on disk until you click **▶ Preview and
   - Every checklist item that is a drawing of the MIDP shows **Tower · Typology · Model** in its own column (the model opens with a click)
 - **Several items at once** (task window): tick items (Shift + tick = a range, the box in the heading = all) → the bar above the checklist sets **Who**, **Due** or **Status** for all of them · **Hide item numbers** (under the checklist) hides TL-003.1, .2… – also when the task is delegated
 - **Templates** – right-click a task → **📑 Save as template…** (its checklist, who, references and how many days it usually takes). **📑 From template ▾** (top) starts a new task from one, due that many days from today. Delete a template from the same menu
-- **Close-out pack** – right-click a task (or **📦 Close-out pack** in its folder window): a zip of its **Output** folder + the summary (PDF + HTML) + notes, saved in the task folder as `<ID> <task> - close-out <date>.zip`
+- **Close-out pack** – right-click a task (or **📦 Close-out pack** in its folder window): its **Output** folder + the summary (HTML) + notes copied into one folder in the task folder: `<ID> <task> - close-out <date>` (zip it yourself if you need to)
 
 - **✎ Needs details** (floating, bottom right) – open tasks with **no date** or **no project**. Type the date (`20/11`) and project, pick the priority, **✓** – or **drag** the task onto a calendar day (it gets that date) or a board column. **✕** = it doesn't need them, stop asking. Click the heading to fold it away
 - Dragging a card between board columns changes **only its status** – Priority and Status always show in the task (never empty)
@@ -163,13 +176,13 @@ Three steps on screen. Nothing changes on disk until you click **▶ Preview and
 - In Tasks: right-click a task → **📁 Make a task folder…** (or **📁 Task folder…** in the task window)
   - **Where:** you choose every time (Browse…) · **Folder name:** you type it (the task's name is suggested)
   - It makes: `Reference\` (what it's based on) · `Incoming\` (what comes back) · `Output\` (what you produce)
-  - Kept out of the way in `Reference\Backup and Ref\`: **Task Summary.html** + **.pdf**, `Notes.txt`, and the hidden `_task.json` (+ `_task.backup.json`, the one before). Folders made before are tidied into it on the next save
+  - Kept out of the way in `Reference\Backup and Ref\`: **Task Summary.html** (print it to PDF yourself if needed), `Notes.txt`, and the hidden `_task.json` (+ `_task.backup.json`, the one before). Folders made before are tidied into it on the next save
 - **Changed in Explorer?** The Toolbox reads the folders every time: a file you rename, add or delete in Explorer shows up as it is (the window checks every few seconds; **Read again** at once). A task reference pointing to an old name says **⚠ not found (renamed or moved?)** – ✎ to fix
 - **Filling it** (tabs Reference / Incoming / Output / Notes):
   - Drag files from Explorer, or emails from Outlook, into the box (Windows: **Ctrl** = copy, **Shift** = move)
   - **+ Add files…** / **+ Add a folder…** – choose **Copy** or **Move** (remembered). The same name twice gets (2), (3)…
-  - **📋 Paste (Ctrl+V)** – a snip (Win+Shift+S) is saved as `Screenshot <date time>.png`; files copied in Explorer (Ctrl+C) are copied in. Goes into the folder you're looking at
-  - In the task window: **📋 Paste screenshot / files** (saves the task, then pastes into Reference)
+  - **📋 Paste files (Ctrl+V)** – files whose paths you copied (Explorer: Shift + right-click › Copy as path) are copied in. Goes into the folder you're looking at
+  - In the task window: **📋 Paste files** (saves the task, then pastes into Reference)
   - **🕘 Timeline** – everything that happened, newest first: created (or from a template), status changes, delegated (with the TR number), progress and replies from Delegate, chased, files added, close-out. Also in the summary
   - **📝 Notes** – type or paste (Teams / email text, a call, a decision); each note gets the date and time
 - **Task Summary** – made new on every save (always the folder as it is now), one professional page: details, description, notes, checklist, references, and every file of Reference / Incoming / Output **with links**. Updated when you close the window (if something changed), or **↻ Update summary (HTML + PDF)**. Open it with **📄 Open the summary** – the links open the files (the HTML keeps working if you move the folder; the PDF is made again on the next save). If the PDF is open in a viewer, close it and update again. The PDF is printed by Edge (or Chrome, or Word) without opening a window
@@ -225,7 +238,7 @@ Three steps on screen. Nothing changes on disk until you click **▶ Preview and
 - Double-click a group → **Team folder (shared)** → Browse… (a network drive, or a synced SharePoint / OneDrive folder). The board is made straight away
 - In that folder:
   - `Team Board - <group>.html` – the page the team opens (Chrome / Edge): every task and item, who, due, status, references (click to open), **NEW** on what you added in the last 7 days
-  - `T001 <task>\Reference` – the reference files, copied in (a `.zip` is unzipped next to it) · `T001 <task>\Output` – for the team's work (listed on the board)
+  - `T001 <task>\Reference` – the reference files, copied in (a `.zip` is copied as it is) · `T001 <task>\Output` – for the team's work (listed on the board)
   - `_Replies` – the team presses **Save reply** and saves the file here (Edge / Chrome ask where – pick `_Replies`)
 - **Adding work later** (e.g. the team has T001–T005 and you have task 6): make it in **Tasks** as usual (notes, references, task folder) → Delegate → **📥 From Tasks…** → pick it. Because the group is busy it asks: **+ A new task** or **↳ An item under T00x**. Either way it's copied onto the board straight away – the team refreshes the page and sees it marked NEW
 - **📥 N replies on team boards** (top of Delegate) – loads the replies in `_Replies` (you see every change first), then moves them to `_Replies\Loaded` and updates the board
@@ -605,7 +618,7 @@ Home opens on the **Core**: a glowing core with your tabs around it as **nodes**
    - **Revisions** – lower than issued, or a newer revision waiting in the same folder (**Leave them out**)
    - **Names** against your naming rule (**Fix them in Folder Check › Names**)
    - **Titles** missing (**Fill from my list**)
-4. **Send** – **One zip** (nothing copied or doubled), **A folder** (copies), or **Sheet only** → **Make the transmittal** → *TR-005 is ready* (open the folder / see it in History)
+4. **Send** – **One folder to send** (the sheet + each file once; zip it yourself if needed), **A folder** (copies), or **Sheet only** → **Make the transmittal** → *TR-005 is ready* (open the folder / see it in History)
 
 ### Replies (optional)
 
@@ -624,10 +637,10 @@ Home opens on the **Core**: a glowing core with your tabs around it as **nodes**
   - **⚠ C02 is in the folder – newer than C01** – red (you picked an old file)
   - **Same rev as TR-003 – a re-issue?** – amber · **↑ from C01** – green · **First issue**
   - Order of revisions: P (preliminary) → T (tender) → C (construction) → A (as built), then the number. **Make the transmittal** asks first if anything is red
-- **Packages** – *also copy the files into a transmittal folder*, or **one zip to send** (`TR-005_Client_<date>.zip`: the sheet + each file once, made straight from where the files are – no copies left behind, a file with the same name as another goes in once). Neither = the sheet + the log only
+- **Packages** – *also copy the files into a transmittal folder*, or **one folder to send** (`TR-005_Client_<date> - to send`: the sheet + each file once – a file with the same name as another goes in once; zip it yourself if you need a zip). Neither = the sheet + the log only
 - **📜 History** (top) – every transmittal that went out, newest first: date, to, purpose, items, package (📝 log only · 📦 zip · 📁 folder), where it came from (an export, Delegate, this tab). **Search** a drawing number, TR number, company or a word in the notes – matching items are highlighted (*where did A-101 go, and when?*). Filter by package, open the zip / folder / sheet, **Export (CSV)** (one line per item)
 - **Log to Transmittal from anywhere** – after an export (Drawing Register list, List lookup, Review report, Compare, Submission check, Check all, close-out pack) it asks **Log this to Transmittal?** – optional:
-  - **Not this time** · **Don't ask for "…"** (just that kind of export) · or tick what goes out (all, or a few) → To / Attention / Purpose / Notes → **📝 Log only** (files stay on the shared drive / ACC), **📦 One zip** or **📁 Folder** → **Log it**
+  - **Not this time** · **Don't ask for "…"** (just that kind of export) · or tick what goes out (all, or a few) → To / Attention / Purpose / Notes → **📝 Log only** (files stay on the shared drive / ACC), **📦 One folder to send** or **📁 Folder** → **Log it**
   - Settings → **Transmittal log**: switch the question off, or **Ask again everywhere**
 - **Sent log ▾**: reopen or reuse a past transmittal, numbering / prefix, where transmittals are saved, export the log
 
@@ -652,7 +665,7 @@ Home opens on the **Core**: a glowing core with your tabs around it as **nodes**
 ## 📥 Smart Inbox
 
 Sorts loose files into the project's filing folder – **you see everything first, nothing is overwritten, and Undo puts it back**.
-1. **Files to sort:** *From a folder…*, *Paste copied files* (Ctrl+C in Explorer, then the button or Ctrl+V), or *From Incoming* (the new files of your watched folders)
+1. **Files to sort:** *From a folder…*, *Paste copied files* (Explorer: Shift + right-click › Copy as path, then the button or Ctrl+V), or *From Incoming* (the new files of your watched folders)
 2. **Filing folder:** choose the project's folder once (kept)
 3. The list shows, per file: the drawing (title from the Drawing Register), its revision, **where it goes and why**, and what else happens
    - **Next to its older revision** – a drawing already filed (same number, same file type) pulls the new revision into the same folder; the **old revision moves to `Superseded`** there (Options)
@@ -667,7 +680,7 @@ Sorts loose files into the project's filing folder – **you see everything firs
 One running record, newest first, grouped by day – **who sent what, to whom, and when**.
 - It reads what the Toolbox already keeps: **Tasks** (created, done, progress), **People** (Delegate: sent, chased, replies, status, who → who), **Transmittals** (sent, with every drawing and revision, and replies) – and adds **Files** (arrived in a watched folder, filed by the Smart Inbox), week-plan changes and **your own notes** (+ Note: a phone call, a decision)
 - **Search in plain words:** `rev C02`, `TR-005`, a drawing number, a name – and `today`, `yesterday`, `this week`, `last week`, `this month`, `last month` (e.g. *last week anna*). Chips: Tasks / People / Transmittals / Files / Notes · From / To dates
-- **open** jumps to the task or the tab · **Export PDF** makes a page (+ PDF, by Edge) of exactly what you see, oldest first, in `exports\Diary` – for a meeting, a claim, a handover · Export CSV
+- **open** jumps to the task or the tab · **Export PDF** makes a page of exactly what you see (print it to PDF: Ctrl+P › Microsoft Print to PDF), oldest first, in `exports\Diary` – for a meeting, a claim, a handover · Export CSV
 - Its own entries are in `diary.json` (the newest 4,000)
 
 ## 🏀 Fun
@@ -675,7 +688,7 @@ One running record, newest first, grouped by day – **who sent what, to whom, a
 A little break, under its own **FUN** heading in the menu: a slingshot game – **pull the ball back, let go, shoot it into the hoop**.
 - **Aim and force:** press on the ball and **drag it back** – the further you pull, the harder the shot (a dotted path and an arrow show where it will go; the arrow turns green when it's on target). Let go to shoot. A hit goes through the net with a *+1*
 - **A miss lands on the floor, bounces and rolls around** and stays there (up to 14; the oldest goes) while the next ball is ready at once
-- **One ball per file:** put files in the queue (**Browse a file…**, or **📋 Paste files (Ctrl+V)** after Ctrl+C in Explorer) and you see **a ball for each** (up to 15 at a time; the caption says *B-1.pdf (+5 more)*). You **aim once**: the front ball goes, and **every other ball follows exactly the same path**, one after another. They all score or all miss together – each ball that scores counts one file. With no files there's one plain ball with no name
+- **One ball per file:** put files in the queue (**Browse a file…**, or **📋 Paste files (Ctrl+V)** after *Copy as path* in Explorer) and you see **a ball for each** (up to 15 at a time; the caption says *B-1.pdf (+5 more)*). You **aim once**: the front ball goes, and **every other ball follows exactly the same path**, one after another. They all score or all miss together – each ball that scores counts one file. With no files there's one plain ball with no name
 - **Take the shot for me** makes a clean shot · `Enter` on the ball does the same
 - **Scored** (this visit) and **all time · best streak** are kept in `fun.json`. The look follows your theme (Ember, Glass…)
 - **Copy the files I score into [folder]** (optional, off by default) – each file that scores is **copied** into that folder (never moved; a name already there gets *(2)*). Files dropped from Explorer have no location the Toolbox can see, so they only celebrate
@@ -683,7 +696,7 @@ A little break, under its own **FUN** heading in the menu: a slingshot game – 
 ## Settings
 
 - **⚡ Speed** – **Smooth mode** (on by default, every look): no animations, lighter shadows, nothing that repaints the whole window – clicking and scrolling stay quick. Switch it off to get the sliding / fading / counting animations back (nicer on a fast PC). Behind it: the menu isn't rebuilt on every click, Home only reads files that changed, and the folder check (Incoming) **waits while you're clicking or typing** and then checks one folder at a time
-  - **Turn on graphics acceleration…** (optional) – Windows draws the Toolbox window without your graphics card unless told to. This sets one **user** setting (`HKCU` … `FEATURE_GPU_RENDERING` for `mshta.exe`; no admin needed), then restart the Toolbox. **Turn it off again** removes it. If your IT has locked it, nothing changes
+  - (Safe Edition: no graphics-acceleration switch – the Toolbox changes no Windows settings)
 - **Hover tips** (on by default): point at a tab in the side menu to see what it does. Settings also lists **what each tab does**
 - Looks (Light, Dark, Blueprint, Retro 8-bit, Retro Grey, Retro Console, Slate, Slate Light) and text size – every tab follows
 - Your name, data folder, Launcher list, Lew's Tracker link, taskbar shortcut
@@ -705,7 +718,7 @@ A little break, under its own **FUN** heading in the menu: a slingshot game – 
 - `tabs\parts\` = pages shown **inside** a tab (not in the menu): Workload and Week plan (in Delegate); Core (in Home); Contents, Review, Naming, Compare (in Folder Check). `LT.appDir()` works from there too; `LT.folderPicked(f)` shares a folder with the other Folder Check views
 - `core\lt-refs.js` – references (editor, labels, plain-text lines) used by Tasks and Delegate
 - `core\lt-transmittal.js` – making a transmittal (`LT.trMake`), used by the Transmittal tab and by Delegate
-- `core\lt-taskfolder.js` – task folders (`LT.tfMake`, `tfAdd`, `tfPaste` (Ctrl+V: a snip or files copied in Explorer), `tfSave` = _task.json + Notes.txt + summary HTML/PDF, `tfRead`)
+- `core\lt-taskfolder.js` – task folders (`LT.tfMake`, `tfAdd`, `tfPaste` (Ctrl+V: file paths copied with Copy as path), `tfSave` = _task.json + Notes.txt + summary HTML/PDF, `tfRead`)
 - `core\taskpack-runtime.js` – the HTML task pack page; the Toolbox adds references and the lead's "Assign to" (no curly brackets in its top comments)
 - Tasks ↔ Delegate: `LT.main().send("delegate", "from-log", task)`, back with `LT.main().post("tracker", "delegated", …)` (post = no tab switch) and `delegate-feed.json` (code, log, to, tr, progress, status)
 - Date boxes: `LT.datePicker(test)` adds the pop-up calendar (dd/mm/yyyy)

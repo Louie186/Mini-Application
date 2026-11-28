@@ -55,6 +55,7 @@ svg.aim{position:absolute;left:0;top:0;width:100%;height:100%;z-index:4;pointer-
 .item.done .check{visibility:visible}
 </style>
 <script src="../core/lt-core.js"></script>
+<script src="../core/lt-transmittal.js"></script>
 <script src="../core/lt-taskfolder.js"></script>
 </head>
 <body>
@@ -88,7 +89,7 @@ svg.aim{position:absolute;left:0;top:0;width:100%;height:100%;z-index:4;pointer-
       <div>
         <h1>Fun corner</h1>
         <p class="sub muted">Pull the ball back and let go. Swish!</p>
-        <div class="actions"><button class="btn" id="browse">Browse a file...</button><button class="btn" id="paste" title="Copy files in Explorer first (Ctrl+C)">&#128203; Paste files (Ctrl+V)</button><button class="btn" id="auto">Take the shot for me</button></div>
+        <div class="actions"><button class="btn" id="browse">Browse a file...</button><button class="btn" id="paste" title="In Explorer: select the files, Shift + right-click &gt; Copy as path - then paste">&#128203; Paste files (Ctrl+V)</button><button class="btn" id="auto">Take the shot for me</button></div>
         <div id="opt"><label><input type="checkbox" id="cpOn"> Copy the files I score into</label> <button class="btn small" id="cpPick" style="margin:0 6px 0 4px">Folder...</button><span class="muted" id="cpLbl"></span></div>
       </div>
       <div id="badge">Scored <b id="count">0</b><div class="muted" id="stats" style="font-size:12px;margin-top:2px"></div></div>
@@ -373,7 +374,7 @@ svg.aim{position:absolute;left:0;top:0;width:100%;height:100%;z-index:4;pointer-
 
   /* ---- your files: Browse, Paste, or drop (a drop has no location, so it only celebrates) ---- */
   $("browse").onclick = function () { LT.pickFile(function (p) { addPaths([p]); }); };
-  $("paste").onclick = function () { var ps = []; try { ps = LT.clipPaths(); } catch (e) { } addPaths(ps); };
+  $("paste").onclick = function () { var ps = []; try { ps = LT.clipPaths(); } catch (e) { } if (!ps.length) { alert("Nothing to paste.\n\n" + LT.PASTE_HINT); return; } addPaths(ps); };
   document.onkeydown = function (e) { e = e || window.event; if (e.ctrlKey && e.keyCode == 86) { $("paste").onclick(); return false; } };
   stage.ondragover = stage.ondragenter = function (e) { e = e || window.event; if (e.preventDefault) e.preventDefault(); setCls(zone, "hot", true); return false; };
   stage.ondragleave = function () { if (s.mode != "flying") setCls(zone, "hot", false); };

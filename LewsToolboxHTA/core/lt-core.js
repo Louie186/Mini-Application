@@ -26,20 +26,7 @@ var LT = (function () {
     return d;
   };
   L.env = function (s) { return wsh.ExpandEnvironmentStrings(s); };
-  /* run a short PowerShell command, hidden (window style 0), and wait. Plain -Command: no execution-policy switch is needed */
-  L.ps = function (cmd, sta) { return L.wsh.Run('powershell.exe -NoProfile ' + (sta ? "-STA " : "") + '-Command "' + cmd.replace(/"/g, '\\"') + '"', 0, true); };
-  function psq(x) { return "'" + ("" + x).replace(/'/g, "''") + "'"; }
-  /* zip files and folders (a folder goes in with its name) - .NET's own zip, no extra modules. The list goes in a text file: no limit on how many */
-  L.zipFiles = function (paths, zip) {
-    var lst = zip + ".list.txt"; L.writeUtf8(lst, paths.join("\r\n"), true);
-    L.ps("$l = Get-Content -LiteralPath " + psq(lst) + " -Encoding UTF8 | Where-Object { $_ }; Add-Type -AssemblyName System.IO.Compression.FileSystem; " +
-      "$z = [IO.Compression.ZipFile]::Open(" + psq(zip) + ", 'Create'); foreach ($p in $l) { if (Test-Path -LiteralPath $p -PathType Container) { $b = Split-Path -Parent $p; " +
-      "Get-ChildItem -LiteralPath $p -Recurse -File | ForEach-Object { [void][IO.Compression.ZipFileExtensions]::CreateEntryFromFile($z, $_.FullName, $_.FullName.Substring($b.Length + 1)) } } " +
-      "else { [void][IO.Compression.ZipFileExtensions]::CreateEntryFromFile($z, $p, (Split-Path -Leaf $p)) } }; $z.Dispose()");
-    try { fso.DeleteFile(lst, true); } catch (e) { }
-    return fso.FileExists(zip);
-  };
-  L.unzip = function (zip, dir) { L.ps("Add-Type -AssemblyName System.IO.Compression.FileSystem; [IO.Compression.ZipFile]::ExtractToDirectory(" + psq(zip) + ", " + psq(dir) + ")"); return fso.FolderExists(dir); };
+  /* Safe Edition: the Toolbox runs no command-line tools, no scripts and no hidden programs. Zips are made by you (Explorer: Send to > Compressed folder) */
   L.settingsFile = function () { return L.env("%APPDATA%") + "\\LewsToolbox\\settings-hta.json"; };
 
   /* ---------- files ---------- */
@@ -206,8 +193,8 @@ var LT = (function () {
     L.shell().ShellExecute(p, "", fso.GetParentFolderName(p), "open", 1);
   };
   L.showInFolder = function (p) {
-    if (fso.FolderExists(p)) wsh.Run('explorer.exe "' + p + '"', 1, false);
-    else wsh.Run('explorer.exe /select,"' + p + '"', 1, false);
+    if (fso.FolderExists(p)) L.shell().Explore(p);
+    else L.shell().ShellExecute("explorer.exe", '/select,"' + p + '"', "", "open", 1);
   };
   /* an email ready to send: an Outlook draft (opens, you check it and press Send); false if there's no Outlook */
   L.mail = function (to, subject, body) {
@@ -755,8 +742,13 @@ var LT = (function () {
     return o; };
 
   /* ---------- version + "What's new" (shown once after an update; newest first) ---------- */
-  L.VERSION = "2026.11.60";
+  L.VERSION = "2026.11.61";
   L.WHATS_NEW = [
+    { v: "2026.11.61", items: [
+      "SAFE EDITION: no command-line tools, no scripts, no hidden programs (no hidden browser or Word), no registry changes, no shortcuts, no internet, nothing scrambled. FOR-IT.html (in the folder) tells IT exactly what the Toolbox does - use it at work only with IT's OK",
+      "PDFs: the page opens - Ctrl+P > Microsoft Print to PDF. Zips: close-out packs and transmittals to send are folders (right-click > Send to > Compressed folder)",
+      "Paste files: in Explorer Shift + right-click > Copy as path, then paste. Screenshots: save the snip as a file, then + Add files",
+      "Task packs are plain, readable HTML. The Launcher runs no scripts and loads no website icons"] },
     { v: "2026.11.60", items: [
       "Folder Check > Contents and Checklist: Group: Tower \u203a Typology \u203a Model (or Tower, Typology, Model...) - one line per group with how many are finished / missing and a bar; click a group (or Open all) to see its drawings. The grouping is kept",
       "Folder Check > Contents and Checklist: a \ud83d\udcc1 My set \u25be button - use one of your My sets as the checklist straight away"] },
@@ -1237,19 +1229,11 @@ var LT = (function () {
     };
     if (document.attachEvent) document.attachEvent("onkeydown", h); else document.addEventListener("keydown", h, false);
   };
-  /* safety net: the revision / transmittal helpers live in core\lt-transmittal.js. If a page's own <script> for it
-     didn't load (file blocked, mixed copy...), the first call reads it from the core folder; the real file replaces these */
-  var TRN = ["trFile", "trLoad", "trSave", "trNo", "trDir", "revCmp", "trSplit", "trIssued", "revCheck", "sinceLast", "trMake"], trTried = false;
-  function trLoadNow() {
-    if (trTried) return; trTried = true;
-    var p = L.appDir() + "\\core\\lt-transmittal.js";
-    try { new Function("LT", L.readText(p))(L); }
-    catch (e) { var m = "" + (e.message || e), blocked = /denied|access/i.test(m) && fso.FileExists(p);
-      try { alert("Lew's Toolbox couldn't load " + p + "\n\n" + (blocked ? "The file is there but Windows won't let it be read - most likely your antivirus (Windows Security or your company's) blocked it.\n\nOpen Windows Security > Virus & threat protection > Protection history, look for lt-transmittal.js, and Allow / Restore it - or ask IT to allow the LewsToolboxHTA folder." : "Please replace the whole LewsToolboxHTA folder from the latest zip (not single files).") + "\n\n(" + m + ")"); } catch (x) { } }
-  }
+  /* the revision / transmittal helpers live in core\lt-transmittal.js: if a page's <script> for it didn't load, say so clearly
+     (Safe Edition: nothing is loaded or run from a file by itself) */
+  var TRN = ["trFile", "trLoad", "trSave", "trNo", "trDir", "revCmp", "trSplit", "trIssued", "revCheck", "sinceLast", "trMake"], trSaid = false;
   for (var ti = 0; ti < TRN.length; ti++) (function (nm) {
-    var stub = function () { trLoadNow(); if (L[nm] === stub) throw new Error("core\\lt-transmittal.js is missing (" + nm + ")"); return L[nm].apply(L, arguments); };
-    L[nm] = stub;
+    L[nm] = function () { if (!trSaid) { trSaid = true; try { alert("Lew's Toolbox couldn't load core\\lt-transmittal.js.\n\nPlease replace the whole LewsToolboxHTA folder from the latest zip (not single files). If the file is there, your antivirus or IT may be blocking it - ask IT."); } catch (x) { } } throw new Error("core\\lt-transmittal.js didn't load (" + nm + ")"); };
   })(TRN[ti]);
   return L;
 })();

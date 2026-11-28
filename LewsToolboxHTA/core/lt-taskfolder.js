@@ -56,33 +56,19 @@
       catch (e) { res.errors.push(nm + " (" + (e.message || e) + ")"); } }
     return res;
   };
-  /* Ctrl+V: whatever is on the clipboard goes into <dir>\<sub> -
-     files / folders copied in Explorer (Ctrl+C) are copied in; a picture (snip) is saved as a PNG.
-     Returns { kind: "files" | "image" | "", added: [names], errors: [] } */
-  /* the files / folders copied in Explorer (Ctrl+C): just their full paths - nothing is copied */
+  /* Paste (Ctrl+V): file paths copied as text - in Explorer, Shift + right-click > "Copy as path" (one or many).
+     Safe Edition: only the clipboard's TEXT is read (the window's own clipboard), no helper programs.
+     A screenshot can't be pasted: save the snip as a file first, then + Add files. Returns { kind: "files" | "", added, errors, hint } */
   L.clipPaths = function () {
-    var lst = L.env("%TEMP%") + "\\lt-clipp-" + new Date().getTime() + ".txt", q = function (x) { return x.replace(/'/g, "''"); }, paths = [];
-    var ps = "Add-Type -AssemblyName System.Windows.Forms; $f=[Windows.Forms.Clipboard]::GetFileDropList(); if($f.Count){[IO.File]::WriteAllLines('" + q(lst) + "',[string[]]$f,[Text.Encoding]::Unicode)}";
-    L.ps(ps, true);
-    if (fso.FileExists(lst)) { try { var t = fso.OpenTextFile(lst, 1, false, -1); paths = (t.AtEndOfStream ? "" : t.ReadAll()).split(/\r?\n/); t.Close(); fso.DeleteFile(lst); } catch (e) { } }
-    var o = []; for (var i = 0; i < paths.length; i++) if (L.trim(paths[i])) o.push(L.trim(paths[i])); return o;
+    var t = ""; try { t = window.clipboardData ? window.clipboardData.getData("Text") || "" : ""; } catch (e) { }
+    var o = [], ls = ("" + t).split(/\r?\n/);
+    for (var i = 0; i < ls.length; i++) { var p = L.trim(ls[i]).replace(/^"+|"+$/g, ""); if (/^([a-z]:\\|\\\\)/i.test(p) && (fso.FileExists(p) || fso.FolderExists(p))) o.push(p); }
+    return o;
   };
+  L.PASTE_HINT = "In Explorer: select the files, Shift + right-click > Copy as path, then paste here.\n(Screenshots: save the snip as a file first, then + Add files.)";
   L.tfPaste = function (dir, sub) {
-    var d = new Date(), b = "Screenshot " + L.iso(d) + " " + L.pad(d.getHours()) + L.pad(d.getMinutes()) + L.pad(d.getSeconds()), nm = b + ".png", n = 1;
-    while (fso.FileExists(dir + "\\" + sub + "\\" + nm)) nm = b + " (" + (++n) + ").png";
-    var to = dir + "\\" + sub + "\\" + nm, lst = L.env("%TEMP%") + "\\lt-clip-" + d.getTime() + ".txt";
-    L.mkdirs(dir + "\\" + sub);
-    var q = function (s) { return s.replace(/'/g, "''"); };
-    var ps = "Add-Type -AssemblyName System.Windows.Forms,System.Drawing; $f=[Windows.Forms.Clipboard]::GetFileDropList(); " +
-      "if($f.Count){[IO.File]::WriteAllLines('" + q(lst) + "',[string[]]$f,[Text.Encoding]::Unicode)} " +
-      "else{$i=[Windows.Forms.Clipboard]::GetImage(); if($i){$i.Save('" + q(to) + "',[Drawing.Imaging.ImageFormat]::Png)}}";
-    L.ps(ps, true);
-    if (fso.FileExists(to)) return { kind: "image", added: [nm], errors: [] };
-    if (fso.FileExists(lst)) {
-      var paths = []; try { var t = fso.OpenTextFile(lst, 1, false, -1); paths = (t.AtEndOfStream ? "" : t.ReadAll()).split(/\r?\n/); t.Close(); fso.DeleteFile(lst); } catch (e) { }
-      var r = L.tfAdd(dir, sub, paths, false); r.kind = "files"; return r;
-    }
-    return { kind: "", added: [], errors: [] };
+    var paths = L.clipPaths(); if (!paths.length) return { kind: "", added: [], errors: [], hint: L.PASTE_HINT };
+    L.mkdirs(dir + "\\" + sub); var r = L.tfAdd(dir, sub, paths, false); r.kind = "files"; return r;
   };
   /* saves _task.json (hidden), Notes.txt and the summary (HTML, then PDF) */
   L.tfSave = function (dir, task, opts) {
@@ -98,21 +84,12 @@
     var nt = []; for (var i = 0; i < j.notes.length; i++) nt.push(j.notes[i].at + "\r\n" + j.notes[i].text + "\r\n"); L.writeUtf8(md + "\\Notes.txt", (j.title ? j.code + " " + j.title + " - notes\r\n\r\n" : "") + nt.join("\r\n"), true);
     var html = L.tfSummaryPath(dir); L.writeUtf8(html, L.tfSummary(dir, task), true);
     var pdf = "", locked = false;
-    if (opts.pdf !== false) { var pp = md + "\\Task Summary.pdf"; pdf = L.tfPdf(html, pp); locked = !pdf && fso.FileExists(pp); }
+    /* (Safe Edition: no automatic PDF - print the HTML to PDF yourself) */
     return { html: html, pdf: pdf, locked: locked };
   };
-  /* PDF: printed by Edge (or Chrome) without a window - links stay clickable. Word is the backup. */
-  L.tfPdf = function (html, pdf) {
-    var env = function (s) { try { return L.env(s); } catch (e) { return ""; } }, cands = [env("%ProgramFiles(x86)%") + "\\Microsoft\\Edge\\Application\\msedge.exe", env("%ProgramFiles%") + "\\Microsoft\\Edge\\Application\\msedge.exe",
-      env("%ProgramFiles%") + "\\Google\\Chrome\\Application\\chrome.exe", env("%ProgramFiles(x86)%") + "\\Google\\Chrome\\Application\\chrome.exe", env("%LOCALAPPDATA%") + "\\Google\\Chrome\\Application\\chrome.exe"];
-    try { if (fso.FileExists(pdf)) fso.DeleteFile(pdf, true); } catch (e) { }
-    if (fso.FileExists(pdf)) return "";   // still there = open in a PDF viewer: can't replace it now
-    for (var i = 0; i < cands.length; i++) if (cands[i] && fso.FileExists(cands[i])) {
-      L.wsh.Run('"' + cands[i] + '" --headless --disable-gpu --no-pdf-header-footer --print-to-pdf="' + pdf + '" "file:///' + html.replace(/\\/g, "/").replace(/ /g, "%20") + '"', 0, true);
-      if (fso.FileExists(pdf)) return pdf; }
-    var w = null; try { w = new ActiveXObject("Word.Application"); w.Visible = false; var doc = w.Documents.Open(html, false, true); doc.SaveAs2 ? doc.SaveAs2(pdf, 17) : doc.SaveAs(pdf, 17); doc.Close(false); } catch (e) { } finally { try { if (w) w.Quit(); } catch (e) { } }
-    return fso.FileExists(pdf) ? pdf : "";
-  };
+  /* PDF: Safe Edition makes no PDF by itself (no hidden browser, no Word in the background).
+     Open the summary (HTML) and print it to PDF: Ctrl+P > Microsoft Print to PDF. */
+  L.tfPdf = function (html, pdf) { return ""; };
   /* ---------- timeline: what happened to a task, from the Tasks tab (t.events) and from Delegate (its history) ----------
      [{ at: "2026-11-11 09:30", text, from: "Tasks" | "Delegate" }], oldest first */
   L.taskTimeline = function (t) {
@@ -131,15 +108,15 @@
   };
   L.taskEvent = function (t, text) { var d = new Date(); t.events = t.events || []; t.events.push({ at: L.iso(d) + " " + L.pad(d.getHours()) + ":" + L.pad(d.getMinutes()), text: text }); };
 
-  /* ---------- close-out pack: Output + the summary (PDF + HTML) + notes, zipped next to the task folder's subfolders ---------- */
+  /* ---------- close-out pack: Output + the summary + notes, COPIED into one folder next to the task folder's subfolders.
+     Safe Edition: no zip made by the Toolbox - zip it yourself if you need to (right-click the folder > Send to > Compressed (zipped) folder) */
   L.tfCloseOut = function (dir, t) {
-    var r = L.tfSave(dir, t), md = metaDir(dir), parts = [];
-    if (fso.FolderExists(dir + "\\Output")) parts.push(dir + "\\Output");
-    var extra = ["Task Summary.pdf", "Task Summary.html", "Notes.txt"]; for (var i = 0; i < extra.length; i++) if (fso.FileExists(md + "\\" + extra[i])) parts.push(md + "\\" + extra[i]);
-    var zip = dir + "\\" + L.safeName((t.code ? t.code + " " : "") + t.title) + " - close-out " + L.today() + ".zip";
-    try { if (fso.FileExists(zip)) fso.DeleteFile(zip, true); } catch (e) { throw new Error("The old close-out zip is open somewhere - close it and try again."); }
-    if (!L.zipFiles(parts, zip)) throw new Error("The zip couldn't be made (needs Windows PowerShell - standard on Windows 10 / 11).");
-    return { zip: zip, pdf: r.pdf, parts: parts.length };
+    var r = L.tfSave(dir, t), md = metaDir(dir), out = dir + "\\" + L.safeName((t.code ? t.code + " " : "") + t.title) + " - close-out " + L.today(), n = 0;
+    if (fso.FolderExists(out)) { try { fso.DeleteFolder(out, true); } catch (e) { throw new Error("The old close-out folder is open somewhere - close it and try again."); } }
+    L.mkdirs(out);
+    if (fso.FolderExists(dir + "\\Output")) { fso.CopyFolder(dir + "\\Output", out + "\\Output", true); n++; }
+    var extra = ["Task Summary.pdf", "Task Summary.html", "Notes.txt"]; for (var i = 0; i < extra.length; i++) if (fso.FileExists(md + "\\" + extra[i])) { fso.CopyFile(md + "\\" + extra[i], out + "\\" + extra[i], true); n++; }
+    return { folder: out, zip: "", pdf: r.pdf, parts: n };
   };
 
   /* ---------- the summary page ---------- */

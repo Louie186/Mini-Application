@@ -32,11 +32,10 @@ module.exports = async ({ page, out }) => {
   const runs0 = await page.evaluate(() => window.__runs.length);
   await t.evaluate(() => { openTF(byCode('TL-001')); tfShow('Output'); var r = LT.tfAdd(tfTask.folder, 'Output', ['C:\\In\\Kitchen layout.dwg'], false); tfAfter(r, 'x'); closeTF(); });
   const s2 = await sum();
-  ok(/Kitchen%20layout\.dwg/.test(s2) && /FF%26E_consolidated\.pdf/.test(s2) && (await page.evaluate(() => window.__runs.length)) > runs0, 'added a file and closed: summary + PDF made again, with the new file and the earlier ones');
+  ok(/Kitchen%20layout\.dwg/.test(s2) && /FF%26E_consolidated\.pdf/.test(s2) && (await page.evaluate(() => window.__runs.length)) == runs0, 'added a file and closed: the summary is made again (new file + earlier ones); no program run (Safe Edition)');
   ok(await page.evaluate(M => !!window.__mockFs.files[(M + '\\_task.backup.json').toLowerCase()], M), 'the previous _task.json is kept as _task.backup.json');
-  // a PDF that's open in a viewer can't be replaced: says so
-  await t.evaluate(M => { var del = LT.fso.DeleteFile; LT.fso.DeleteFile = function (p, f) { if (/\.pdf$/i.test(p)) throw new Error('Permission denied'); return del.call(this, p, f); }; openTF(byCode('TL-001')); $('tfUpd').click(); window.__msg = $('tfMsg').innerText; LT.fso.DeleteFile = del; }, M);
-  ok(/PDF is open in a viewer/.test(await t.evaluate(() => window.__msg)), 'PDF open in a viewer: "close it, then Update summary again"');
+  await t.evaluate(() => { openTF(byCode('TL-001')); $('tfUpd').click(); window.__msg = $('tfMsg').innerText; });
+  ok(/Summary updated/.test(await t.evaluate(() => window.__msg)) && /Microsoft Print to PDF/.test(await t.evaluate(() => window.__msg)), 'Update summary: the HTML; for a PDF it says how (Print to PDF)');
   await t.evaluate(() => closeTF());
   // 3. a folder made the old way (files at the top) is tidied on the next save
   await page.evaluate(() => { const fs = window.__mockFs, add = (p, t) => { fs.files[p.toLowerCase()] = { path: p, text: t, time: Date.now() }; let d = p.substring(0, p.lastIndexOf('\\')); while (d) { fs.dirs[d.toLowerCase()] = d; d = d.substring(0, d.lastIndexOf('\\')); } };

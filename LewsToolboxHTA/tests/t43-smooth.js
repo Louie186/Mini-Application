@@ -32,12 +32,7 @@ module.exports = async ({ page, out }) => {
   // Settings: the switch + graphics acceleration
   await page.click('.nb[data-k="settings"]'); await page.mouse.move(900, 680); await page.waitForTimeout(600);
   const st = page.frame({ url: /settings\.html/ }); await quiet(st);
-  await st.evaluate(() => { window.__reg = {}; LT.wsh.RegRead = function (k) { if (window.__reg[k] == null) throw new Error('none'); return window.__reg[k]; }; LT.wsh.RegWrite = function (k, v) { window.__reg[k] = v; }; LT.wsh.RegDelete = function (k) { delete window.__reg[k]; }; gpuShow(); });
-  ok(await st.evaluate(() => LT.$('smooth').checked && /off/.test(LT.$('gpuInfo').innerText)), 'Settings > Speed: Smooth mode ticked, graphics acceleration off');
-  await st.click('#bGpu'); await page.waitForTimeout(100);
-  ok(await st.evaluate(() => /FEATURE_GPU_RENDERING\\mshta\.exe/.test(Object.keys(window.__reg).join()) && window.__reg[Object.keys(window.__reg)[0]] == 1 && /on/.test(LT.$('gpuInfo').innerText)), 'Turn on graphics acceleration: one user setting for mshta.exe (HKCU), shown as on');
-  await st.click('#bGpuOff'); await page.waitForTimeout(100);
-  ok(await st.evaluate(() => Object.keys(window.__reg).length == 0 && /off/.test(LT.$('gpuInfo').innerText)), 'Turn it off again: the setting is removed');
+  ok(await st.evaluate(() => LT.$('smooth').checked && !LT.$('bGpu') && /changes no Windows settings/.test(document.body.innerText)), 'Settings > Speed: Smooth mode ticked; Safe Edition: no graphics-acceleration switch (no registry change)');
   await st.click('#smooth'); await page.waitForTimeout(400);
   ok(await page.evaluate(() => LT.settings().smooth === false && !LT.themeVars().smooth), 'Smooth mode off: animations come back');
   await st.click('#smooth'); await page.waitForTimeout(300);

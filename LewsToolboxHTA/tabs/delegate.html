@@ -133,7 +133,7 @@ table.cal td .n{font-weight:bold;font-size:.9em;margin-bottom:2px}
   <div class="muted" style="margin-bottom:8px">What the team sent back: an ACC link, or files / folders. Files stay where they are &ndash; only their location is kept (click to open).</div>
   <div id="oDrop" title="Drop files or folders from Explorer, or a link from the browser"><b>Drop files or folders here</b><span class="muted"> &ndash; or drag a link from the browser</span></div>
   <div style="display:flex;margin:8px 0"><input type="text" id="oLink" placeholder="Paste a link (https://acc...) or a file / folder path" style="flex:1 1 auto;margin:0 8px 0 0"><button class="btn primary" id="oAdd" style="margin:0">+ Add</button></div>
-  <div><button class="btn small" id="oPaste" title="Copy the files in Explorer (Ctrl+C) first">&#128203; Paste files (Ctrl+V)</button><button class="btn small" id="oFile">Browse a file...</button><button class="btn small" id="oFolder">A folder...</button><button class="btn small" id="oCopy" title="Copies the files into the task's folder (Output) - from Tasks">Copy into the task folder &rsaquo; Output</button></div>
+  <div><button class="btn small" id="oPaste" title="In Explorer: select the files, Shift + right-click &gt; Copy as path - then paste">&#128203; Paste files (Ctrl+V)</button><button class="btn small" id="oFile">Browse a file...</button><button class="btn small" id="oFolder">A folder...</button><button class="btn small" id="oCopy" title="Copies the files into the task's folder (Output) - from Tasks">Copy into the task folder &rsaquo; Output</button></div>
   <div id="oList"></div>
   <div class="acts"><span class="muted" id="oMsg"></span><span class="sp"></span><button class="btn" id="oBack" title="Not right yet: back to In progress with your comment">&#8617; Send back for changes...</button><button class="btn primary" id="oDone">Done</button></div>
 </div></div>
@@ -724,7 +724,7 @@ function sendBack(t, s) {
 }
 $("oAdd").onclick = function () { var v = LT.trim($("oLink").value); if (!v) { $("oLink").focus(); return; } if (addOut(v.split(/\r?\n/), "")) $("oLink").value = ""; };
 $("oLink").onkeydown = function (e) { e = e || window.event; if (e.keyCode == 13) { $("oAdd").onclick(); return false; } };
-$("oPaste").onclick = function () { var p = []; try { p = LT.clipPaths(); } catch (e) { } if (!p.length) { alert("Nothing to paste - in Explorer, select the files and press Ctrl+C first."); return; } addOut(p, "pasted"); };
+$("oPaste").onclick = function () { var p = []; try { p = LT.clipPaths(); } catch (e) { } if (!p.length) { alert("Nothing to paste.\n\n" + LT.PASTE_HINT); return; } addOut(p, "pasted"); };
 $("oFile").onclick = function () { LT.pickFile(function (p) { addOut([p], ""); }); };
 $("oFolder").onclick = function () { var f = LT.pickFolder("The folder with the output"); if (f) addOut([f], ""); };
 $("oCopy").onclick = function () { var tf = taskFolder(oFor.t), fs = []; for (var i = 0; i < (oFor.x.outputs || []).length; i++) if (oFor.x.outputs[i].kind == "file") fs.push(oFor.x.outputs[i].path);
@@ -1041,9 +1041,6 @@ function buildSimple(path, tasks, project, by, label) {
 
 /* ---------- HTML task pack (same as the web app) ---------- */
 function runtime() { return LT.readText(LT.appDir() + "\\core\\taskpack-runtime.js"); }
-function utf8(s) { return unescape(encodeURIComponent(s)); }
-function scramble(text, key) { var u = utf8(text), out = []; for (var i = 0; i < u.length; i++) out.push(String.fromCharCode(u.charCodeAt(i) ^ key.charCodeAt(i % key.length))); return window.btoa(out.join("")); }
-function randKey() { var s = ""; while (s.length < 24) { var c = String.fromCharCode(33 + Math.floor(Math.random() * 90)); if (c != '"' && c != "\\" && c != "<" && c != ">") s += c; } return s; }
 function ascii(s) { return ("" + s).replace(/[^\x20-\x7e]/g, function (c) { return "&#" + c.charCodeAt(0) + ";"; }); }
 function buildPack(path, tasks, project, by, label, person, exportId, team, copied, extra) {
   var list = [];
@@ -1055,15 +1052,15 @@ function buildPack(path, tasks, project, by, label, person, exportId, team, copi
   var pack = { id: exportId, projectId: "toolbox", project: project, by: by, at: LT.today(), label: label, person: person, MARK: MARK, tasks: list, team: team || [] };
   if (extra) for (var xk in extra) if (extra.hasOwnProperty(xk)) pack[xk] = extra[xk];
   var src = runtime(); src = src.substring(src.indexOf("{") + 1, src.lastIndexOf("}"));
-  var key = randKey(), blob = scramble(src + "\u0000" + JSON.stringify(pack), key);
+  /* Safe Edition: a plain, readable page - the task list as data (JSON) and the page's code as it is; nothing scrambled, nothing built at run time.
+     Plain ASCII (other letters as \uXXXX) and every "<" in the data written as \u003c, so the data can't close its own tag */
+  var data = JSON.stringify(pack).replace(/[^\x20-\x7e]|</g, function (c) { return "\\u" + ("000" + c.charCodeAt(0).toString(16)).slice(-4); });
   var html = '<!doctype html>\n<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">' +
     "<title>Tasks &#8212; " + ascii(esc(label)) + "</title></head><body>" +
     '<div id="app" style="font:16px system-ui;padding:24px">Opening your tasks&#8230;</div>' +
     '<noscript><p style="font:16px system-ui;padding:24px">Please open this file in Chrome or Edge.</p></noscript>' +
-    "<script>(function(k,d){try{var b=atob(d),u=new Uint8Array(b.length);for(var i=0;i<b.length;i++)u[i]=b.charCodeAt(i)^k.charCodeAt(i%k.length);" +
-    'var s=new TextDecoder().decode(u),j=s.indexOf("\\u0000");new Function("P",s.slice(0,j))(JSON.parse(s.slice(j+1)));}' +
-    'catch(e){document.getElementById("app").textContent="This file could not open. Please use Chrome or Edge, or ask for a new file.";}})(' +
-    '"' + key + '","' + blob + '");</scr' + "ipt></body></html>";
+    '<script type="application/json" id="lt-pack-data">' + data + "</scr" + "ipt>" +
+    "<script>/* Lew's Toolbox task pack - the page that shows the tasks above and saves your reply */\n(function (P) {" + src + "\n})(JSON.parse(document.getElementById(\"lt-pack-data\").textContent));</scr" + "ipt></body></html>";
   var f = fso.CreateTextFile(path, true, false); f.Write(html); f.Close();   // plain ASCII - opens the same everywhere
 }
 
@@ -1247,7 +1244,7 @@ function boardState() {
     if (g.boardAt && g.boardSig != boardSig(g)) o.stale.push(g.name); }
   return o;
 }
-/* copy a reference file / folder into <task folder>\Reference (only if new or changed); a .zip is also unzipped next to it */
+/* copy a reference file / folder into <task folder>\Reference (only if new or changed). Safe Edition: a .zip is copied as it is (unzip it yourself) */
 function boardCopy(r, dir, used, warn) {
   var isDir = r.kind == "folder", ok = isDir ? fso.FolderExists(r.value) : fso.FileExists(r.value); if (!ok) { warn.push(r.value); return ""; }
   var nm = LT.refBase(r.value), b = nm, n = 1; while (used[nm.toLowerCase()] && used[nm.toLowerCase()] != r.value.toLowerCase()) { n++; var dot = isDir ? -1 : b.lastIndexOf("."); nm = dot > 0 ? b.substring(0, dot) + " (" + n + ")" + b.substring(dot) : b + " (" + n + ")"; }
@@ -1256,7 +1253,7 @@ function boardCopy(r, dir, used, warn) {
   try { LT.mkdirs(dir);
     if (isDir) fso.CopyFolder(r.value, to, true);
     else { var same0 = false; try { var a = fso.GetFile(r.value), c = fso.GetFile(to); same0 = +a.Size == +c.Size && +new Date(a.DateLastModified) == +new Date(c.DateLastModified); } catch (x) { } if (!same0) fso.CopyFile(r.value, to, true);
-      if (/\.zip$/i.test(nm)) { var ud = dir + "\\" + nm.replace(/\.zip$/i, ""); if (!fso.FolderExists(ud)) LT.unzip(to, ud); } }
+    }
   } catch (e) { warn.push(nm + " (" + (e.message || e) + ")"); return ""; }
   return nm;
 }

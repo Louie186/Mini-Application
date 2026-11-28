@@ -513,32 +513,11 @@ function sizeWindow() {
     if (!s.win) window.moveTo(Math.max(0, (screen.availWidth - w - dw) / 2), Math.max(0, (screen.availHeight - h - dh) / 2));
   } catch (e) { }
 }
-/* Windows only finds the window/taskbar icon if the HTA points to it with a FULL path */
-function fixHtaIcon() {
-  try {
-    var ico = APP + "\\LewsToolbox.ico"; if (!fso.FileExists(ico) || !/\.hta$/i.test(SELF)) return;
-    var f = fso.OpenTextFile(SELF, 1, false, 0), t = f.ReadAll(); f.Close();
-    var re = /(<hta:application[^>]*?\sicon=")([^"]*)(")/i, m = re.exec(t);
-    if (!m || m[2] == ico || t.indexOf("LewsToolbox") < 0) return;
-    var nt = t.replace(re, "$1" + ico.replace(/\$/g, "$$$$") + "$3"), tmp = SELF + ".new";
-    var w = fso.CreateTextFile(tmp, true, false); w.Write(nt); w.Close();
-    fso.CopyFile(tmp, SELF, true); fso.DeleteFile(tmp);
-  } catch (e) { }
-}
-function makeShortcut(where) {
-  var ico = APP + "\\LewsToolbox.ico", lnk = where + "\\Lew's Toolbox.lnk";
-  var sc = LT.wsh.CreateShortcut(lnk);
-  sc.TargetPath = LT.env("%WINDIR%") + "\\System32\\mshta.exe";
-  sc.Arguments = '"' + SELF + '"'; sc.WorkingDirectory = APP; sc.Description = "Lew's Toolbox";
-  if (fso.FileExists(ico)) sc.IconLocation = ico + ",0";
-  sc.Save(); return lnk;
-}
+/* Safe Edition: the Toolbox never rewrites its own file and makes no shortcuts by itself.
+   To pin it: right-click LewsToolbox.hta > Send to > Desktop (create shortcut), then pin that shortcut */
 function taskbarShortcut() {
-  try {
-    var lnk = makeShortcut(LT.wsh.SpecialFolders("Desktop")); makeShortcut(APP);
-    LT.wsh.Run('explorer.exe /select,"' + lnk + '"', 1, false);
-    return lnk;
-  } catch (e) { alert("Couldn't make the shortcut:\n" + (e.message || e)); return null; }
+  alert("To pin the Toolbox to the taskbar:\n\n1. Right-click LewsToolbox.hta > Send to > Desktop (create shortcut).\n2. Right-click the new shortcut > Pin to taskbar\n    (Windows 11: right-click > Show more options > Pin to taskbar).");
+  return null;
 }
 
 (function start() {
@@ -585,7 +564,6 @@ function taskbarShortcut() {
   var rt = null;
   window.onresize = function () { if (rt) window.clearTimeout(rt); rt = window.setTimeout(function () { var s = LT.settings(); s.win = { w: document.documentElement.clientWidth, h: document.documentElement.clientHeight }; LT.saveSettings(s); }, 700); };
   show(LT.settings().lastTab || "launcher");
-  window.setTimeout(function () { fixHtaIcon(); try { var l = APP + "\\Lew's Toolbox.lnk"; if (!fso.FileExists(l)) makeShortcut(APP); } catch (e) { } }, 3000);
 })();
 </script>
 </body>

@@ -1,15 +1,16 @@
-// Safety net: if core\lt-transmittal.js didn't load in a page, the first LT.trIssued() etc. reads it from the core folder
+// Safe Edition: every page loads core\lt-transmittal.js itself; if it's missing, a clear message (nothing is loaded or run from a file by itself)
 const fs = require('fs'), path = require('path');
 module.exports = async ({ page }) => {
   const ok = (c, w) => console.log((c ? 'PASS ' : 'FAIL ') + w);
-  const trText = fs.readFileSync(path.join(__dirname, '..', 'core', 'lt-transmittal.js'), 'utf8');
+  const root = path.join(__dirname, '..'), pages = [];
+  const walk = d => fs.readdirSync(d).forEach(f => { const p = path.join(d, f); if (fs.statSync(p).isDirectory()) { if (f != 'tests') walk(p); } else if (/\.(html|hta)$/.test(f)) pages.push(p); });
+  walk(root);
+  const miss = pages.filter(p => { const s = fs.readFileSync(p, 'utf8'); return /core\/lt-core\.js/.test(s) && !/core\/lt-transmittal\.js/.test(s); });
+  ok(!miss.length, 'every page with lt-core.js also loads lt-transmittal.js' + (miss.length ? ': missing in ' + miss.join(', ') : ''));
   await page.click('.nb[data-k="register"]'); await page.waitForTimeout(400);
   const f = page.frame({ url: /register\.html/ });
   ok(await f.evaluate(() => /RORD|s\.log/.test('' + LT.trIssued)), 'normal load: the real helpers are used');
-  // load lt-core again on its own (as if lt-transmittal.js had failed): LT now only has the stubs
   await f.evaluate(() => new Promise(r => { const s = document.createElement('script'); s.src = '../core/lt-core.js'; s.onload = r; document.head.appendChild(s); }));
-  ok(await f.evaluate(() => !/s\.log/.test('' + LT.trIssued)), 'without the file: stubs in place');
-  await f.evaluate((t) => { const p = LT.appDir() + '\\core\\lt-transmittal.js', fs = window.top.__mockFs || window.__mockFs; fs.files[p.toLowerCase()] = { path: p, text: t, time: Date.now() }; }, trText);
-  const r = await f.evaluate(() => { try { const o = LT.trIssued(); return typeof o == 'object' && /s\.log/.test('' + LT.trIssued) && LT.revCmp('C02', 'C01') > 0 && LT.trSplit('A-10100-C02').rev == 'C02'; } catch (e) { return 'ERR ' + e.message; } });
-  ok(r === true, 'first call reads core\\lt-transmittal.js and works (' + r + ')');
+  const r = await f.evaluate(() => { window.__al = ''; window.alert = m => { window.__al = m; }; try { LT.trIssued(); return 'no error'; } catch (e) { return e.message + ' | ' + window.__al; } });
+  ok(/didn't load/.test(r) && /replace the whole LewsToolboxHTA folder/.test(r), 'without the file: a clear message, nothing loaded by itself (' + r.split('\n')[0] + ')');
 };

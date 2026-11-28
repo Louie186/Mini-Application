@@ -209,7 +209,7 @@ input{-ms-user-select:text;user-select:text}
     <div class="hint muted" id="dataPath"></div>
   </div>
   <div class="fld" style="display:none"><label>Taskbar</label>
-    <button class="btn" id="bPin" style="margin-left:0">Make taskbar shortcut (fixes the icon)</button>
+    <button class="btn" id="bPin" style="margin-left:0">How to pin it to the taskbar</button>
     <div class="hint muted">Puts a QuickLaunch shortcut with the right icon on your Desktop, ready to pin.</div>
   </div>
   <div class="acts"><span class="sp"></span><button class="btn primary" id="bSetClose">Done</button></div>
@@ -231,6 +231,7 @@ input{-ms-user-select:text;user-select:text}
 <div id="toast"></div>
 
 <script src="../core/lt-core.js"></script>
+<script src="../core/lt-transmittal.js"></script>
 <script>
 /* Lew's Toolbox: the list lives in the Toolbox data folder, or next to QuickLaunch.hta if picked in Settings */
 (function () { var s = LT.settings(); window.QL_DIR = s.launcherHome || LT.dataDir(); window.QL_SELF = LT.pathFromUrl(location.href); })();
@@ -279,46 +280,13 @@ function writeCsv(p,t){
   try{ var s=new ActiveXObject("ADODB.Stream"); s.Type=2; s.Charset="utf-8"; s.Open(); s.WriteText(t); s.SaveToFile(p,2); s.Close(); return; }catch(e){}
   var f=fso.CreateTextFile(p,true,false); f.Write(t.replace(/[^\u0000-\u00ff]/g,"?")); f.Close();
 }
-/* Run a PowerShell script hidden. Reads the script text and runs it, which works on PCs where
-   running .ps1 files is blocked by policy. */
-function runPS(path){
-  wsh.Run('powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -Command "iex ([IO.File]::ReadAllText(\''+path.replace(/'/g,"''")+'\'))"',0,false);
-}
-/* Windows only finds the window/taskbar icon if the HTA points to it with a FULL path,
-   so QuickLaunch writes that path into itself (once, or again if the folder moves). */
-function fixHtaIcon(){
-  try{
-    var ico=DIR+"\\QuickLaunch.ico"; if(!fso.FileExists(ico)||!fso.FileExists(SELF)||!/\.hta$/i.test(SELF)) return;
-    var f=fso.OpenTextFile(SELF,1,false,0), t=f.ReadAll(); f.Close();
-    var re=/(<hta:application[^>]*?\sicon=")([^"]*)(")/i, m=re.exec(t);
-    if(!m||m[2]==ico||t.indexOf("QuickLaunch")<0) return;
-    var nt=t.replace(re,"$1"+ico.replace(/\$/g,"$$$$")+"$3"), tmp=SELF+".new";
-    var w=fso.CreateTextFile(tmp,true,false); w.Write(nt); w.Close();
-    fso.CopyFile(tmp,SELF,true); fso.DeleteFile(tmp);
-  }catch(e){}
-}
-/* A proper Windows shortcut (with our icon) - this is what should be pinned to the taskbar.
-   Pinning the .hta itself makes Windows show the plain mshta icon. */
-function makeShortcut(where){
-  var ico=DIR+"\\QuickLaunch.ico", lnk=where+"\\QuickLaunch.lnk";
-  var sc=wsh.CreateShortcut(lnk);
-  sc.TargetPath=wsh.ExpandEnvironmentStrings("%WINDIR%")+"\\System32\\mshta.exe";
-  sc.Arguments='"'+SELF+'"'; sc.WorkingDirectory=DIR; sc.Description="QuickLaunch - one-click launcher";
-  if(fso.FileExists(ico)) sc.IconLocation=ico+",0";
-  sc.Save(); return lnk;
-}
+/* Safe Edition: no scripts are run, no shortcuts are made and this file never rewrites itself.
+   To pin it: right-click LewsToolbox.hta > Send to > Desktop (create shortcut), then pin that shortcut. */
 function shortcutForTaskbar(){
-  try{
-    var desk=wsh.SpecialFolders("Desktop"), lnk=makeShortcut(desk); makeShortcut(DIR);
-    wsh.Run('explorer.exe /select,"'+lnk+'"',1,false);
-    alert("A QuickLaunch shortcut with the right icon is now on your Desktop (it's selected).\n\n"
-      +"1. Unpin the old QuickLaunch from the taskbar (right-click it > Unpin).\n"
-      +"2. Right-click the new shortcut > Pin to taskbar\n    (Windows 11: right-click > Show more options > Pin to taskbar).\n"
-      +"3. Close QuickLaunch and open it from the new pin.");
-  }catch(e){ alert("Couldn't make the shortcut:\n"+(e.message||e)); }
+  alert("To pin the Toolbox to the taskbar:\n\n1. Right-click LewsToolbox.hta > Send to > Desktop (create shortcut).\n2. Right-click the new shortcut > Pin to taskbar\n    (Windows 11: right-click > Show more options > Pin to taskbar).");
 }
 /* JSON is built in; this is a safety net in case Windows runs the page in an old mode */
-var J=window.JSON||{parse:function(t){ return eval("("+t+")"); },stringify:function(o){
+var J=window.JSON||{parse:function(t){ throw new Error("JSON isn't available"); },stringify:function(o){
   if(o===null||o===undefined) return "null"; var t=typeof o;
   if(t=="number"||t=="boolean") return ""+o;
   if(t=="string") return '"'+o.replace(/\\/g,"\\\\").replace(/"/g,'\\"').replace(/\r/g,"\\r").replace(/\n/g,"\\n").replace(/\t/g,"\\t")+'"';
@@ -357,7 +325,7 @@ function parseDate(s){
   return null;
 }
 var _mf=null;
-function monthFirst(){ if(_mf===null){ _mf=false; try{ _mf=/^\s*M/i.test(wsh.RegRead("HKCU\\Control Panel\\International\\sShortDate")); }catch(e){} } return _mf; }
+function monthFirst(){ if(_mf===null){ _mf=false; try{ var t=new Date(2001,10,25).toLocaleDateString(); _mf=t.search(/11/)>=0&&t.search(/11/)<t.search(/25/); }catch(e){} } return _mf; }
 function cleanPath(t){
   t=trim((""+(t||"")).split(/[\r\n]+/)[0]);
   if(t.length>1&&t.charAt(0)=='"'&&t.charAt(t.length-1)=='"') t=trim(t.substring(1,t.length-1));
@@ -587,7 +555,7 @@ function currentList(){
   return out;
 }
 function iconSrc(it){
-  if(it.type=="web"){ var m=/^(?:[a-z]+:\/\/)?([^\/?#:]+)/i.exec(it.path); if(m&&/^(https?:|www\.)/i.test(it.path)) return "https://www.google.com/s2/favicons?sz=64&domain="+m[1]; return ""; }
+  if(it.type=="web") return "";   /* Safe Edition: no website icons from the internet - the built-in badge shows */
   if(it.icon){ try{ if(fso.FileExists(DATA+"\\"+it.icon)) return fileUrl(DATA+"\\"+it.icon); }catch(e){} }
   return "";
 }
@@ -679,11 +647,11 @@ function openItem(it){
       if(it.type!="web"){ var ok=exists(it.path); if(ok!=!missing[it.id]){ if(ok) delete missing[it.id]; else missing[it.id]=1; render(); } }
     },300);
   }catch(e){
-    try{ wsh.Run('explorer.exe "'+it.path+'"',1,false); it.opened++; it.last=now(); save(); }
+    try{ shApp().Explore(it.path); it.opened++; it.last=now(); save(); }
     catch(e2){ toast("Couldn't open "+it.name); }
   }
 }
-function openLocation(it){ try{ wsh.Run('explorer.exe /select,"'+it.path+'"',1,false); }catch(e){ toast("Couldn't open the folder"); } }
+function openLocation(it){ try{ shApp().ShellExecute("explorer.exe",'/select,"'+it.path+'"',"","open",1); }catch(e){ toast("Couldn't open the folder"); } }
 function copyText(t,msg){ try{ window.clipboardData.setData("Text",t); toast(msg); }catch(e){ prompt("Copy this:",t); } }
 
 /* ---------- missing-file check (one at a time so slow network drives don't freeze the window) ---------- */
@@ -698,60 +666,13 @@ function checkAll(){
   step();
 }
 
-/* ---------- background helper ----------
-   Checking files (slow on network drives) and grabbing real icons both happen in ONE hidden
-   PowerShell run, so the window opens straight away. If PowerShell is blocked we fall back to checkAll(). */
-var bgTimer=null, bgAgain=false;
+/* ---------- checking the items ----------
+   Safe Edition: done here, item by item (no helper script, no hidden program). Real program icons aren't fetched - the built-in ones are used */
 function background(withChecks){
-  if(!canSave) { if(withChecks) window.setTimeout(checkAll,3000); return; }
-  if(bgTimer){ bgAgain=true; return; }
-  var q=function(x){ return "'"+(""+x).replace(/'/g,"''")+"'"; }, jobs=[], ps="", st=DATA+"\\status.txt", dn=DATA+"\\helper.done";
-  for(var i=0;i<store.items.length;i++){ var it=store.items[i];
-    if(it.type=="web"||it.type=="folder"||it.iconFail==it.path) continue;
-    if(it.icon&&fso.FileExists(DATA+"\\"+it.icon)) continue;
-    jobs.push({it:it,rel:"icons\\"+it.id+".png"}); }
-  if(!withChecks&&!jobs.length) return;
-  try{
-    mkdir(ICONS); try{ fso.DeleteFile(st); }catch(e){} try{ fso.DeleteFile(dn); }catch(e){}
-    if(withChecks){
-      ps+="$c=@()\r\n";
-      for(var c=0;c<store.items.length;c++){ var ci=store.items[c]; if(ci.type!="web") ps+="$c+=,@("+q(ci.id)+","+q(ci.path)+")\r\n"; }
-      ps+="$o=@(); foreach($x in $c){ $o+=($x[0]+'|'+[int](Test-Path -LiteralPath $x[1])) }\r\n"
-        +"[IO.File]::WriteAllLines("+q(st+".tmp")+",[string[]]$o,[Text.Encoding]::Unicode); Move-Item -Force "+q(st+".tmp")+" "+q(st)+"\r\n";
-    }
-    if(jobs.length){
-      ps+="Add-Type -AssemblyName System.Drawing\r\n$j=@()\r\n";
-      for(var k=0;k<jobs.length;k++) ps+="$j+=,@("+q(jobs[k].it.path)+","+q(DATA+"\\"+jobs[k].rel)+")\r\n";
-      ps+="foreach($x in $j){ try{ $p=$x[0]; if($p -like '*.lnk'){ try{ $t=(New-Object -ComObject WScript.Shell).CreateShortcut($p).TargetPath; if($t -and (Test-Path -LiteralPath $t)){ $p=$t } }catch{} }\r\n"
-        +"  if(Test-Path -LiteralPath $p){ $i=[System.Drawing.Icon]::ExtractAssociatedIcon($p); if($i){ $tmp=$x[1]+'.tmp'; $i.ToBitmap().Save($tmp,[System.Drawing.Imaging.ImageFormat]::Png); Move-Item -Force $tmp $x[1] } } }catch{} }\r\n";
-    }
-    ps+="[IO.File]::WriteAllText("+q(dn)+",'1')\r\n";
-    var script=DATA+"\\helper.ps1"; writeText(script,ps);
-    runPS(script);
-  }catch(e){ if(withChecks) window.setTimeout(checkAll,3000); return; }
-  var tries=0, gotStatus=!withChecks;
-  bgTimer=window.setInterval(function(){
-    var changed=false, finished=false;
-    try{
-      if(!gotStatus&&fso.FileExists(st)){ gotStatus=true;
-        var lines=readText(st).split(/\r?\n/);
-        for(var l=0;l<lines.length;l++){ var m=/^(.+)\|([01])$/.exec(trim(lines[l])); if(!m) continue;
-          var was=!!missing[m[1]]; if(m[2]=="1") delete missing[m[1]]; else missing[m[1]]=1; if(was!=(m[2]=="0")) changed=true; }
-        try{ fso.DeleteFile(st); }catch(e){} }
-      for(var n=0;n<jobs.length;n++){ var jb=jobs[n]; if(!jb.done&&fso.FileExists(DATA+"\\"+jb.rel)){ jb.it.icon=jb.rel; jb.done=true; changed=true; } }
-      finished=fso.FileExists(dn);
-    }catch(e){}
-    if(changed) render();
-    if(finished||++tries>40){
-      window.clearInterval(bgTimer); bgTimer=null;
-      for(var f=0;f<jobs.length;f++) if(!jobs[f].done&&!missing[jobs[f].it.id]) jobs[f].it.iconFail=jobs[f].it.path; // don't retry every start
-      save(); try{ fso.DeleteFile(dn); }catch(e){}
-      if(!gotStatus) checkAll(); // PowerShell didn't run - check the slow way
-      if(bgAgain){ bgAgain=false; background(false); }
-    }
-  },600);
+  try{ if(fso.FileExists(DATA+"\\helper.ps1")) fso.DeleteFile(DATA+"\\helper.ps1",true); }catch(e){}   /* tidy up: older versions left a helper script here */
+  if(withChecks) window.setTimeout(checkAll,300);
 }
-function fetchIcons(){ background(false); }
+function fetchIcons(){ }
 
 /* ---------- add / edit ---------- */
 var nameTouched=false;
@@ -882,27 +803,14 @@ function reportHtml(list){
       +'</td><td>'+esc(it.from)+'</td><td style="white-space:nowrap">'+esc(fmtDate(it.date))+'</td><td class="loc">'+esc(it.path)+'</td></tr>'; }
   return h+'</table><div class="foot">Made with QuickLaunch</div></body></html>';
 }
-function findBrowser(){
-  var c=["%ProgramFiles(x86)%\\Microsoft\\Edge\\Application\\msedge.exe","%ProgramFiles%\\Microsoft\\Edge\\Application\\msedge.exe",
-         "%LocalAppData%\\Microsoft\\Edge\\Application\\msedge.exe","%ProgramFiles%\\Google\\Chrome\\Application\\chrome.exe",
-         "%ProgramFiles(x86)%\\Google\\Chrome\\Application\\chrome.exe","%LocalAppData%\\Google\\Chrome\\Application\\chrome.exe"];
-  for(var i=0;i<c.length;i++){ try{ var p=wsh.ExpandEnvironmentStrings(c[i]); if(fso.FileExists(p)) return p; }catch(e){} }
-  return "";
-}
 function exportPDF(){
   var list=currentList(); if(!list.length){ toast("Nothing to export"); return; }
-  toast("Making the PDF...");
   window.setTimeout(function(){
     try{
       mkdir(DATA); mkdir(EXPORTS);
       var pdf=exportName("pdf"), html=pdf.replace(/\.pdf$/,".html"); writeText(html,reportHtml(list));
-      var br=findBrowser();
-      if(br){
-        var prof=wsh.ExpandEnvironmentStrings("%TEMP%")+"\\QuickLaunch-pdf";
-        wsh.Run('"'+br+'" --headless --disable-gpu --no-first-run --no-pdf-header-footer --print-to-pdf-no-header --user-data-dir="'+prof+'" --print-to-pdf="'+pdf+'" "'+fileUrl(html)+'"',0,true);
-      }
-      if(fso.FileExists(pdf)){ try{ fso.DeleteFile(html); }catch(e){} shApp().ShellExecute(pdf,"","","open",1); toast("PDF saved with "+list.length+" item"+(list.length==1?"":"s")); }
-      else { shApp().ShellExecute(html,"","","open",1); alert("Your list has opened in the browser.\nPress Ctrl+P and choose \"Save as PDF\"."); }
+      /* Safe Edition: no hidden browser - the list opens, you print it to PDF */
+      shApp().ShellExecute(html,"","","open",1); alert("Your list has opened in the browser.\nPress Ctrl+P and choose \"Microsoft Print to PDF\" (or \"Save as PDF\").");
     }catch(e){ alert("Couldn't make the PDF:\n"+e.message); }
   },60);
 }
@@ -1025,7 +933,7 @@ function readOld(){
   try{
     if(!fso.FileExists(OLDFILE)) return null;
     var f=fso.OpenTextFile(OLDFILE,1,false,-1), t=f.AtEndOfStream?"":f.ReadAll(); f.Close();
-    var o; try{ o=J.parse(t); }catch(e){ o=eval("("+t+")"); }
+    var o; try{ o=J.parse(t); }catch(e){ o=null; }
     return (o&&o.shortcuts)?o.shortcuts:null;
   }catch(e){ return null; }
 }
@@ -1124,7 +1032,7 @@ function ensureTick(){ if(!tickT) tickT=window.setInterval(tick,100); tick(); }
 function timeUp(){
   try{ var w=wsh.ExpandEnvironmentStrings("%WINDIR%")+"\\Media\\", snd=["Alarm01.wav","Windows Notify System Generic.wav","chimes.wav"], f="";
     for(var i=0;i<snd.length;i++) if(fso.FileExists(w+snd[i])){ f=w+snd[i]; break; }
-    if(f) wsh.Run('powershell.exe -NoProfile -WindowStyle Hidden -Command "(New-Object Media.SoundPlayer \''+f+'\').PlaySync()"',0,false);
+    /* Safe Edition: no sound (it needed a helper program) */
   }catch(e){}
   toast("Time's up!"); try{ window.focus(); }catch(e){}
 }
@@ -1195,7 +1103,7 @@ function wire(){
   $("bDel").onclick=function(){ var it=byId(editId); if(it) deleteItem(it); };
   $("bBrowse").onclick=function(){ pickFile(function(p){ $("fPath").value=p; pathChanged(); }); };
   $("bFolder").onclick=function(){ pickFolder(function(p){ $("fPath").value=p; pathChanged(); }); };
-  $("bData").onclick=function(){ try{ mkdir(DATA); wsh.Run('explorer.exe "'+DATA+'"',1,false); }catch(e){} };
+  $("bData").onclick=function(){ try{ mkdir(DATA); shApp().Explore(DATA); }catch(e){} };
   $("bImpCsv").onclick=function(){ hideDlgs(); importFile(); };
   $("bImpOld").onclick=importOld;
   $("bPin").onclick=function(){ hideDlgs(); shortcutForTaskbar(); };

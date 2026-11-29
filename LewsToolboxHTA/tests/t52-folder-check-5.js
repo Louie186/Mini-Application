@@ -50,7 +50,7 @@ module.exports = async ({ page, out }) => {
   // ---------- Find from My set ----------
   await k.evaluate(() => setView('find')); await page.waitForTimeout(600);
   const f = page.frame({ url: /find\.html/ });
-  await f.evaluate(() => { cfg.roots = ['C:\\Out']; cfg.subs = true; save && save(); }); await f.click('#bSet'); await page.waitForTimeout(100);
+  await f.evaluate(() => { cfg.roots = ['C:\\Out']; cfg.subs = true; save && save(); }); await f.evaluate(() => { document.getElementById('bSet').click(); }); await page.waitForTimeout(100);
   await f.evaluate(() => { var m = document.querySelectorAll('#menu .mi'); for (var i = 0; i < m.length; i++) if (/Units/.test(m[i].innerText)) m[i].click(); }); await page.waitForTimeout(800);
   ok(await f.evaluate(() => ['10101', '10102', '10103', '10104'].every(n => $('q').value.indexOf('T1-ZZ-DR-A-' + n) >= 0)), 'Find: From My set fills the drawings to find');
 };

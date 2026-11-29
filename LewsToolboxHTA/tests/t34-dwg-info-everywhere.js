@@ -23,7 +23,7 @@ module.exports = async ({ page, out }) => {
   await page.evaluate(() => LTMain.show('find')); await page.waitForTimeout(1200); await page.mouse.move(900, 600);
   const fd = page.frame({ url: /find\.html/ });
   await fd.evaluate(() => { addFolder('C:\\New'); $('q').value = 'T1-ZZ-DR-A-2101\nT1-ZZ-DR-A-9999'; find(); });
-  const ft = await txt(fd); ok(/T1 · 1BRA · 🔗 A-21000/.test(ft), 'Find Drawings: Twr / Typo / Model');
+  const ft = await txt(fd); ok(/Tower\s*T1[\s\S]*Typology\s*1BRA[\s\S]*Model\s*🔗?\s*\S*A-21000/i.test(ft), 'Find Drawings: Tower / Typology / Model column');
   // Superseded
   await page.evaluate(() => LTMain.show('superseded')); await page.waitForTimeout(1200); await page.mouse.move(900, 600);
   const sp = page.frame({ url: /superseded\.html/ });

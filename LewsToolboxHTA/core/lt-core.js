@@ -742,8 +742,12 @@ var LT = (function () {
     return o; };
 
   /* ---------- version + "What's new" (shown once after an update; newest first) ---------- */
-  L.VERSION = "2026.11.62";
+  L.VERSION = "2026.11.63";
   L.WHATS_NEW = [
+    { v: "2026.11.63", items: [
+      "Folder Check > Find finds what Explorer finds: folders with very long paths are read (through their short name), folders with their own icon / OneDrive folders aren't skipped, and a name that just contains the number counts (\"contains\"). A folder that can't be read is reported",
+      "Find: a new, cleaner result - for each drawing its files with the LATEST ON TOP: Rev \u00b7 Type \u00b7 File name \u00b7 Folder \u00b7 Modified (date and time) \u00b7 size, with the drawing and its Tower \u00b7 Typology \u00b7 Model beside them and a thin line between drawings",
+      "Find: the drawings box uses the full width (scrolls for long lists, counts them); Find / Clear and one \"Add drawings from \u25be\" menu (Excel / CSV list, Drawing Register, My sets)"] },
     { v: "2026.11.62", items: [
       "Folder Check > Find: \"latest revision only\" no longer hides files silently - it says how many more are hidden (and how many have no revision in their name, e.g. ...-10100.pdf), with \"show all revisions\". Files without a revision show \"no rev in name\""] },
     { v: "2026.11.61", items: [

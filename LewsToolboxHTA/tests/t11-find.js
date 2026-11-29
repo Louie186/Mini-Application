@@ -21,8 +21,8 @@ module.exports = async ({ page, out }) => {
   await f.click('#bFind'); await page.waitForTimeout(800);
   const g = await f.evaluate(() => last.groups.map(x => x.q.text.slice(-11) + ': ' + x.files.map(y => y.rec.rev + (y.latest ? '*' : '') + '.' + y.rec.ext + '@' + y.loc).join(', ')));
   console.log('   ' + g.join('\n   '));
-  ok(g[0] == 'N-INT-10100: T0.pdf@Archive\\Old, T1.pdf@Proj\\01 WIP\\Tower 1\\PDF, T2*.pdf@Proj\\04 Published\\2026-11-01 Submission, T2*.dwg@Proj\\04 Published\\2026-11-01 Submission\\CAD', 'every revision found in both folders, oldest first, T2 latest, location shown');
-  ok(/T1\.pdf.*T2\*\.pdf@Proj\\02 Shared\\Tower 1/.test(g[1]), 'typed with a revision: still finds every revision; name with a title after it works');
+  ok(g[0] == 'N-INT-10100: T2*.pdf@Proj\\04 Published\\2026-11-01 Submission, T2*.dwg@Proj\\04 Published\\2026-11-01 Submission\\CAD, T1.pdf@Proj\\01 WIP\\Tower 1\\PDF, T0.pdf@Archive\\Old', 'every revision found in both folders, the latest (T2) on top, location shown');
+  ok(/T2\*\.pdf@Proj\\02 Shared\\Tower 1.*T1\.pdf/.test(g[1]), 'typed with a revision: still finds every revision; name with a title after it works');
   ok(g[2] == '10270: T1*.pdf@Proj\\02 Shared\\Tower 2', 'short number finds the drawing (date in front of the file name)');
   ok(g[3] == 'C-INT-30442: ', 'drawing with no file -> not found');
   const sum = await f.evaluate(() => document.getElementById('sum').innerText);
@@ -35,7 +35,7 @@ module.exports = async ({ page, out }) => {
   await f.selectOption('#fType', ''); await f.selectOption('#show', 'miss');
   ok(await f.evaluate(() => /Not found in these folders/.test(document.getElementById('res').innerHTML) && shown.length == 0), 'Show: not found only');
   await f.selectOption('#show', 'all');
-  ok(await f.evaluate(() => folderText().length == 6 && folderText()[0] == 'Q:\\Archive\\Old'), 'copy the folders gives full paths (6)');
+  ok(await f.evaluate(() => folderText().length == 6 && folderText().indexOf('Q:\\Archive\\Old') >= 0), 'copy the folders gives full paths (6)');
   ok(await f.evaluate(() => exportRows().length == 9 && exportRows()[8][5] == 'NOT FOUND'), 'export rows (7 files + 1 not found)');
   // long folder paths: the X stays visible and works; New search empties everything
   await page.evaluate(() => { const fs = window.__mockFs; ['C:\\Users\\F265\\DC\\ACCDocs\\Company\\25-0000\\Project Files\\102-WIP Very Long Folder Name For Testing', 'C:\\Users\\F265\\DC\\ACCDocs\\Company\\25-0000\\Project Files\\300-PUBLISHED Another Long Folder Name'].forEach(p => fs.dirs[p.toLowerCase()] = p); });

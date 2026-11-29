@@ -25,7 +25,8 @@
 .ty{display:inline-block;padding:1px 6px;font-size:.85em;font-weight:bold}
 .card3{margin:10px 14px 0;overflow-x:auto}
 #ft{width:100%;min-width:1060px;border-collapse:separate;border-spacing:0;table-layout:fixed;font-size:13px}
-#ft th{position:sticky;top:0;z-index:1;text-align:left;font-size:11px;letter-spacing:.04em;text-transform:uppercase;padding:9px 10px;font-weight:600}
+#ft th .rz{position:absolute;top:0;right:0;width:8px;height:100%;cursor:col-resize;z-index:2}#ft th .rz:after{content:"";position:absolute;right:0;top:25%;height:50%;border-left-width:1px;border-left-style:solid}body.rzing,body.rzing *{cursor:col-resize!important}
+#ft th{position:relative;position:sticky;top:0;z-index:1;text-align:left;font-size:11px;letter-spacing:.04em;text-transform:uppercase;padding:9px 10px;font-weight:600}
 #ft td{padding:7px 10px;vertical-align:top}#ft tr.g1 td{border-top-width:1px;border-top-style:solid}#ft tr:nth-child(2) td{border-top:0}
 #ft td.dc{padding:10px 12px}#ft .dn{font-family:Consolas,monospace;font-weight:bold;font-size:13.5px;word-wrap:break-word}#ft .dt{font-size:12px;margin-top:3px}#ft .dst{font-size:12px;margin-top:6px}#ft .dhid{font-size:12px;margin-top:4px}
 #ft .tl{font-size:12px;line-height:1.7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#ft .tk{display:inline-block;width:62px;font-size:10.5px;text-transform:uppercase;letter-spacing:.04em}
@@ -215,11 +216,44 @@ function size(n) { return !n ? "" : n >= 1048576 ? (Math.round(n / 104857.6) / 1
 function crumbs(p) { var a = ("" + p).split("\\"); return a.map(function (x) { return esc(x); }).join('<span class="sep">&rsaquo;</span><wbr>'); }
 /* long names break at - _ . (not in the middle of a word) */
 function soft(t) { return esc(t).replace(/([-_.])/g, "$1<wbr>"); }
+/* column widths: drag the edge of a heading; double-click it to go back to the normal widths */
+var COLS = ["Drawing", "Rev", "Type", "File name", "Folder", "Modified &middot; size", "Tower &middot; Typology &middot; Model"];
+var COLW = ["200px", "96px", "58px", "26%", "", "132px", "176px"];
+function colsHtml() {
+  var cw = cfg.cw && cfg.cw.length == COLS.length ? cfg.cw : null, c = "", t = "", tot = 0;
+  for (var i = 0; i < COLS.length; i++) {
+    var w = cw ? cw[i] + "px" : COLW[i]; if (cw) tot += cw[i];
+    c += '<col' + (w ? ' style="width:' + w + '"' : '') + '>';
+    t += '<th>' + COLS[i] + '<span class="rz" data-rz="' + i + '" title="Drag to change the width. Double-click: normal widths"></span>' + '</th>';
+  }
+  return '<table id="ft"' + (cw ? ' style="width:' + tot + 'px;min-width:0"' : '') + '><colgroup>' + c + '</colgroup><tr class="hd">' + t + '</tr>';
+}
+var RZ = null;
+function rzDown(e) {
+  e = e || window.event; var el = e.target || e.srcElement; if (!el || !el.getAttribute || el.getAttribute("data-rz") == null) return;
+  var tb = $("ft"); if (!tb) return; var th = tb.rows[0].cells, w = [];
+  for (var i = 0; i < th.length; i++) w.push(th[i].offsetWidth);
+  RZ = { i: +el.getAttribute("data-rz"), x: e.clientX, w0: w[+el.getAttribute("data-rz")] }; cfg.cw = w; rzApply();
+  document.body.className += " rzing"; if (e.preventDefault) e.preventDefault(); e.returnValue = false; return false;
+}
+function rzApply() {
+  var tb = $("ft"); if (!tb || !cfg.cw) return; var cs = tb.getElementsByTagName("col"), tot = 0;
+  for (var i = 0; i < cs.length; i++) { cs[i].style.width = cfg.cw[i] + "px"; tot += cfg.cw[i]; }
+  tb.style.minWidth = "0"; tb.style.width = tot + "px";
+}
+function rzMove(e) {
+  if (!RZ) return; e = e || window.event;
+  cfg.cw[RZ.i] = Math.max(40, Math.round(RZ.w0 + e.clientX - RZ.x)); rzApply(); return false;
+}
+function rzUp() { if (!RZ) return; RZ = null; document.body.className = document.body.className.replace(/\s*rzing/g, ""); save(); }
+function rzReset(e) {
+  e = e || window.event; var el = e.target || e.srcElement; if (!el || !el.getAttribute || el.getAttribute("data-rz") == null) return;
+  cfg.cw = null; save(); render();
+}
 function render() {
   if (!last) return;
   var mode = $("show").value, lat = $("latest").checked, ft = $("fType").value;
-  var h = ['<table id="ft"><colgroup><col style="width:200px"><col style="width:96px"><col style="width:58px"><col style="width:26%"><col><col style="width:132px"><col style="width:176px"></colgroup>' +
-    '<tr class="hd"><th>Drawing</th><th>Rev</th><th>Type</th><th>File name</th><th>Folder</th><th>Modified &middot; size</th><th>Tower &middot; Typology &middot; Model</th></tr>'];
+  var h = [colsHtml()];
   var nFound = 0, nFiles = 0, dirs = {}, nDirs = 0, nMiss = 0, nHid = 0, nNoRev = 0; shown = [];
   for (var i = 0; i < last.groups.length; i++) { var g = last.groups[i], fs = [];
     var gh = 0; for (var j = 0; j < g.files.length; j++) { var f = g.files[j]; if (ft && f.rec.ext != ft) continue; if (lat && !f.latest) { gh++; nHid++; if (!f.rec.rev) nNoRev++; continue; } fs.push(f); }
@@ -295,9 +329,12 @@ $("res").oncontextmenu = function (e) {
     "-", { label: "Copy the location", fn: function () { LT.copyText(IDX.dirs[x.rec.d].full); LT.toast("Copied"); } }, { label: "Copy the full path", fn: function () { LT.copyText(x.real || x.full); LT.toast("Copied"); } }]);
   if (e.preventDefault) e.preventDefault(); e.returnValue = false; return false;
 };
-function look() { LT.applyLook([".card3{border:1px solid {line};border-radius:{r2}px;background:{panel};box-shadow:0 1px 3px rgba(0,0,0,.06)}#ft th{background:{bg};color:{muted};border-bottom:1px solid {line}}#ft tr.g1 td{border-top-color:{line}}#ft td.dc{background:{bg}}#ft tr.fr:hover td{background:{hover}}#ft tr.lat td.fn{font-weight:bold}",
+function look() { LT.applyLook([".card3{border:1px solid {line};border-radius:{r2}px;background:{panel};box-shadow:0 1px 3px rgba(0,0,0,.06)}#ft th{background:{bg};color:{muted};border-bottom:1px solid {line}}#ft th .rz:after{border-left-color:{line}}#ft th .rz:hover:after,body.rzing #ft th .rz:after{border-left:2px solid {accent}}#ft tr.g1 td{border-top-color:{line}}#ft td.dc{background:{bg}}#ft tr.fr:hover td{background:{hover}}#ft tr.lat td.fn{font-weight:bold}",
   "#ft .dt,#ft .dst,#ft td.loc,#ft td.tm,#ft .sz,#ft .tk,#ft .nr{color:{muted}}#ft td.loc .sep{color:{accent}}#ft .dhid{color:{warn}}#ft .rv{border-radius:{rc}px;background:{chip}}#ft .rv.new{background:{okSoft};color:{ok}}#ft .lt{color:{ok}}#ft .ty{border-radius:{rc}px;background:{chip};color:{text}}#ft .t-pdf{background:{badSoft};color:{bad}}#ft .t-dwg{background:{accSoft};color:{accent}}#ft .cn{border-radius:{rc}px;background:{warnSoft};color:{warn}}#ft tr.gmiss td{background:{badSoft}}#ft td.nf{color:{bad}}", ".num{background:{accent};color:{accText};border-radius:{rc}px}", "#sum{border-bottom:1px solid {line}}", "#res{background:{panel}}", ".ty{background:{chip};color:{text};border-radius:{r}px}", ".fchip{background:{chip};border-radius:{r}px}.fchip .x:hover{background:{bad};color:#fff;border-radius:{r}px}", "tr.grp td{border-top:2px solid {line}}"]); }
 window.ltTheme = look; window.ltReload = function () { load(); IDX = null; showRoots(); };
+if (document.addEventListener) { document.addEventListener("mousedown", rzDown, false); document.addEventListener("mousemove", rzMove, false); document.addEventListener("mouseup", rzUp, false); document.addEventListener("dblclick", rzReset, false); }
+else { document.attachEvent("onmousedown", rzDown); document.attachEvent("onmousemove", rzMove); document.attachEvent("onmouseup", rzUp); document.attachEvent("ondblclick", rzReset); }
+document.onselectstart = function () { return !RZ; };
 window.ltReceive = function (what, value) { if (what == "open-folder" && fso.FolderExists(value)) { addFolder(value); } };
 look(); load(); showRoots(); LT.tabKeys();
 </script>

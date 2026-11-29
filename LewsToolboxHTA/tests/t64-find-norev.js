@@ -37,4 +37,15 @@ module.exports = async ({ page, out }) => {
   ok(/1 folder\(s\) couldn't be read/.test(await f.evaluate(() => $('sum').innerText)), 'a folder that can\'t be read is reported (not skipped silently)');
   await page.setViewportSize({ width: 1680, height: 1000 }); await f.evaluate(() => { $('q').value = '5013-KEO-T1-ZZ-PLN-INT-10100\r\n5013-KEO-T1-ZZ-PLN-INT-10101'; qCount(); find(); }); await page.waitForTimeout(300);
   await page.screenshot({ path: out + '/find_clean.png' });
+  // column widths: drag the edge of the "File name" heading wider; kept after a new render; double-click = normal widths
+  const box = await f.evaluate(() => { const r = document.querySelector('#ft th:nth-child(4) .rz').getBoundingClientRect(); const w = document.querySelector('#ft th:nth-child(4)').offsetWidth; return { x: r.left + r.width / 2, y: r.top + r.height / 2, w }; });
+  const bb = await f.locator('#ft th:nth-child(4) .rz').boundingBox(), fr = { x: bb.x + bb.width / 2 - box.x, y: bb.y + bb.height / 2 - box.y };
+  await page.mouse.move(fr.x + box.x, fr.y + box.y); await page.mouse.down(); await page.mouse.move(fr.x + box.x + 60, fr.y + box.y, { steps: 5 }); await page.mouse.move(fr.x + box.x + 120, fr.y + box.y, { steps: 5 }); await page.mouse.up();
+  const w1 = await f.evaluate(() => document.querySelector('#ft th:nth-child(4)').offsetWidth);
+  ok(Math.abs(w1 - box.w - 120) < 6, 'drag a column edge: File name column ' + box.w + 'px -> ' + w1 + 'px');
+  await f.evaluate(() => render());
+  ok(await f.evaluate(() => Math.abs(document.querySelector('#ft th:nth-child(4)').offsetWidth - cfg.cw[3]) < 3), '... the width is kept (saved with the Find settings)');
+  await page.screenshot({ path: out + '/find_resized.png' });
+  await f.dblclick('#ft th:nth-child(4) .rz');
+  ok(await f.evaluate(() => !cfg.cw && Math.abs(document.querySelector('#ft th:nth-child(4)').offsetWidth - 0) > 0), 'double-click a column edge: back to the normal widths');
 };

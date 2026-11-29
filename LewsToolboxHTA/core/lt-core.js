@@ -742,8 +742,10 @@ var LT = (function () {
     return o; };
 
   /* ---------- version + "What's new" (shown once after an update; newest first) ---------- */
-  L.VERSION = "2026.11.63";
+  L.VERSION = "2026.11.64";
   L.WHATS_NEW = [
+    { v: "2026.11.64", items: [
+      "Find: column widths can be changed - drag the edge of a column heading; the widths are kept. Double-click an edge to go back to the normal widths"] },
     { v: "2026.11.63", items: [
       "Folder Check > Find finds what Explorer finds: folders with very long paths are read (through their short name), folders with their own icon / OneDrive folders aren't skipped, and a name that just contains the number counts (\"contains\"). A folder that can't be read is reported",
       "Find: a new, cleaner result - for each drawing its files with the LATEST ON TOP: Rev \u00b7 Type \u00b7 File name \u00b7 Folder \u00b7 Modified (date and time) \u00b7 size, with the drawing and its Tower \u00b7 Typology \u00b7 Model beside them and a thin line between drawings",

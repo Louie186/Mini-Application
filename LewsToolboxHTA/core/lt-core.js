@@ -743,8 +743,10 @@ var LT = (function () {
     return o; };
 
   /* ---------- version + "What's new" (shown once after an update; newest first) ---------- */
-  L.VERSION = "2026.11.65";
+  L.VERSION = "2026.11.66";
   L.WHATS_NEW = [
+    { v: "2026.11.66", items: [
+      "Pin to the taskbar / Start with the Toolbox icon: Settings has the steps, with your own paths ready to copy (the shortcut location, Start in, the icon). You make the shortcut once by hand - the Toolbox makes nothing itself"] },
     { v: "2026.11.65", items: [
       "Drawing Register: correct a wrong drawing number (right-click a drawing > Correct the drawing number, or \u270e in its Set window). It keeps its Tower / Typology / status / sets; the old number and why stay as a note (shown under the title, in History, in the Excel export). A MIDP that still has the old number is read as the corrected one"] },
     { v: "2026.11.64", items: [

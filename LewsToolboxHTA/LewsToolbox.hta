@@ -516,7 +516,7 @@ function sizeWindow() {
 /* Safe Edition: the Toolbox never rewrites its own file and makes no shortcuts by itself.
    To pin it: right-click LewsToolbox.hta > Send to > Desktop (create shortcut), then pin that shortcut */
 function taskbarShortcut() {
-  alert("To pin the Toolbox to the taskbar:\n\n1. Right-click LewsToolbox.hta > Send to > Desktop (create shortcut).\n2. Right-click the new shortcut > Pin to taskbar\n    (Windows 11: right-click > Show more options > Pin to taskbar).");
+  show("settings"); window.setTimeout(function () { try { LTMain.send("settings", "pin", ""); } catch (e) { } }, 400);
   return null;
 }
 

@@ -283,7 +283,8 @@ function writeCsv(p,t){
 /* Safe Edition: no scripts are run, no shortcuts are made and this file never rewrites itself.
    To pin it: right-click LewsToolbox.hta > Send to > Desktop (create shortcut), then pin that shortcut. */
 function shortcutForTaskbar(){
-  alert("To pin the Toolbox to the taskbar:\n\n1. Right-click LewsToolbox.hta > Send to > Desktop (create shortcut).\n2. Right-click the new shortcut > Pin to taskbar\n    (Windows 11: right-click > Show more options > Pin to taskbar).");
+  try{ if(LT.main()){ LT.main().makeShortcut(); return; } }catch(e){}
+  alert("To pin the Toolbox to the taskbar with its icon: open the Toolbox > Settings > Pin to the taskbar / Start - the steps are there, with your paths ready to copy.");
 }
 /* JSON is built in; this is a safety net in case Windows runs the page in an old mode */
 var J=window.JSON||{parse:function(t){ throw new Error("JSON isn't available"); },stringify:function(o){

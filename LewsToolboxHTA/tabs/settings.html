@@ -84,9 +84,20 @@
   <button class="btn" id="bTr">Pick Lew's Tracker data folder...</button>
   <button class="btn" id="bTrOff">Unlink</button>
 
-  <div class="h">Taskbar</div>
-  <button class="btn" id="bPin">How to pin it to the taskbar</button>
-  <div class="muted">Right-click LewsToolbox.hta &gt; Send to &gt; Desktop (create shortcut), then right-click the shortcut &gt; Pin to taskbar.</div>
+  <div class="h" id="pinH">Pin to the taskbar / Start (with the Toolbox icon)</div>
+  <div class="pinBox" id="pinBox">
+    <div class="muted" style="margin-bottom:8px">Windows can't pin the open window: it belongs to <b>mshta.exe</b> (the Windows program that runs .hta files), so you get the wrong icon or no "Pin". A shortcut made like this pins properly, and the open window then sits on that same icon. <b>You make it once, by hand</b> &ndash; the Toolbox doesn't make it for you. Your own paths are filled in below.</div>
+    <ol class="pinSteps">
+      <li>Right-click an empty spot on the <b>Desktop</b> &rsaquo; <b>New &rsaquo; Shortcut</b>.</li>
+      <li>Paste this in <b>Type the location of the item</b>, then <b>Next</b>:<div class="pinRow"><code id="pinTarget"></code><button class="btn small" data-copy="pinTarget">Copy</button></div></li>
+      <li>Name it <b>Lew's Toolbox</b> &rsaquo; <b>Finish</b>.</li>
+      <li>Right-click the new shortcut &rsaquo; <b>Properties</b>. Paste this in <b>Start in</b>:<div class="pinRow"><code id="pinStart"></code><button class="btn small" data-copy="pinStart">Copy</button></div></li>
+      <li>Still in Properties: <b>Change Icon&hellip;</b> &rsaquo; paste this in <b>Look for icons in this file</b> &rsaquo; <b>Enter</b> &rsaquo; pick the icon &rsaquo; <b>OK</b> &rsaquo; <b>OK</b>:<div class="pinRow"><code id="pinIco"></code><button class="btn small" data-copy="pinIco">Copy</button></div></li>
+      <li>Right-click the shortcut &rsaquo; <b>Pin to taskbar</b> (Windows 11: <b>Show more options</b> first). <b>Pin to Start</b> works too, with the right icon.</li>
+      <li>Close the Toolbox and open it from the pinned icon. Old pins with the wrong icon: right-click &rsaquo; Unpin.</li>
+    </ol>
+    <div class="muted small">Moved the Toolbox folder? The paths above change &ndash; make the shortcut again. Still the old icon? Sign out and back in (Windows keeps old icons for a while).</div>
+  </div>
 
   <div class="h">What each tab does</div>
   <table class="grid" id="tabList" style="max-width:900px"></table>
@@ -121,7 +132,7 @@ function refresh() {
   LT.$("about").innerHTML = "Lew's Toolbox (HTA) &middot; <b>version " + LT.VERSION + "</b> &middot; program folder: " + LT.esc(LT.appDir()) + " &middot; settings for this PC: " + LT.esc(LT.settingsFile());
 }
 function save(fn) { var s = LT.settings(); fn(s); LT.saveSettings(s); refresh(); }
-function look() { LT.applyLook(); }
+function look() { LT.applyLook([".pinBox{max-width:900px;padding:14px 16px;border:1px solid {line};border-radius:{r2}px;background:{panel}}.pinSteps{margin:0;padding-left:22px}.pinSteps li{margin:0 0 10px;line-height:1.5}.pinRow{display:flex;align-items:center;margin-top:5px}.pinRow code{flex:1 1 auto;min-width:0;font-family:{mono};font-size:12.5px;padding:7px 10px;border-radius:{r}px;background:{bg};border:1px solid {line};word-break:break-all;margin-right:8px}"]); }
 
 document.body.onclick = function (e) {
   var t = e.target || e.srcElement, th = LT.up(t, "data-theme"), sz = LT.up(t, "data-size");
@@ -180,7 +191,15 @@ LT.$("bTr").onclick = function () {
   save(function (s) { s.trackerFolder = f; });
 };
 LT.$("bTrOff").onclick = function () { save(function (s) { s.trackerFolder = ""; }); };
-LT.$("bPin").onclick = function () { if (LT.main()) LT.main().makeShortcut(); };
+/* pin to the taskbar: the user makes the shortcut by hand; we only show their paths (nothing is made or changed here) */
+function pinFill() {
+  var hta = ""; try { hta = LT.pathFromUrl(top.location.href); } catch (e) { } if (!/\.hta$/i.test(hta)) hta = LT.appDir() + "\\LewsToolbox.hta";
+  var dir = hta.substring(0, hta.lastIndexOf("\\")), win = "C:\\Windows"; try { win = LT.env("%WINDIR%") || win; } catch (e2) { }
+  LT.$("pinTarget").innerHTML = LT.esc(win + "\\System32\\mshta.exe \"" + hta + "\""); LT.$("pinStart").innerHTML = LT.esc(dir); LT.$("pinIco").innerHTML = LT.esc(dir + "\\LewsToolbox.ico");
+}
+pinFill();
+LT.$("pinBox").onclick = function (e) { var b = LT.up((e || window.event).target || (e || window.event).srcElement, "data-copy"); if (!b) return; var t = LT.$(b.getAttribute("data-copy")).innerText; if (LT.copyText(t)) { LT.toast("Copied - paste it in Windows"); b.innerHTML = "&#10004; Copied"; window.setTimeout(function () { b.innerHTML = "Copy"; }, 1500); } };
+window.ltReceive = function (what) { if (what == "pin") { try { LT.$("pinH").scrollIntoView(); } catch (e) { } } };
 
 /* ---------- speed ---------- */
 LT.$("coreMove").onclick = function () { var on = this.checked; save(function (s) { s.coreMove = on; }); if (LT.main()) LT.main().themeChanged(window); LT.toast(on ? "The Core moves, also in Smooth mode" : "The Core is still in Smooth mode"); };

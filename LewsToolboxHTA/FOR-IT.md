@@ -77,6 +77,12 @@ scrambling) and fails if any of them appears.
 Older copies of the program (including the separate `QuickLaunch.hta`) still contain these and should be deleted.
 Older versions may also have left a `helper.ps1` file in the Launcher's data folder: the Safe Edition deletes it when it starts.
 
+## Taskbar shortcut (made by the user)
+
+- The program makes **no** shortcut. Settings only *shows* the steps and the text for a shortcut the user can make by hand in Windows:
+  target `%WINDIR%\System32\mshta.exe "<folder>\LewsToolbox.hta"`, Start in `<folder>`, icon `<folder>\LewsToolbox.ico`.
+- This is the normal way to pin an HTA to the taskbar with its own icon. If IT prefers, IT can make or refuse this shortcut.
+
 ## How to check
 
 - Every file is plain text, so you can search the folder for `powershell`, `.Run(`, `Reg`, `http`, `eval`, `new Function`.

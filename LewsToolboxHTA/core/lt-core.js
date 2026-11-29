@@ -742,8 +742,10 @@ var LT = (function () {
     return o; };
 
   /* ---------- version + "What's new" (shown once after an update; newest first) ---------- */
-  L.VERSION = "2026.11.61";
+  L.VERSION = "2026.11.62";
   L.WHATS_NEW = [
+    { v: "2026.11.62", items: [
+      "Folder Check > Find: \"latest revision only\" no longer hides files silently - it says how many more are hidden (and how many have no revision in their name, e.g. ...-10100.pdf), with \"show all revisions\". Files without a revision show \"no rev in name\""] },
     { v: "2026.11.61", items: [
       "SAFE EDITION: no command-line tools, no scripts, no hidden programs (no hidden browser or Word), no registry changes, no shortcuts, no internet, nothing scrambled. FOR-IT.html (in the folder) tells IT exactly what the Toolbox does - use it at work only with IT's OK",
       "PDFs: the page opens - Ctrl+P > Microsoft Print to PDF. Zips: close-out packs and transmittals to send are folders (right-click > Send to > Compressed folder)",

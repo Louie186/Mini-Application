@@ -568,6 +568,7 @@ For drawings someone sends you **to check**: the folder's own contents become yo
    - The newest revision is marked **latest** (order T → P → C, the same setting as Superseded)
    - ✖ **Not found** in red for drawings with no file
 - **Show:** every file / not found only / found only · **latest revision only** · file type
+  - **latest revision only** never hides files silently: the summary says how many more are hidden (and how many have **no revision in their name**, e.g. `…-10100.pdf`), with **show all revisions**. Files without a revision show *no rev in name*
 - **Copy the folders** (full paths), **Export ▾** (CSV, copy the result). Double-click = open the folder; right-click = open the file, copy the location
 
 ## Home

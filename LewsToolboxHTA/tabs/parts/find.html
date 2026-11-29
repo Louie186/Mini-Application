@@ -192,21 +192,22 @@ function fillTypes() { var a = []; for (var k in IDX.types) if (IDX.types.hasOwn
 function render() {
   if (!last) return;
   var mode = $("show").value, lat = $("latest").checked, ft = $("fType").value, h = ['<table class="grid"><tr><th>Drawing</th><th>Rev</th><th>Type</th><th>Location (folder)</th><th>File name</th>' + LT.dwgHead() + '</tr>'];
-  var nFound = 0, nFiles = 0, dirs = {}, nDirs = 0, nMiss = 0; shown = [];
+  var nFound = 0, nFiles = 0, dirs = {}, nDirs = 0, nMiss = 0, nHid = 0, nNoRev = 0; shown = [];
   for (var i = 0; i < last.groups.length; i++) { var g = last.groups[i], fs = [];
-    for (var j = 0; j < g.files.length; j++) { var f = g.files[j]; if (lat && !f.latest) continue; if (ft && f.rec.ext != ft) continue; fs.push(f); }
+    var gh = 0; for (var j = 0; j < g.files.length; j++) { var f = g.files[j]; if (ft && f.rec.ext != ft) continue; if (lat && !f.latest) { gh++; nHid++; if (!f.rec.rev) nNoRev++; continue; } fs.push(f); }
     if (g.files.length) nFound++; else nMiss++;
     if ((mode == "miss" && g.files.length) || (mode == "found" && !g.files.length)) continue;
     var tt = g.info && g.info.typo && g.info.typo != "-" ? esc(g.info.tower + " / " + g.info.typo) : "";
     var head = esc(g.q.short || g.q.text.toUpperCase() != g.q.base.toUpperCase() ? g.q.text : g.q.base) + (g.q.short && g.keys.length ? ' <span class="muted" style="font-weight:normal">&rarr; ' + esc(g.keys.length == 1 ? IDX.byKey[g.keys[0]][0].base : g.keys.length + " drawings") + "</span>" : "");
     if (!g.files.length) { h.push('<tr class="grp"><td class="no">' + head + '</td><td></td><td></td><td class="bad"><b>&#10006; Not found in ' + (cfg.roots.length > 1 ? "these folders" : "this folder") + "</b></td><td></td>" + LT.dwgCells(g.q.base) + "</tr>"); continue; }
-    if (!fs.length) { h.push('<tr class="grp"><td class="no">' + head + '</td><td></td><td></td><td class="muted">(' + g.files.length + " file(s), hidden by the filters)</td><td></td>" + LT.dwgCells(g.keys.length == 1 ? IDX.byKey[g.keys[0]][0].base : g.q.base) + "</tr>"); continue; }
+    if (!fs.length) { h.push('<tr class="grp"><td class="no">' + head + '</td><td></td><td></td><td class="muted">(' + g.files.length + " file(s), hidden by the filters - " + '<a href="#" data-showall="1">show all revisions</a>)</td><td></td>' + LT.dwgCells(g.keys.length == 1 ? IDX.byKey[g.keys[0]][0].base : g.q.base) + "</tr>"); continue; }
     for (var k = 0; k < fs.length; k++) { var x = fs[k]; shown.push(x); nFiles++; if (!dirs[x.loc]) { dirs[x.loc] = 1; nDirs++; }
-      var sub = g.q.short && g.keys.length > 1 && (k == 0 || fs[k - 1].rec.key != x.rec.key) ? '<div class="muted small">' + esc(x.rec.base) + "</div>" : "";
-      h.push("<tr" + (k == 0 ? ' class="grp"' : "") + ' data-s="' + (shown.length - 1) + '"><td class="no">' + (k == 0 ? head : "") + sub + "</td><td>" + (x.latest ? "<b>" + esc(x.rec.rev || "-") + '</b> <span class="ok small">latest</span>' : esc(x.rec.rev || "-")) + '</td><td><span class="ty">' + esc(x.rec.ext) + '</span></td><td class="loc">' + esc(x.loc) + '</td><td class="muted">' + esc(x.rec.n) + "</td>" + (k == 0 || sub ? LT.dwgCells(x.rec.base) : LT.dwgBlank()) + "</tr>"); } }
+      var sub = (g.q.short && g.keys.length > 1 && (k == 0 || fs[k - 1].rec.key != x.rec.key) ? '<div class="muted small">' + esc(x.rec.base) + "</div>" : "") + (k == 0 && gh ? '<div class="warn small">+ ' + gh + ' older / no-revision file(s) hidden &middot; <a href="#" data-showall="1">show all</a></div>' : "");
+      h.push("<tr" + (k == 0 ? ' class="grp"' : "") + ' data-s="' + (shown.length - 1) + '"><td class="no">' + (k == 0 ? head : "") + sub + "</td><td>" + (x.latest ? "<b>" + esc(x.rec.rev || "-") + '</b> <span class="ok small">latest</span>' : x.rec.rev ? esc(x.rec.rev) : '<span class="muted small" title="The file name has no revision (e.g. ...-10100.pdf)">no rev in name</span>') + '</td><td><span class="ty">' + esc(x.rec.ext) + '</span></td><td class="loc">' + esc(x.loc) + '</td><td class="muted">' + esc(x.rec.n) + "</td>" + (k == 0 || sub ? LT.dwgCells(x.rec.base) : LT.dwgBlank()) + "</tr>"); } }
   h.push("</table>");
   $("sum").className = "big";
-  $("sum").innerHTML = last.groups.length + " drawing(s) searched &middot; " + nFound + " found &middot; " + nFiles + " file(s) in " + nDirs + " folder(s)" + (nMiss ? ' &middot; <span class="bad">' + nMiss + " not found</span>" : ' &middot; <span class="ok">all found</span>') + (IDX && IDX.stopped ? ' &middot; <span class="warn">folders only partly read (stopped)</span>' : "");
+  $("sum").innerHTML = last.groups.length + " drawing(s) searched &middot; " + nFound + " found &middot; " + nFiles + " file(s) in " + nDirs + " folder(s)" + (nMiss ? ' &middot; <span class="bad">' + nMiss + " not found</span>" : ' &middot; <span class="ok">all found</span>') +
+    (nHid ? ' &middot; <span class="warn">' + nHid + " more file(s) hidden by &ldquo;latest revision only&rdquo;" + (nNoRev ? " (" + nNoRev + " with no revision in the name)" : "") + '</span> <a href="#" data-showall="1">show all revisions</a>' : "") + (IDX && IDX.stopped ? ' &middot; <span class="warn">folders only partly read (stopped)</span>' : "");
   $("res").innerHTML = h.join("") + '<div class="muted" style="padding:10px 14px">Double-click a line to open its folder. Right-click: open the file, copy the location.</div>';
 }
 function exportRows() {
@@ -237,7 +238,8 @@ $("bReg").onclick = regShow;
 $("rTower").onchange = regCount; $("rTypo").onchange = regCount; $("rCat").onchange = regCount;
 $("rCancel").onclick = function () { $("ovReg").style.display = "none"; };
 $("rOk").onclick = function () { var a = regPick(); $("ovReg").style.display = "none"; if (!a.length) return; var cur = LT.trim($("q").value); $("q").value = (cur ? cur + "\r\n" : "") + a.join("\r\n"); save(); LT.toast(a.length + " drawings added"); };
-$("show").onchange = render; $("latest").onclick = render; $("fType").onchange = render;
+$("show").onchange = render; $("latest").onclick = render;
+document.body.onclick = function (e) { e = e || window.event; var t = e.target || e.srcElement; if (t && t.getAttribute && t.getAttribute("data-showall")) { $("latest").checked = false; render(); if (e.preventDefault) e.preventDefault(); e.returnValue = false; return false; } }; $("fType").onchange = render;
 $("bFolders").onclick = function () { if (!shown.length) { alert("Find something first."); return; } var a = folderText(); if (LT.copyText(a.join("\r\n"))) LT.toast(a.length + " folder(s) copied"); };
 $("bExport").onclick = function (e) { var r = this.getBoundingClientRect(); (e || window.event).cancelBubble = true;
   LT.menu(r.left - 150, r.bottom + 2, [{ label: "Excel / CSV of everything found", fn: function () { if (!last) { alert("Find something first."); return; } var f = LT.exportsDir() + "\\FindDrawings_" + LT.stamp() + ".csv"; LT.writeCsv(f, exportRows()); LT.open(f); } },

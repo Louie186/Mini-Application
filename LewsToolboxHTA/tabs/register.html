@@ -128,6 +128,18 @@ textarea{width:100%;font-family:Consolas,monospace;font-size:.9em}
   <div class="acts"><button class="btn" id="edNa" title="General drawings that belong to no tower / typology">Not for a typology ( - )</button><span class="sp"></span><button class="btn" id="edCancel">Cancel</button><button class="btn primary" id="edOk">Save</button></div>
 </div></div>
 
+<!-- correct a drawing number: the old one stays as a note -->
+<div class="ov" id="ovFix"><div class="card" style="width:600px">
+  <h3>&#9998; Correct the drawing number</h3>
+  <div class="muted small" id="fxInfo" style="margin-bottom:10px"></div>
+  <div class="fld"><label>Now in the register</label><div id="fxOld" class="fxno"></div></div>
+  <div class="fld"><label>Correct number <span class="muted small">(with or without the revision: &hellip;-30160 or &hellip;-30160-T0)</span></label><input type="text" id="fxNew" class="fxin" autocomplete="off"></div>
+  <div class="fld"><label>Why <span class="muted small">(kept as a note with the drawing)</span></label><input type="text" id="fxWhy" placeholder="e.g. wrong code in the MIDP - PLN should be SEC"></div>
+  <div id="fxHint" class="small"></div>
+  <div class="muted small" style="margin-top:8px">The old number is kept in the drawing&rsquo;s history. If the next MIDP still has the old number, it is read as the corrected one.</div>
+  <div class="acts"><span class="sp"></span><button class="btn" id="fxCancel">Cancel</button><button class="btn primary" id="fxOk">Correct it</button></div>
+</div></div>
+
 <!-- setup -->
 <div class="ov" id="ovSetup"><div class="card" style="width:720px">
   <h3>Setup for this project</h3>
@@ -297,8 +309,10 @@ function parseRows(rows) {
   for (var r = 0; r < rows.length; r++) { var row = rows[r], a = LT.cell(row, nc); if (!a) continue;
     if (LT.isDocNo(a)) { var f = up(a.split(/[-_]/)[0]); firsts[f] = (firsts[f] || 0) + 1;
       if (pre && up(a).indexOf(pre) != 0) continue;
-      var s = splitNo(a); if (seen[s.key]) { dup.push(s.base); continue; } seen[s.key] = 1;
-      out.push({ num: s.base, key: s.key, rev: s.rev, title: LT.trim(LT.cell(row, tc)).replace(/\s+/g, " "), cat: cat }); }
+      var s = splitNo(a), fx = P.fix && P.fix[s.key] && P.drawings[P.fix[s.key]] ? P.fix[s.key] : "";
+      if (fx) s = { base: P.drawings[fx].num, key: fx, rev: s.rev, was: s.base };
+      if (seen[s.key]) { dup.push(s.was || s.base); continue; } seen[s.key] = 1;
+      out.push({ num: s.base, key: s.key, rev: s.rev, title: LT.trim(LT.cell(row, tc)).replace(/\s+/g, " "), cat: cat, was: s.was || "" }); }
     else if (/[A-Za-z]/.test(a)) { var other = 0; for (var c = 0; c < row.length; c++) if (c != nc && LT.trim(row[c])) other++; if (other <= 1) cat = a.replace(/\s+/g, " "); } }
   return { list: out, dup: dup, numCol: nc, titleCol: tc };
 }
@@ -341,6 +355,8 @@ function showDiff() {
     if (d.back.length) h.push('<div class="h">&#8617; Back in the MIDP: ' + d.back.length + "</div>" + li(d.back, function (x) { return "<b>" + esc(x.num) + "</b> " + esc(x.title); }, 6));
     h.push('<div class="h">&#10004; Same: ' + d.same + "</div>");
   }
+  var nFx = 0; for (var fq = 0; fq < R.list.length; fq++) if (R.list[fq].was) nFx++;
+  if (nFx) h.push('<div class="small" style="margin-top:6px">&#9998; ' + nFx + " drawing(s) still have their old (wrong) number in this MIDP &ndash; read as the number you corrected.</div>");
   if (R.dup.length) h.push('<div class="warn small">' + R.dup.length + " number(s) are in the MIDP twice; the first one is used: " + esc(R.dup.slice(0, 5).join(", ")) + "</div>");
   h.push('<div class="muted small" style="margin-top:8px">New drawings get a Tower / Typology guess (shown in orange until you accept it).</div>');
   $("ldTxt").innerHTML = h.join(""); $("ovLoad").style.display = "block";
@@ -349,7 +365,7 @@ function applyMidp() {
   var d = pending.diff, D = P.drawings, list = pending.R.list, ch = {}, only = {};
   for (var i = 0; i < list.length; i++) { var x = list[i], o = D[x.key];
     if (!o) { o = D[x.key] = { num: x.num, title: x.title, cat: x.cat, rev: x.rev, tower: "", typo: "", model: "", how: "", ok: false, first: LT.today() }; if (P.last) ch[x.key] = "new"; else if (d.known) ch[x.key] = "new"; only[x.key] = 1; }
-    else { if (P.last && o.inMidp === false) ch[x.key] = "back"; else if (P.last && normT(o.title) != normT(x.title)) { ch[x.key] = "changed"; o.oldTitle = o.title; } o.title = x.title; o.cat = x.cat; o.rev = x.rev; o.num = x.num; }
+    else { if (P.last && o.inMidp === false) ch[x.key] = "back"; else if (P.last && normT(o.title) != normT(x.title)) { ch[x.key] = "changed"; o.oldTitle = o.title; } o.title = x.title; o.cat = x.cat; if (x.rev || !x.was) o.rev = x.rev; o.num = x.num; }
     o.inMidp = true; only[x.key] = 1; }
   for (var g = 0; g < d.gone.length; g++) { D[d.gone[g]].inMidp = false; ch[d.gone[g]] = "removed"; }
   if (!P.last) for (var q in D) if (D.hasOwnProperty(q) && !only[q] && D[q].inMidp !== true) D[q].inMidp = false;
@@ -409,7 +425,7 @@ function pass(k, d, s, noText) {
 /* the typed filters (Search + the boxes under the headings): checked on rows already drawn, so typing doesn't redraw the list */
 function textPass(k, d, s) {
   var q = LT.trim($("search").value).toLowerCase();
-  if (q) { var all = (d.num + " " + d.title + " " + (d.cat || "")).toLowerCase(), ws = q.split(/\s+/); for (var w = 0; w < ws.length; w++) if (ws[w] && all.indexOf(ws[w]) < 0) return false; }
+  if (q) { var all = (d.num + " " + d.title + " " + (d.cat || "") + " " + fixNums(d)).toLowerCase(), ws = q.split(/\s+/); for (var w = 0; w < ws.length; w++) if (ws[w] && all.indexOf(ws[w]) < 0) return false; }
   for (var cf in CF) if (CF.hasOwnProperty(cf) && LT.trim(CF[cf]) && !wordsIn(cfText(cf, k, d, s), CF[cf])) return false;
   return true;
 }
@@ -419,9 +435,9 @@ function cfOn() { for (var k in CF) if (CF.hasOwnProperty(k) && LT.trim(CF[k])) 
 function wordsIn(text, q) { text = (" " + (text || "") + " ").toLowerCase(); var ws = LT.trim(q).toLowerCase().split(/\s+/);
   for (var i = 0; i < ws.length; i++) { var w = ws[i]; if (!w) continue; if (w.charAt(0) == "-" && w.length > 1) { if (text.indexOf(w.substring(1)) >= 0) return false; } else if (text.indexOf(w) < 0) return false; } return true; }
 function cfText(c, k, d, s) {
-  if (c == "num") return d.num; if (c == "rev") return d.rev; if (c == "title") return d.title + " " + (d.oldTitle || ""); if (c == "cat") return d.cat; if (c == "tower") return d.tower; if (c == "typo") return d.typo;
+  if (c == "num") return d.num + " " + fixNums(d); if (c == "rev") return d.rev; if (c == "title") return d.title + " " + (d.oldTitle || ""); if (c == "cat") return d.cat; if (c == "tower") return d.tower; if (c == "typo") return d.typo;
   if (c == "model") return modelOf(d); if (c == "st") return dStat(k, d).text;
-  if (c == "note") return (d.misList ? "not as model list mismatch " : "") + (CONF0 && CONF0[k] ? "conflict " : "") + (s.isNew ? "new " : "") + (s.chg ? "title changed " : "") + (s.gone ? "removed " : "") + (!d.typo && !s.gone ? "set tower typology " : !d.ok && d.typo ? "guess " : "") + (d.link ? "link" : "");
+  if (c == "note") return (d.misList ? "not as model list mismatch " : "") + (CONF0 && CONF0[k] ? "conflict " : "") + (s.isNew ? "new " : "") + (s.chg ? "title changed " : "") + (s.gone ? "removed " : "") + (!d.typo && !s.gone ? "set tower typology " : !d.ok && d.typo ? "guess " : "") + (d.link ? "link " : "") + (d.fixes && d.fixes.length ? "number corrected " + fixNums(d) : "");
   return "";
 }
 function cfBox(c) { return '<input type="text" class="cfi" data-cf="' + c + '" value="' + esc(CF[c] || "") + '" placeholder="filter" title="Words to keep (all of them). -word = leave out. e.g. enlarged -kitchen">'; }
@@ -473,12 +489,13 @@ function render() {
     if (s.isNew) note.push('<span class="tag ok">' + (P.changes[k] == "back" ? "BACK" : "NEW") + "</span>");
     if (s.chg) note.push('<span class="tag warn" title="was: ' + esc(d.oldTitle || "") + '">TITLE CHANGED</span>');
     if (s.gone) note.push('<span class="tag bad">REMOVED</span>');
+    if (d.fixes && d.fixes.length) note.push('<span class="tag fxt" data-fxk="' + esc(k) + '" title="' + esc(fixTip(d)) + '">&#9998; NUMBER CORRECTED</span>');
     if (d.link) note.push('<span class="lnk" data-lnk="' + esc(k) + '" title="' + esc(d.link) + '">&#128279; link</span>');
     if (d.misList && !s.gone) note.push('<span class="tag bad" title="' + esc(d.misList) + ' - double-click to fix">&#9888; NOT AS MODEL LIST</span>');
     if (CONF[k]) note.push('<span class="tag bad" title="' + esc(CONF[k]) + ' - double-click to fix">&#9888; CONFLICT</span>');
     if (!d.typo && !s.gone) note.push('<span class="bad">set Tower / Typology</span>');
     else if (!d.ok && d.typo) note.push('<span class="warn small">guess' + (d.how == "like" ? " &ndash; like " + esc((d.like || "").split("-").pop()) : d.how == "rule" ? " &ndash; rule" : d.how == "group" ? " &ndash; section" : "") + "</span>");
-    h.push('<tr data-k="' + esc(k) + '"' + (tp ? "" : ' style="display:none"') + '><td class="tk"><input type="checkbox" style="height:auto"' + (ticked[k] ? " checked" : "") + '></td><td class="no">' + esc(d.num) + '</td><td class="nw">' + esc(d.rev || "") + "</td>" + (view == "status" ? stCell(k, d) : "") + "<td>" + esc(d.title) + (s.chg ? '<div class="muted small">was: ' + esc(d.oldTitle || "") + "</div>" : "") + '</td><td class="cat muted">' + esc(d.cat || "") + "</td><td" + (d.ok ? ' class="nw"' : ' class="warn g nw"') +  ' title="' + esc(d.tower) + '">' + (d.tower || s.gone ? esc(d.tower) : asBtn("tower")) + "</td><td" + (d.ok ? ' class="nw"' : ' class="warn g nw"') + ' title="' + esc(d.typo) + '">' + (d.typo || s.gone ? esc(d.typo) : asBtn("typo")) + '</td><td class="nw" title="' + esc(modelOf(d)) + '">' + (modelOf(d) && modelLink(modelOf(d)) ? '<span class="mlk" data-ml="' + esc(modelLink(modelOf(d))) + '">' + esc(modelOf(d)) + "</span>" : modelOf(d) || s.gone || d.typo == "-" ? esc(modelOf(d)) : asBtn("model")) + "</td><td>" + note.join(" ") + "</td></tr>"); }
+    h.push('<tr data-k="' + esc(k) + '"' + (tp ? "" : ' style="display:none"') + '><td class="tk"><input type="checkbox" style="height:auto"' + (ticked[k] ? " checked" : "") + '></td><td class="no">' + esc(d.num) + '</td><td class="nw">' + esc(d.rev || "") + "</td>" + (view == "status" ? stCell(k, d) : "") + "<td>" + esc(d.title) + (s.chg ? '<div class="muted small">was: ' + esc(d.oldTitle || "") + "</div>" : "") + (d.fixes && d.fixes.length ? '<div class="fxw small" title="' + esc(fixTip(d)) + '">&#9998; number was <s>' + esc(d.fixes[0].from) + "</s>" + (d.fixes[0].why ? " &middot; " + esc(d.fixes[0].why) : "") + " &middot; " + esc(d.fixes[0].date.split(" ")[0]) + "</div>" : "") + '</td><td class="cat muted">' + esc(d.cat || "") + "</td><td" + (d.ok ? ' class="nw"' : ' class="warn g nw"') +  ' title="' + esc(d.tower) + '">' + (d.tower || s.gone ? esc(d.tower) : asBtn("tower")) + "</td><td" + (d.ok ? ' class="nw"' : ' class="warn g nw"') + ' title="' + esc(d.typo) + '">' + (d.typo || s.gone ? esc(d.typo) : asBtn("typo")) + '</td><td class="nw" title="' + esc(modelOf(d)) + '">' + (modelOf(d) && modelLink(modelOf(d)) ? '<span class="mlk" data-ml="' + esc(modelLink(modelOf(d))) + '">' + esc(modelOf(d)) + "</span>" : modelOf(d) || s.gone || d.typo == "-" ? esc(modelOf(d)) : asBtn("model")) + "</td><td>" + note.join(" ") + "</td></tr>"); }
   h.push("</table>");
   var nMis = 0; for (var mk0 in D) if (D.hasOwnProperty(mk0) && D[mk0].misList) nMis++;
   if (nMis) $("sum").innerHTML += ' &middot; <b class="bad" title="Type mismatch in the Note filter to see them">&#9888; ' + nMis + " not as the model list</b>";
@@ -884,6 +901,7 @@ function bindSets() {
 var ST_LIST = ["Not started", "In progress", "Checked", "Issued"], ISS = {}, stF = "";
 function dStat(k, d) {
   var x = ISS[k] || ISS[(d.num || "").toUpperCase()];
+  for (var fi = 0; !x && d.fixes && fi < d.fixes.length; fi++) { var fs0 = splitNo(d.fixes[fi].from); x = ISS[fs0.key] || ISS[up(d.fixes[fi].from)]; }
   if (x && (!d.st || !d.stAt || d.stAt <= x.last.date)) return { st: "Issued", x: x, text: "Issued " + (x.last.rev || "") + " \u00b7 " + x.last.no + " \u00b7 " + LT.fmtDate(x.last.date) };
   var st = d.st || "Not started"; return { st: st, x: x, text: st + (x ? "  (issued " + (x.last.rev || "") + " " + x.last.no + ")" : "") };
 }
@@ -1119,7 +1137,8 @@ function edSizeLoad() { var z = null; try { z = LT.settings().edSize; } catch (e
 function setPair(t, y, m) { fillTower(t); fillTypo(y); fillModel(m); edShow(); edCheck(); }
 function edit(ks, focus) {
   if (!ks.length) return; editKeys = ks; var d = P.drawings[ks[0]], one = ks.length == 1; EK = known(ks);
-  $("edH").innerHTML = one ? esc(d.num) : "Set " + ks.length + " drawings";
+  $("edH").innerHTML = one ? esc(d.num) + ' <span class="fxl" id="edFix" title="The number is wrong? Correct it - the old one is kept as a note">&#9998; correct the number</span>' : "Set " + ks.length + " drawings";
+  if (one) $("edFix").onclick = function () { $("ovEdit").style.display = "none"; fixOpen(ks[0]); };
   $("edInfo").innerHTML = one ? esc(d.title) + (d.cat ? "<br>" + esc(d.cat) : "") + (!d.ok && d.typo ? '<br><span class="warn">Guess' + (d.how == "like" ? " &ndash; same as " + esc(d.like) : d.how == "rule" ? " &ndash; from a typology rule" : " &ndash; its section has no typologies") + "</span>" : "") : "&ldquo;(leave as it is)&rdquo; keeps what each drawing has.";
   $("edTower").value = ""; $("edTypo").value = ""; $("edModel").value = ""; $("edLink").value = one ? d.link || "" : "";
   $("edTowerS").innerHTML = opt(one ? d.tower || "" : KEEP, "", true); fillTower(one ? d.tower || "" : KEEP);
@@ -1259,9 +1278,9 @@ function impDo() {
 
 /* ---------- export ---------- */
 function exportRows(full) {
-  var t = [full ? ["DRAWING NUMBER", "REV", "DESCRIPTION", "SECTION", "TOWER", "TYPOLOGY", "MODEL", "STATUS", "CHECKED"] : ["DRAWING NUMBER", "DESCRIPTION", "TOWER", "TYPOLOGY", "MODEL"]], D = P.drawings;
+  var t = [full ? ["DRAWING NUMBER", "REV", "DESCRIPTION", "SECTION", "TOWER", "TYPOLOGY", "MODEL", "STATUS", "CHECKED", "NOTE"] : ["DRAWING NUMBER", "DESCRIPTION", "TOWER", "TYPOLOGY", "MODEL"]], D = P.drawings;
   for (var i = 0; i < shown.length; i++) { var k = shown[i], d = D[k], c = P.changes[k] || "";
-    t.push(full ? [d.num, d.rev || "", d.title, d.cat || "", d.tower, d.typo, modelOf(d), d.inMidp === false ? "removed" : c, d.ok ? "yes" : d.typo ? "guess" : "no"] : [d.num, d.title, d.tower, d.typo, modelOf(d)]); }
+    t.push(full ? [d.num, d.rev || "", d.title, d.cat || "", d.tower, d.typo, modelOf(d), d.inMidp === false ? "removed" : c, d.ok ? "yes" : d.typo ? "guess" : "no", fixNote(d)] : [d.num, d.title, d.tower, d.typo, modelOf(d)]); }
   return t;
 }
 function exportExcel(full) {
@@ -1272,7 +1291,7 @@ function exportExcel(full) {
     wb = xl.Workbooks.Add(); var ws = wb.Worksheets(1); ws.Name = "Register";
     var nc = rows[0].length, arr = [];
     for (var r = 0; r < rows.length; r++) for (var c = 0; c < nc; c++) { var cell = ws.Cells(r + 1, c + 1); cell.NumberFormat = "@"; cell.Value = rows[r][c]; }
-    var W = full ? [34, 6, 70, 34, 8, 18, 34, 10, 9] : [34, 70, 8, 18, 34]; for (var w = 0; w < W.length; w++) ws.Columns(w + 1).ColumnWidth = W[w];
+    var W = full ? [34, 6, 70, 34, 8, 18, 34, 10, 9, 50] : [34, 70, 8, 18, 34]; for (var w = 0; w < W.length; w++) ws.Columns(w + 1).ColumnWidth = W[w];
     var hd = ws.Range(ws.Cells(1, 1), ws.Cells(1, nc)); hd.Font.Bold = true; hd.Interior.Color = 0x7E3E5B; hd.Font.Color = 0xFFFFFF;
     try { ws.Range(ws.Cells(1, 1), ws.Cells(rows.length, nc)).AutoFilter(); } catch (e) { }
     wb.SaveAs(base + ".xlsx", 51); LT.open(base + ".xlsx"); out = base + ".xlsx";
@@ -1297,7 +1316,64 @@ function exportMenu(x, y) {
 function histMenu(x, y) {
   var it = []; for (var i = 0; i < P.history.length && i < 15; i++) (function (h) { it.push({ label: esc(h.date) + " &middot; " + esc(h.file) + " &middot; +" + h.nw + " / &minus;" + h.gone + " / &#9998;" + h.chg, fn: function () { var t = changesText(h); if (LT.copyText(t)) LT.toast("Copied"); alert(t.length > 3000 ? t.substring(0, 3000) + "\n..." : t); } }); })(P.history[i]);
   if (!it.length) it.push({ label: "No MIDP loaded yet", fn: function () { } });
+  var fl = P.fixLog || []; if (fl.length) { it.push("-"); it.push({ label: "&#9998; Drawing numbers corrected (" + fl.length + ")", fn: function () { var t = fixText(); if (LT.copyText(t)) LT.toast("Copied"); alert(t.length > 3000 ? t.substring(0, 3000) + "\n..." : t); } }); }
   LT.menu(x, y, it);
+}
+
+/* ---------- correct a drawing number (typo in the MIDP). The drawing keeps its Tower / Typology / status / sets;
+   the old number stays as a note (d.fixes, newest first) and in P.fixLog; P.fix maps old key -> new key so the next MIDP
+   that still has the old number is read as the corrected one ---------- */
+var fxKey = "";
+function fixNums(d) { var a = []; for (var i = 0; d.fixes && i < d.fixes.length; i++) a.push(d.fixes[i].from); return a.join(" "); }
+function fixTip(d) { var a = []; for (var i = 0; d.fixes && i < d.fixes.length; i++) { var f = d.fixes[i]; a.push(f.date + ": " + f.from + " -> " + f.to + (f.why ? " (" + f.why + ")" : "")); } return a.join("\n"); }
+function fixNote(d) { if (!d.fixes || !d.fixes.length) return ""; var f = d.fixes[0]; return "Number corrected " + f.date.split(" ")[0] + " - was " + f.from + (f.why ? " (" + f.why + ")" : ""); }
+function fixText() { var fl = P.fixLog || [], t = "Drawing numbers corrected - " + P.name + "\r\n\r\n"; for (var i = 0; i < fl.length; i++) { var f = fl[i]; t += f.date + "\r\n  was:  " + f.from + "\r\n  now:  " + f.to + (f.title ? "\r\n  " + f.title : "") + (f.why ? "\r\n  why:  " + f.why : "") + "\r\n\r\n"; } return t; }
+function fixFull(num, rev) { return num + (rev ? "-" + rev : ""); }
+function fixOpen(k) {
+  var d = P.drawings[k]; if (!d) return; fxKey = k;
+  $("fxInfo").innerHTML = esc(d.title || "") + (d.cat ? "<br>" + esc(d.cat) : "");
+  $("fxOld").innerHTML = esc(fixFull(d.num, d.rev)) + (d.fixes && d.fixes.length ? '<div class="muted small" style="font-family:inherit;font-weight:normal">already corrected: ' + esc(fixTip(d)).replace(/\n/g, "<br>") + "</div>" : "");
+  $("fxNew").value = d.num; $("fxWhy").value = ""; fixHint(); $("ovFix").style.display = "block";
+  try { $("fxNew").focus(); $("fxNew").select(); } catch (e) { }
+}
+/* what changes, part by part: 5013-KEO-T1-ZZ-[PLN -> SEC]-INT-30160 */
+function fixCheck() {
+  var d = P.drawings[fxKey], t = LT.trim($("fxNew").value).replace(/\s+/g, ""), s = splitNo(t), nk = s.key, o = { s: s, nk: nk, d: d, err: "", same: false };
+  if (!t) o.err = "Type the correct number.";
+  else if (s.base.split("-").length < 3) o.err = "That doesn't look like a drawing number.";
+  else if (nk == fxKey && up(s.base) == up(d.num) && (!s.rev || s.rev == up(d.rev || ""))) o.same = true;
+  else if (nk != fxKey && P.drawings[nk] && P.drawings[nk].inMidp !== false) o.err = "<b>" + esc(P.drawings[nk].num) + "</b> is already in the register (" + esc(P.drawings[nk].title || "") + ").";
+  return o;
+}
+function fixHint() {
+  var c = fixCheck(), h = "";
+  if (c.err) h = '<span class="bad">&#9888; ' + c.err + "</span>";
+  else if (c.same) h = '<span class="muted">Same as now &ndash; change the part that is wrong.</span>';
+  else { var a = c.d.num.split("-"), b = c.s.base.split("-"), p = [];
+    for (var i = 0; i < Math.max(a.length, b.length); i++) { var x = a[i] || "", y = b[i] || ""; p.push(up(x) == up(y) ? esc(y) : '<span class="fxd">' + (x ? "<s>" + esc(x) + "</s> " : "") + "&rarr; " + esc(y || "(none)") + "</span>"); }
+    h = '<div class="fxp">' + p.join("-") + (c.s.rev ? '-<span class="' + (c.s.rev == up(c.d.rev || "") ? "" : "fxd") + '">' + esc(c.s.rev) + "</span>" : c.d.rev ? '<span class="muted">-' + esc(c.d.rev) + "</span>" : "") + "</div>";
+    if (c.nk != fxKey && P.drawings[c.nk]) h += '<div class="warn">This number was in an older MIDP (removed now) &ndash; the two are joined.</div>'; }
+  $("fxHint").innerHTML = h; $("fxOk").disabled = !!(c.err || c.same);
+}
+function fixApply() {
+  var c = fixCheck(); if (c.err || c.same) { fixHint(); return; }
+  var D = P.drawings, k = fxKey, d = c.d, nk = c.nk, s = c.s, why = LT.trim($("fxWhy").value), from = fixFull(d.num, d.rev);
+  d.num = s.base; if (s.rev) d.rev = s.rev;
+  var to = fixFull(d.num, d.rev), f = { date: nowTxt(), from: from, to: to, why: why };
+  d.fixes = d.fixes || []; d.fixes.unshift(f);
+  if (nk != k) {
+    var old = D[nk]; if (old) { if (!d.st && old.st) { d.st = old.st; d.stAt = old.stAt; } if (!d.link && old.link) d.link = old.link; if (old.fixes) d.fixes = d.fixes.concat(old.fixes); }
+    D[nk] = d; delete D[k];
+    P.fix = P.fix || {}; for (var a in P.fix) if (P.fix.hasOwnProperty(a) && P.fix[a] == k) P.fix[a] = nk; delete P.fix[nk]; P.fix[k] = nk;
+    var rk = function (arr) { if (!arr) return; for (var i = arr.length - 1; i >= 0; i--) if (arr[i] == k) { if (arr.indexOf ? arr.indexOf(nk) >= 0 : false) arr.splice(i, 1); else arr[i] = nk; } };
+    rk(P.order); for (var si = 0; si < (P.sets || []).length; si++) rk(P.sets[si].keys);
+    if (P.changes && P.changes[k]) { P.changes[nk] = P.changes[k]; delete P.changes[k]; }
+    if (P.lookup && P.lookup.rows) for (var lr = 0; lr < P.lookup.rows.length; lr++) if (P.lookup.rows[lr].key == k) { P.lookup.rows[lr].key = nk; P.lookup.rows[lr].num = d.num; }
+    if (ticked[k]) { delete ticked[k]; ticked[nk] = 1; } if (LF && LF.keys[k]) { delete LF.keys[k]; LF.keys[nk] = 1; }
+  }
+  P.fixLog = P.fixLog || []; P.fixLog.unshift({ date: f.date, from: from, to: to, why: why, title: d.title || "" });
+  saveP(); $("ovFix").style.display = "none"; var sc = $("res").scrollTop; render(); $("res").scrollTop = sc;
+  LT.toast("Number corrected: " + to + " (was " + from + ")");
 }
 
 /* ---------- events ---------- */
@@ -1310,6 +1386,9 @@ $("bLoad").onclick = function () { if (!P) { newProject(); if (!P) return; } LT.
 $("bSetup").onclick = function () { if (P) setupShow(); };
 $("bExport").onclick = function (e) { if (!P) return; var a = at(this); exportMenu(a[0] - 260, a[1]); stop(e); };
 $("bHist").onclick = function (e) { if (!P) return; var a = at(this); histMenu(a[0] - 200, a[1]); stop(e); };
+$("fxOk").onclick = fixApply; $("fxCancel").onclick = function () { $("ovFix").style.display = "none"; };
+$("fxNew").onkeyup = function (e) { e = e || window.event; if (e.keyCode == 13) { fixApply(); return; } if (e.keyCode == 27) { $("ovFix").style.display = "none"; return; } fixHint(); };
+$("fxWhy").onkeyup = function (e) { e = e || window.event; if (e.keyCode == 13) fixApply(); if (e.keyCode == 27) $("ovFix").style.display = "none"; };
 $("ldOk").onclick = applyMidp; $("ldCancel").onclick = function () { pending = null; $("ovLoad").style.display = "none"; };
 $("shCancel").onclick = function () { $("ovSheet").style.display = "none"; };
 $("edOk").onclick = function () { saveEdit(false); }; $("edNa").onclick = function () { saveEdit(true); }; $("edCancel").onclick = function () { $("ovEdit").style.display = "none"; };
@@ -1412,13 +1491,14 @@ $("res").oncontextmenu = function (e) {
     { label: "Guess again", fn: function () { var o = {}; for (var i = 0; i < ks.length; i++) { o[ks[i]] = 1; P.drawings[ks[i]].ok = false; P.drawings[ks[i]].how = ""; } guessAll(o); saveP(); render(); } },
     P.drawings[k].link ? { label: "&#128279; Open the online link", fn: function () { try { LT.open(P.drawings[k].link); } catch (x) { } } } : { label: "&#128279; Add an online link...", fn: function () { edit([k]); } },
     { label: "Status &#9656;", fn: function () { statMenu(ks, e.clientX, e.clientY); } },
-    "-", { label: "Copy the number", fn: function () { LT.copyText(P.drawings[k].num); LT.toast("Copied"); } }]);
+    "-", { label: "&#9998; Correct the drawing number...", fn: function () { fixOpen(k); } },
+    { label: "Copy the number", fn: function () { LT.copyText(P.drawings[k].num); LT.toast("Copied"); } }]);
   if (e.preventDefault) e.preventDefault(); e.returnValue = false; return false;
 };
 $("bSet").onclick = function () { edit(keys(ticked)); };
 $("bStat").onclick = function (e) { var a = at(this); statMenu(keys(ticked), a[0], a[1]); stop(e); };
 $("sum").onclick = function (e) { var c = LT.up(e.target || e.srcElement, "data-stf"); if (c) { stF = c.getAttribute("data-stf"); render(); } }; $("bAccept").onclick = function () { accept(keys(ticked)); }; $("bUntick").onclick = function () { ticked = {}; render(); };
-function look() { LT.applyLook(["#sum{border-bottom:1px solid {line}}", "#mlTb th{background:{panel};border-bottom:1px solid {line}}#mlTb td{border-bottom:1px solid {line}}#mlTb td[contenteditable]:focus{background:{accSoft}}.tg{border-radius:{rc}px}.tnew{background:{okSoft};color:{ok}}.tbad{background:{badSoft};color:{bad}}", "#edBig{border-radius:{rc}px;color:{accent}}#edBig:hover{background:{accSoft}}#edGrip{background:linear-gradient(135deg,transparent 50%,{accent} 50%,{accent} 60%,transparent 60%,transparent 72%,{accent} 72%,{accent} 82%,transparent 82%);opacity:.7}", ".edTab{border-radius:{rc}px;background:{chip}}.edTab.on{background:{accent};color:{accText}}#mlL{border:1px solid {line};border-radius:{r}px}.mlR{border-bottom:1px solid {line}}.mlR:hover{background:{accSoft}}.mlR.on{background:{accent};color:{accText}}.mlR.on .muted{color:{accText}}.mlR.clash{opacity:.55;cursor:not-allowed}.mlR.clash b{color:{bad}}", ".asg{color:{accent};background:{accSoft};border-radius:{rc}px;border:1px dashed {accent}}.asg:hover{background:{accent};color:{accText}}", "#res{background:{panel}}", ".tag{border-radius:{r}px;background:{chip}}", ".dr.ins{opacity:.5}.dr.ins:after{content:' \\2713  in the set';font-size:.8em;color:{ok}}", ".scf{padding:12px 16px 0}.scf .lbl{margin:0 6px 0 8px}.scf input{width:104px;margin:0 8px 6px 0}.scc{display:flex;flex-wrap:wrap;padding:6px 10px}.scc .mc{flex:0 1 220px;margin:6px;padding:12px 14px;border-radius:16px}.big2{font-size:1.7em;font-weight:700}.sleg2{padding:0 20px 4px;font-size:.85em}.sleg2 span{margin-right:18px}.sleg2 i{display:inline-block;width:18px;height:4px;border-radius:2px;margin-right:6px;vertical-align:3px}.sleg2 i.ds{height:0;border-top:3px dashed;background:none}",
+function look() { LT.applyLook(["#sum{border-bottom:1px solid {line}}", "#mlTb th{background:{panel};border-bottom:1px solid {line}}#mlTb td{border-bottom:1px solid {line}}#mlTb td[contenteditable]:focus{background:{accSoft}}.tg{border-radius:{rc}px}.tnew{background:{okSoft};color:{ok}}.tbad{background:{badSoft};color:{bad}}", "#edBig{border-radius:{rc}px;color:{accent}}#edBig:hover{background:{accSoft}}#edGrip{background:linear-gradient(135deg,transparent 50%,{accent} 50%,{accent} 60%,transparent 60%,transparent 72%,{accent} 72%,{accent} 82%,transparent 82%);opacity:.7}", ".edTab{border-radius:{rc}px;background:{chip}}.edTab.on{background:{accent};color:{accText}}#mlL{border:1px solid {line};border-radius:{r}px}.mlR{border-bottom:1px solid {line}}.mlR:hover{background:{accSoft}}.mlR.on{background:{accent};color:{accText}}.mlR.on .muted{color:{accText}}.mlR.clash{opacity:.55;cursor:not-allowed}.mlR.clash b{color:{bad}}", ".asg{color:{accent};background:{accSoft};border-radius:{rc}px;border:1px dashed {accent}}.asg:hover{background:{accent};color:{accText}}", "#res{background:{panel}}", ".tag{border-radius:{r}px;background:{chip}}", ".tag.fxt{background:{accSoft};color:{accent}}.fxw{color:{accent};margin-top:2px}.fxw s{color:{muted}}.fxl{font-size:12px;font-weight:600;color:{accent};cursor:pointer;margin-left:10px;padding:2px 8px;border-radius:{rc}px;background:{accSoft};white-space:nowrap}.fxl:hover{background:{accent};color:{accText}}.fxno{font-family:{mono};font-weight:bold;padding:8px 10px;background:{bg};border:1px solid {line};border-radius:{r}px}.fxin{font-family:{mono};font-weight:bold}.fxp{font-family:{mono};font-size:13px;padding:8px 10px;border-radius:{r}px;background:{okSoft};margin-top:4px}.fxp .fxd{color:{ok};font-weight:bold}.fxp s{color:{bad};font-weight:normal}", ".dr.ins{opacity:.5}.dr.ins:after{content:' \\2713  in the set';font-size:.8em;color:{ok}}", ".scf{padding:12px 16px 0}.scf .lbl{margin:0 6px 0 8px}.scf input{width:104px;margin:0 8px 6px 0}.scc{display:flex;flex-wrap:wrap;padding:6px 10px}.scc .mc{flex:0 1 220px;margin:6px;padding:12px 14px;border-radius:16px}.big2{font-size:1.7em;font-weight:700}.sleg2{padding:0 20px 4px;font-size:.85em}.sleg2 span{margin-right:18px}.sleg2 i{display:inline-block;width:18px;height:4px;border-radius:2px;margin-right:6px;vertical-align:3px}.sleg2 i.ds{height:0;border-top:3px dashed;background:none}",
   ".tlb{margin:12px 12px 4px;padding:12px 14px;border-radius:14px;background:{bg};border:1px solid {line}}.tlh{display:flex;align-items:center;flex-wrap:wrap;margin-bottom:6px}.tlh b{margin-right:10px}.tlh select{width:150px;margin:0 6px 0 auto}.tlh .btn{margin:0 0 0 6px}#tlIn{width:100%;height:46px;font-family:{mono};resize:vertical}.tlw{display:flex;margin-top:8px}#tlRes{flex:1 1 60%;min-width:0;max-height:300px;overflow:auto;margin-right:10px}#tlBag{flex:1 1 40%;min-width:0;max-height:300px;overflow:auto;border:1px dashed {line};border-radius:{r}px;padding:6px}#tlBag.over{border-color:{accent};background:{accSoft}}", ".tlr{display:flex;padding:5px 6px;border-bottom:1px solid {lineSoft}}.tlr span{flex:1 1 0px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-right:6px}.tlr span:nth-child(4){flex:2 1 0px}.tlr span:nth-child(5){flex:0 0 44px}.tlr .wide{flex:6 1 0px}.tlhd{font-size:.78em;text-transform:uppercase;letter-spacing:.4px;color:{muted}}.tlr.dragme{cursor:move}.tlr.dragme:hover{background:{hover}}.tlr.ins{opacity:.55}", ".tlbh{padding:2px 4px 6px}.tli{display:flex;align-items:center;padding:5px 6px;margin-bottom:4px;border:1px solid {line};border-radius:{r}px;background:{panel};cursor:move}.tli.over{border-top:3px solid {accent}}.tli .n{flex:0 0 22px;font-weight:bold;color:{accent}}.tli .t{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tli .x{flex:none;cursor:pointer;padding:0 4px;color:{muted}}.tli .x:hover{color:{bad}}.tlba{margin-top:6px}.tlba .btn{margin:0 6px 4px 0}", ".mgrid{display:flex;flex-wrap:wrap;padding:12px 6px}.mc{flex:1 1 300px;max-width:520px;margin:0 6px 12px;padding:14px 16px;border-radius:16px;background:{bg};border:1px solid {line}}.mc.none{opacity:.75}.mh{display:flex;align-items:flex-start}.mn{flex:1 1 auto;min-width:0}.mp{text-align:right;margin-left:10px}.mp b{display:block;font-size:1.5em;line-height:1}.stbar.mb{display:block;width:auto;height:10px;margin:10px 0 6px}.mst span{margin-right:10px}.mst .t1{color:{warn}}.mst .t2{color:{accent}}.mst .t3{color:{ok}}.mst .t0{color:{muted}}.ma{margin-top:8px}.ma .mo{cursor:pointer;color:{accent};font-weight:600;margin-right:14px;font-size:.9em}.ml{margin-top:8px;border-top:1px solid {line};padding-top:6px;font-size:.9em}.ml div{padding:2px 0;display:flex}.ml .muted{flex:1 1 auto;margin:0 8px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.ml .s{font-weight:600;white-space:nowrap}.ml .st0{color:{muted}}.ml .st1{color:{warn}}.ml .st2{color:{accent}}.ml .st3{color:{ok}}", ".stc{cursor:pointer;margin-right:6px}.stbar{display:inline-block;vertical-align:middle;width:180px;height:10px;margin:0 8px;background:{chip};border-radius:5px;overflow:hidden;white-space:nowrap}.stbar i{display:inline-block;height:10px}", "td.st{cursor:pointer;font-weight:bold}td.st0{color:{muted};font-weight:normal}td.st1{color:{warn}}td.st2{color:{accent}}td.st3{color:{ok}}.stbar i.st0{background:{line}}.stbar i.st1{background:{warn}}.stbar i.st2{background:{accent}}.stbar i.st3{background:{ok}}.chip.st3{color:{ok}}.chip.st1{color:{warn}}", ".lk{display:flex;height:100%;padding:8px;box-sizing:border-box}.lkin{flex:0 0 270px;display:flex;flex-direction:column;padding-right:10px}.lkin textarea{flex:1 1 auto;min-height:200px;margin:6px 0;font-family:{mono};font-size:.9em}.lkres{flex:1 1 auto;min-width:0;overflow:auto}.lkh{font-weight:bold;margin-bottom:4px}.lkh .btn{margin-left:8px}",
   ".mlk{color:{accent};cursor:pointer;text-decoration:underline}.mlk:hover{color:{text}}", ".sets{display:flex;height:100%;padding:8px;box-sizing:border-box}.sl{flex:0 0 190px;overflow-y:auto;padding-right:8px}.slh{font-weight:bold;margin-bottom:6px}.si{padding:6px 8px;cursor:pointer;border-radius:{r}px;margin-bottom:2px}.si:hover{background:{hover}}.si.on{background:{chip};box-shadow:inset 3px 0 0 {accent}}",
   ".pane{flex:1 1 0px;min-width:0;display:flex;flex-direction:column;border:{bw}px solid {line};border-radius:{r}px;background:{panel}}.pane.over{outline:2px dashed {accent};background:{hover}}.ph{flex:none;padding:6px 10px;border-bottom:1px solid {line};background:{bg}}.pl{flex:1 1 auto;overflow-y:auto;min-height:0}",

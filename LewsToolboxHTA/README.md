@@ -301,6 +301,13 @@ One point per line; **Tab** = one level in, **Shift+Tab** = out (or paste a list
 
 ## Drawing Register
 
+- **Correct a wrong drawing number** (e.g. the MIDP says PLN but it should be SEC):
+  1. Right-click the drawing → **✎ Correct the drawing number...** (or double-click it → **✎ correct the number**)
+  2. Type the right number, with or without the revision (…-30160 or …-30160-T0), and why
+  3. It shows the part that changes (PLN → SEC) – click **Correct it**
+  - The drawing keeps its Tower / Typology / Model, status, link and sets
+  - The old number and the reason stay as a note: under the title, in **History ▾ → Drawing numbers corrected**, and in the Excel export's **NOTE** column
+  - Searching the old number still finds it. A MIDP that still has the old number is read as the corrected one (not new / removed)
 - **Edit any drawing:** double-click it (or **+ set ▾** in an empty cell, or tick rows → **Set Tower / Typology...**). The window has **drop-downs**:
   - **🧱 From the model list** (the tab it opens on): every model with its **Tower · Typology**, from your models table (Setup › Models) and the models already on drawings. Search it, **click one row = Model + Tower + Typology set together** (double-click = set and save). A model on two typologies is two rows. A row that clashes with the list is marked ⚠ and can't be picked
   - **⤢** (top right) makes the window big (again = back to normal), or **drag the bottom-right corner**. The size is remembered. Full model numbers always show; long descriptions wrap

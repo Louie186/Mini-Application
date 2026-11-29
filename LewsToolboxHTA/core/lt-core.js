@@ -679,8 +679,9 @@ var LT = (function () {
       find: function (s) {
         s = L.trim(s).toUpperCase().replace(/\.[A-Z0-9]{2,4}$/, "").replace(/-+$/, "");
         var hit = function (k3) { var d = D[k3]; return d ? { number: d.num || k3, title: d.title || "", rev: d.rev || "", inMidp: d.inMidp !== false, cat: d.cat || "", tower: d.tower || "", typo: d.typo || "", ok: !!d.ok, link: d.link || "", model: d.model || (d.typo && d.typo != "-" ? mm[up(d.tower) + "|" + up(d.typo)] || d.impModel || "" : "") } : null; };
-        if (D[s]) return hit(s);
-        var p = s.split(/[-_]/); while (p.length > 2) { p.pop(); var b = p.join("-"); if (D[b]) return hit(b); }
+        var FX = P.fix || {};
+        if (D[s]) return hit(s); if (FX[s] && D[FX[s]]) return hit(FX[s]);
+        var p = s.split(/[-_]/); while (p.length > 2) { p.pop(); var b = p.join("-"); if (D[b]) return hit(b); if (FX[b] && D[FX[b]]) return hit(FX[b]); }
         var ns2 = s.split(/[-_ .]+/); for (var q = ns2.length - 1; q >= 0; q--) if (/^\d{3,}$/.test(ns2[q]) && cnt[ns2[q]] == 1) return hit(seq[ns2[q]]);
         return null;
       } };
@@ -742,8 +743,10 @@ var LT = (function () {
     return o; };
 
   /* ---------- version + "What's new" (shown once after an update; newest first) ---------- */
-  L.VERSION = "2026.11.64";
+  L.VERSION = "2026.11.65";
   L.WHATS_NEW = [
+    { v: "2026.11.65", items: [
+      "Drawing Register: correct a wrong drawing number (right-click a drawing > Correct the drawing number, or \u270e in its Set window). It keeps its Tower / Typology / status / sets; the old number and why stay as a note (shown under the title, in History, in the Excel export). A MIDP that still has the old number is read as the corrected one"] },
     { v: "2026.11.64", items: [
       "Find: column widths can be changed - drag the edge of a column heading; the widths are kept. Double-click an edge to go back to the normal widths"] },
     { v: "2026.11.63", items: [

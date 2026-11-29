@@ -743,8 +743,10 @@ var LT = (function () {
     return o; };
 
   /* ---------- version + "What's new" (shown once after an update; newest first) ---------- */
-  L.VERSION = "2026.11.66";
+  L.VERSION = "2026.11.67";
   L.WHATS_NEW = [
+    { v: "2026.11.67", items: [
+      "Drawing Register: a new \u2637 Filter columns button - a neat panel with a box per column (Drawing, Rev, Title, Section, Tower, Typology, Model, Note) that never moves while you scroll. The headings are clean again: a dot shows a filtered column; click a column name to filter it. Fixes typing in the filter boxes after scrolling down"] },
     { v: "2026.11.66", items: [
       "Pin to the taskbar / Start with the Toolbox icon: Settings has the steps, with your own paths ready to copy (the shortcut location, Start in, the icon). You make the shortcut once by hand - the Toolbox makes nothing itself"] },
     { v: "2026.11.65", items: [
@@ -1187,6 +1189,7 @@ var LT = (function () {
     }
     fzRules();
   }
+  L.gridRefresh = function () { fzRules(); };
   L.fitGrids = function (root) {
     var ts = (root || document).getElementsByTagName("table");
     for (var i = 0; i < ts.length; i++) if (hasCls(ts[i], "grid")) try { fitGrid(ts[i]); } catch (e) { }

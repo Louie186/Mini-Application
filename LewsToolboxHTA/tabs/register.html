@@ -75,8 +75,9 @@ textarea{width:100%;font-family:Consolas,monospace;font-size:.9em}
   <div class="step bar" id="filters">
     <span id="views"></span><br>
     <span class="lbl">Filter:</span><button class="btn small fb" data-f="cat" id="fbCat"></button><button class="btn small fb" data-f="tower" id="fbTower"></button><button class="btn small fb" data-f="typo" id="fbTypo"></button>
-    <input type="text" id="search" placeholder="Search number / title / section" style="width:220px;margin:0 8px 6px 0"><button class="btn small" id="fSaved" title="Filters you saved (e.g. Residential Enlarged) - and save the one you have now">&#9734; Saved filters &#9662;</button><button class="btn small" id="fClear" style="display:none">&#10005; Clear filters</button>
+    <input type="text" id="search" placeholder="Search number / title / section" style="width:220px;margin:0 8px 6px 0"><button class="btn small" id="fCols" title="Filter by column: Drawing, Rev, Title, Section, Tower, Typology, Model, Note">&#9783; Filter columns &#9662;</button><button class="btn small" id="fSaved" title="Filters you saved (e.g. Residential Enlarged) - and save the one you have now">&#9734; Saved filters &#9662;</button><button class="btn small" id="fClear" style="display:none">&#10005; Clear filters</button>
   </div>
+  <div id="cfPanel" style="display:none"></div>
   <div id="sum" class="muted"></div>
   <div id="tickBar"><span class="lbl big" id="tickN"></span><button class="btn small primary" id="bSet">Set Tower / Typology...</button><button class="btn small" id="bStat" style="display:none">Set status &#9662;</button><button class="btn small" id="bAccept">&#10004; Accept the guesses</button><button class="btn small" id="bUntick">Clear ticks</button></div>
   <div id="res"></div>
@@ -440,7 +441,28 @@ function cfText(c, k, d, s) {
   if (c == "note") return (d.misList ? "not as model list mismatch " : "") + (CONF0 && CONF0[k] ? "conflict " : "") + (s.isNew ? "new " : "") + (s.chg ? "title changed " : "") + (s.gone ? "removed " : "") + (!d.typo && !s.gone ? "set tower typology " : !d.ok && d.typo ? "guess " : "") + (d.link ? "link " : "") + (d.fixes && d.fixes.length ? "number corrected " + fixNums(d) : "");
   return "";
 }
-function cfBox(c) { return '<input type="text" class="cfi" data-cf="' + c + '" value="' + esc(CF[c] || "") + '" placeholder="filter" title="Words to keep (all of them). -word = leave out. e.g. enlarged -kitchen">'; }
+/* the Filter columns panel (button in the filter bar): one box per column, outside the list so it never moves */
+var cfOpen = false, cfView = "";
+function cfCols() { var a = [["num", "Drawing"]], CL = cols(); for (var i = 0; i < CL.length; i++) a.push([CL[i][0], CL[i][1]]); return a; }
+function cfHead(c, name) { var on = LT.trim(CF[c] || ""); return '<span class="cfh' + (on ? " on" : "") + '" data-cfh="' + c + '" title="' + (on ? "Filtered: " + esc(CF[c]) + " - click to change" : "Click to filter this column") + '">' + name + (on ? ' <i class="cfdot"></i>' : "") + "</span>"; }
+function cfCount() { var n = 0; for (var k in CF) if (CF.hasOwnProperty(k) && LT.trim(CF[k])) n++; return n; }
+function cfLabel() { var b = $("fCols"); if (!b) return; var n = cfCount(); b.innerHTML = "&#9783; Filter columns" + (n ? ' <span class="cfn">' + n + "</span>" : "") + " " + (cfOpen ? "&#9652;" : "&#9662;"); b.className = "btn small" + (n || cfOpen ? " on" : ""); }
+function cfDraw() {
+  var C = cfCols(), h = '<div class="cfg">';
+  for (var i = 0; i < C.length; i++) h += '<label class="cff' + (LT.trim(CF[C[i][0]] || "") ? " on" : "") + '"><span>' + C[i][1] + "</span>" + cfBox(C[i][0]) + "</label>";
+  h += '</div><div class="cfa"><span class="muted small">Every word must be there &middot; <b>-word</b> leaves it out (e.g. <b>enlarged -kitchen</b>) &middot; Esc clears a box</span><span class="sp"></span><button class="btn small" id="cfClr">&#10005; Clear these</button><button class="btn small" id="cfHide">Close &#9652;</button></div>';
+  $("cfPanel").innerHTML = h; cfView = view;
+  $("cfClr").onclick = function () { CF = {}; cfDraw(); applyText(); render(); };
+  $("cfHide").onclick = function () { cfShow(false); };
+}
+function cfShow(on, focus) {
+  cfOpen = on; if (on && (cfView != view || !$("cfPanel").innerHTML)) cfDraw();
+  $("cfPanel").style.display = on ? "block" : "none"; cfLabel();
+  if (on) { var ins = $("cfPanel").getElementsByTagName("input"), t = null; for (var i = 0; i < ins.length; i++) if (ins[i].getAttribute("data-cf") == (focus || "num")) t = ins[i];
+    if (t) try { t.focus(); var v = t.value; t.value = ""; t.value = v; } catch (e) { } }
+  try { LT.gridRefresh && LT.gridRefresh(); } catch (e2) { }
+}
+function cfBox(c) { return '<input type="text" class="cfi" data-cf="' + c + '" value="' + esc(CF[c] || "") + '" placeholder="type to filter" autocomplete="off" title="Words to keep (all of them). -word = leave out. e.g. enlarged -kitchen">'; }
 /* saved filters (per project): the search, the Section / Tower / Typology ticks and the column filters together */
 function savedMenu(x, y) {
   P.filters = P.filters || []; var m = [];
@@ -477,8 +499,8 @@ function render() {
   var fs = LT.themeVars().fs || 13, wNo = Math.round(longest * fs * 0.66) + 22, tot = 34 + wNo, cg = '<colgroup><col style="width:34px"><col style="width:' + wNo + 'px">', th = "";
   var CL = cols(); ISS = LT.trIssued();
   if (view == "status") $("sum").innerHTML = statusSummary();
-  for (var c = 0; c < CL.length; c++) { var cc = CL[c]; tot += W[cc[0]]; cg += '<col data-c="' + cc[0] + '" style="width:' + W[cc[0]] + 'px">'; th += "<th>" + cc[1] + '<span class="rz" data-rz="' + cc[0] + '" title="Drag to change the width (double-click = back to normal)"></span>' + cfBox(cc[0]) + "</th>"; }
-  var h = ['<table class="grid" id="tbl" style="width:' + tot + 'px">' + cg + '</colgroup><tr><th class="tk"><input type="checkbox" id="tkAll" style="height:auto" title="Tick all shown"></th><th>Drawing' + cfBox("num") + "</th>" + th + "</tr>"];
+  for (var c = 0; c < CL.length; c++) { var cc = CL[c]; tot += W[cc[0]]; cg += '<col data-c="' + cc[0] + '" style="width:' + W[cc[0]] + 'px">'; th += "<th>" + cfHead(cc[0], cc[1]) + '<span class="rz" data-rz="' + cc[0] + '" title="Drag to change the width (double-click = back to normal)"></span></th>'; }
+  var h = ['<table class="grid" id="tbl" style="width:' + tot + 'px">' + cg + '</colgroup><tr><th class="tk"><input type="checkbox" id="tkAll" style="height:auto" title="Tick all shown"></th><th>' + cfHead("num", "Drawing") + "</th>" + th + "</tr>"];
   shown = []; var max = 2000, base = 0, CONF = CONF0 = gridConflicts(), nConf = keys(CONF).length;
   for (var b = 0; b < ks.length; b++) if (pass(ks[b], D[ks[b]], stat(ks[b], D[ks[b]]), true)) base++;
   RFULL = base <= max;   // every row the other filters allow is drawn: typing only hides / shows them
@@ -501,6 +523,7 @@ function render() {
   if (nMis) $("sum").innerHTML += ' &middot; <b class="bad" title="Type mismatch in the Note filter to see them">&#9888; ' + nMis + " not as the model list</b>";
   if (nConf) $("sum").innerHTML += ' &middot; <b class="bad" title="Type CONFLICT in the Note filter to see them">&#9888; ' + nConf + " conflict(s) in Tower / Typology / Model</b>";
   $("sum").innerHTML += '<span id="fltN"></span>'; fltN();
+  if (cfOpen) { var ae = document.activeElement; if (cfView != view || !(ae && LT.up(ae, "id") && LT.up(ae, "data-cf") && $("cfPanel").contains(ae))) cfDraw(); } cfLabel();
   if (shown.length > max) h.push('<div class="muted" style="padding:10px">Showing the first ' + max + " of " + shown.length + " - use the filters.</div>");
   $("res").innerHTML = (RFULL ? base : shown.length) ? h.join("") + '<div class="muted" id="noRows" style="padding:24px;display:' + (shown.length ? "none" : "block") + '">Nothing matches.</div>' : '<div class="muted" style="padding:24px">Nothing to show here.</div>';
   if ($("tkAll")) { var all = shown.length > 0; for (var ta = 0; ta < shown.length && all; ta++) if (!ticked[shown[ta]]) all = false; $("tkAll").checked = all; }
@@ -1431,13 +1454,16 @@ for (var im in iMap) if (iMap.hasOwnProperty(im)) (function (id, key) { $(id).on
 $("views").onclick = function (e) { var c = LT.up(e.target || e.srcElement, "data-v"); if (c) { view = c.getAttribute("data-v"); render(); } };
 $("filters").onclick = function (e) { var b = LT.up(e.target || e.srcElement, "data-f"); if (!b) return; var f = b.getAttribute("data-f"); if (pickKey == f) { pickHide(); return; } pickShow(f, b); (e || window.event).cancelBubble = true; };
 $("search").onkeyup = function (e) { e = e || window.event; if (e.keyCode == 27) this.value = ""; if (this.value === this.lastQ) return; this.lastQ = this.value; applyText(); };
-$("fClear").onclick = function () { F = { cat: {}, tower: {}, typo: {} }; CF = {}; LF = null; lfLabel(); $("search").value = ""; fillFilters(); render(); };
+$("fCols").onclick = function (e) { if (!P) return; cfShow(!cfOpen); stop(e); };
+function cfHeads() { var hs = document.querySelectorAll ? document.querySelectorAll("[data-cfh]") : []; for (var i = 0; i < hs.length; i++) { var c = hs[i].getAttribute("data-cfh"), on = LT.trim(CF[c] || ""), nm = hs[i].innerText.replace(/\s+$/, ""); hs[i].className = "cfh" + (on ? " on" : ""); hs[i].innerHTML = esc(nm) + (on ? ' <i class="cfdot"></i>' : ""); } }
+document.onclick = (function (old) { return function (e) { e = e || window.event; var t = LT.up(e.target || e.srcElement, "data-cfh"); if (t && P) { cfShow(true, t.getAttribute("data-cfh")); return; } if (old) return old.apply(this, arguments); }; })(document.onclick);
+$("fClear").onclick = function () { if (cfOpen) { CF = {}; cfDraw(); } F = { cat: {}, tower: {}, typo: {} }; CF = {}; LF = null; lfLabel(); $("search").value = ""; fillFilters(); render(); };
 $("fSaved").onclick = function (e) { if (!P) return; var a = at(this); savedMenu(a[0], a[1]); stop(e); };
 /* typing in a column filter (also in the heading that stays on top while scrolling) */
 (function () { var h = function (e) { e = e || window.event; var t = e.target || e.srcElement; if (!t.getAttribute || t.getAttribute("data-cf") == null || !P) return; var c = t.getAttribute("data-cf");
     if (e.keyCode == 27) t.value = ""; if (CF[c] === t.value) return; CF[c] = t.value;
-    var ins = $("res").getElementsByTagName("input"); for (var i = 0; i < ins.length; i++) if (ins[i] != t && ins[i].getAttribute("data-cf") == c) ins[i].value = t.value;   // the copy in the heading that stays on top
-    applyText(); };
+    var lb = t.parentNode; if (lb && lb.className && /cff/.test(lb.className)) lb.className = "cff" + (LT.trim(t.value) ? " on" : "");
+    cfLabel(); cfHeads(); applyText(); };
   if (document.attachEvent) document.attachEvent("onkeyup", h); else document.addEventListener("keyup", h, false); })();
 $("pkQ").onkeyup = pickList;
 $("pkList").onclick = function (e) { var t = e.target || e.srcElement; if (!t.getAttribute || t.getAttribute("data-pv") == null) return; var v = t.getAttribute("data-pv"); if (t.checked) F[pickKey][v] = 1; else delete F[pickKey][v]; fillFilters(); render(); };
@@ -1503,7 +1529,8 @@ function look() { LT.applyLook(["#sum{border-bottom:1px solid {line}}", "#mlTb t
   ".mlk{color:{accent};cursor:pointer;text-decoration:underline}.mlk:hover{color:{text}}", ".sets{display:flex;height:100%;padding:8px;box-sizing:border-box}.sl{flex:0 0 190px;overflow-y:auto;padding-right:8px}.slh{font-weight:bold;margin-bottom:6px}.si{padding:6px 8px;cursor:pointer;border-radius:{r}px;margin-bottom:2px}.si:hover{background:{hover}}.si.on{background:{chip};box-shadow:inset 3px 0 0 {accent}}",
   ".pane{flex:1 1 0px;min-width:0;display:flex;flex-direction:column;border:{bw}px solid {line};border-radius:{r}px;background:{panel}}.pane.over{outline:2px dashed {accent};background:{hover}}.ph{flex:none;padding:6px 10px;border-bottom:1px solid {line};background:{bg}}.pl{flex:1 1 auto;overflow-y:auto;min-height:0}",
   ".mid{flex:0 0 110px;display:flex;flex-direction:column;justify-content:center;padding:0 8px}.mid .btn{margin:0 0 8px;width:100%}",
-  ".dr.before{border-top:3px solid {accent}}", ".dr{padding:4px 10px;border-bottom:1px solid {line};cursor:move;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:.92em}.dr:hover{background:{hover}}.dr.sel{background:{chip};box-shadow:inset 3px 0 0 {accent}}.dr .no{font-family:{mono};font-weight:bold}.dr.gone{opacity:.55;text-decoration:line-through}", "input.cfi{display:block;width:100%;height:20px;margin-top:3px;padding:1px 5px;font-size:.85em;font-weight:normal;text-transform:none;letter-spacing:0;box-sizing:border-box}input.cfi:focus{border-color:{accent}}", ".lnk{color:{accent};cursor:pointer;font-weight:bold;white-space:nowrap}.lnk:hover{text-decoration:underline}", ".chipO{background:{chip};border-radius:{r}px}.chipO:hover{background:{accent};color:{accText}}", "#pick{background:{panel};border:{bw}px solid {line};border-radius:{r}px;box-shadow:{big}}", "#pkList label:hover{background:{hover}}", ".rz:hover{background:{accent};opacity:.5}"]); }
+  ".dr.before{border-top:3px solid {accent}}", ".dr{padding:4px 10px;border-bottom:1px solid {line};cursor:move;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:.92em}.dr:hover{background:{hover}}.dr.sel{background:{chip};box-shadow:inset 3px 0 0 {accent}}.dr .no{font-family:{mono};font-weight:bold}.dr.gone{opacity:.55;text-decoration:line-through}", "#cfPanel{margin:0 0 8px;padding:12px 14px 10px;border:1px solid {line};border-radius:{r2}px;background:{panel};box-shadow:0 1px 3px rgba(0,0,0,.05)}.cfg{display:flex;flex-wrap:wrap;margin:0 -6px}.cff{display:block;flex:1 1 150px;max-width:260px;margin:0 6px 8px}.cff span{display:block;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:{muted};margin-bottom:3px}.cff.on span{color:{accent}}input.cfi{display:block;width:100%;height:30px;padding:3px 10px;font-size:13px;box-sizing:border-box;border-radius:{r}px}.cff.on input.cfi{border-color:{accent};background:{accSoft}}input.cfi:focus{border-color:{accent}}.cfa{display:flex;align-items:center;border-top:1px solid {line};padding-top:8px}.cfa .sp{flex:1 1 auto}.cfa .btn{margin:0 0 0 6px}.cfn{display:inline-block;min-width:16px;padding:0 5px;border-radius:9px;background:{accent};color:{accText};font-size:11px;font-weight:bold;text-align:center;line-height:16px}",
+".cfh{cursor:pointer}.cfh:hover{color:{accent}}.cfh.on{color:{accent}}.cfdot{display:inline-block;width:7px;height:7px;border-radius:4px;background:{accent};vertical-align:1px}", ".lnk{color:{accent};cursor:pointer;font-weight:bold;white-space:nowrap}.lnk:hover{text-decoration:underline}", ".chipO{background:{chip};border-radius:{r}px}.chipO:hover{background:{accent};color:{accText}}", "#pick{background:{panel};border:{bw}px solid {line};border-radius:{r}px;box-shadow:{big}}", "#pkList label:hover{background:{hover}}", ".rz:hover{background:{accent};opacity:.5}"]); }
 window.ltTheme = look; window.ltReload = loadAll; window.ltShown = function () { if (P) render(); };
 /* from search (Ctrl+K): show that drawing */
 window.ltReceive = function (what, value) { if (what == "new-project") { newProject(); return; } if (what == "setup") { if (P) setupShow(); else newProject(); return; } if (what == "find" && P) { $("search").value = value; fillFilters(); render(); }

@@ -754,8 +754,11 @@ var LT = (function () {
     return o; };
 
   /* ---------- version + "What's new" (shown once after an update; newest first) ---------- */
-  L.VERSION = "2026.11.74";
+  L.VERSION = "2026.11.75";
   L.WHATS_NEW = [
+    { v: "2026.11.75", items: [
+      "Workflow: fixed a script error when the mouse moved right after dragging a card",
+      "Workflow: disconnect tasks - in the details on the right, \u2715 next to each link; \u2702 Disconnect from all (also on right-click) takes a task out of its group, back to Not connected yet"] },
     { v: "2026.11.74", items: [
       "Tasks: one compact bar - buttons for All tasks (open and done), Board, Calendar, Workflow; the lists (Today, This week, Overdue, To delegate, Waiting, On hold, All open, Done) in one List drop-down. Rows are one line each",
       "Workflow: every card the same size, with a connector at the top and the bottom; drag a card to place it where you want (kept; Tidy up puts them back); the tasks not connected yet show on the left by default - connect one to any card of a group and it joins that group"] },

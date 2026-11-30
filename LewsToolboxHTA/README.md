@@ -218,6 +218,7 @@ Three steps on screen. Nothing changes on disk until you click **▶ Preview and
   - **One view for links and workflow** (the old 🕸 Links view is part of it now)
   - **Separate groups:** tasks connected to each other form a group; different groups sit side by side, each in a dashed frame with its name. **Show ▾** lists every group (*TL-002 Update of ceiling · 5 tasks*) – pick one to see only it; finished groups are hidden unless ticked
   - **Connect by dragging:** every box has a **●** at the bottom – drag it onto another box and pick: *B waits for A* / *A waits for B* (must finish first) · *B was found while doing A* · *B continues A* · *the same work – merge*
+  - **Disconnect:** click a card – in **Connected** on the right, **✕** next to a link removes just that link; **✂ Disconnect from all** (also on right-click) takes the task out of its group, back to *Not connected yet*
   - **Cards:** all the same size, a **●** at the **top** and the **bottom** (either one connects). **Drag a card** to put it where you like inside its group (kept); **Tidy up** puts them all back
   - **🔗 toggle** (top left, with the count; open by default): shows the **open tasks not connected yet** on the left – connect one to any card of a group and it moves into that group – drag from their ● onto a box (or from a box's ● onto one of them)
   - Also: the **longest waiting chain glows**, possible **duplicates** are outlined red, a **date clash** is dashed, the task's **groups** show on the box; **right-click** a box = the task menu; **double-click** = open it

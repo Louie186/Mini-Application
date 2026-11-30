@@ -70,6 +70,15 @@ module.exports = async ({ page, out }) => {
   await t.evaluate(() => { window.prompt = () => ''; }); await page.waitForTimeout(100);
   ok(await t.evaluate((u) => !!document.querySelector('#flIn [data-fl="' + u + '"]') && !document.querySelector('#flTrayL [data-flu="' + u + '"]'), lt), 'drop a task from the list onto a card: it joins that group');
   await page.screenshot({ path: out + '/workflow_v2.png' });
+  // moving the mouse right after a drag: no script error (it happened in the Toolbox window)
+  ok(await t.evaluate(() => { FMV = { moved: true, done: 1 }; try { flMove({ clientX: 10, clientY: 10 }); flUp({ clientX: 10, clientY: 10 }); return true; } catch (e) { return false; } }), 'mouse moves after a drag: no script error');
+  // disconnect: the ✕ next to a link in the details, and Disconnect from all
+  await t.evaluate((u) => flPick(u), lt);
+  ok(await t.evaluate(() => /Holds up TL-003/.test($('flSide').innerText) && !!$('flSide').querySelector('[data-fldis]')), 'the details list each link with a ✕');
+  await t.evaluate(() => $('flSide').querySelector('[data-fldis^="h|"]').click()); await page.waitForTimeout(100);
+  ok(await t.evaluate((u) => !(byCode('TL-003').after || []).includes(u) && !!document.querySelector('#flTrayL [data-flu="' + u + '"]'), lt), '✕ disconnects it: TL-003 no longer waits for it, it goes back to "Not connected yet"');
+  await t.evaluate(() => { window.confirm = () => true; flPick(byCode('TL-005').id); }); await t.evaluate(() => $('flSide').querySelector('[data-fa="disall"]').click()); await page.waitForTimeout(100);
+  ok(await t.evaluate(() => { const x = byCode('TL-005'); return !x.from && !(byCode('TL-002').after || []).includes(x.id) && !!document.querySelector('#flTrayL [data-flu="' + x.id + '"]'); }), '✂ Disconnect from all: TL-005 is out of its group (back in the list)');
   // the view bar: 4 buttons + a List drop-down; All tasks; compact rows
   ok(await t.evaluate(() => [...document.querySelectorAll('#views [data-v]')].map(b => b.getAttribute('data-v')).join(',') == 'all,board,cal,flow' && $('vSel').options.length >= 8), 'the bar: All tasks · Board · Calendar · Workflow buttons; the lists (Today, This week, Overdue...) in one drop-down');
   await t.selectOption('#vSel', 'today'); await page.waitForTimeout(100);

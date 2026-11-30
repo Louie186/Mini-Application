@@ -70,12 +70,12 @@ module.exports = async ({ page, out }) => {
   await page.click('.nb[data-k="check"]'); await page.waitForTimeout(300); await c.click('[data-fv="checkall"]'); await page.waitForTimeout(600);
   const k = page.frame({ url: /checkall\.html/ }); await quiet(k);
   ok(/Saved checks/.test(await k.evaluate(() => $('saved').innerText)), 'Check all: a Saved checks row');
-  await k.evaluate(() => { cfg.src = { kind: 'paste', lines: ['PRJ-KEO-T1-ZZ-DR-A-20101\tP01', 'PRJ-KEO-T1-ZZ-DR-A-20102\tP01', 'PRJ-KEO-T1-ZZ-DR-A-20103\tP01'] }; cfg.f2 = 'C:\\Sub2'; cfg.f1 = ''; LT.saveJson(FILE(), cfg); show(); });
+  await k.evaluate(() => { cfg.src = { kind: 'paste', lines: ['PRJ-KEO-T1-ZZ-DR-A-20101\tP01', 'PRJ-KEO-T1-ZZ-DR-A-20102\tP01', 'PRJ-KEO-T1-ZZ-DR-A-20103\tP01'] }; cfg.folders = ['C:\\Sub2']; cfg.f1 = ''; LT.saveJson(FILE(), cfg); show(); });
   await k.click('#bRun'); await page.waitForTimeout(150);
   await k.evaluate(() => { window.__answer = 'Tower 1 IFC'; }); await k.click('#bSave'); await page.waitForTimeout(100);
   ok(await k.evaluate(() => cfg.saved.length == 1 && cfg.saved[0].name == 'Tower 1 IFC' && cfg.saved[0].f2 == 'C:\\Sub2' && /2 of 3 OK/.test($('saved').innerText)), 'saved "Tower 1 IFC" with its checklist, folders and last result (2 of 3 OK)');
   // something else, then one click brings it back and runs it
-  await k.evaluate(() => { cfg.src = null; cfg.f2 = 'C:\\Issue'; cfg.cur = ''; LT.saveJson(FILE(), cfg); show(); R = null; render(); });
+  await k.evaluate(() => { cfg.src = null; cfg.folders = ['C:\\Issue']; cfg.cur = ''; LT.saveJson(FILE(), cfg); show(); R = null; render(); });
   await page.evaluate(() => window.__add('C:\\Sub2\\PRJ-KEO-T1-ZZ-DR-A-20103-P01.pdf', 'X'));
   await k.click('.sv[data-sv="0"]'); await page.waitForTimeout(150);
   ok(await k.evaluate(() => cfg.f2 == 'C:\\Sub2' && cfg.src.kind == 'paste' && R && R.rows.every(r => r.st == 'OK') && /3 of 3 OK/.test($('saved').innerText) && document.querySelector('.sv.on')), 'one click on the saved check: loads it, runs it, result updated (3 of 3 OK)');

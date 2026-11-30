@@ -754,8 +754,12 @@ var LT = (function () {
     return o; };
 
   /* ---------- version + "What's new" (shown once after an update; newest first) ---------- */
-  L.VERSION = "2026.11.69";
+  L.VERSION = "2026.11.70";
   L.WHATS_NEW = [
+    { v: "2026.11.70", items: [
+      "Folder Check > Check (was Checklist): three drop-downs only - 1. Folder(s) to check (one or more), 2. Checklist (or None - just the folder), 3. Other (file types, near matches, names, Folder 1). The fix buttons appear only when there is something to fix",
+      "Incorrect names: a file like 40440.pdf (sheet number only), Revit's own export name (Sheet - 40440 - ...), one wrong code (SEC for PLN) or spaces instead of dashes is matched to its drawing - it counts in the quantity, but it is flagged. Fix the names renames them to the drawing number. The revision is left out (its own check)",
+      "Without a checklist, short names are matched through the Drawing Register"] },
     { v: "2026.11.69", items: [
       "The Toolbox icon on the taskbar is now automatic, wherever the Toolbox folder is: the program points at one fixed place (C:\\Users\\Public\\Documents\\LewsToolbox) and copies its icon there when it opens. No Notepad. Close and open the Toolbox once after this update"] },
     { v: "2026.11.68", items: [

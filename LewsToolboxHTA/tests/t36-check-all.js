@@ -13,8 +13,8 @@ module.exports = async ({ page, out }) => {
   await page.click('.nb[data-k="check"]'); await page.waitForTimeout(500); await page.mouse.move(900, 650);
   const c = page.frame({ url: /check\.html/ }); await c.click('[data-fv="checkall"]'); await page.waitForTimeout(600);
   const k = page.frame({ url: /checkall\.html/ });
-  ok(/Check everything at once/.test(await k.evaluate(() => $('res').innerText)), 'Check all view: explains the 3 steps');
-  await k.evaluate(() => { cfg.src = { kind: 'paste', lines: ['PRJ-KEO-T1-ZZ-DR-A-10101\tP02\tPlan L1', 'PRJ-KEO-T1-ZZ-DR-A-10102\tP01', 'PRJ-KEO-T1-ZZ-DR-A-10103\tP03', 'PRJ-KEO-T1-ZZ-DR-A-10104\tP01'] }; cfg.f2 = 'C:\\Submission'; cfg.f1 = 'C:\\WIP'; cfg.need = 'pdf, dwg'; LT.saveJson(FILE(), cfg); show(); });
+  ok(/Check a folder/.test(await k.evaluate(() => $('res').innerText)), 'Check all view: explains the 3 steps');
+  await k.evaluate(() => { cfg.src = { kind: 'paste', lines: ['PRJ-KEO-T1-ZZ-DR-A-10101\tP02\tPlan L1', 'PRJ-KEO-T1-ZZ-DR-A-10102\tP01', 'PRJ-KEO-T1-ZZ-DR-A-10103\tP03', 'PRJ-KEO-T1-ZZ-DR-A-10104\tP01'] }; cfg.folders = ['C:\\Submission']; cfg.f1 = 'C:\\WIP'; cfg.need = 'pdf, dwg'; LT.saveJson(FILE(), cfg); show(); });
   await k.click('#bRun'); await page.waitForTimeout(200);
   const st = await k.evaluate(() => R.rows.map(r => r.it.base.slice(-5) + ':' + r.st).join(' '));
   console.log('   ' + st);
@@ -23,7 +23,7 @@ module.exports = async ({ page, out }) => {
   console.log('   ' + cards);
   ok(/1 ✔ OK/.test(cards) && /1 ✖ Missing/.test(cards) && /1 ↻ Wrong revision/.test(cards) && /1 ◐ Missing file type/.test(cards) && /1 ➕ Not on the checklist/.test(cards) && /2 🗑 Old revisions too/.test(cards) && /3 📥 Can collect/.test(cards), 'cards: OK, missing, wrong rev, missing type, not on the list, old revisions, can collect');
   ok(/1 🏷 Name problems/.test(cards), 'names checked against the naming rule (Notes from Sam.pdf)');
-  ok(/checklist 4 drawings · 1 complete · Folder 2 has 7 files .* expected about 8/.test(await k.evaluate(() => $('qty').innerText)), 'quantity line: checklist, complete, files in Folder 2, expected');
+  ok(/checklist 4 drawings · found 3 · missing 1 · 1 complete · The folder has 7 files .* expected about 8/.test(await k.evaluate(() => $('qty').innerText)), 'quantity line: checklist, complete, files in Folder 2, expected');
   await page.screenshot({ path: out + '/k_checkall.png' });
   await k.click('.cd[data-cf="miss"]');
   ok(await k.evaluate(() => $('res').querySelectorAll('tr').length == 2 && /10104/.test($('res').innerText)), 'click a card: only those drawings');

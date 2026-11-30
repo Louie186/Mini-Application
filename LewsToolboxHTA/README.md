@@ -53,7 +53,7 @@ The side menu follows the way the work flows: **WORK** (log it → hand it out �
 | Project Diary | One record of everything – files, tasks, hand-outs, transmittals, replies. Search in plain words, add notes, export a PDF |
 | **DRAWINGS** | |
 | Drawing Register | Load each new MIDP: new / removed / retitled drawings, every drawing's Tower / Typology / Model, Status, My sets, List lookup, filters |
-| Folder Check | **Check all** · Submission check · Contents & checklist · **Groups** (Tower › Typology › Model) · Review · Names · Compare · **Find drawings** · **Superseded** |
+| Folder Check | **Check** (folders · checklist · incorrect names like 40440) · Submission check · Contents & checklist · **Groups** (Tower › Typology › Model) · Review · Names · Compare · **Find drawings** · **Superseded** |
 | **FILES** | |
 | Smart Inbox | Drop a pile of files: each one shows where it goes, wrong names are fixed, old revisions move to Superseded · preview, one button, Undo |
 | Bulk Files | Rename / copy / move with preview, Excel, multi-select, lock and Undo |
@@ -436,22 +436,30 @@ Five views (pick the folder once – every view uses it), plus **🔧 Tools ▾*
 3. **▶ Check revisions** – every drawing: what's in the folder (all revisions found) against the reference: **✔ Same**, **⚠ Older**, **▲ Newer**, *not in the reference*, *no revision in the name* – with Tower · Typology · Model
 - **Show:** *Only what differs* (default) or *Everything* · click a count to see only those · Search · **Export CSV** (in exports)
 
-### 🚦 Check all (the easy way)
+### 🚦 Check (Folder Check › Check – was "Checklist" / Check all)
 
-Everything about a submission in one go – no more checking Folder 1 against Folder 2 by hand.
-1. **Checklist** (**Pick ▾**): the Submission check's list, another Excel / CSV, **Paste a list…**, or a **My set** from the Drawing Register. **Each drawing needs:** e.g. `pdf, dwg` (a Format column in the list wins)
-2. **Folder 2** – the folder that goes out (the submission)
-3. **Folder 1** – where the drawings come from (WIP / print folder) – optional, but it unlocks the best part
-4. **🚦 Check all** → coloured cards (click one to see only those):
-   - **✔ OK** · **✖ Missing** · **↻ Wrong revision** (e.g. wanted P03, found P02) · **◐ Missing file type** (pdf there, dwg not)
-   - **🏷 Name problems** – against your rule in **Names** (also the extra files) · **➕ Not on the checklist** · **🗑 Old revisions too** (an older revision left in Folder 2)
-   - with Folder 1: **⬆ Newer in Folder 1** (you're about to send an old one) · **↔ Differs from Folder 1** (same name, different file – copied wrong / edited) · **📥 Can collect**
-   - **Quantity:** checklist count · complete · files in Folder 2 per type · expected count – with ✔ when the count matches
-5. Fix it in one click:
-   - **📥 Collect from Folder 1…** – copies exactly what's missing into Folder 2: the right revision, the right file types, same subfolders. You see the list first. It checks again by itself
-   - **🗑 Move old revisions out…** – older revisions go to `Folder 2\_Superseded`
-6. **Report ▾**: copy the result for email / Teams · Excel (CSV) · **📨 Log the complete drawings to Transmittal**
-- **Saved checks** (the row on top) – set a check up once (checklist, Folder 2, Folder 1, file types), **+ Save this check…** with a name (e.g. *Tower 1 IFC to client*). Next time **one click** on it loads everything and runs it; it shows the last result (*12 of 14 OK · Fri 13 Nov*). ✕ deletes it
+Everything about a folder in one go. Three drop-downs – the rest shows only when it's needed:
+1. **Folder(s) to check ▾** – **Add a folder…** (add more: e.g. the PDF folder and the DWG folder), ✕ to take one out, **Include subfolders**
+2. **Checklist ▾** – **None** (just the folder), the Submission check's list, an Excel / CSV, **Paste a list…**, or a **My set** from the Drawing Register
+3. **Other ▾** – only if you need it: **Each drawing needs** (e.g. `pdf, dwg`; a Format column in the list wins) · **Near matches** (on) · **Names** against your rule · **Folder 1** (where the drawings come from, to Collect)
+4. **🚦 Check** → coloured cards (click one to see only those):
+   - **✔ OK** · **✖ Missing** · **↻ Wrong revision** · **◐ Missing file type** (pdf there, dwg not)
+   - **✎ Incorrect names** – a file that clearly is a drawing on the list but isn't named right. It **counts** for that drawing (quantity, file types) but is **flagged**, with the right name. It finds:
+     - the sheet number only: `40440.pdf` → `5013-KEO-T2-ZZ-PLN-INT-40440.pdf` (when the number fits one drawing on the list)
+     - Revit's own export name: `Akala - Sheet - 40440 - FLOOR PLAN.pdf`
+     - one wrong code: `…-SEC-INT-40442` for `…-PLN-INT-40442` · spaces instead of dashes · extra text around the number
+     - a number that fits two drawings (T1 and T2) is asked, not guessed (*Which drawing?*)
+     - the revision is left out here (it has its own check)
+   - **🏷 Name problems** (your rule in Names) · **➕ Not on the checklist** · **🗑 Old revisions too**
+   - with Folder 1: **⬆ Newer in Folder 1** · **↔ Differs from Folder 1** · **📥 Can collect**
+   - **Quantity vs list:** checklist count · found (how many with an incorrect name) · missing · complete · files per type · expected count
+   - **No checklist:** the drawings in the folder(s) are the list; short names are matched through the Drawing Register
+5. After the check, only the buttons with something to do show:
+   - **✎ Fix the names…** – renames the flagged files to the drawing number, in the same folder (a revision stays only if the old name had one). You see the list first
+   - **📥 Collect from Folder 1…** – copies what's missing into the (first) folder: the right revision and file types
+   - **🗑 Move old revisions out…** – into `_Superseded` of each folder
+   - **Group** (Tower › Typology › Model) · **Report ▾** (copy for email / Teams · Excel (CSV) · Log to Transmittal)
+- **Saved checks** (the row on top) – the folders, checklist and options under a name; one click runs it again
 
 ### Submission check
 

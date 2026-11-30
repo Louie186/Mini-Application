@@ -34,9 +34,9 @@ module.exports = async ({ page, out }) => {
   // Checklist (Check all)
   await c.evaluate(() => setView('checkall')); await page.waitForTimeout(600);
   const a = page.frame({ url: /checkall\.html/ });
-  await a.click('#bSetQ'); await page.waitForTimeout(60);
-  await a.evaluate(() => { [...document.querySelectorAll('#menu .mi')].find(m => /Lot 1/.test(m.innerText)).click(); cfg.f2 = 'C:\\Sub'; save(); show(); });
-  ok(await a.evaluate(() => cfg.src && cfg.src.kind == 'set' && cfg.src.id == 's1'), 'Checklist: "My set ▾" sets the checklist');
+  await a.click('#bSrc'); await page.waitForTimeout(60);
+  await a.evaluate(() => { [...document.querySelectorAll('#menu .mi')].find(m => /Lot 1/.test(m.innerText)).click(); cfg.folders = ['C:\\Sub']; save(); show(); });
+  ok(await a.evaluate(() => cfg.src && cfg.src.kind == 'set' && cfg.src.id == 's1' && /My set: Lot 1/.test($('bSrc').innerText)), 'Checklist ▾ > My set: Lot 1 sets the checklist');
   await a.click('#bRun'); await page.waitForTimeout(200);
   await a.evaluate(() => { $('gBy').value = 'tower,typo'; $('gBy').onchange(); });
   g = await a.evaluate(() => [...document.querySelectorAll('#res tr.grow')].filter(r => r.style.display != 'none').map(r => r.innerText.replace(/\s+/g, ' ').trim()));

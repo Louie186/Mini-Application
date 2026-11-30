@@ -11,7 +11,7 @@ module.exports = async ({ page, out }) => {
     LT.saveJson(LT.dataPath('naming.json'), { last: 0, rules: [{ name: 'Project rule', sep: '-', revOptional: true, parts: [{ name: 'Project', kind: 'any' }, { name: 'Orig', kind: 'any' }, { name: 'Vol', kind: 'any' }, { name: 'Lvl', kind: 'any' }, { name: 'Type', kind: 'list', val: 'DR,SH' }, { name: 'Role', kind: 'list', val: 'A' }, { name: 'Num', kind: 'digits', val: '5' }, { name: 'Rev', kind: 'rev' }] }] });
     var s = LT.settings(); s.askLog = false; LT.saveSettings(s); });
   await page.click('.nb[data-k="check"]'); await page.waitForTimeout(500); await page.mouse.move(900, 650);
-  const c = page.frame({ url: /check\.html/ }); await c.click('[data-fv="checkall"]'); await page.waitForTimeout(600);
+  const c = page.frame({ url: /check\.html/ }); await c.selectOption('#fcSel', 'checkall'); await page.waitForTimeout(600);
   const k = page.frame({ url: /checkall\.html/ });
   ok(/Check a folder/.test(await k.evaluate(() => $('res').innerText)), 'Check all view: explains the 3 steps');
   await k.evaluate(() => { cfg.src = { kind: 'paste', lines: ['PRJ-KEO-T1-ZZ-DR-A-10101\tP02\tPlan L1', 'PRJ-KEO-T1-ZZ-DR-A-10102\tP01', 'PRJ-KEO-T1-ZZ-DR-A-10103\tP03', 'PRJ-KEO-T1-ZZ-DR-A-10104\tP01'] }; cfg.folders = ['C:\\Submission']; cfg.f1 = 'C:\\WIP'; cfg.need = 'pdf, dwg'; LT.saveJson(FILE(), cfg); show(); });
@@ -28,12 +28,12 @@ module.exports = async ({ page, out }) => {
   await k.click('.cd[data-cf="miss"]');
   ok(await k.evaluate(() => $('res').querySelectorAll('tr').length == 2 && /10104/.test($('res').innerText)), 'click a card: only those drawings');
   // collect from folder 1
-  await k.evaluate(() => { window.confirm = () => true; window.alert = () => {}; }); await k.click('#bCollect'); await page.waitForTimeout(200);
+  await k.evaluate(() => { window.confirm = () => true; window.alert = () => {}; }); await k.evaluate(() => doAction('collect')); await page.waitForTimeout(200);
   let files = await F();
   ok(['10102-P01.dwg', '10103-P03.pdf', '10103-P03.dwg', '10104-P01.pdf', '10104-P01.dwg'].every(n => files.includes('C:\\Submission\\PRJ-KEO-T1-ZZ-DR-A-' + n)), 'Collect: the missing dwg, the right revision (P03) and the missing drawing copied from Folder 1');
   ok(await k.evaluate(() => R.rows.every(r => r.st == 'OK')), 'after Collect every drawing is OK (it checks again by itself)');
   // old revisions out
-  await k.click('#bOld'); await page.waitForTimeout(150); files = await F();
+  await k.evaluate(() => doAction('old')); await page.waitForTimeout(150); files = await F();
   ok(files.includes('C:\\Submission\\_Superseded\\PRJ-KEO-T1-ZZ-DR-A-10101-P01.pdf') && files.includes('C:\\Submission\\_Superseded\\PRJ-KEO-T1-ZZ-DR-A-10103-P02.pdf') && !files.includes('C:\\Submission\\PRJ-KEO-T1-ZZ-DR-A-10101-P01.pdf'), 'Move old revisions out: into Folder 2\\_Superseded (not checked any more)');
   ok(await k.evaluate(() => !R.rows.some(r => r.flags.old)), 'no old revisions left');
   // a copy that differs from folder 1
@@ -41,4 +41,7 @@ module.exports = async ({ page, out }) => {
   await k.click('#bRun'); await page.waitForTimeout(150);
   ok(/1 ↔ Differs from Folder 1/.test(await k.evaluate(() => $('cards').innerText.replace(/\s+/g, ' '))), 'a file not the same as in Folder 1 (size) is flagged');
   ok(/MISSING|OTHER NOTES/.test(await k.evaluate(() => reportText())), 'Report: copy the result as text');
+  ok(await k.evaluate(() => { const o = [...$('actSel').options].map(x => x.value).join(','); return /copy/.test(o) && /xlsx/.test(o) && /csv/.test(o) && /log/.test(o) && /save/.test(o) && /copygrp/.test(o) && !$('acts').querySelector('button'); }), 'Actions ▾ (no buttons): copy / Excel report / CSV / log / save / copy into folders by group');
+  await k.evaluate(() => { window.__op = ''; LT.open = p => { window.__op = p; }; doAction('xlsx'); });
+  ok(await k.evaluate(() => /Check_.*\.(xlsx|csv)$/.test(window.__op)), 'Actions > Excel report (CSV when Excel isn\'t there): ' + await k.evaluate(() => window.__op));
 };

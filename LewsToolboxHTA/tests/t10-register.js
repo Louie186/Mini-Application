@@ -101,7 +101,7 @@ module.exports = async ({ page, out }) => {
   ok(await f.evaluate(() => colW().title == 360), 'double-click the edge = back to normal');
   ok(await f.evaluate(() => !document.querySelector('.rz[data-rz="no"]') && document.querySelectorAll('.rz').length == 7), 'Drawing column has no drag edge; the 7 others do');
   // other tabs use it
-  await page.click('.nb[data-k="check"]'); await page.waitForTimeout(400); await page.mouse.move(900, 600); await page.frame({ url: /check\.html/ }).click('[data-fv="contents"]'); await page.waitForTimeout(700);   // a view inside Folder Check
+  await page.click('.nb[data-k="check"]'); await page.waitForTimeout(400); await page.mouse.move(900, 600); await page.frame({ url: /check\.html/ }).selectOption('#fcSel', 'contents'); await page.waitForTimeout(700);   // a view inside Folder Check
   const c = page.frame({ url: /contents\.html/ });
   await c.evaluate(() => { top.__nextFolder = 'C:\\Sub'; }); await c.click('#bFolder'); await page.waitForTimeout(200);
   ok(await c.evaluate(() => document.getElementById('aReg').style.display != 'none'), 'Folder Contents offers the Drawing Register');

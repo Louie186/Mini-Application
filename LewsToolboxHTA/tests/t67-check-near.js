@@ -9,9 +9,9 @@ module.exports = async ({ page, out }) => {
     const D = {}; ['5013-KEO-T2-ZZ-PLN-INT-40440', '5013-KEO-T2-ZZ-PLN-INT-40441', '5013-KEO-T1-ZZ-PLN-INT-10100'].forEach(k => { D[k] = { num: k, title: 'T ' + k.slice(-5), tower: k.split('-')[2], typo: '2BRA', ok: true }; });
     LT.saveJson(LT.registerFile('p1'), { name: 'Akala', drawings: D, models: [] }); });
   await page.click('.nb[data-k="check"]'); await page.waitForTimeout(500); await page.mouse.move(900, 650);
-  const c = page.frame({ url: /check\.html/ }); await c.click('[data-fv="checkall"]'); await page.waitForTimeout(600);
+  const c = page.frame({ url: /check\.html/ }); await c.selectOption('#fcSel', 'checkall'); await page.waitForTimeout(600);
   const k = page.frame({ url: /checkall\.html/ });
-  ok(await k.evaluate(() => /Folder\(s\) to check/i.test(document.body.innerText) && /Checklist/i.test(document.body.innerText) && /Other/i.test(document.body.innerText) && $('acts').style.display == 'none'), 'three drop-downs: Folder(s), Checklist, Other; the fix buttons are hidden until there is something to fix');
+  ok(await k.evaluate(() => !!$('bFold') && !!$('bSrc') && !!$('bOth') && $('acts').style.display == 'none'), 'one slim bar: Folders ▾ · Checklist ▾ · Options ▾ · Check; the results bar (Show / Group / Actions) only after a check');
   // 1. folders: two of them, from the drop-down
   await k.evaluate(() => { const q = ['C:\\Out\\PDF', 'C:\\Out\\DWG']; LT.pickFolder = () => q.shift(); });
   for (let i = 0; i < 2; i++) { await k.click('#bFold'); await k.click('#menu .mi >> text=Add a folder'); await page.waitForTimeout(50); }
@@ -31,11 +31,11 @@ module.exports = async ({ page, out }) => {
   console.log('   ' + cards);
   ok(/5 ✎ Incorrect names/.test(cards) && /3 ✖ Missing/.test(cards) && /1 ➕ Not on the checklist/.test(cards), 'cards: 5 incorrect names (4 matched + 1 which one?), 3 missing, 1 not on the checklist');
   ok(/checklist 8 drawings · found 5 \(4 with an incorrect name\) · missing 3/.test(await k.evaluate(() => $('qty').innerText)), 'quantity vs list: found 5 (4 with an incorrect name), missing 3');
-  ok(await k.evaluate(() => $('acts').style.display == 'block' && $('bFix').style.display == '' && /Fix 5 names/.test($('bFix').innerText) && $('bCollect').style.display == 'none'), 'after the check: "Fix 5 names" shows (Collect stays hidden - no Folder 1)');
+  ok(await k.evaluate(() => { const o = $('actSel').innerText; return $('acts').style.display == 'flex' && /Fix 5 names/.test(o) && !/Collect/.test(o); }), 'after the check: Actions ▾ has "Fix 5 names" (no Collect - no Folder 1)');
   await k.click('.cd[data-cf="nm"]'); await page.waitForTimeout(100);
   await page.screenshot({ path: out + '/check_near.png' });
   // fix the names
-  await k.evaluate(() => { window.confirm = () => true; window.alert = () => {}; }); await k.click('#bFix'); await page.waitForTimeout(250);
+  await k.evaluate(() => { window.confirm = () => true; window.alert = () => {}; }); await k.evaluate(() => doAction('fix')); await page.waitForTimeout(250);
   const files = await F();
   ok(['C:\\Out\\PDF\\5013-KEO-T2-ZZ-PLN-INT-40440.pdf', 'C:\\Out\\DWG\\5013-KEO-T2-ZZ-PLN-INT-40440.dwg', 'C:\\Out\\PDF\\5013-KEO-T2-ZZ-PLN-INT-40441.pdf', 'C:\\Out\\PDF\\5013-KEO-T2-ZZ-PLN-INT-40442-T1.pdf', 'C:\\Out\\PDF\\5013-KEO-T2-ZZ-PLN-INT-40443.pdf'].every(p => files.includes(p)) && !files.includes('C:\\Out\\PDF\\40440.pdf'), 'Fix the names: renamed to the drawing number in the same folder (revision kept when it had one)');
   ok(await k.evaluate(() => !R.rows.some(r => r.flags.nm) && R.rows[0].st == 'OK'), '... checked again: no incorrect names left');
@@ -44,7 +44,7 @@ module.exports = async ({ page, out }) => {
     const q = 'C:\\Out2\\5013-KEO-T1-ZZ-PLN-INT-10100-T1.pdf'; fs.files[q.toLowerCase()] = { path: q, text: 'x', time: Date.now() }; });
   await k.evaluate(() => { cfg.folders = ['C:\\Out2']; cfg.need = ''; save(); show(); });
   await k.click('#bSrc'); await k.click('#menu .mi >> text=None'); await page.waitForTimeout(50);
-  ok(await k.evaluate(() => !cfg.src && /None/.test($('bSrc').innerText)), 'Checklist ▾ > None - just the folder');
+  ok(await k.evaluate(() => !cfg.src && /No checklist/.test($('bSrc').innerText)), 'Checklist ▾ > None - just the folder');
   await k.click('#bRun'); await page.waitForTimeout(200);
   ok(await k.evaluate(() => R.noList && R.rows.length == 2 && R.rows.some(r => r.it.base == '5013-KEO-T2-ZZ-PLN-INT-40440' && r.flags.nm) && /no checklist · 2 drawings in the folder · 1 with an incorrect name/.test($('qty').innerText)), 'no checklist: 40440.pdf found as 5013-KEO-T2-ZZ-PLN-INT-40440 through the Drawing Register, flagged');
   ok(await k.evaluate(() => !document.querySelector('.cd[data-cf="miss"]') && !!document.querySelector('.cd[data-cf="nm"]')), '... only the cards that make sense without a list');

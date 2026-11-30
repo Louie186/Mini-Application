@@ -10,7 +10,7 @@ module.exports = async ({ page, out }) => {
       drawings: { '5013-KEO-T1-ZZ-PLN-INT-10100': { num: '5013-KEO-T1-ZZ-PLN-INT-10100', title: 'UNIT TYPE 1 BR - Type A - PLANS', tower: 'T1', typo: '1BRA', impModel: '5013-KEO-ZZ-ZZ-BIM-INT-21000', ok: true },
         '5013-KEO-T1-ZZ-PLN-INT-10110': { num: '5013-KEO-T1-ZZ-PLN-INT-10110', title: 'UNIT TYPE 1 BR - Type B - PLANS', tower: 'T1', typo: '1BRB', impModel: '5013-KEO-ZZ-ZZ-BIM-INT-21001', ok: true } } }); }, R0);
   await page.click('.nb[data-k="check"]'); await page.waitForTimeout(500); await page.mouse.move(900, 600);
-  const c = page.frame({ url: /check\.html/ }); await c.click('[data-fv="review"]'); await page.waitForTimeout(600);
+  const c = page.frame({ url: /check\.html/ }); await c.selectOption('#fcSel', 'review'); await page.waitForTimeout(600);
   const r = page.frame({ url: /review\.html/ });
   await r.evaluate(R0 => { top.__nextFolder = R0; }, R0); await r.click('#bFolder'); await page.waitForTimeout(200);
   const rows = await r.evaluate(() => shown.map(L => { var f = info(L); return L.name.slice(-9) + ' ' + (f ? [f.tower, f.typo, f.model.slice(-5), f.link ? 'L' : '-'].join(' ') : 'none'); }));

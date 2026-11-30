@@ -453,6 +453,13 @@ Five views (pick the folder once – every view uses it), plus **🔧 Tools ▾*
 3. **▶ Check revisions** – every drawing: what's in the folder (all revisions found) against the reference: **✔ Same**, **⚠ Older**, **▲ Newer**, *not in the reference*, *no revision in the name* – with Tower · Typology · Model
 - **Show:** *Only what differs* (default) or *Everything* · click a count to see only those · Search · **Export CSV** (in exports)
 
+### Folder Check: the layout
+
+- **One View drop-down** (top left) instead of a row of buttons: **✅ Check** (opens first) · **🏷 Revisions** · **🔎 Find** · **📝 Review** · *Tools:* Names, Compare · *Classic views (now inside Check):* Contents, Groups, Submission check, Superseded
+- **Check** has one slim bar: **📂 Folders ▾ · ☰ Checklist ▾ · ⚙ Options ▾ · ▶ Check** and **★ Saved ▾** on the right (run a saved check, save this one, delete)
+- After a check: the **counts in one line** (click one = only those) and three drop-downs: **Show ▾** · **Group ▾** · **Actions ▾** (Fix names · Collect from Folder 1 · Move old revisions out · Copy into folders by Tower / Typology / Model · Copy the result · **Excel report** · CSV · Log to Transmittal · Save this check). Only what has something to do is listed
+- **What moved into Check:** Contents (Checklist: *No checklist*; the older revisions in the folder show next to the one found) · Groups (Group ▾; Copy into folders in Actions) · Submission check (Checklist: Excel / CSV + Actions › Excel report) · Superseded (Actions › Move old revisions out)
+
 ### 🚦 Check (Folder Check › Check – was "Checklist" / Check all)
 
 Everything about a folder in one go. Three drop-downs – the rest shows only when it's needed:

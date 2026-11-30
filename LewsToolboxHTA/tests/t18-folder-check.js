@@ -8,11 +8,11 @@ module.exports = async ({ page, out }) => {
   await page.click('.nb[data-k="check"]'); await page.waitForTimeout(500); await page.mouse.move(900, 600);
   const k = page.frame({ url: /check\.html/ });
   ok(await page.evaluate(() => /Folder Check/.test(document.querySelector('.nb[data-k="check"]').innerText)), 'the tab is called Folder Check');
-  ok(await k.evaluate(() => document.querySelectorAll('#fcv [data-fv]').length == 6 && /Contents\s*Groups\s*Check\s*Revisions\s*Find\s*Review/.test($('fcv').innerText) && /Tools/.test($('fcv').innerText)), 'six views: Contents, Groups, Check, Revisions, Find, Review + Tools');
-  ok(await k.evaluate(() => cfg.view == 'contents'), 'it opens on Contents');
+  ok(await k.evaluate(() => { const o = [...$('fcSel').options].map(x => x.value).join(','); return o == 'checkall,revisions,find,review,naming,compare,contents,groups,sub,superseded' && !$('fcv').querySelector('button'); }), 'one View drop-down: Check, Revisions, Find, Review, Tools (Names, Compare), Classic views - no buttons');
+  ok(await k.evaluate(() => cfg.view == 'checkall'), 'it opens on Check');
   await k.evaluate(() => setView('sub'));   // the classic Submission check is under Tools
   await k.evaluate(() => { top.__nextFolder = 'C:\\Sub1'; }); await k.click('#bFolder');
-  await k.click('[data-fv="contents"]'); await page.waitForTimeout(600);
+  await k.selectOption('#fcSel', 'contents'); await page.waitForTimeout(600);
   const c = page.frame({ url: /contents\.html/ });
   ok(await c.evaluate(() => cfg.folder == 'C:\\Sub1'), 'Contents uses the folder picked in Submission');
   await page.screenshot({ path: out + '/q_folder_check.png' });

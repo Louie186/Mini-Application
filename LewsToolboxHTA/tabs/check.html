@@ -21,7 +21,7 @@
 #app{display:flex;flex-direction:column;height:100%}
 .step{flex:none;padding:10px 14px 4px}
 #res{flex:1 1 auto;overflow:auto;min-height:0}
-#fcv{flex:none;padding:8px 12px 2px}
+#fcv{flex:none;padding:10px 16px 0}#fcSel{height:34px;min-width:320px;border-radius:17px;padding:0 12px;font-size:13.5px;font-weight:600}
 #vOther{flex:1 1 auto;min-height:0;display:none}#vOther iframe{display:block;width:100%;height:100%;border:0}
 .num{display:inline-block;width:24px;height:24px;line-height:24px;text-align:center;font-weight:bold;margin:0 8px 6px 0;vertical-align:middle}
 .lbl{display:inline-block;margin:0 8px 6px 0;vertical-align:middle}
@@ -39,7 +39,7 @@
 </head>
 <body>
 <div id="app">
-  <div id="fcv" class="bar vtabs"><button class="btn" data-fv="contents" title="What is in a folder: every drawing once, its revisions and file types, counts, and Tower &middot; Typology &middot; Model from the MIDP">&#128269; Contents</button><button class="btn" data-fv="groups" title="What a folder holds, grouped by Tower &rsaquo; Typology &rsaquo; Model (from the MIDP) - click the arrow to see the drawings">&#128193; Groups</button><button class="btn" data-fv="checkall" title="Check one or more folders - with a checklist (My set, Excel / CSV, pasted) or none: quantity, missing, wrong revision, file types, incorrect names (e.g. 40440 instead of the full number), extra files - and Collect">&#9989; Check</button><button class="btn" data-fv="revisions" title="Revisions of a folder or a list against the MIDP - or a LOD list">&#127991; Revisions</button><button class="btn" data-fv="find" title="Where are these drawings? One, many, or an Excel / CSV list - in folders and subfolders">&#128270; Find</button><button class="btn" data-fv="review" title="The folder is your checklist: mark each drawing checked / comments / not OK">&#128221; Review</button><button class="btn" id="fcTools" title="Submission check (the classic one), Names, Compare, Superseded">&#128295; Tools &#9662;</button></div>
+  <div id="fcv" class="fcbar"><select id="fcSel" title="Folder Check: pick what to do"><option value="checkall">&#9989; Check &ndash; a folder, with or without a list</option><option value="revisions">&#127991; Revisions &ndash; against the MIDP or a LOD list</option><option value="find">&#128270; Find &ndash; where are these drawings?</option><option value="review">&#128221; Review &ndash; tick each drawing</option><optgroup label="Tools"><option value="naming">Names &ndash; the naming rule, rename to it</option><option value="compare">Compare &ndash; last submission vs this one</option></optgroup><optgroup label="Classic views (now inside Check)"><option value="contents">Contents</option><option value="groups">Groups</option><option value="sub">Submission check</option><option value="superseded">Superseded</option></optgroup></select></div>
   <div class="step bar">
     <span class="num">1</span><button class="btn primary" id="bFolder">&#128194; Submission folder...</button><span class="path big" id="folderLbl"></span>
     <label class="lbl"><input type="checkbox" id="subs" checked style="height:auto"> include subfolders</label>
@@ -385,9 +385,7 @@ window.ltReceive = function (what, value) { if (what == "view") { setView(value)
 /* ---------- the views ---------- */
 var subFrames = {};
 function setView(v) {
-  cfg.view = v; saveCfg();
-  var bs = $("fcv").getElementsByTagName("button"); for (var i = 0; i < bs.length; i++) bs[i].className = "btn" + (bs[i].getAttribute("data-fv") == v ? " on" : "");
-  var tl = TOOLS[v]; $("fcTools").innerHTML = "&#128295; " + (tl ? tl : "Tools") + " &#9662;"; $("fcTools").className = "btn" + (tl ? " on" : "");
+  cfg.view = v; saveCfg(); if ($("fcSel").value != v) $("fcSel").value = v;
   var kids = $("app").children; for (var k = 0; k < kids.length; k++) if (kids[k].id != "fcv" && kids[k].id != "vOther") kids[k].style.display = v == "sub" ? "" : "none";
   $("vOther").style.display = v == "sub" ? "none" : "block";
   for (var n in subFrames) if (subFrames.hasOwnProperty(n)) subFrames[n].style.display = n == v ? "block" : "none";
@@ -401,13 +399,9 @@ function share(v) { if (v == "find" || v == "superseded") return; try { var w = 
 window.ltFolderPicked = function (f) { cfg.folder = f; saveCfg(); showPaths(); };
 /* the main views: Contents, Groups, Checklist, Revisions, Find, Review - the rest under Tools */
 var TOOLS = { sub: "Submission check", naming: "Names", compare: "Compare", superseded: "Superseded" };
-$("fcv").onclick = function (e) { e = e || window.event; var t = e.target || e.srcElement, b = LT.up(t, "data-fv");
-  if (t.id == "fcTools" || (t.parentNode && t.parentNode.id == "fcTools")) { var r = $("fcTools").getBoundingClientRect(), m = [];
-    for (var k in TOOLS) if (TOOLS.hasOwnProperty(k)) (function (k) { m.push({ label: TOOLS[k] + ' <span class="muted">' + TOOL_TIP[k] + "</span>", on: cfg.view == k, fn: function () { setView(k); } }); })(k);
-    LT.menu(r.left, r.bottom + 2, m); e.cancelBubble = true; return; }
-  if (b) setView(b.getAttribute("data-fv")); };
+$("fcSel").onchange = function () { setView(this.value); };
 var TOOL_TIP = { sub: "&ndash; the classic list check", naming: "&ndash; the naming rule", compare: "&ndash; last submission vs this one", superseded: "&ndash; move old revisions out" };
-look(); loadCfg(); $("remTop").checked = cfg.remTop !== false; setView(cfg.view || "contents");
+look(); loadCfg(); $("remTop").checked = cfg.remTop !== false; if (!cfg.v3) { cfg.v3 = 1; if (!cfg.view || /^(contents|groups|sub|superseded)$/.test(cfg.view)) cfg.view = "checkall"; } setView(cfg.view || "checkall");
 if (listThere()) { try { if (isSet(cfg.list) || !/\.(xlsx|xlsm|xls)$/i.test(cfg.list)) readList(cfg.list, false); } catch (e) { } }
 showPaths(); LT.tabKeys();
 </script>

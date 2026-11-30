@@ -7,7 +7,7 @@ module.exports = async ({ page, out }) => {
     ['A-101-P02.pdf', 'A-101-P02.dwg', 'A-102-P01.pdf', 'A-103-P01.pdf', 'Sections\\A-201-P01.pdf'].forEach(n => add(R0 + '\\' + n, 'X')); }, R0);
   await page.click('.nb[data-k="check"]'); await page.waitForTimeout(500); await page.mouse.move(900, 600);
   const c = page.frame({ url: /check\.html/ });
-  await c.click('[data-fv="review"]'); await page.waitForTimeout(600);
+  await c.selectOption('#fcSel', 'review'); await page.waitForTimeout(600);
   const r = page.frame({ url: /review\.html/ });
   ok(/Review a folder/.test(await r.evaluate(() => $('res').innerText)), 'Review view: explains itself until a folder is picked');
   await r.evaluate(R0 => { top.__nextFolder = R0; }, R0); await r.click('#bFolder'); await page.waitForTimeout(200);

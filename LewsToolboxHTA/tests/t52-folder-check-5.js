@@ -10,11 +10,10 @@ module.exports = async ({ page, out }) => {
     LT.writeText('C:\\Lists\\LOD.csv', 'Drawing,Rev\r\nT1-ZZ-DR-A-10101,P03\r\nT1-ZZ-DR-A-10102,P02\r\nT1-ZZ-DR-A-10103,P03\r\n'); });
   await page.click('.nb[data-k="check"]'); await page.waitForTimeout(600); await page.mouse.move(900, 600);
   const k = page.frame({ url: /check\.html/ });
-  ok(await k.evaluate(() => /Contents\s*Groups\s*Check\s*Revisions\s*Find\s*Review/.test($('fcv').innerText) && cfg.view == 'contents'), 'Folder Check: Contents · Groups · Check · Revisions · Find · Review (opens on Contents)');
-  await k.click('#fcTools'); await page.waitForTimeout(100);
-  ok(/Submission check[\s\S]*Names[\s\S]*Compare[\s\S]*Superseded/.test(await k.evaluate(() => document.getElementById('menu').innerText)), 'Tools ▾: Submission check, Names, Compare, Superseded');
-  await k.evaluate(() => { var m = document.querySelectorAll('#menu .mi'); for (var i = 0; i < m.length; i++) if (/^Names/.test(m[i].innerText)) m[i].click(); }); await page.waitForTimeout(400);
-  ok(await k.evaluate(() => cfg.view == 'naming' && /Names/.test($('fcTools').innerText) && / on/.test($('fcTools').className)), 'a tool opens; the Tools button shows its name');
+  ok(await k.evaluate(() => cfg.view == 'checkall' && $('fcSel').value == 'checkall'), 'Folder Check opens on Check (the merged view)');
+  ok(/Names[\s\S]*Compare[\s\S]*Contents[\s\S]*Groups[\s\S]*Submission check[\s\S]*Superseded/.test(await k.evaluate(() => $('fcSel').innerText)), 'View ▾ also has Tools (Names, Compare) and the classic views (Contents, Groups, Submission check, Superseded)');
+  await k.selectOption('#fcSel', 'naming'); await page.waitForTimeout(400);
+  ok(await k.evaluate(() => cfg.view == 'naming' && $('fcSel').value == 'naming'), 'a tool opens from the drop-down');
   // ---------- Contents with a My set ----------
   await k.evaluate(() => setView('contents')); await page.waitForTimeout(600);
   const c = page.frame({ url: /contents\.html/ });

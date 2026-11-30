@@ -41,7 +41,7 @@ module.exports = async ({ page, out }) => {
   await a.evaluate(() => { $('gBy').value = 'tower,typo'; $('gBy').onchange(); });
   g = await a.evaluate(() => [...document.querySelectorAll('#res tr.grow')].filter(r => r.style.display != 'none').map(r => r.innerText.replace(/\s+/g, ' ').trim()));
   ok(g.length == 2 && /Tower T1 3 drawings ✔ 2 ✖ 1/.test(g[0]) && /Tower T2 2 drawings ✔ 1 ✖ 1/.test(g[1]), 'Checklist grouped Tower › Typology: OK / missing per group: ' + g.join(' | '));
-  await a.click('#gOpen');
+  await a.evaluate(() => LT.grpAll($('res'), true));
   ok(await a.evaluate(() => [...document.querySelectorAll('#res tr.grow')].filter(r => r.style.display != 'none').length == 5 && /1BRB 1 drawing ✔ 0 ✖ 1/.test($('res').innerText.replace(/\s+/g, ' '))), 'Open all: the typologies too (1BRB missing)');
   await page.screenshot({ path: out + '/checklist_grouped.png' });
 };

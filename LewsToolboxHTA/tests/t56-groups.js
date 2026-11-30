@@ -12,7 +12,7 @@ module.exports = async ({ page, out }) => {
   });
   await page.click('.nb[data-k="check"]'); await page.waitForTimeout(500);
   const c = page.frame({ url: /check\.html/ });
-  ok(await c.evaluate(() => !!document.querySelector('#fcv [data-fv="groups"]')), 'Folder Check has a Groups button');
+  ok(await c.evaluate(() => !!document.querySelector('#fcSel option[value="groups"]')), 'Folder Check has Groups (View ▾ > Classic views)');
   await c.evaluate(() => setView('groups')); await page.waitForTimeout(600);
   const g = page.frame({ url: /groups\.html/ });
   await g.evaluate(() => ltReceive('open-folder', 'C:\\Grp')); await page.waitForTimeout(150);

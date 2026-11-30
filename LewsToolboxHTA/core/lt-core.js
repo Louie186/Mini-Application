@@ -754,8 +754,12 @@ var LT = (function () {
     return o; };
 
   /* ---------- version + "What's new" (shown once after an update; newest first) ---------- */
-  L.VERSION = "2026.11.77";
+  L.VERSION = "2026.11.78";
   L.WHATS_NEW = [
+    { v: "2026.11.78", items: [
+      "Folder Check: a new, minimal layout - one View drop-down instead of a row of buttons (Check, Revisions, Find, Review; Tools: Names, Compare; Classic views: Contents, Groups, Submission check, Superseded). It opens on Check",
+      "Check: one slim bar (Folders \u25be \u00b7 Checklist \u25be \u00b7 Options \u25be \u00b7 Check \u00b7 \u2605 Saved \u25be); after a check: the counts in one line, and three drop-downs - Show, Group, Actions (fix names, collect, move old revisions out, copy into folders by group, copy / Excel / CSV report, log to Transmittal, save the check)",
+      "Check now does what Contents, Groups, Submission check and Superseded did: the older revisions in the folder show next to the one found; Actions > Excel report (from Submission check); Group; Move old revisions out"] },
     { v: "2026.11.77", items: [
       "Workflow: \ud83c\udfc1 Milestones (e.g. IFC Submission \u00b7 15 Dec) - a pill under the tasks that feed it, with a countdown; amber / red when a task before it is at risk, late or due after it. Make one with \ud83c\udfc1 Milestones \u25be; drag a task's \u25cf onto it (or right-click > Feeds a milestone); click it for its tasks, rename, change the date",
       "Workflow: pills on the right of a card - \ud83d\udcd0 My set (34/89 \u2714), \ud83d\udcc1 Incoming (pulses with new files since you last looked; click to open), \u2753 waiting on someone outside (MEP consultant \u00b7 6 days). \ud83d\udcce hides them"] },

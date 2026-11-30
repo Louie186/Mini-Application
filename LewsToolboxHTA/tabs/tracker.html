@@ -25,7 +25,19 @@
 .gph{display:flex;align-items:center;margin-bottom:8px}.gph b{flex:1 1 auto}
 .gcard{padding:8px 10px;margin-bottom:6px;cursor:pointer}.gcard .gn{font-weight:bold;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.gcard .gi{font-size:.82em}
 .tchip{display:inline-block;font-size:.78em;font-weight:bold;padding:0 6px;margin:0 4px 2px 0;white-space:nowrap;cursor:default}
-#gWrap{overflow:auto}.gbar{padding:6px 12px}
+#gWrap{overflow:auto}
+#flWrap{display:flex;height:100%;min-height:0}#flCan{flex:1 1 auto;overflow:auto;position:relative;min-width:0}#flSide{flex:0 0 360px;overflow:auto;padding:14px 16px;box-sizing:border-box}
+#flIn{position:relative}#flIn svg{position:absolute;left:0;top:0}
+.fn{position:absolute;width:236px;box-sizing:border-box;padding:9px 11px 8px;cursor:pointer;font-size:12.5px;line-height:1.35}
+.fn .fc{font-weight:bold;font-size:11.5px}.fn .fs{float:right;font-size:10.5px;font-weight:bold;padding:0 6px}
+.fn .ft{font-weight:600;font-size:13px;margin:3px 0 6px;height:35px;overflow:hidden}
+.fbar{height:7px;border-radius:4px;overflow:hidden;margin:2px 0 5px}.fbar i{display:block;height:7px}
+.fn .fw{font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.flab{font-size:10.5px}.flg{display:inline-block;margin-right:14px;font-size:.85em}.flg i{display:inline-block;width:26px;height:0;vertical-align:3px;margin-right:6px;border-top-width:2px}
+#flSide h3{margin:2px 0 4px;font-size:1.15em}#flSide .fh{font-weight:700;font-size:11px;text-transform:uppercase;letter-spacing:.05em;margin:14px 0 5px}
+#flSide .fr{padding:3px 0;font-size:.92em}#flSide .fbig{height:12px;border-radius:6px;overflow:hidden;margin:4px 0}#flSide .fbig i{display:block;height:12px}
+#flSide .fref{display:block;padding:3px 0;cursor:pointer}#flSide .facts .btn{margin:0 6px 6px 0}
+body.flp #top,body.flp #views,body.flp #filters,body.flp #gp{display:none}body.flp #flCan{zoom:1.15}body.flp #flSide{flex-basis:440px;font-size:1.12em}.gbar{padding:6px 12px}
 #dupDlg{z-index:40}#dupDlg .card{width:720px}
 #quick{width:420px;max-width:60%;margin:0 6px 6px 0}
 .lbl{display:inline-block;margin:0 6px 6px 0;vertical-align:middle}
@@ -178,7 +190,7 @@ table.cal td.busy .ev{display:inline-block;margin-right:3px;max-width:100%}.evc{
 <script>
 var $ = LT.$, esc = LT.esc, fso = LT.fso;
 var STATUSES = ["To do", "Doing", "Waiting", "Done"], PRIOS = ["High", "Normal", "Low"];
-var VIEWS = [["today", "Today"], ["week", "This week"], ["overdue", "Overdue"], ["todel", "To delegate"], ["waiting", "Waiting on others"], ["hold", "\u275a\u275a On hold"], ["open", "All open"], ["board", "Board"], ["cal", "Calendar"], ["links", "\ud83d\udd78 Links"], ["dup", "\u26a0 Duplicates"], ["done", "Done"]];
+var VIEWS = [["today", "Today"], ["week", "This week"], ["overdue", "Overdue"], ["todel", "To delegate"], ["waiting", "Waiting on others"], ["hold", "\u275a\u275a On hold"], ["open", "All open"], ["board", "Board"], ["cal", "Calendar"], ["links", "\ud83d\udd78 Links"], ["flow", "\ud83d\uddfa Workflow"], ["dup", "\u26a0 Duplicates"], ["done", "Done"]];
 var data = { tasks: [], view: "today" }, feed = [], shown = [], editing = null, work = null;
 function FILE() { return LT.dataPath("tracker.json"); }
 function FEED() { return LT.dataPath("delegate-feed.json"); }
@@ -310,10 +322,11 @@ function render() {
   // view buttons with counts
   h = "";
   DUPS = dupMap();
-  for (var v = 0; v < VIEWS.length; v++) { var k = VIEWS[v][0], n = k == "board" || k == "done" || k == "cal" || k == "links" ? -1 : pick(k).length; if ((k == "dup" || k == "hold") && !n && data.view != k) continue;
+  for (var v = 0; v < VIEWS.length; v++) { var k = VIEWS[v][0], n = k == "board" || k == "done" || k == "cal" || k == "links" || k == "flow" ? -1 : pick(k).length; if ((k == "dup" || k == "hold") && !n && data.view != k) continue;
     h += '<button class="btn' + (data.view == k ? " on" : "") + ((k == "overdue" || k == "dup") && n > 0 ? " late" : "") + '" data-v="' + k + '">' + VIEWS[v][1] + (n >= 0 ? " &nbsp;" + n : "") + "</button>"; }
   $("views").innerHTML = h;
-  if (data.view == "board") board(); else if (data.view == "cal") cal(); else if (data.view == "links") graph(); else list();
+  $("main").style.overflow = ""; if (data.view == "board") board(); else if (data.view == "cal") cal(); else if (data.view == "links") graph(); else if (data.view == "flow") flowView(); else list();
+  if (data.view != "flow") flPresent(false);
   timer(); tray(); gpDraw();
 }
 function list() {
@@ -459,7 +472,12 @@ function taskMenu(t, x, y) {
   for (var i = 0; i < STATUSES.length; i++) (function (s) {
     m.push({ label: s, on: t.status == s, fn: function () { if (s == "Waiting" && !t.waitingOn) { var w = prompt("Who are you waiting on?", ""); if (w == null) return; t.waitingOn = w; } setStatus(t, s); } });
   })(STATUSES[i]);
-  m.push("-", { label: "&#128279; Waits for another task...", fn: function () { var c = prompt(t.code + " waits for which task? Its ID, e.g. TL-004:", ""); if (!c) return; var f = byCode(LT.trim(c).toUpperCase()); if (!f) { alert("There's no task " + c + "."); return; } var why = prompt("Why is " + t.code + " on hold? (optional)", ""); if (why !== null) linkTasks(f, t, why); } });
+  m.push("-", { label: "&#8627; <b>Found while doing this &ndash; new task...</b>", fn: function () { followUp(t); } },
+    { label: "&#10548; New task that continues this one (handed again)...", fn: function () { continueNew(t); } },
+    { label: "&#10548; Continues an earlier task...", fn: function () { var c = prompt(t.code + " continues which earlier task (given before, handed again)? Its ID, e.g. TL-004:", ""); if (!c) return; var f = byCode(LT.trim(c).toUpperCase()); if (!f || f === t) { alert("There's no task " + c + "."); return; } t.cont = f.id; LT.taskEvent(t, "Continues " + f.code + " (" + f.title + ")"); save(); render(); } });
+  if (t.from && byId(t.from)) m.push({ label: "&#10005; Not a follow-up of " + esc(byId(t.from).code), fn: function () { t.from = ""; save(); render(); } });
+  if (t.cont && byId(t.cont)) m.push({ label: "&#10005; Doesn&rsquo;t continue " + esc(byId(t.cont).code), fn: function () { t.cont = ""; save(); render(); } });
+  m.push({ label: "&#128279; Waits for another task...", fn: function () { var c = prompt(t.code + " waits for which task? Its ID, e.g. TL-004:", ""); if (!c) return; var f = byCode(LT.trim(c).toUpperCase()); if (!f) { alert("There's no task " + c + "."); return; } var why = prompt("Why is " + t.code + " on hold? (optional)", ""); if (why !== null) linkTasks(f, t, why); } });
   var w0 = (t.after || []).map(byId).filter(Boolean); for (var wi = 0; wi < w0.length; wi++) (function (f) { m.push({ label: "&#10005; No longer waits for " + esc(f.code), fn: function () { unlink(t, f); } }); })(w0[wi]);
   var gs0 = groups(); for (var gi = 0; gi < gs0.length; gi++) (function (g) { m.push({ label: "&#9638; " + esc(g.name), on: inGroup(t, g.id), fn: function () { if (inGroup(t, g.id)) outGroup(t, g); else toGroup(t, g); save(); render(); } }); })(gs0[gi]);
   m.push("-");
@@ -652,6 +670,151 @@ function gUp(e) { if (!GD) return; e = e || window.event; var d = GD; GD = null;
   if (d.link) { $("gTmp").style.display = "none"; var tg = gNodeAt(document.elementFromPoint ? document.elementFromPoint(e.clientX, e.clientY) : e.srcElement); if (tg && tg != d.link) { var first = byId(d.link), then = byId(tg); var why = prompt(first.code + " must finish before " + then.code + ".\n\nWhy is " + then.code + " on hold? (optional - shows in the list)", ""); if (why !== null) linkTasks(first, then, why); } return; }
   if (d.moved) { save(); var ts = $("gSvg"); if (ts) { var W = 600, H = 300; for (var k in data.nodePos) if (data.nodePos.hasOwnProperty(k)) { W = Math.max(W, data.nodePos[k][0] + NW + 60); H = Math.max(H, data.nodePos[k][1] + NH + 60); } ts.setAttribute("width", W); ts.setAttribute("height", H); } return; }
   var t = byId(d.id); if (t) edit(t); }
+/* ---------- Workflow: how work grows - found while doing (follow-ups), must finish first, continues an earlier task.
+   A tree from top to bottom; click a box = everything about it on the right (progress, people, Delegate, references);
+   Present = full screen for a meeting (arrow keys go from box to box); Export = an HTML page or text. ---------- */
+var FW = 236, FH = 104, FX = 34, FY = 64, FL = null, flSelId = "", flPres = false;
+function followUp(t) {
+  var n = prompt("Found while doing " + t.code + " (" + t.title + "):\n\nWhat is the new task? e.g. Lighting link not updated - coordinate", ""); if (!n || !LT.trim(n)) return;
+  var x = blank(); x.title = LT.trim(n); x.project = t.project; x.from = t.id; x.refs = copy(t.refs || []); x.groups = (t.groups || []).slice(0); addTask(x);
+  LT.taskEvent(x, "Found while doing " + t.code + " (" + t.title + ")"); LT.taskEvent(t, "Follow-up: " + x.code + " " + x.title);
+  if (t.status != "Done" && confirm("Must " + x.code + " be finished before " + t.code + " can go on?\n\nOK = yes, " + t.code + " waits for it (on hold)\nCancel = no, it's just a follow-up")) linkTasks(x, t, x.title);
+  save(); flSelId = x.id; render(); LT.toast(x.code + " - found while doing " + t.code); edit(x);
+}
+function continueNew(t) {
+  var n = prompt("A new task that continues " + t.code + " (" + t.title + ") - e.g. handed to you again:\n\nIts title:", t.title + " (continued)"); if (!n || !LT.trim(n)) return;
+  var x = blank(); x.title = LT.trim(n); x.project = t.project; x.cont = t.id; x.refs = copy(t.refs || []); x.groups = (t.groups || []).slice(0); x.who = t.who; addTask(x);
+  LT.taskEvent(x, "Continues " + t.code + " (" + t.title + ")"); save(); flSelId = x.id; render(); edit(x);
+}
+function kidsOf(t) { var o = []; for (var i = 0; i < data.tasks.length; i++) { var x = data.tasks[i]; if (x.from == t.id || x.cont == t.id) o.push(x); } return o; }
+/* the relations: [{ a, b, k }]: a above b. k: "from" (b found while doing a), "cont" (b continues a), "after" (a waits for b: b must finish first) */
+function flEdges() { var o = [], a = data.tasks; for (var i = 0; i < a.length; i++) { var t = a[i], p;
+    if (t.from && (p = byId(t.from))) o.push({ a: p, b: t, k: (p.after || []).indexOf(t.id) >= 0 ? "both" : "from" });
+    if (t.cont && (p = byId(t.cont))) o.push({ a: p, b: t, k: "cont" });
+    for (var j = 0; j < (t.after || []).length; j++) if ((p = byId(t.after[j])) && p.from != t.id) o.push({ a: t, b: p, k: "after" }); }
+  return o; }
+function flModel() {
+  var E = flEdges(), inv = {}, par = {}, kids = {}, i, k, ids = {};
+  for (i = 0; i < E.length; i++) { var e = E[i]; ids[e.a.id] = e.a; ids[e.b.id] = e.b; if (e.dup) continue; if (!par[e.b.id] || e.k == "from" || (e.k == "cont" && par[e.b.id].k == "after")) par[e.b.id] = { p: e.a.id, k: e.k }; }
+  /* no loops: a task can't sit under its own child */
+  for (k in par) if (par.hasOwnProperty(k)) { var seen = {}, c = k; while (par[c]) { if (seen[c]) { delete par[k]; break; } seen[c] = 1; c = par[c].p; } }
+  var all = []; for (k in ids) if (ids.hasOwnProperty(k)) all.push(ids[k]);
+  all.sort(function (x, y) { return x.code < y.code ? -1 : 1; });
+  for (i = 0; i < all.length; i++) { var pp = par[all[i].id]; if (pp) (kids[pp.p] = kids[pp.p] || []).push(all[i]); }
+  var roots = []; for (i = 0; i < all.length; i++) if (!par[all[i].id]) roots.push(all[i]);
+  return { E: E, par: par, kids: kids, roots: roots, all: all };
+}
+function flLayout(M, rootIds) {
+  var pos = {}, order = [], x = 20, depth = 0;
+  var place = function (t, d) { order.push(t); depth = Math.max(depth, d); var ks = M.kids[t.id] || [];
+    if (!ks.length) { pos[t.id] = [x, 20 + d * (FH + FY)]; x += FW + FX; return; }
+    for (var i = 0; i < ks.length; i++) place(ks[i], d + 1);
+    var a = pos[ks[0].id][0], b = pos[ks[ks.length - 1].id][0]; pos[t.id] = [(a + b) / 2, 20 + d * (FH + FY)]; };
+  for (var r = 0; r < M.roots.length; r++) if (!rootIds || rootIds[M.roots[r].id]) { place(M.roots[r], 0); x += 30; }
+  return { pos: pos, order: order, W: Math.max(600, x + 20), H: 40 + (depth + 1) * (FH + FY) };
+}
+function flDone(t) { var n = (t.subs || []).length, d = 0; for (var i = 0; i < n; i++) if (t.subs[i].status == "Done") d++; return { n: n, d: d, pct: n ? Math.round(d * 100 / n) : t.status == "Done" ? 100 : 0 }; }
+function flPeople(t) { var o = [], add = function (w) { w = LT.trim(w || ""); if (w && o.indexOf(w) < 0) o.push(w); }; add(t.who); add(t.dwho); if (t.delegated) add(t.delegated.to); for (var i = 0; i < (t.subs || []).length; i++) add(t.subs[i].who); return o; }
+function flDel(t) { if (t.delegated) return { on: true, text: "📤 " + t.delegated.code + " → " + (t.dwho || t.delegated.to || t.who) + (t.dprog ? " · " + t.dprog : "") }; if (t.who && t.status != "Done" && !flMe(t.who)) return { on: false, text: "⚠ not handed out yet (" + t.who + ")" }; return { on: false, text: "" }; }
+function flMe(w) { var n = ""; try { n = LT.settings().userName || ""; } catch (e) { } w = LT.trim(w || "").toLowerCase(); return !w || w == "me" || (n && w == LT.trim(n).toLowerCase()); }
+function flState(t) { return t.status == "Done" ? "done" : holdOf(t).length ? "hold" : overdue(t) ? "late" : t.status == "Doing" ? "doing" : "todo"; }
+var FLST = { done: "✔ Done", hold: "❚❚ On hold", late: "Late", doing: "Doing", todo: "To do" };
+function flNode(t, p) { var d = flDone(t), pe = flPeople(t), dl = flDel(t), st = flState(t);
+  return '<div class="fn f-' + st + (t.id == flSelId ? " sel" : "") + '" data-fl="' + esc(t.id) + '" style="left:' + p[0] + "px;top:" + p[1] + 'px"><span class="fs">' + FLST[st] + '</span><span class="fc">' + esc(t.code) + '</span><div class="ft" title="' + esc(t.title) + '">' + esc(t.title) + "</div>" +
+    '<div class="fbar"><i style="width:' + d.pct + '%"></i></div><div class="fw">' + (d.n ? "<b>" + d.d + " / " + d.n + "</b> done &middot; " : "") + (pe.length ? "&#128100; " + esc(pe.join(", ")) : '<span class="muted">nobody yet</span>') + "</div>" + (dl.text ? '<div class="fw ' + (dl.on ? "fdo" : "fdn") + '">' + esc(dl.text) + "</div>" : "") + "</div>"; }
+function flEdgeSvg(e, L) { var a = L.pos[e.a.id], b = L.pos[e.b.id]; if (!a || !b || e.dup) return "";
+  var x1 = a[0] + FW / 2, y1 = a[1] + FH, x2 = b[0] + FW / 2, y2 = b[1], my = (y1 + y2) / 2, cls = "fe fe-" + e.k + ((e.k == "after" || e.k == "both") && e.b.status == "Done" ? " okd" : "");
+  var d = "M" + x1 + "," + y1 + " C" + x1 + "," + my + " " + x2 + "," + my + " " + x2 + "," + y2, lab = e.k == "from" ? "found while doing" : e.k == "cont" ? "continues" : e.k == "both" ? "found while doing \u00b7 must finish first" : "must finish first";
+  /* must finish first: the arrow points UP to the task that waits */
+  return '<path class="' + cls + '" d="' + d + '" marker-' + (e.k == "after" || e.k == "both" ? "start" : "end") + '="url(#fa-' + (e.k == "both" ? "after" : e.k) + ')"></path><text class="flab fl-' + e.k + '" x="' + (x2 + 9) + '" y="' + (y2 - 8) + '">' + lab + "</text>"; }
+function flMarkers() { var m = ""; var ks = ["from", "cont", "after"]; for (var i = 0; i < ks.length; i++) m += '<marker id="fa-' + ks[i] + '" viewBox="0 0 10 10" refX="' + (ks[i] == "after" ? 1 : 9) + '" refY="5" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto"><path d="' + (ks[i] == "after" ? "M10,0 L0,5 L10,10 z" : "M0,0 L10,5 L0,10 z") + '" class="fm-' + ks[i] + '"></path></marker>'; return "<defs>" + m + "</defs>"; }
+function flRootOf(M, id) { var c = id, n = 0; while (M.par[c] && n++ < 200) c = M.par[c].p; return c; }
+function flowView() {
+  var M = flModel(); FL = M; var sel = data.flRoot && byId(data.flRoot) ? data.flRoot : "", only = null;
+  if (sel) { only = {}; only[flRootOf(M, sel)] = 1; }
+  if (!data.flDone) { /* done flows (every task in it done) are left out unless asked */ var keep = {}; for (var r = 0; r < M.roots.length; r++) { var open = false, st = [M.roots[r]]; while (st.length) { var x = st.pop(); if (x.status != "Done") open = true; var ks = M.kids[x.id] || []; for (var q = 0; q < ks.length; q++) st.push(ks[q]); } if (open) keep[M.roots[r].id] = 1; } if (!only) only = keep; }
+  var L = flLayout(M, only); FL.L = L;
+  var opts = '<option value="">All flows</option>'; for (var i = 0; i < M.roots.length; i++) opts += '<option value="' + esc(M.roots[i].id) + '"' + (M.roots[i].id == sel ? " selected" : "") + ">" + esc(M.roots[i].code + " " + (M.roots[i].title.length > 40 ? M.roots[i].title.substring(0, 39) + "…" : M.roots[i].title)) + "</option>";
+  var h = ['<div class="gbar"><span class="lbl">Show:</span><select id="flSel" style="width:300px;height:26px;margin:0 8px 6px 0">' + opts + '</select><label class="lbl"><input type="checkbox" id="flDone" style="height:auto"' + (data.flDone ? " checked" : "") + '> finished flows too</label><button class="btn small primary" id="flPres" title="Full screen for a meeting: click a box or use the arrow keys">&#9654; Present</button><button class="btn small" id="flExp">Export &#9662;</button>' +
+    '<span class="lbl muted" style="margin-left:10px"><span class="flg"><i class="lg-from"></i>found while doing</span><span class="flg"><i class="lg-after"></i>must finish first</span><span class="flg"><i class="lg-both"></i>both</span><span class="flg"><i class="lg-cont"></i>continues</span></span></div>'];
+  if (!L.order.length) { $("main").innerHTML = h[0] + '<div class="muted" style="padding:30px;line-height:1.9;max-width:760px"><b>No workflow yet.</b> Right-click a task (in any list):<br>&bull; <b>&#8627; Found while doing this &ndash; new task&hellip;</b> &ndash; e.g. while updating the ceiling: the lighting link isn&rsquo;t updated &rarr; a new task under it (and, if you say so, the ceiling waits for it)<br>&bull; <b>&#10548; New task that continues this one</b> &ndash; work given to you before and handed to you again<br>&bull; <b>Waits for another task&hellip;</b> &ndash; must finish first<br>Then come back here: the boxes and arrows show the whole story; click a box for its details.</div>'; flBind(); $("hint").innerHTML = ""; return; }
+  var svg = '<svg width="' + L.W + '" height="' + L.H + '" xmlns="http://www.w3.org/2000/svg">' + flMarkers(); for (var e = 0; e < M.E.length; e++) svg += flEdgeSvg(M.E[e], L); svg += "</svg>";
+  var nodes = ""; for (var n = 0; n < L.order.length; n++) nodes += flNode(L.order[n], L.pos[L.order[n].id]);
+  if (!flSelId || !L.pos[flSelId]) flSelId = L.order[0].id;
+  h.push('<div id="flWrap"><div id="flCan"><div id="flIn" style="width:' + L.W + "px;height:" + L.H + 'px">' + svg + nodes + '</div></div><div id="flSide"></div></div>');
+  $("main").innerHTML = h.join(""); $("main").style.overflow = "hidden"; $("hint").innerHTML = "";
+  flFit();
+  flBind(); flSide();
+}
+function flFit() { var wrap = $("flWrap"); if (!wrap) return; try { wrap.style.height = Math.max(300, Math.floor($("main").getBoundingClientRect().bottom - wrap.getBoundingClientRect().top) - 2) + "px"; } catch (e) { } }
+function flBind() {
+  if ($("flSel")) $("flSel").onchange = function () { data.flRoot = this.value; save(); flowView(); };
+  if ($("flDone")) $("flDone").onclick = function () { data.flDone = this.checked; save(); flowView(); };
+  if ($("flPres")) $("flPres").onclick = function () { flPresent(!flPres); };
+  if ($("flExp")) $("flExp").onclick = function (e) { var r = this.getBoundingClientRect(); LT.menu(r.left, r.bottom + 2, [{ label: "HTML page (the flow + every task&rsquo;s details) &ndash; opens anywhere, print to PDF", fn: flHtml }, { label: "&#128203; Copy as text (for email / Teams)", fn: function () { if (LT.copyText(flText())) LT.toast("Copied"); } }]); (e || window.event).cancelBubble = true; };
+  if ($("flIn")) $("flIn").onclick = function (e) { var n = LT.up((e || window.event).target || (e || window.event).srcElement, "data-fl"); if (n) flPick(n.getAttribute("data-fl")); };
+  if ($("flIn")) $("flIn").ondblclick = function (e) { var n = LT.up((e || window.event).target || (e || window.event).srcElement, "data-fl"); if (n && byId(n.getAttribute("data-fl"))) edit(byId(n.getAttribute("data-fl"))); };
+}
+function flPick(id) { flSelId = id; var ns = $("flIn").querySelectorAll(".fn"); for (var i = 0; i < ns.length; i++) ns[i].className = ns[i].className.replace(/ sel/g, "") + (ns[i].getAttribute("data-fl") == id ? " sel" : "");
+  flSide(); var el = $("flIn").querySelector('[data-fl="' + id + '"]'), c = $("flCan"); if (el && c) { var l = el.offsetLeft, tp = el.offsetTop; if (l < c.scrollLeft || l + FW > c.scrollLeft + c.clientWidth) c.scrollLeft = l - 40; if (tp < c.scrollTop || tp + FH > c.scrollTop + c.clientHeight) c.scrollTop = tp - 40; } }
+function flStep(d) { if (!FL || !FL.L) return; var o = FL.L.order, i = 0; for (var k = 0; k < o.length; k++) if (o[k].id == flSelId) i = k; i = Math.max(0, Math.min(o.length - 1, i + d)); flPick(o[i].id); }
+var FLICON = { file: "&#128196;", folder: "&#128193;", link: "&#128279;", drawing: "&#128208;", note: "&#128221;" };
+function flSide() {
+  var t = byId(flSelId), box = $("flSide"); if (!box) return; if (!t) { box.innerHTML = ""; return; }
+  var d = flDone(t), pe = flPeople(t), st = flState(t), h = [], i;
+  h.push('<div class="muted small">' + esc(t.code) + (t.project ? " &middot; " + esc(t.project) : "") + '</div><h3>' + esc(t.title) + '</h3><div><span class="fs2 f-' + st + '">' + FLST[st] + "</span>" + (t.due ? ' &middot; due <b class="' + (overdue(t) ? "bad" : "") + '">' + esc(nice(t.due)) + "</b>" : "") + (t.priority == "High" ? ' &middot; <b class="bad">High</b>' : "") + "</div>");
+  if (t.notes) h.push('<div class="fr muted" style="white-space:pre-wrap;margin-top:6px">' + esc(t.notes.length > 400 ? t.notes.substring(0, 399) + "…" : t.notes) + "</div>");
+  h.push('<div class="fh">Progress</div>');
+  if (d.n) { h.push('<div class="fbig"><i style="width:' + d.pct + '%"></i></div><div class="fr"><b>' + d.d + "</b> done &middot; <b>" + (d.n - d.d) + "</b> remaining &middot; " + d.pct + "%</div>");
+    var rem = []; for (i = 0; i < t.subs.length; i++) if (t.subs[i].status != "Done") rem.push(t.subs[i]);
+    for (i = 0; i < rem.length && i < 12; i++) h.push('<div class="fr">&#9744; ' + esc(rem[i].title) + (rem[i].who ? ' <span class="muted">&middot; ' + esc(rem[i].who) + "</span>" : "") + (rem[i].due ? ' <span class="muted">&middot; ' + esc(nice(rem[i].due)) + "</span>" : "") + "</div>");
+    if (rem.length > 12) h.push('<div class="fr muted">&hellip; and ' + (rem.length - 12) + " more</div>"); }
+  else h.push('<div class="fr muted">No checklist items' + (t.status == "Done" ? " &ndash; done" : "") + "</div>");
+  h.push('<div class="fh">People</div><div class="fr">' + (pe.length ? "&#128100; " + esc(pe.join(", ")) : '<span class="muted">Nobody yet &ndash; your own task</span>') + "</div>");
+  h.push('<div class="fh">Delegate</div>');
+  if (t.delegated) h.push('<div class="fr">&#128228; <b>' + esc(t.delegated.code) + "</b> to <b>" + esc(t.dwho || t.delegated.to || t.who) + "</b>" + (t.delegated.on ? " &middot; " + esc(LT.fmtDate(t.delegated.on)) : "") + (t.dprog ? " &middot; " + esc(t.dprog) : "") + (t.dstatus ? " &middot; " + esc(t.dstatus) : "") + (t.delegated.tr ? " &middot; " + esc(t.delegated.tr) : "") + "</div>");
+  else h.push('<div class="fr">' + (t.who && !flMe(t.who) ? '<span class="warn">&#9888; Not handed out yet</span> &ndash; for <b>' + esc(t.who) + "</b>" : '<span class="muted">Not delegated</span>') + "</div>");
+  var w = holdOf(t), hd = holding(t), par = t.from && byId(t.from), cn = t.cont && byId(t.cont), ks = kidsOf(t);
+  if (w.length || hd.length || par || cn || ks.length) { h.push('<div class="fh">Connected</div>');
+    if (w.length) h.push('<div class="fr">&#10074;&#10074; Waits for ' + w.map(function (x) { return '<a href="#" data-flgo="' + esc(x.id) + '">' + esc(x.code) + "</a> " + esc(x.title); }).join(", ") + (t.holdWhy ? '<div class="muted">' + esc(t.holdWhy) + "</div>" : "") + "</div>");
+    if (hd.length) h.push('<div class="fr">&#9939; Holds up ' + hd.map(function (x) { return '<a href="#" data-flgo="' + esc(x.id) + '">' + esc(x.code) + "</a>"; }).join(", ") + "</div>");
+    if (par) h.push('<div class="fr">&#8627; Found while doing <a href="#" data-flgo="' + esc(par.id) + '">' + esc(par.code) + "</a> " + esc(par.title) + "</div>");
+    if (cn) h.push('<div class="fr">&#10548; Continues <a href="#" data-flgo="' + esc(cn.id) + '">' + esc(cn.code) + "</a> " + esc(cn.title) + (cn.status == "Done" ? " (done " + esc(nice(cn.doneOn)) + ")" : "") + "</div>");
+    for (i = 0; i < ks.length; i++) h.push('<div class="fr">' + (ks[i].from == t.id ? "&#8627; Follow-up" : "&#10548; Continued in") + ' <a href="#" data-flgo="' + esc(ks[i].id) + '">' + esc(ks[i].code) + "</a> " + esc(ks[i].title) + "</div>"); }
+  h.push('<div class="fh">References</div>');
+  if ((t.refs || []).length) for (i = 0; i < t.refs.length; i++) { var r = t.refs[i], sh = LT.refShort(r); h.push('<span class="fref" data-fref="' + i + '" title="' + esc(r.value) + '">' + (FLICON[r.kind] || "&#8226;") + " " + esc(sh.name) + (sh.where ? ' <span class="muted small">' + esc(sh.where) + "</span>" : "") + "</span>"); }
+  else h.push('<div class="fr muted">None</div>');
+  if (t.folder) h.push('<span class="fref" data-ffold="1">&#128193; Task folder <span class="muted small">' + esc(t.folder) + "</span></span>");
+  h.push('<div class="fh"></div><div class="facts"><button class="btn small" data-fa="open">Open the task</button>' + (t.delegated ? '<button class="btn small" data-fa="del">Show in Delegate</button>' : t.status != "Done" ? '<button class="btn small" data-fa="del">Delegate it&hellip;</button>' : "") + '<button class="btn small" data-fa="fu">&#8627; Found while doing&hellip;</button><button class="btn small" data-fa="ct">&#10548; Continue it&hellip;</button></div><div class="muted small">&larr; &rarr; next / previous box' + (flPres ? " &middot; Esc = end" : "") + "</div>");
+  box.innerHTML = h.join("");
+  box.onclick = function (e) { e = e || window.event; var tg = e.target || e.srcElement, g = LT.up(tg, "data-flgo"), a = LT.up(tg, "data-fa"), rf = LT.up(tg, "data-fref"), fo = LT.up(tg, "data-ffold");
+    if (g) { if (FL.L.pos[g.getAttribute("data-flgo")]) flPick(g.getAttribute("data-flgo")); else { flSelId = g.getAttribute("data-flgo"); data.flRoot = ""; data.flDone = true; flowView(); } if (e.preventDefault) e.preventDefault(); return false; }
+    if (rf) { var R = t.refs[+rf.getAttribute("data-fref")]; try { if (R.kind == "drawing") { var dl = LT.drawingLink(R.value); if (dl) LT.open(dl); } else if (R.kind != "note") LT.open(R.value); } catch (x) { } return; }
+    if (fo) { try { LT.open(t.folder); } catch (x2) { } return; }
+    if (a) { var k = a.getAttribute("data-fa"); if (k == "open") edit(t); else if (k == "del") { if (t.delegated) { if (LT.main()) LT.main().send("delegate", "show-task", t.delegated.code); } else delegate(t); } else if (k == "fu") followUp(t); else if (k == "ct") continueNew(t); } };
+}
+var flRail = null;
+function flPresent(on) { if (on == flPres) return; flPres = on; document.body.className = document.body.className.replace(/\s*flp/g, "") + (on ? " flp" : "");
+  try { var M2 = LT.main(); if (M2 && M2.isRail) { if (on) { flRail = M2.isRail(); if (!flRail) M2.toggleRail(); } else if (flRail === false && M2.isRail()) M2.toggleRail(); } } catch (e) { }
+  if ($("flPres")) $("flPres").innerHTML = on ? "&#9632; End" : "&#9654; Present"; if (data.view == "flow") flowView(); }
+function flKey(e) { e = e || window.event; if (data.view != "flow" || $("dlg") && $("dlg").style.display == "block") return; var tg = e.target || e.srcElement; if (tg && /INPUT|TEXTAREA|SELECT/.test(tg.tagName)) return;
+  if (e.keyCode == 39 || e.keyCode == 40) { flStep(1); return false; } if (e.keyCode == 37 || e.keyCode == 38) { flStep(-1); return false; } if (e.keyCode == 27 && flPres) { flPresent(false); return false; } }
+if (document.addEventListener) document.addEventListener("keydown", function (e) { if (flKey(e) === false) e.preventDefault(); }, false); else document.attachEvent("onkeydown", flKey);
+(function () { var rs = function () { if (data && data.view == "flow") flFit(); }; if (window.addEventListener) window.addEventListener("resize", rs, false); else window.attachEvent("onresize", rs); })();
+/* report: text (indented tree) and an HTML page */
+function flLine(t) { var d = flDone(t), pe = flPeople(t), dl = flDel(t); return t.code + " " + t.title + " – " + FLST[flState(t)].replace(/^\W+/, "") + (d.n ? ", " + d.d + "/" + d.n + " done" : "") + (pe.length ? ", " + pe.join(", ") : "") + (dl.text ? ", " + dl.text.replace(/^\W+/, "") : "") + (t.due && t.status != "Done" ? ", due " + LT.fmtDate(t.due) : ""); }
+function flText() { if (!FL || !FL.L) return ""; var s = "Workflow – " + LT.fmtDate(LT.today()) + "\r\n", walk = function (t, ind, how) { s += ind + (how ? how + " " : "• ") + flLine(t) + "\r\n"; var ks = FL.kids[t.id] || []; for (var i = 0; i < ks.length; i++) { var pk = FL.par[ks[i].id]; walk(ks[i], ind + "    ", pk.k == "from" || pk.k == "both" ? "↳ found while doing:" : pk.k == "cont" ? "→ continued in:" : "⏸ must finish first:"); } };
+  for (var r = 0; r < FL.roots.length; r++) if (FL.L.pos[FL.roots[r].id]) { s += "\r\n"; walk(FL.roots[r], "", ""); } return s; }
+function flHtml() {
+  if (!FL || !FL.L) return; var L = FL.L, v = LT.themeVars(), css = "body{font-family:Segoe UI,Arial,sans-serif;margin:24px;color:#1d2430}h1{font-size:20px;margin:0 0 4px}.m{color:#6b7385;font-size:12px}.can{position:relative;margin:18px 0 26px;border:1px solid #dde2ea;border-radius:12px;overflow:auto;background:#fafbfc}.fn{position:absolute;width:236px;box-sizing:border-box;padding:9px 11px;border:1px solid #cfd6e0;border-radius:12px;background:#fff;font-size:12px}.fc{font-weight:bold;font-size:11px}.fs{float:right;font-size:10px;font-weight:bold}.ft{font-weight:600;font-size:13px;margin:3px 0 6px;height:35px;overflow:hidden}.fbar{height:7px;border-radius:4px;background:#e6e9ef;overflow:hidden;margin:2px 0 5px}.fbar i{display:block;height:7px;background:#2e9d5b}.fw{font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.f-done{border-color:#2e9d5b}.f-hold{border-color:#d98b19}.f-late{border-color:#d04545}path{fill:none;stroke-width:2}.fe-from{stroke:#3b6fd8;stroke-dasharray:6 4}.fe-after{stroke:#d98b19}.fe-both{stroke:#d98b19;stroke-dasharray:6 4}.fe-cont{stroke:#8a93a3;stroke-dasharray:2 4}.flab{font-size:10px;fill:#6b7385}.fm-from{fill:#3b6fd8}.fm-after{fill:#d98b19}.fm-cont{fill:#8a93a3}.sec{border-top:1px solid #dde2ea;padding:12px 0}.sec h3{margin:0 0 4px;font-size:15px}table{border-collapse:collapse}td{padding:2px 10px 2px 0;vertical-align:top;font-size:12.5px}@media print{.can{overflow:visible}}";
+  var svg = '<svg width="' + L.W + '" height="' + L.H + '" style="position:absolute;left:0;top:0" xmlns="http://www.w3.org/2000/svg">' + flMarkers(); for (var e = 0; e < FL.E.length; e++) svg += flEdgeSvg(FL.E[e], L); svg += "</svg>";
+  var keep = flSelId; flSelId = ""; var nodes = ""; for (var n = 0; n < L.order.length; n++) nodes += flNode(L.order[n], L.pos[L.order[n].id]); flSelId = keep;
+  var sec = ""; for (var k = 0; k < L.order.length; k++) { var t = L.order[k], d = flDone(t), rem = []; for (var q = 0; q < t.subs.length; q++) if (t.subs[q].status != "Done") rem.push(t.subs[q].title + (t.subs[q].who ? " (" + t.subs[q].who + ")" : ""));
+    sec += '<div class="sec"><h3>' + esc(t.code + " " + t.title) + '</h3><table><tr><td class="m">Status</td><td>' + FLST[flState(t)] + (t.due ? " &middot; due " + esc(LT.fmtDate(t.due)) : "") + "</td></tr>" + (d.n ? '<tr><td class="m">Progress</td><td>' + d.d + " / " + d.n + " done (" + d.pct + "%)" + (rem.length ? "<br>Remaining: " + esc(rem.slice(0, 20).join("; ")) + (rem.length > 20 ? " …" : "") : "") + "</td></tr>" : "") +
+      '<tr><td class="m">People</td><td>' + esc(flPeople(t).join(", ") || "-") + '</td></tr><tr><td class="m">Delegate</td><td>' + esc(flDel(t).text.replace(/^\W+/, "") || "-") + "</td></tr>" + (t.notes ? '<tr><td class="m">Notes</td><td>' + esc(t.notes) + "</td></tr>" : "") + ((t.refs || []).length ? '<tr><td class="m">References</td><td>' + esc(LT.refLines(t.refs).join(" · ")) + "</td></tr>" : "") + "</table></div>"; }
+  var html = '<!DOCTYPE html><html><head><meta charset="utf-8"><title>Workflow</title><style>' + css + "</style></head><body><h1>Workflow" + (data.flRoot && byId(data.flRoot) ? " &ndash; " + esc(byId(data.flRoot).code + " " + byId(data.flRoot).title) : "") + '</h1><div class="m">' + esc(LT.fmtDate(LT.today())) + ' &middot; dashed blue = found while doing &middot; orange = must finish first (dashed orange = both) &middot; dotted grey = continues</div><div class="can" style="height:' + (L.H + 10) + 'px"><div style="position:relative;width:' + L.W + "px;height:" + L.H + 'px">' + svg + nodes + "</div></div>" + sec + "</body></html>";
+  LT.mkdirs(LT.exportsDir()); var p = LT.exportsDir() + "\\Workflow_" + LT.stamp() + ".html"; LT.writeText(p, html); LT.open(p); LT.toast("Saved: " + p);
+}
 /* the small tags under a task in the list */
 function linkChips(t) { if (t.fromDelegate) return ""; var h = "", i, w = holdOf(t), hd = holding(t), c = clashOf(t), d = DUPS && DUPS[t.id];
   for (i = 0; i < (t.groups || []).length; i++) { var g = grpById(t.groups[i]); if (g) h += '<span class="tchip tg">&#9638; ' + esc(g.name) + "</span>"; }
@@ -663,7 +826,7 @@ function linkChips(t) { if (t.fromDelegate) return ""; var h = "", i, w = holdOf
   return h; }
 /* the Groups panel (right) */
 function gpDraw() {
-  var p = $("gp"); p.className = data.gpHide || data.view == "cal" ? "hide" : ""; $("bGp").className = "btn small" + (data.gpHide ? "" : " on"); if (p.className) return;
+  var p = $("gp"); p.className = data.gpHide || data.view == "cal" || data.view == "flow" ? "hide" : ""; $("bGp").className = "btn small" + (data.gpHide ? "" : " on"); if (p.className) return;
   var gs = groups(), h = '<div class="gph"><b>Groups</b><button class="btn small" id="gpAdd" title="A building, an area, a package...">+ Group</button></div>';
   h += '<div class="gcard gall' + (!data.gSel ? " on" : "") + '" data-gid=""><span class="gn">All tasks</span><span class="gi muted">click a group = only its tasks</span></div>';
   for (var i = 0; i < gs.length; i++) { var g = gs[i], st = grpStats(g);
@@ -694,6 +857,10 @@ function eLinks() { var t = editing, h = ""; if (!t) { $("eLinksF").style.displa
   var w = (t.after || []).map(byId).filter(Boolean), hd = holding(t);
   for (var i = 0; i < w.length; i++) h += '<span class="tchip ' + (w[i].status == "Done" ? "tok" : "th") + '">&#10074;&#10074; waits for <a href="#" data-eo="' + esc(w[i].id) + '">' + esc(w[i].code) + "</a> " + esc(w[i].title.length > 30 ? w[i].title.substring(0, 29) + "…" : w[i].title) + (w[i].status == "Done" ? " (done)" : "") + ' <span class="ex" data-eu="' + esc(w[i].id) + '" title="Remove this link">&#10005;</span></span>';
   for (var j = 0; j < hd.length; j++) h += '<span class="tchip tk">&#9939; holds up <a href="#" data-eo="' + esc(hd[j].id) + '">' + esc(hd[j].code) + "</a> " + esc(hd[j].title.length > 30 ? hd[j].title.substring(0, 29) + "…" : hd[j].title) + "</span>";
+  var fp = t.from && byId(t.from), cp = t.cont && byId(t.cont), kk = kidsOf(t);
+  if (fp) h += '<span class="tchip tg">&#8627; found while doing <a href="#" data-eo="' + esc(fp.id) + '">' + esc(fp.code) + "</a></span>";
+  if (cp) h += '<span class="tchip tg">&#10548; continues <a href="#" data-eo="' + esc(cp.id) + '">' + esc(cp.code) + "</a>" + (cp.status == "Done" ? " (done)" : "") + "</span>";
+  for (var kq = 0; kq < kk.length; kq++) h += '<span class="tchip tg">' + (kk[kq].from == t.id ? "&#8627; follow-up" : "&#10548; continued in") + ' <a href="#" data-eo="' + esc(kk[kq].id) + '">' + esc(kk[kq].code) + "</a></span>";
   h += '<button class="btn small" id="eLinkAdd" title="This task waits for another one">&#128279; Waits for...</button>' + (t.holdWhy && w.length ? '<span class="muted small"> Why: ' + esc(t.holdWhy) + "</span>" : "");
   $("eLinks").innerHTML = h;
   $("eLinkAdd").onclick = function () { var c = prompt("This task waits for which task? Its ID, e.g. TL-004:", ""); if (!c) return; var f = byCode(LT.trim(c).toUpperCase()); if (!f) { alert("There's no task " + c + "."); return; } var why = prompt("Why is " + t.code + " on hold? (optional)", ""); if (why === null) return; if (linkTasks(f, t, why)) { work.after = copy(t.after); work.holdWhy = t.holdWhy; eLinks(); } };
@@ -1072,7 +1239,9 @@ function exportMenu(x, y) {
 }
 
 /* ---------- events ---------- */
-function look() { LT.applyLook([".olprev{height:110px;overflow:auto;padding:6px 10px;border:1px dashed {line};border-radius:{r}px;font-size:.92em;line-height:1.5}.olb{color:{accent};font-weight:bold;display:inline-block;min-width:18px}", "#eLink{padding:6px 8px;margin-bottom:6px;border:1px dashed {line};border-radius:{r}px}#eLink .lk{cursor:pointer;text-decoration:underline;color:{accent};margin-left:10px}#subs .lnew,#subs .lgn{display:inline-block;font-size:.72em;font-weight:bold;padding:0 5px;margin-right:4px;border-radius:{rc}px;background:{okSoft};color:{ok}}#subs .lgn{background:{badSoft};color:{bad}}#subs tr.lgone input.sT{text-decoration:line-through;opacity:.6}#subs .lnew+input,#subs .lgn+input{width:calc(100% - 60px)}", "#subs td.sinfo{font-size:.84em;color:{muted};white-space:nowrap}#subs td.sinfo .mlk{color:{accent};cursor:pointer;text-decoration:underline}#subs .sck{width:24px;padding-right:0}#subs tr.ssel td{background:{accSoft}}#subBulk{padding:6px 8px;margin-bottom:6px;border-radius:{r}px;background:{accSoft}}#subBulk input,#subBulk select{height:26px;margin:0 4px}#subBulk .btn{margin:0 8px 0 0}#subBulk .sbx{cursor:pointer;text-decoration:underline;color:{muted};margin-left:6px}", "#nd{position:fixed;right:16px;top:120px;width:330px;max-height:60%;overflow:auto;z-index:5;background:{panel};border:1px solid {line};border-radius:16px;box-shadow:{big}}#nd.fold{position:static;float:right;width:auto;max-height:none;overflow:visible;margin:0 6px 6px 0;box-shadow:none;border-radius:99px}#nd.fold #ndH{border-bottom:0;border-radius:99px}#nd.fold .ndt{margin-left:10px}#ndH{position:sticky;top:0;padding:10px 14px;cursor:pointer;background:{panel};border-bottom:1px solid {line};display:flex;align-items:center}#ndH .ndn{background:{accent};color:{accText};border-radius:99px;padding:0 8px;font-size:.8em;font-weight:700;margin-left:8px}#ndH .ndt{margin-left:auto;color:{muted};font-weight:700}",
+function look() { LT.applyLook([".fn{background:{panel};border:2px solid {line};border-radius:14px;box-shadow:0 2px 6px rgba(0,0,0,.07)}.fn:hover{border-color:{accent}}.fn.sel{border-color:{accent};box-shadow:0 0 0 4px {accSoft},0 4px 14px rgba(0,0,0,.12)}.fn .fc{color:{accent}}.fn .fs{border-radius:{rc}px;background:{chip}}.fn.f-done{border-color:{ok}}.fn.f-done .fs{background:{okSoft};color:{ok}}.fn.f-hold .fs{background:{warnSoft};color:{warn}}.fn.f-hold{border-style:dashed;border-color:{warn}}.fn.f-late .fs{background:{badSoft};color:{bad}}.fn.f-doing .fs{background:{accSoft};color:{accent}}.fn .fw{color:{muted}}.fn .fdo{color:{ok}}.fn .fdn{color:{warn}}.fbar,.fbig{background:{chip}}.fbar i,.fbig i{background:{ok}}",
+".fe{fill:none;stroke-width:2}.fe-from{stroke:{accent};stroke-dasharray:7 5}.fe-after{stroke:{warn}}.fe-after.okd,.fe-both.okd{stroke:{ok}}.fe-both{stroke:{warn};stroke-dasharray:7 5}.fe-cont{stroke:{muted};stroke-dasharray:2 5}.fm-from{fill:{accent}}.fm-after{fill:{warn}}.fm-cont{fill:{muted}}.flab{fill:{muted}}.lg-from{border-top:2px dashed {accent}}.lg-after{border-top:2px solid {warn}}.lg-both{border-top:2px dashed {warn}}.lg-cont{border-top:2px dotted {muted}}",
+"#flCan{background:{bg}}#flSide{background:{panel};border-left:1px solid {line}}#flSide .fh{color:{muted};border-top:1px solid {line};padding-top:10px}#flSide .fref{color:{accent}}#flSide .fref:hover{text-decoration:underline}.fs2{display:inline-block;padding:1px 8px;border-radius:{rc}px;font-weight:bold;font-size:.85em;background:{chip}}.fs2.f-done{background:{okSoft};color:{ok}}.fs2.f-hold{background:{warnSoft};color:{warn}}.fs2.f-late{background:{badSoft};color:{bad}}.fs2.f-doing{background:{accSoft};color:{accent}}", ".olprev{height:110px;overflow:auto;padding:6px 10px;border:1px dashed {line};border-radius:{r}px;font-size:.92em;line-height:1.5}.olb{color:{accent};font-weight:bold;display:inline-block;min-width:18px}", "#eLink{padding:6px 8px;margin-bottom:6px;border:1px dashed {line};border-radius:{r}px}#eLink .lk{cursor:pointer;text-decoration:underline;color:{accent};margin-left:10px}#subs .lnew,#subs .lgn{display:inline-block;font-size:.72em;font-weight:bold;padding:0 5px;margin-right:4px;border-radius:{rc}px;background:{okSoft};color:{ok}}#subs .lgn{background:{badSoft};color:{bad}}#subs tr.lgone input.sT{text-decoration:line-through;opacity:.6}#subs .lnew+input,#subs .lgn+input{width:calc(100% - 60px)}", "#subs td.sinfo{font-size:.84em;color:{muted};white-space:nowrap}#subs td.sinfo .mlk{color:{accent};cursor:pointer;text-decoration:underline}#subs .sck{width:24px;padding-right:0}#subs tr.ssel td{background:{accSoft}}#subBulk{padding:6px 8px;margin-bottom:6px;border-radius:{r}px;background:{accSoft}}#subBulk input,#subBulk select{height:26px;margin:0 4px}#subBulk .btn{margin:0 8px 0 0}#subBulk .sbx{cursor:pointer;text-decoration:underline;color:{muted};margin-left:6px}", "#nd{position:fixed;right:16px;top:120px;width:330px;max-height:60%;overflow:auto;z-index:5;background:{panel};border:1px solid {line};border-radius:16px;box-shadow:{big}}#nd.fold{position:static;float:right;width:auto;max-height:none;overflow:visible;margin:0 6px 6px 0;box-shadow:none;border-radius:99px}#nd.fold #ndH{border-bottom:0;border-radius:99px}#nd.fold .ndt{margin-left:10px}#ndH{position:sticky;top:0;padding:10px 14px;cursor:pointer;background:{panel};border-bottom:1px solid {line};display:flex;align-items:center}#ndH .ndn{background:{accent};color:{accText};border-radius:99px;padding:0 8px;font-size:.8em;font-weight:700;margin-left:8px}#ndH .ndt{margin-left:auto;color:{muted};font-weight:700}",
     "#gp{border-left:1px solid {line};background:{bg}}.gcard{background:{panel};border:1px solid {line};border-radius:{r}px}.gcard:hover{border-color:{accent}}.gcard.on{background:{accSoft};border-color:{accent}}.gcard.over{outline:2px dashed {accent};background:{accSoft}}.gcard.gall .gn{font-weight:normal}#bGp.on{background:{accSoft};color:{accent}}",
     ".tchip{border-radius:{rc}px;background:{chip};color:{muted}}.tchip.tg{background:{accSoft};color:{accent}}.tchip.th{background:{warnSoft};color:{warn}}.tchip.tk{background:{chip};color:{text}}.tchip.tb{background:{badSoft};color:{bad}}.tchip.tok{background:{okSoft};color:{ok}}.tchip a{color:inherit}.tchip .ex{cursor:pointer;margin-left:4px}#eLinks .tchip{font-size:.85em;padding:2px 8px;margin-bottom:4px}#main tr.dropon td{background:{accSoft};box-shadow:inset 0 -2px 0 {accent}}",
     "#gSvg .gbox rect{fill:{accSoft};stroke:{accent};stroke-dasharray:5 4;opacity:.55}#gSvg .gbox text{fill:{accent};font-weight:bold;font-size:12px}#gSvg .gnode{cursor:move}#gSvg .gnode rect{fill:{panel};stroke:{line};stroke-width:1.5}#gSvg .gnode.sdoing rect{stroke:{warn}}#gSvg .gnode.sdone rect{fill:{okSoft};stroke:{ok}}#gSvg .gnode.hold rect{stroke:{warn};stroke-width:3}#gSvg .gnode.dup rect{stroke:{bad};stroke-width:3}#gSvg .gnode.clash rect{stroke-dasharray:6 3}#gSvg .gnode:hover rect{stroke:{accent}}",

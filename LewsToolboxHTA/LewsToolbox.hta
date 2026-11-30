@@ -206,6 +206,7 @@ var LTMain = {
   project: function () { return curProject(); },
   logOut: function (json) { try { logOut(JSON.parse(json)); } catch (e) { } },
   toggleRail: function () { setRail(!isRail(), true); },
+  isRail: function () { return isRail(); },
   /* for Settings: every tab with its description */
   tabList: function () { var o = []; for (var i = 0; i < tabs.length; i++) o.push({ key: tabs[i].key, title: tabs[i].title, icon: tabs[i].icon, desc: tabs[i].desc }); return o; },
   remindNow: function () { return reminders(true); },

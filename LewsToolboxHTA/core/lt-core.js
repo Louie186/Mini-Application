@@ -754,8 +754,12 @@ var LT = (function () {
     return o; };
 
   /* ---------- version + "What's new" (shown once after an update; newest first) ---------- */
-  L.VERSION = "2026.11.70";
+  L.VERSION = "2026.11.71";
   L.WHATS_NEW = [
+    { v: "2026.11.71", items: [
+      "Tasks > \ud83d\uddfa Workflow: how the work grows, as boxes and arrows from top to bottom. Each box: progress (done / total), the people, and Delegate (T004 \u2192 Ana, or not handed out yet). Click a box = everything about it on the right: remaining items, people, Delegate, what it waits for, references (click to open)",
+      "Right-click a task: \u21b3 Found while doing this - new task (e.g. the lighting link while updating the ceiling; it can hold the main task until done) \u00b7 New task that continues this one / Continues an earlier task (work handed to you again)",
+      "Workflow: \u25b6 Present (full screen for a meeting, \u2190 \u2192 from box to box, Esc to end) \u00b7 Export: an HTML page (the picture + every task) or text for email / Teams"] },
     { v: "2026.11.70", items: [
       "Folder Check > Check (was Checklist): three drop-downs only - 1. Folder(s) to check (one or more), 2. Checklist (or None - just the folder), 3. Other (file types, near matches, names, Folder 1). The fix buttons appear only when there is something to fix",
       "Incorrect names: a file like 40440.pdf (sheet number only), Revit's own export name (Sheet - 40440 - ...), one wrong code (SEC for PLN) or spaces instead of dashes is matched to its drawing - it counts in the quantity, but it is flagged. Fix the names renames them to the drawing number. The revision is left out (its own check)",

@@ -213,6 +213,17 @@ Three steps on screen. Nothing changes on disk until you click **▶ Preview and
   - **drag a node** to move it (kept); **drag from a node's ● to another node** = link them; click = open; right-click = the task menu
   - **every open task** shows all of them; **Tidy up** puts them back in columns (one per group)
 
+- **🗺 Workflow view** – how the work grows, for you and for meetings:
+  - **Right-click a task:**
+    - **↳ Found while doing this – new task…** – e.g. while updating the ceiling: the lighting link isn't updated → a new task under it. It asks: must it finish first? (yes = the main task is on hold until it's done). References and groups come along
+    - **⤴ New task that continues this one…** / **Continues an earlier task…** – work given to you before and handed to you again
+  - **Boxes top to bottom:** the earlier task → the task → what was found while doing it. Arrows: dashed blue = found while doing · orange = must finish first · dashed orange = both · dotted grey = continues
+  - **Each box:** status (Done / On hold / Late), **progress** bar (done / total checklist items), **people**, **Delegate** (📤 T004 → Ana · 3/5, or ⚠ not handed out yet)
+  - **Click a box** → the right panel: progress with the remaining items, people, Delegate (code, who, when, progress), what it waits for / holds up, follow-ups, **references** (click to open), task folder; buttons: Open · Delegate it · Found while doing… · Continue it…
+  - **Show ▾:** all flows, or one; finished flows hidden unless ticked
+  - **▶ Present** – full screen for a meeting (side menu folds in): click a box or **← →** to go from box to box; **Esc** ends
+  - **Export ▾** – **HTML page** (the picture + every task's details; opens anywhere, print to PDF) · **Copy as text** (indented list for email / Teams)
+
 ## Delegate
 
 1. **📥 From Tasks…** – the tasks you logged with someone in "Who does it" and haven't handed out yet. Pick one: it becomes `T001` (with its checklist `T001.1` … and references) and **Send** opens

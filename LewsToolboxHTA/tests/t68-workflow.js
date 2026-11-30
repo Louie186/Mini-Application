@@ -41,6 +41,7 @@ module.exports = async ({ page, out }) => {
   await t.click('#flPres'); await page.waitForTimeout(300);
   ok(await t.evaluate(() => /flp/.test(document.body.className) && getComputedStyle($('views')).display == 'none'), '▶ Present: the bars are hidden (full screen for a meeting)');
   await page.screenshot({ path: out + '/workflow_present.png' });
+  ok(await t.evaluate(() => { const c = $('flCan').getBoundingClientRect(), d = $('flSide').getBoundingClientRect(); return c.right <= d.left + 1 && d.right <= document.documentElement.clientWidth + 1 && d.width >= 400 && /End/.test($('flPres').innerText); }), 'Present: the details panel sits beside the boxes, nothing cut off; the button says End');
   await page.keyboard.press('Escape'); await page.waitForTimeout(200);
   ok(await t.evaluate(() => !/flp/.test(document.body.className)), 'Esc ends it');
   // a second, separate group + the tray of tasks not connected yet

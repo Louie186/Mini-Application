@@ -754,8 +754,10 @@ var LT = (function () {
     return o; };
 
   /* ---------- version + "What's new" (shown once after an update; newest first) ---------- */
-  L.VERSION = "2026.11.72";
+  L.VERSION = "2026.11.73";
   L.WHATS_NEW = [
+    { v: "2026.11.73", items: [
+      "Workflow > Present: the details panel is no longer cut off (the boxes don't grow over it any more); the button turns into \u25a0 End"] },
     { v: "2026.11.72", items: [
       "Tasks: Links and Workflow are now one view - \ud83d\uddfa Workflow (top to bottom). Separate connected groups sit side by side, each in a frame; the Show drop-down lists every group",
       "Workflow: every box has a connecting point \u25cf - drag it onto another box: waits for / found while doing / continues / merge. The \ud83d\udd17 button shows the open tasks not connected yet - drag from their \u25cf to connect them",

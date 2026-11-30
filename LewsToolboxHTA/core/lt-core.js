@@ -754,8 +754,11 @@ var LT = (function () {
     return o; };
 
   /* ---------- version + "What's new" (shown once after an update; newest first) ---------- */
-  L.VERSION = "2026.11.76";
+  L.VERSION = "2026.11.77";
   L.WHATS_NEW = [
+    { v: "2026.11.77", items: [
+      "Workflow: \ud83c\udfc1 Milestones (e.g. IFC Submission \u00b7 15 Dec) - a pill under the tasks that feed it, with a countdown; amber / red when a task before it is at risk, late or due after it. Make one with \ud83c\udfc1 Milestones \u25be; drag a task's \u25cf onto it (or right-click > Feeds a milestone); click it for its tasks, rename, change the date",
+      "Workflow: pills on the right of a card - \ud83d\udcd0 My set (34/89 \u2714), \ud83d\udcc1 Incoming (pulses with new files since you last looked; click to open), \u2753 waiting on someone outside (MEP consultant \u00b7 6 days). \ud83d\udcce hides them"] },
     { v: "2026.11.76", items: [
       "Workflow cards: a progress ring, a coloured edge (green on track, amber at risk, red late), days left / late, initials (3 + \"+n\"), an icon row (drawings, folder, waiting on, how it was closed)",
       "Workflow: a people pill next to a task with 2+ people (a Delegate group shows as one pill: North Egypt \u00b7 6 people) - click it for who and how many items each; \ud83d\udc64 hides the pills",

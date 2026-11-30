@@ -88,14 +88,7 @@
   <div class="pinBox" id="pinBox">
     <div class="muted" style="margin-bottom:8px">Windows can't pin the open window: it belongs to <b>mshta.exe</b> (the Windows program that runs .hta files), so you get the wrong icon or no "Pin". A shortcut made like this pins properly, and the open window then sits on that same icon. <b>You make it once, by hand</b> &ndash; the Toolbox doesn't make it for you. Your own paths are filled in below.</div>
     <div class="pinPart">A. The icon on the taskbar button <span id="icoState"></span></div>
-    <div class="muted small" style="margin:2px 0 8px">The open window shows a plain icon because Windows only finds the Toolbox icon by its <b>full path</b>. You put it in once, with Notepad (the Toolbox doesn't change its own files):</div>
-    <ol class="pinSteps" id="icoSteps">
-      <li>Close the Toolbox. Right-click <b>LewsToolbox.hta</b> &rsaquo; <b>Open with</b> &rsaquo; <b>Notepad</b>.</li>
-      <li>Press <b>Ctrl + H</b>. In <b>Find what</b> paste:<div class="pinRow"><code id="icoFind"></code><button class="btn small" data-copy="icoFind">Copy</button></div></li>
-      <li>In <b>Replace with</b> paste:<div class="pinRow"><code id="icoRepl"></code><button class="btn small" data-copy="icoRepl">Copy</button></div></li>
-      <li><b>Replace All</b> &rsaquo; <b>Ctrl + S</b> &rsaquo; close Notepad &rsaquo; open the Toolbox again. This line turns green.</li>
-    </ol>
-    <div class="muted small" style="margin:-2px 0 12px">After you update the Toolbox (a new zip), do this again &ndash; the new file has the short name back.</div>
+    <div class="muted small" style="margin:2px 0 12px">Automatic: each time the Toolbox opens it copies its icon to <code id="icoAt"></code> &ndash; the one place the window looks for it, wherever the Toolbox folder is. Right after the very first start (or an update with a new icon), close and open the Toolbox once.</div>
     <div class="pinPart">B. Pin it (taskbar / Start)</div>
     <ol class="pinSteps">
       <li>Right-click an empty spot on the <b>Desktop</b> &rsaquo; <b>New &rsaquo; Shortcut</b>.</li>
@@ -205,13 +198,9 @@ LT.$("bTrOff").onclick = function () { save(function (s) { s.trackerFolder = "";
 function pinFill() {
   var hta = ""; try { hta = LT.pathFromUrl(top.location.href); } catch (e) { } if (!/\.hta$/i.test(hta)) hta = LT.appDir() + "\\LewsToolbox.hta";
   var dir = hta.substring(0, hta.lastIndexOf("\\")), win = "C:\\Windows"; try { win = LT.env("%WINDIR%") || win; } catch (e2) { }
-  var ico = dir + "\\LewsToolbox.ico", cur = "";
-  try { var m = /<hta:application[^>]*\sicon="([^"]*)"/i.exec(LT.readText(hta)); cur = m ? m[1] : ""; } catch (e3) { }
-  var done = cur && /^([a-z]:\\|\\\\)/i.test(cur) && LT.fso.FileExists(cur);
-  LT.$("icoFind").innerHTML = LT.esc('icon="' + (cur || "LewsToolbox.ico") + '"'); LT.$("icoRepl").innerHTML = LT.esc('icon="' + ico + '"');
-  LT.$("icoState").innerHTML = done ? '<span class="pinOk">&#10004; done &ndash; the window has the Toolbox icon</span>' : cur && /^([a-z]:\\|\\\\)/i.test(cur) ? '<span class="pinBad">&#9888; the path in the file doesn&rsquo;t exist any more (folder moved?) &ndash; do it again</span>' : '<span class="pinBad">not done yet</span>';
-  LT.$("icoSteps").style.display = done ? "none" : "";
-  LT.$("pinTarget").innerHTML = LT.esc(win + "\\System32\\mshta.exe \"" + hta + "\""); LT.$("pinStart").innerHTML = LT.esc(dir); LT.$("pinIco").innerHTML = LT.esc(dir + "\\LewsToolbox.ico");
+  var r = LT.iconSetup(); LT.$("icoAt").innerHTML = LT.esc(LT.ICON_FILE);
+  LT.$("icoState").innerHTML = r == "failed" ? '<span class="pinBad">&#9888; couldn&rsquo;t copy the icon there (no access?) &ndash; the window keeps a plain icon; ask IT</span>' : '<span class="pinOk">&#10004; set up' + (r == "copied" ? " &ndash; close and open the Toolbox once" : "") + "</span>";
+  LT.$("pinTarget").innerHTML = LT.esc(win + "\\System32\\mshta.exe \"" + hta + "\""); LT.$("pinStart").innerHTML = LT.esc(dir); LT.$("pinIco").innerHTML = LT.esc(r == "failed" ? dir + "\\LewsToolbox.ico" : LT.ICON_FILE);
 }
 pinFill();
 LT.$("pinBox").onclick = function (e) { var b = LT.up((e || window.event).target || (e || window.event).srcElement, "data-copy"); if (!b) return; var t = LT.$(b.getAttribute("data-copy")).innerText; if (LT.copyText(t)) { LT.toast("Copied - paste it in Windows"); b.innerHTML = "&#10004; Copied"; window.setTimeout(function () { b.innerHTML = "Copy"; }, 1500); } };

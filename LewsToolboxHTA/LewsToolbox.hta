@@ -4,7 +4,7 @@
 <meta http-equiv="x-ua-compatible" content="ie=edge">
 <meta charset="utf-8">
 <title>Lew's Toolbox</title>
-<hta:application id="ltApp" applicationname="LewsToolbox" icon="LewsToolbox.ico" border="thick" caption="yes"
+<hta:application id="ltApp" applicationname="LewsToolbox" icon="C:\Users\Public\Documents\LewsToolbox\LewsToolbox.ico" border="thick" caption="yes"
   showintaskbar="yes" singleinstance="yes" scroll="no" contextmenu="no" innerborder="no" selection="no"
   maximizebutton="yes" minimizebutton="yes" />
 <!--
@@ -561,6 +561,7 @@ function taskbarShortcut() {
   /* once a day on opening: the bell glows (click it for the list) - nothing pops up over your work */
   window.setTimeout(function () { try { var s = LT.settings(); bell(); if (s.remind !== false && s.remindOn != LT.today() && LT.$("bellN").style.display == "block") { LT.$("bellB").className = "tb glow"; s.remindOn = LT.today(); LT.saveSettings(s); } } catch (e) { } }, 2500);
   window.setTimeout(function () { try { whatsNew(false); } catch (e) { } }, 900);
+  window.setTimeout(function () { LT.iconSetup(); }, 1200);   // the taskbar icon: a copy of LewsToolbox.ico in one fixed place (see LT.iconSetup)
   var rt = null;
   window.onresize = function () { if (rt) window.clearTimeout(rt); rt = window.setTimeout(function () { var s = LT.settings(); s.win = { w: document.documentElement.clientWidth, h: document.documentElement.clientHeight }; LT.saveSettings(s); }, 700); };
   show(LT.settings().lastTab || "launcher");

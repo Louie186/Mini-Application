@@ -644,6 +644,17 @@ var LT = (function () {
 
   /* ---------- Drawing Register (made in the Drawing Register tab), for other tabs to look drawings up ----------
      L.register() gives null, or { name, find(numberOrFileName) -> { number, title, cat, tower, typo, model } or null } */
+  /* the taskbar icon: Windows only finds the window icon by a full path, and the Toolbox folder can move.
+     So LewsToolbox.hta always points at one fixed place (below), and each time the Toolbox opens it copies its
+     icon there (one plain .ico file; nothing else is written there). Returns "ok", "copied" or "failed". */
+  L.ICON_DIR = "C:\\Users\\Public\\Documents\\LewsToolbox"; L.ICON_FILE = L.ICON_DIR + "\\LewsToolbox.ico";
+  L.iconSetup = function () {
+    try {
+      var src = L.appDir() + "\\LewsToolbox.ico"; if (!fso.FileExists(src)) return "failed";
+      if (fso.FileExists(L.ICON_FILE) && fso.GetFile(L.ICON_FILE).Size == fso.GetFile(src).Size) return "ok";
+      L.mkdirs(L.ICON_DIR); fso.CopyFile(src, L.ICON_FILE, true); return "copied";
+    } catch (e) { return "failed"; }
+  };
   L.registerIndex = function () { return L.readJson(L.dataPath("register.json"), null) || { projects: [], current: "" }; };
   L.registerFile = function (id) { return L.dataPath("register\\" + id + ".json"); };
   L.register = function (id) {
@@ -743,8 +754,10 @@ var LT = (function () {
     return o; };
 
   /* ---------- version + "What's new" (shown once after an update; newest first) ---------- */
-  L.VERSION = "2026.11.68";
+  L.VERSION = "2026.11.69";
   L.WHATS_NEW = [
+    { v: "2026.11.69", items: [
+      "The Toolbox icon on the taskbar is now automatic, wherever the Toolbox folder is: the program points at one fixed place (C:\\Users\\Public\\Documents\\LewsToolbox) and copies its icon there when it opens. No Notepad. Close and open the Toolbox once after this update"] },
     { v: "2026.11.68", items: [
       "Settings > Pin to the taskbar: part A - the Toolbox icon on the taskbar button. A one-time Notepad find / replace with your full icon path ready to copy; Settings shows when it is done"] },
     { v: "2026.11.67", items: [

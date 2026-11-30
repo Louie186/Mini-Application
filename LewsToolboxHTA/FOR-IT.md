@@ -47,6 +47,7 @@ scrambling) and fails if any of them appears.
 - **Its data folder.** By default this is `LewsToolbox-data` next to the program, or a folder the user picks in Settings.
   It holds JSON data files, backups and exports.
 - **Folders the user chooses:** task folders, transmittal folders, copies of drawings, and exports (Excel, CSV, HTML).
+- **One icon file:** `C:\Users\Public\Documents\LewsToolbox\LewsToolbox.ico` (a copy of its own icon, for the taskbar).
 - **Nothing** in system folders, Program Files or the registry. There are no temporary scripts.
 
 ## Things that run by themselves
@@ -81,7 +82,7 @@ Older versions may also have left a `helper.ps1` file in the Launcher's data fol
 
 - The program makes **no** shortcut. Settings only *shows* the steps and the text for a shortcut the user can make by hand in Windows:
   target `%WINDIR%\System32\mshta.exe "<folder>\LewsToolbox.hta"`, Start in `<folder>`, icon `<folder>\LewsToolbox.ico`.
-- Settings may also show the user how to put the icon's full path in `LewsToolbox.hta` with Notepad (Windows needs a full path for the window icon). The program only reads its own file to see whether this was done; it never writes it.
+- **Window icon:** Windows needs a full path for an HTA's icon, so `LewsToolbox.hta` points at `C:\Users\Public\Documents\LewsToolbox\LewsToolbox.ico`. Each time the program opens it copies its own `LewsToolbox.ico` there (if missing or changed). That is the only file it writes outside the folders the user chooses; it is an icon, not code.
 - This is the normal way to pin an HTA to the taskbar with its own icon. If IT prefers, IT can make or refuse this shortcut.
 
 ## How to check

@@ -12,5 +12,9 @@ module.exports = async ({ page, out }) => {
   await f.click('[data-copy="pinTarget"]');
   ok(await f.evaluate(() => window.__clip == LT.$('pinTarget').innerText), 'Copy puts it on the clipboard');
   ok(await f.evaluate(() => { const r = LT.$('pinH').getBoundingClientRect(); return r.top < innerHeight && r.bottom > 0; }), 'it scrolls to the steps');
+  ok(await f.evaluate(() => LT.$('icoFind').innerText == 'icon="LewsToolbox.ico"' && LT.$('icoRepl').innerText == 'icon="' + LT.$('pinIco').innerText + '"' && /not done/.test(LT.$('icoState').innerText)), 'window icon: Notepad find / replace text with the full icon path; says not done yet');
+  await f.evaluate(() => LT.$('pinH').scrollIntoView()); await page.screenshot({ path: out + '/pin_guide_icon.png' });
+  ok(await f.evaluate(() => { const ico = 'C:\\LT\\LewsToolbox.ico', rt = LT.readText, fe = LT.fso.FileExists; LT.readText = () => '<hta:application id="ltApp" icon="' + ico + '" />'; LT.fso.FileExists = (p) => p == ico || fe.call(LT.fso, p);
+    pinFill(); const r = /done/.test(LT.$('icoState').innerText) && !/not/.test(LT.$('icoState').innerText) && LT.$('icoSteps').style.display == 'none'; LT.readText = rt; LT.fso.FileExists = fe; return r; }), '... once the file has the full path: "done", the steps hide');
   await f.evaluate(() => LT.$('pinH').scrollIntoView()); await page.screenshot({ path: out + '/pin_guide.png' });
 };

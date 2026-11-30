@@ -743,8 +743,10 @@ var LT = (function () {
     return o; };
 
   /* ---------- version + "What's new" (shown once after an update; newest first) ---------- */
-  L.VERSION = "2026.11.67";
+  L.VERSION = "2026.11.68";
   L.WHATS_NEW = [
+    { v: "2026.11.68", items: [
+      "Settings > Pin to the taskbar: part A - the Toolbox icon on the taskbar button. A one-time Notepad find / replace with your full icon path ready to copy; Settings shows when it is done"] },
     { v: "2026.11.67", items: [
       "Drawing Register: a new \u2637 Filter columns button - a neat panel with a box per column (Drawing, Rev, Title, Section, Tower, Typology, Model, Note) that never moves while you scroll. The headings are clean again: a dot shows a filtered column; click a column name to filter it. Fixes typing in the filter boxes after scrolling down"] },
     { v: "2026.11.66", items: [

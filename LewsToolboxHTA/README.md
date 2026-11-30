@@ -16,7 +16,7 @@
    - `LewsToolbox.ico`
    - `core\` and `tabs\` folders
    - `FOR-IT.html` / `FOR-IT.md` – for IT
-3. Optional, to pin it to the taskbar / Start **with the Toolbox icon**: **Settings › Pin to the taskbar / Start** – 7 short steps with your own paths ready to **Copy** (Desktop › New › Shortcut, Start in, Change Icon, Pin). You make the shortcut once, by hand; the Toolbox makes nothing itself. (Pinning the open window doesn't work: it belongs to Windows' `mshta.exe`)
+3. Optional, the Toolbox icon on the taskbar button and a pin: **Settings › Pin to the taskbar / Start**. Part A: a one-time Notepad find / replace that puts the icon's full path in `LewsToolbox.hta` (Windows doesn't find it by its short name; redo it after updating). Part B: the pin – 7 short steps with your own paths ready to **Copy** (Desktop › New › Shortcut, Start in, Change Icon, Pin). You make the shortcut once, by hand; the Toolbox makes nothing itself. (Pinning the open window doesn't work: it belongs to Windows' `mshta.exe`)
 
 ### What works differently in the Safe Edition
 

@@ -51,6 +51,7 @@ table{border-collapse:collapse;width:100%;margin:8px 0}th,td{border:1px solid #d
 <p>Older copies of the program (including the separate <code>QuickLaunch.hta</code>) still contain these and should be deleted. Older versions may also have left a <code>helper.ps1</code> file in the Launcher's data folder: the Safe Edition deletes it when it starts.</p>
 <h2>Taskbar shortcut (made by the user)</h2>
 <ul><li>The program makes <b>no</b> shortcut. Settings only <i>shows</i> the steps and the text for a shortcut the user can make by hand in Windows: target <code>%WINDIR%\System32\mshta.exe "&lt;folder&gt;\LewsToolbox.hta"</code>, Start in <code>&lt;folder&gt;</code>, icon <code>&lt;folder&gt;\LewsToolbox.ico</code>.</li>
+<li>Settings may also show the user how to put the icon's full path in <code>LewsToolbox.hta</code> with Notepad (Windows needs a full path for the window icon). The program only reads its own file to see whether this was done; it never writes it.</li>
 <li>This is the normal way to pin an HTA to the taskbar with its own icon. If IT prefers, IT can make or refuse this shortcut.</li></ul>
 <h2>How to check</h2>
 <ul>

@@ -81,6 +81,7 @@ Older versions may also have left a `helper.ps1` file in the Launcher's data fol
 
 - The program makes **no** shortcut. Settings only *shows* the steps and the text for a shortcut the user can make by hand in Windows:
   target `%WINDIR%\System32\mshta.exe "<folder>\LewsToolbox.hta"`, Start in `<folder>`, icon `<folder>\LewsToolbox.ico`.
+- Settings may also show the user how to put the icon's full path in `LewsToolbox.hta` with Notepad (Windows needs a full path for the window icon). The program only reads its own file to see whether this was done; it never writes it.
 - This is the normal way to pin an HTA to the taskbar with its own icon. If IT prefers, IT can make or refuse this shortcut.
 
 ## How to check

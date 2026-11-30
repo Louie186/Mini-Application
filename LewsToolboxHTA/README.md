@@ -207,12 +207,6 @@ Three steps on screen. Nothing changes on disk until you click **▶ Preview and
   - **Delegate this task** checks the Delegate tab: the same drawings already given to someone → asked first
   - Duplicates already in the list show **⚠ duplicate? TL-…** and a **⚠ Duplicates** view appears
   - Drag one task onto the other › **The same work – merge**
-- **🕸 Links view** – tasks as nodes:
-  - **arrows** = must finish first, **boxes** = groups, orange outline = on hold, red = possible duplicate, dashed = date clash, green = done
-  - the **longest chain of waiting tasks glows**
-  - **drag a node** to move it (kept); **drag from a node's ● to another node** = link them; click = open; right-click = the task menu
-  - **every open task** shows all of them; **Tidy up** puts them back in columns (one per group)
-
 - **🗺 Workflow view** – how the work grows, for you and for meetings:
   - **Right-click a task:**
     - **↳ Found while doing this – new task…** – e.g. while updating the ceiling: the lighting link isn't updated → a new task under it. It asks: must it finish first? (yes = the main task is on hold until it's done). References and groups come along
@@ -220,7 +214,11 @@ Three steps on screen. Nothing changes on disk until you click **▶ Preview and
   - **Boxes top to bottom:** the earlier task → the task → what was found while doing it. Arrows: dashed blue = found while doing · orange = must finish first · dashed orange = both · dotted grey = continues
   - **Each box:** status (Done / On hold / Late), **progress** bar (done / total checklist items), **people**, **Delegate** (📤 T004 → Ana · 3/5, or ⚠ not handed out yet)
   - **Click a box** → the right panel: progress with the remaining items, people, Delegate (code, who, when, progress), what it waits for / holds up, follow-ups, **references** (click to open), task folder; buttons: Open · Delegate it · Found while doing… · Continue it…
-  - **Show ▾:** all flows, or one; finished flows hidden unless ticked
+  - **One view for links and workflow** (the old 🕸 Links view is part of it now)
+  - **Separate groups:** tasks connected to each other form a group; different groups sit side by side, each in a dashed frame with its name. **Show ▾** lists every group (*TL-002 Update of ceiling · 5 tasks*) – pick one to see only it; finished groups are hidden unless ticked
+  - **Connect by dragging:** every box has a **●** at the bottom – drag it onto another box and pick: *B waits for A* / *A waits for B* (must finish first) · *B was found while doing A* · *B continues A* · *the same work – merge*
+  - **🔗 toggle** (top left, with the count): shows the **open tasks not connected yet** on the left – drag from their ● onto a box (or from a box's ● onto one of them)
+  - Also: the **longest waiting chain glows**, possible **duplicates** are outlined red, a **date clash** is dashed, the task's **groups** show on the box; **right-click** a box = the task menu; **double-click** = open it
   - **▶ Present** – full screen for a meeting (side menu folds in): click a box or **← →** to go from box to box; **Esc** ends
   - **Export ▾** – **HTML page** (the picture + every task's details; opens anywhere, print to PDF) · **Copy as text** (indented list for email / Teams)
 

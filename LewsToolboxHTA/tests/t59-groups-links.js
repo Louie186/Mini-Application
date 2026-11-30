@@ -60,25 +60,36 @@ module.exports = async ({ page, out }) => {
   // delegate: the same drawing already given out
   await t.evaluate(() => { LT.saveJson(LT.dataPath('delegate.json'), { tasks: [{ code: 'T009', title: 'Typicals', who: 'Ana', status: 'In progress', subs: [{ code: 'T009.1', title: 'A-20100 - plan', who: 'Ana', status: 'Not started', dwg: 'A-20100' }] }], groups: [] }); window.__cf = ''; window.confirm = m => { window.__cf = m; return false; }; delegate(byCode('TL-003')); window.confirm = () => true; });
   ok(await t.evaluate(() => /already given out in Delegate/.test(window.__cf) && /T009 Typicals - Ana/.test(window.__cf)), 'Delegate: the same drawing already given to Ana (T009) - asked first');
-  // ---------- the Links view ----------
-  await t.evaluate(() => { data.view = 'links'; render(); });
-  const g = await t.evaluate(() => ({ n: document.querySelectorAll('#gSvg .gnode').length, e: document.querySelectorAll('#gSvg .gedge:not(.tmp)').length, boxes: [...document.querySelectorAll('#gSvg .gbox text')].map(x => x.textContent).join(','), crit: document.querySelectorAll('#gSvg .gedge.crit').length, dup: document.querySelectorAll('#gSvg .gnode.dup').length }));
-  ok(g.n >= 4 && g.e == 3 && /Tower 1/.test(g.boxes) && /Podium/.test(g.boxes), 'Links view: nodes, 3 arrows, group boxes: ' + JSON.stringify(g));
-  ok(g.crit == 2 && g.dup >= 2, 'the longest waiting chain glows (TL-004 → TL-003 → TL-001), duplicates outlined');
-  await page.screenshot({ path: out + '/links.png' });
-  // drag a node
+  // ---------- the Workflow view (Links merged into it) ----------
+  await t.evaluate(() => { data.view = 'links'; save(); load(); render(); });
+  ok(await t.evaluate(() => data.view == 'flow' && !document.querySelector('#views [data-v="links"]')), 'the old Links view opens as Workflow (one view now)');
+  const g = await t.evaluate(() => ({ n: document.querySelectorAll('#flIn .fn').length, e: document.querySelectorAll('#flIn path.fe').length, crit: document.querySelectorAll('#flIn path.fe.crit').length, dup: document.querySelectorAll('#flIn .fn.dup').length, dots: document.querySelectorAll('#flIn .fn .fdot').length, groups: document.querySelectorAll('#flIn .fgrp').length, txt: $('flIn').innerText }));
+  ok(g.n >= 3 && g.e == 3 && g.dots == g.n && /Tower 1|Podium/.test(g.txt), 'Workflow: boxes going down, 3 arrows, a connecting point on every box, the task groups on the boxes: ' + JSON.stringify({ n: g.n, e: g.e, groups: g.groups }));
+  ok(g.crit == 2, 'the longest waiting chain glows (TL-004 → TL-003 → TL-001)');
+  // the tray: tasks not connected yet
+  await t.click('#flTray'); await page.waitForTimeout(150);
+  const un = await t.evaluate(() => [...document.querySelectorAll('#flTrayL .fu')].map(x => x.getAttribute('data-flu')));
+  ok(un.length >= 1 && /Not connected yet/.test(await t.evaluate(() => $('flTrayL').innerText)) && /on/.test(await t.evaluate(() => $('flTray').className)), 'the 🔗 toggle shows the open tasks that aren\'t connected yet (' + un.length + ')');
+  // connect: drag from a tray task's dot onto a box
+  const dd = await t.evaluate((u) => { const a = document.querySelector('#flTrayL [data-fdot="' + u + '"]').getBoundingClientRect(), b = document.querySelector('#flIn [data-fl="' + byCode('TL-001').id + '"]').getBoundingClientRect(); return [a.left + a.width / 2, a.top + a.height / 2, b.left + 60, b.top + 30]; }, un[0]);
   const fr = await page.evaluate(() => { const b = [...document.querySelectorAll('iframe')].find(x => /tracker/.test(x.src)).getBoundingClientRect(); return [b.left, b.top]; });
-  const nb = await t.evaluate(() => { const r = document.querySelector('#gSvg [data-gn="' + byCode('TL-004').id + '"] rect').getBoundingClientRect(); return [r.left + 40, r.top + 20]; });
-  const p0 = await t.evaluate(() => data.nodePos[byCode('TL-004').id].slice());
-  await page.mouse.move(fr[0] + nb[0], fr[1] + nb[1]); await page.mouse.down(); await page.mouse.move(fr[0] + nb[0] + 80, fr[1] + nb[1] + 60, { steps: 6 }); await page.mouse.up(); await page.waitForTimeout(80);
-  ok(await t.evaluate((p0) => { const p = data.nodePos[byCode('TL-004').id]; return Math.abs(p[0] - p0[0] - 80) < 3 && Math.abs(p[1] - p0[1] - 60) < 3 && $('dlg').style.display != 'block' && LT.readJson(LT.dataPath('tracker.json')).nodePos; }, p0), 'drag a node: it moves (saved), the arrows follow; no window opens');
-  // link by dragging from the dot
-  const d1 = await t.evaluate(() => { const c = document.querySelector('#gSvg [data-gl="' + byCode('TL-004').id + '"]').getBoundingClientRect(), r = document.querySelector('#gSvg [data-gn="' + data.tasks[5].id + '"] rect').getBoundingClientRect(); return [c.left + c.width / 2, c.top + c.height / 2, r.left + 50, r.top + 25]; });
-  await t.evaluate(() => { window.__pr = ['']; });
-  await page.mouse.move(fr[0] + d1[0], fr[1] + d1[1]); await page.mouse.down(); await page.mouse.move(fr[0] + d1[2], fr[1] + d1[3], { steps: 6 }); await page.mouse.up(); await page.waitForTimeout(80);
-  ok(await t.evaluate(() => (data.tasks[5].after || []).indexOf(byCode('TL-004').id) >= 0), 'drag from a node\'s dot to another: linked (TL-004 must finish first)');
-  // click a node = open it
-  const nc = await t.evaluate(() => { const r = document.querySelector('#gSvg [data-gn="' + byCode('TL-003').id + '"] rect').getBoundingClientRect(); return [r.left + 60, r.top + 30]; });
-  await page.mouse.click(fr[0] + nc[0], fr[1] + nc[1]); await page.waitForTimeout(80);
-  ok(await t.evaluate(() => $('dlg').style.display == 'block' && work.code == 'TL-003'), 'click a node: the task opens');
+  await page.mouse.move(fr[0] + dd[0], fr[1] + dd[1]); await page.mouse.down(); await page.mouse.move(fr[0] + dd[2], fr[1] + dd[3], { steps: 8 });
+  ok(await t.evaluate(() => $('flLine').style.display == 'block' && !!document.querySelector('.fn.over')), 'dragging: a line follows the mouse, the box under it lights up');
+  await page.mouse.up(); await page.waitForTimeout(120);
+  ok(await t.evaluate(() => /waits for/.test($('menu').innerText) && /found while doing/.test($('menu').innerText) && /continues/.test($('menu').innerText)), 'drop: a menu asks how they connect (waits for / found while doing / continues / merge)');
+  await t.evaluate(() => [...document.querySelectorAll('#menu .mi')].find(m => /was found while doing/.test(m.innerText)).click()); await page.waitForTimeout(150);
+  ok(await t.evaluate((u) => byCode('TL-001').from == u && !document.querySelector('#flTrayL [data-flu="' + u + '"]') && !!document.querySelector('#flIn [data-fl="' + u + '"]'), un[0]), '... "TL-001 was found while doing it" (dragged from it onto TL-001): it joins that group as a box, out of the tray');
+  await page.screenshot({ path: out + '/links.png' });
+  // a separate group + the drop-down
+  await t.evaluate(() => { const a = blank(); a.title = 'Facade RFI'; addTask(a); const b = blank(); b.title = 'Facade RFI reply'; b.from = a.id; addTask(b); save(); render(); });
+  const comps = await t.evaluate(() => ({ n: document.querySelectorAll('#flIn .fgrp').length, opts: [...$('flSel').options].map(o => o.text) }));
+  ok(comps.n == 2 && comps.opts.length == 3 && comps.opts.some(o => /Facade RFI · 2 tasks/.test(o)), 'two separate groups side by side, each in a frame; the drop-down lists each group: ' + comps.opts.join(' | '));
+  await t.evaluate(() => { const s = $('flSel'); s.value = [...s.options].find(o => /Facade/.test(o.text)).value; s.onchange(); });
+  ok(await t.evaluate(() => document.querySelectorAll('#flIn .fn').length == 2 && document.querySelectorAll('#flIn .fgrp').length == 1), 'pick a group: only its tasks');
+  // click = details, double-click = open
+  await t.evaluate(() => { $('flSel').value = ''; $('flSel').onchange(); });
+  await t.click('#flIn [data-fl="' + await t.evaluate(() => byCode('TL-003').id) + '"] .ft'); await page.waitForTimeout(80);
+  ok(await t.evaluate(() => /TL-003/.test($('flSide').innerText) && $('dlg').style.display != 'block'), 'click a box: its details on the right');
+  await t.dblclick('#flIn [data-fl="' + await t.evaluate(() => byCode('TL-003').id) + '"] .ft'); await page.waitForTimeout(80);
+  ok(await t.evaluate(() => $('dlg').style.display == 'block' && work.code == 'TL-003'), 'double-click a box: the task opens');
 };

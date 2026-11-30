@@ -754,8 +754,12 @@ var LT = (function () {
     return o; };
 
   /* ---------- version + "What's new" (shown once after an update; newest first) ---------- */
-  L.VERSION = "2026.11.71";
+  L.VERSION = "2026.11.72";
   L.WHATS_NEW = [
+    { v: "2026.11.72", items: [
+      "Tasks: Links and Workflow are now one view - \ud83d\uddfa Workflow (top to bottom). Separate connected groups sit side by side, each in a frame; the Show drop-down lists every group",
+      "Workflow: every box has a connecting point \u25cf - drag it onto another box: waits for / found while doing / continues / merge. The \ud83d\udd17 button shows the open tasks not connected yet - drag from their \u25cf to connect them",
+      "Workflow keeps what Links had: the longest waiting chain glows, duplicates outlined red, date clashes dashed, task groups on the boxes, right-click = the task menu"] },
     { v: "2026.11.71", items: [
       "Tasks > \ud83d\uddfa Workflow: how the work grows, as boxes and arrows from top to bottom. Each box: progress (done / total), the people, and Delegate (T004 \u2192 Ana, or not handed out yet). Click a box = everything about it on the right: remaining items, people, Delegate, what it waits for, references (click to open)",
       "Right-click a task: \u21b3 Found while doing this - new task (e.g. the lighting link while updating the ceiling; it can hold the main task until done) \u00b7 New task that continues this one / Continues an earlier task (work handed to you again)",

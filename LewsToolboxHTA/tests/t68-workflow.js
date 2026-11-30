@@ -43,6 +43,11 @@ module.exports = async ({ page, out }) => {
   await page.screenshot({ path: out + '/workflow_present.png' });
   await page.keyboard.press('Escape'); await page.waitForTimeout(200);
   ok(await t.evaluate(() => !/flp/.test(document.body.className)), 'Esc ends it');
+  // a second, separate group + the tray of tasks not connected yet
+  await t.evaluate(() => { const a = blank(); a.title = 'Facade mock-up RFI'; a.who = 'Sam'; addTask(a); const b = blank(); b.title = 'Facade RFI reply - update details'; b.from = a.id; addTask(b); const c = blank(); c.title = 'Lobby signage'; addTask(c); const d = blank(); d.title = 'Parking ramp markings'; addTask(d); data.flTray = true; save(); render(); });
+  ok(await t.evaluate(() => document.querySelectorAll('#flIn .fgrp').length == 2 && $('flSel').options.length == 3 && document.querySelectorAll('#flTrayL .fu').length == 2), 'two separate groups (each framed, each in the drop-down); the 🔗 tray lists the 2 tasks not connected');
+  await page.screenshot({ path: out + '/workflow_groups.png' });
+  await t.evaluate(() => { data.flTray = false; save(); render(); });
   // export
   const tx = await t.evaluate(() => flText());
   ok(/• TL-001 Ceiling layout - first issue/.test(tx) && /→ continued in: TL-002 Update of ceiling – On hold, 12\/20 done/.test(tx) && /↳ found while doing: TL-003 Lighting link/.test(tx), 'Copy as text: the flow as an indented list');

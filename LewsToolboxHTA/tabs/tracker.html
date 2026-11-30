@@ -28,6 +28,13 @@
 #gWrap{overflow:auto}
 #flWrap{display:flex;height:100%;min-height:0}#flCan{flex:1 1 auto;overflow:auto;position:relative;min-width:0}#flSide{flex:0 0 360px;overflow:auto;padding:14px 16px;box-sizing:border-box}
 #flIn{position:relative}#flIn svg{position:absolute;left:0;top:0}
+.fgrp{position:absolute;border-radius:18px;pointer-events:none}.fgrp span{position:absolute;left:14px;top:9px;font-size:11px;font-weight:700;letter-spacing:.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:90%}
+.fdot{position:absolute;left:50%;bottom:-8px;width:14px;height:14px;margin-left:-7px;border-radius:8px;cursor:crosshair;z-index:2;box-sizing:border-box}
+.fn .fwarn{display:block;font-size:10.5px;font-weight:bold;margin:-2px 0 3px}
+#flTrayL{flex:0 0 250px;overflow:auto;padding:12px 10px;box-sizing:border-box}.ftH{font-weight:700;margin-bottom:2px}
+.fu{position:relative;padding:8px 10px 10px 26px;margin-bottom:8px;cursor:pointer;font-size:12.5px;border-radius:10px}.fu .fdot{left:12px;top:50%;bottom:auto;margin:-7px 0 0 -7px}
+#flLine{position:fixed;left:0;top:0;width:100%;height:100%;z-index:60;pointer-events:none;display:none}#flLine line{stroke-width:2.5;stroke-dasharray:6 4}
+.flTog{font-weight:bold}
 .fn{position:absolute;width:236px;box-sizing:border-box;padding:9px 11px 8px;cursor:pointer;font-size:12.5px;line-height:1.35}
 .fn .fc{font-weight:bold;font-size:11.5px}.fn .fs{float:right;font-size:10.5px;font-weight:bold;padding:0 6px}
 .fn .ft{font-weight:600;font-size:13px;margin:3px 0 6px;height:35px;overflow:hidden}
@@ -190,7 +197,7 @@ table.cal td.busy .ev{display:inline-block;margin-right:3px;max-width:100%}.evc{
 <script>
 var $ = LT.$, esc = LT.esc, fso = LT.fso;
 var STATUSES = ["To do", "Doing", "Waiting", "Done"], PRIOS = ["High", "Normal", "Low"];
-var VIEWS = [["today", "Today"], ["week", "This week"], ["overdue", "Overdue"], ["todel", "To delegate"], ["waiting", "Waiting on others"], ["hold", "\u275a\u275a On hold"], ["open", "All open"], ["board", "Board"], ["cal", "Calendar"], ["links", "\ud83d\udd78 Links"], ["flow", "\ud83d\uddfa Workflow"], ["dup", "\u26a0 Duplicates"], ["done", "Done"]];
+var VIEWS = [["today", "Today"], ["week", "This week"], ["overdue", "Overdue"], ["todel", "To delegate"], ["waiting", "Waiting on others"], ["hold", "\u275a\u275a On hold"], ["open", "All open"], ["board", "Board"], ["cal", "Calendar"], ["flow", "\ud83d\uddfa Workflow"], ["dup", "\u26a0 Duplicates"], ["done", "Done"]];
 var data = { tasks: [], view: "today" }, feed = [], shown = [], editing = null, work = null;
 function FILE() { return LT.dataPath("tracker.json"); }
 function FEED() { return LT.dataPath("delegate-feed.json"); }
@@ -199,7 +206,7 @@ function FEED() { return LT.dataPath("delegate-feed.json"); }
 function load() {
   data = LT.readJson(FILE(), null) || { tasks: [], view: "today" };
   if (!data.tasks) data.tasks = [];
-  data.seq = data.seq || 0;
+  data.seq = data.seq || 0; if (data.view == "links") data.view = "flow";
   for (var i = 0; i < data.tasks.length; i++) { var t = data.tasks[i]; if (!t.log) t.log = []; if (STATUSES.indexOf(t.status) < 0) t.status = "To do"; if (PRIOS.indexOf(t.priority) < 0) t.priority = "Normal";
     t.subs = t.subs || []; t.refs = t.refs || []; t.who = t.who || ""; if (!t.code) t.code = nextCode(); }
   loadFeed();
@@ -322,10 +329,10 @@ function render() {
   // view buttons with counts
   h = "";
   DUPS = dupMap();
-  for (var v = 0; v < VIEWS.length; v++) { var k = VIEWS[v][0], n = k == "board" || k == "done" || k == "cal" || k == "links" || k == "flow" ? -1 : pick(k).length; if ((k == "dup" || k == "hold") && !n && data.view != k) continue;
+  for (var v = 0; v < VIEWS.length; v++) { var k = VIEWS[v][0], n = k == "board" || k == "done" || k == "cal" || k == "flow" ? -1 : pick(k).length; if ((k == "dup" || k == "hold") && !n && data.view != k) continue;
     h += '<button class="btn' + (data.view == k ? " on" : "") + ((k == "overdue" || k == "dup") && n > 0 ? " late" : "") + '" data-v="' + k + '">' + VIEWS[v][1] + (n >= 0 ? " &nbsp;" + n : "") + "</button>"; }
   $("views").innerHTML = h;
-  $("main").style.overflow = ""; if (data.view == "board") board(); else if (data.view == "cal") cal(); else if (data.view == "links") graph(); else if (data.view == "flow") flowView(); else list();
+  $("main").style.overflow = ""; if (data.view == "board") board(); else if (data.view == "cal") cal(); else if (data.view == "flow") flowView(); else list();
   if (data.view != "flow") flPresent(false);
   timer(); tray(); gpDraw();
 }
@@ -616,60 +623,10 @@ function dupAsk(t, list, done, label) {
   for (var i = 0; i < list.length; i++) { var x = list[i].t; h += '<tr><td class="tid">' + esc(x.code) + "</td><td><b>" + esc(x.title) + "</b><div class=\"muted small\">" + esc(list[i].why) + (x.who ? " &middot; given to <b>" + esc(x.who) + "</b>" : "") + (x.delegated ? " &middot; delegated (" + esc(x.delegated.code) + ")" : "") + '</div></td><td><button class="btn small primary" data-dm="' + i + '">Merge into ' + esc(x.code) + "</button></td></tr>"; }
   $("dupT").innerHTML = h + "</table>"; $("dupH").innerHTML = "&#9888; Possible duplicate"; $("dupDlg").style.display = "block";
 }
-/* ---------- the Links view: tasks as nodes, arrows = "must finish first", boxes = groups. Drag a node to move it; drag from its dot to another node to link them ---------- */
-var NW = 190, NH = 50, GN = null, gAll = false;
-function gTasks() { var o = [], a = data.tasks, used = {}, i, j;
-  for (i = 0; i < a.length; i++) { var t = a[i]; if (t.status == "Done" && !holding(t).length) continue; if (gAll || (t.groups || []).length || (t.after || []).length || holding(t).length || (DUPS && DUPS[t.id])) { o.push(t); used[t.id] = 1; } }
-  for (i = 0; i < o.length; i++) for (j = 0; j < (o[i].after || []).length; j++) { var p = byId(o[i].after[j]); if (p && !used[p.id]) { o.push(p); used[p.id] = 1; } }
-  return o; }
-function gLayout(ts) {   // new nodes: a column per group (first group), rows by how deep they wait
-  var P = data.nodePos || (data.nodePos = {}), col = {}, cols = [], depth = function (t, s) { s = s || {}; if (s[t.id]) return 0; s[t.id] = 1; var d = 0; for (var i = 0; i < (t.after || []).length; i++) { var p = byId(t.after[i]); if (p) d = Math.max(d, 1 + depth(p, s)); } return d; };
-  var gs = groups(); for (var i = 0; i < gs.length; i++) { col[gs[i].id] = cols.length; cols.push(0); } col[""] = cols.length; cols.push(0);
-  for (var k = 0; k < ts.length; k++) { var t = ts[k]; if (P[t.id]) continue; var c = col[(t.groups || [])[0] || ""]; if (c == null) c = col[""]; var dpt = depth(t); P[t.id] = [30 + c * (NW + 70) + dpt * 22, 60 + cols[c] * (NH + 34)]; cols[c]++; } }
-/* the longest chain of open tasks waiting on each other: shown glowing */
+/* the longest chain of open tasks waiting on each other: its arrows glow */
 function gCritical(ts) { var memo = {}, best = { n: 0, id: "" }, len = function (t, s) { if (memo[t.id] != null) return memo[t.id]; s = s || {}; if (s[t.id]) return 0; s[t.id] = 1; var m = 0, h = holdOf(t); for (var i = 0; i < h.length; i++) m = Math.max(m, len(h[i], s)); return (memo[t.id] = m + 1); };
   for (var i = 0; i < ts.length; i++) if (ts[i].status != "Done") { var n = len(ts[i]); if (n > best.n) best = { n: n, id: ts[i].id }; }
   var crit = {}; if (best.n < 2) return crit; var cur = byId(best.id); while (cur) { var h = holdOf(cur), nx = null; for (var j = 0; j < h.length; j++) if (memo[h[j].id] == memo[cur.id] - 1) nx = h[j]; if (!nx) break; crit[nx.id + ">" + cur.id] = 1; cur = nx; } return crit; }
-function gPath(a, b) { var x1 = a[0] + NW, y1 = a[1] + NH / 2, x2 = b[0], y2 = b[1] + NH / 2; if (x2 < x1 + 20) { x1 = a[0] + NW / 2; y1 = a[1] + (b[1] > a[1] ? NH : 0); x2 = b[0] + NW / 2; y2 = b[1] + (b[1] > a[1] ? 0 : NH); var my = (y1 + y2) / 2; return "M" + x1 + "," + y1 + " C" + x1 + "," + my + " " + x2 + "," + my + " " + x2 + "," + y2; }
-  var mx = (x1 + x2) / 2; return "M" + x1 + "," + y1 + " C" + mx + "," + y1 + " " + mx + "," + y2 + " " + x2 + "," + y2; }
-function gBoxes(ts) { var P = data.nodePos, o = [], gs = groups(); for (var i = 0; i < gs.length; i++) { var b = null; for (var k = 0; k < ts.length; k++) { if ((ts[k].groups || [])[0] != gs[i].id) continue; var p = P[ts[k].id]; if (!p) continue; if (!b) b = [p[0], p[1], p[0] + NW, p[1] + NH]; else { b[0] = Math.min(b[0], p[0]); b[1] = Math.min(b[1], p[1]); b[2] = Math.max(b[2], p[0] + NW); b[3] = Math.max(b[3], p[1] + NH); } } if (b) o.push({ g: gs[i], b: [b[0] - 14, b[1] - 30, b[2] + 14, b[3] + 14] }); } return o; }
-function graph() {
-  DUPS = dupMap(); var ts = gTasks(); gLayout(ts); var P = data.nodePos, crit = gCritical(ts), W = 600, H = 300, i, j, h = [];
-  for (i = 0; i < ts.length; i++) { var p = P[ts[i].id]; W = Math.max(W, p[0] + NW + 60); H = Math.max(H, p[1] + NH + 60); }
-  GN = { ts: ts, edges: [] };
-  h.push('<div class="gbar"><label class="lbl"><input type="checkbox" id="gAll" style="height:auto"' + (gAll ? " checked" : "") + '> every open task</label><button class="btn small" id="gTidy" title="Put the nodes back in columns (one per group)">Tidy up</button><span class="lbl muted">' + ts.length + " task(s) &middot; drag a node to move it &middot; drag from a node&rsquo;s <b>&#9679;</b> to another = it must finish first &middot; click = open &middot; right-click = more</span></div>");
-  h.push('<div id="gWrap"><svg id="gSvg" xmlns="http://www.w3.org/2000/svg" width="' + W + '" height="' + H + '"><defs><marker id="gArr" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="garr"></path></marker><marker id="gArrC" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="garrc"></path></marker></defs>');
-  var bx = gBoxes(ts); for (i = 0; i < bx.length; i++) { var b = bx[i].b; h.push('<g class="gbox" data-gb="' + esc(bx[i].g.id) + '"><rect x="' + b[0] + '" y="' + b[1] + '" width="' + (b[2] - b[0]) + '" height="' + (b[3] - b[1]) + '" rx="14"></rect><text x="' + (b[0] + 12) + '" y="' + (b[1] + 19) + '">' + esc(bx[i].g.name) + "</text></g>"); }
-  for (i = 0; i < ts.length; i++) for (j = 0; j < (ts[i].after || []).length; j++) { var f = byId(ts[i].after[j]); if (!f || !P[f.id]) continue; var c = crit[f.id + ">" + ts[i].id], ok = f.status == "Done";
-    GN.edges.push({ a: f.id, b: ts[i].id }); h.push('<path id="ge' + (GN.edges.length - 1) + '" class="gedge' + (c ? " crit" : "") + (ok ? " okd" : "") + '" d="' + gPath(P[f.id], P[ts[i].id]) + '" marker-end="url(#' + (c ? "gArrC" : "gArr") + ')"></path>'); }
-  for (i = 0; i < ts.length; i++) { var t = ts[i], q = P[t.id], hold = holdOf(t).length, dup = DUPS[t.id], cls = "gnode s" + (t.status == "Done" ? "done" : t.status == "Doing" ? "doing" : "todo") + (hold ? " hold" : "") + (dup ? " dup" : "") + (clashOf(t) ? " clash" : "");
-    var tt = t.title.length > 26 ? t.title.substring(0, 25) + "…" : t.title, sub = hold ? "ON HOLD" : t.status == "Done" ? "✔ done" : (t.who ? t.who + " · " : "") + (t.due ? nice(t.due) : t.status);
-    h.push('<g class="' + cls + '" data-gn="' + esc(t.id) + '" transform="translate(' + q[0] + "," + q[1] + ')"><title>' + esc(t.code + " " + t.title + (dup ? "\n⚠ possible duplicate of " + dup[0].t.code + " (" + dup[0].why + ")" : "") + (hold ? "\nOn hold until: " + holdOf(t).map(function (x) { return x.code; }).join(", ") + (t.holdWhy ? " - " + t.holdWhy : "") : "")) + '</title><rect width="' + NW + '" height="' + NH + '" rx="12"></rect><text x="12" y="19" class="gc">' + esc(t.code) + (dup ? " ⚠" : "") + '</text><text x="12" y="36" class="gt">' + esc(tt) + '</text><text x="' + (NW - 12) + '" y="19" class="gs" text-anchor="end">' + esc(sub.length > 22 ? sub.substring(0, 21) + "…" : sub) + '</text><circle class="gdot" data-gl="' + esc(t.id) + '" cx="' + NW + '" cy="' + NH / 2 + '" r="7"></circle></g>'); }
-  h.push('<path id="gTmp" class="gedge tmp" d="M0,0" style="display:none"></path></svg></div>');
-  $("main").innerHTML = ts.length ? h.join("") : h[0] + '<div class="muted" style="padding:30px;line-height:1.8">No groups or links yet.<br>&bull; Drag a task from the list onto a <b>group</b> on the right<br>&bull; Drag a task onto <b>another task</b> in the list = link them (one must finish first)<br>&bull; Or tick <b>every open task</b> above and link them here by dragging from a node&rsquo;s <b>&#9679;</b></div>';
-  $("hint").innerHTML = "";
-  if ($("gAll")) $("gAll").onclick = function () { gAll = this.checked; render(); };
-  if ($("gTidy")) $("gTidy").onclick = function () { data.nodePos = {}; save(); render(); };
-}
-function gMoveNode(id) { var P = data.nodePos, el = $("gSvg").querySelector('[data-gn="' + id + '"]'); if (el) el.setAttribute("transform", "translate(" + P[id][0] + "," + P[id][1] + ")");
-  for (var i = 0; i < GN.edges.length; i++) { var e = GN.edges[i]; if (e.a == id || e.b == id) { var pe = $("ge" + i); if (pe) pe.setAttribute("d", gPath(P[e.a], P[e.b])); } }
-  var bx = gBoxes(GN.ts), gb = $("gSvg").querySelectorAll(".gbox"); for (var k = 0; k < gb.length; k++) { var gid = gb[k].getAttribute("data-gb"); for (var m = 0; m < bx.length; m++) if (bx[m].g.id == gid) { var b = bx[m].b, r = gb[k].getElementsByTagName("rect")[0], tx = gb[k].getElementsByTagName("text")[0];
-    r.setAttribute("x", b[0]); r.setAttribute("y", b[1]); r.setAttribute("width", b[2] - b[0]); r.setAttribute("height", b[3] - b[1]); tx.setAttribute("x", b[0] + 12); tx.setAttribute("y", b[1] + 19); } } }
-function gPt(e) { var r = $("gSvg").getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }
-function gNodeAt(el) { while (el && el.getAttribute) { if (el.getAttribute("data-gn")) return el.getAttribute("data-gn"); el = el.parentNode; } return null; }
-var GD = null;
-function gDown(e) { e = e || window.event; if (data.view != "links" || !$("gSvg")) return; var t = e.target || e.srcElement; if (e.button == 2) return;
-  var dot = t.getAttribute && t.getAttribute("data-gl"), id = gNodeAt(t); if (!id) return; var p = gPt(e);
-  GD = dot ? { link: dot, from: data.nodePos[dot] } : { id: id, x0: p[0], y0: p[1], p0: data.nodePos[id].slice(0), moved: false };
-  if (e.preventDefault) e.preventDefault(); e.returnValue = false; return false; }
-function gMove(e) { if (!GD) return; e = e || window.event; var p = gPt(e);
-  if (GD.link) { var f = GD.from, tmp = $("gTmp"); tmp.style.display = ""; tmp.setAttribute("d", "M" + (f[0] + NW) + "," + (f[1] + NH / 2) + " L" + p[0] + "," + p[1]); return; }
-  var dx = p[0] - GD.x0, dy = p[1] - GD.y0; if (Math.abs(dx) + Math.abs(dy) > 3) GD.moved = true; if (!GD.moved) return;
-  data.nodePos[GD.id] = [Math.max(4, GD.p0[0] + dx), Math.max(30, GD.p0[1] + dy)]; gMoveNode(GD.id); }
-function gUp(e) { if (!GD) return; e = e || window.event; var d = GD; GD = null;
-  if (d.link) { $("gTmp").style.display = "none"; var tg = gNodeAt(document.elementFromPoint ? document.elementFromPoint(e.clientX, e.clientY) : e.srcElement); if (tg && tg != d.link) { var first = byId(d.link), then = byId(tg); var why = prompt(first.code + " must finish before " + then.code + ".\n\nWhy is " + then.code + " on hold? (optional - shows in the list)", ""); if (why !== null) linkTasks(first, then, why); } return; }
-  if (d.moved) { save(); var ts = $("gSvg"); if (ts) { var W = 600, H = 300; for (var k in data.nodePos) if (data.nodePos.hasOwnProperty(k)) { W = Math.max(W, data.nodePos[k][0] + NW + 60); H = Math.max(H, data.nodePos[k][1] + NH + 60); } ts.setAttribute("width", W); ts.setAttribute("height", H); } return; }
-  var t = byId(d.id); if (t) edit(t); }
 /* ---------- Workflow: how work grows - found while doing (follow-ups), must finish first, continues an earlier task.
    A tree from top to bottom; click a box = everything about it on the right (progress, people, Delegate, references);
    Present = full screen for a meeting (arrow keys go from box to box); Export = an HTML page or text. ---------- */
@@ -702,16 +659,27 @@ function flModel() {
   all.sort(function (x, y) { return x.code < y.code ? -1 : 1; });
   for (i = 0; i < all.length; i++) { var pp = par[all[i].id]; if (pp) (kids[pp.p] = kids[pp.p] || []).push(all[i]); }
   var roots = []; for (i = 0; i < all.length; i++) if (!par[all[i].id]) roots.push(all[i]);
-  return { E: E, par: par, kids: kids, roots: roots, all: all };
+  /* connected groups: tasks joined by any arrow (union-find) */
+  var up0 = {}, find = function (x) { while (up0[x] && up0[x] != x) x = up0[x]; return x; };
+  for (i = 0; i < all.length; i++) up0[all[i].id] = all[i].id;
+  for (i = 0; i < E.length; i++) { var ra = find(E[i].a.id), rb = find(E[i].b.id); if (ra != rb) up0[rb] = ra; }
+  var cm = {}, comps = []; for (i = 0; i < all.length; i++) { var r0 = find(all[i].id); if (!cm[r0]) { cm[r0] = { id: "", tasks: [], roots: [], open: 0 }; comps.push(cm[r0]); } cm[r0].tasks.push(all[i]); if (all[i].status != "Done") cm[r0].open++; }
+  for (i = 0; i < roots.length; i++) cm[find(roots[i].id)].roots.push(roots[i]);
+  var compOf = {}; for (i = 0; i < comps.length; i++) { var C = comps[i], big = null, bn = -1;
+    for (k = 0; k < C.roots.length; k++) { var cnt = 0, st = [C.roots[k]]; while (st.length) { var x = st.pop(); cnt++; var ks0 = kids[x.id] || []; for (var q = 0; q < ks0.length; q++) st.push(ks0[q]); } if (cnt > bn) { bn = cnt; big = C.roots[k]; } }
+    C.head = big || C.tasks[0]; C.id = C.head.id; for (k = 0; k < C.tasks.length; k++) compOf[C.tasks[k].id] = C; }
+  comps.sort(function (x, y) { return x.head.code < y.head.code ? -1 : 1; });
+  return { E: E, par: par, kids: kids, roots: roots, all: all, comps: comps, compOf: compOf };
 }
-function flLayout(M, rootIds) {
-  var pos = {}, order = [], x = 20, depth = 0;
-  var place = function (t, d) { order.push(t); depth = Math.max(depth, d); var ks = M.kids[t.id] || [];
-    if (!ks.length) { pos[t.id] = [x, 20 + d * (FH + FY)]; x += FW + FX; return; }
-    for (var i = 0; i < ks.length; i++) place(ks[i], d + 1);
-    var a = pos[ks[0].id][0], b = pos[ks[ks.length - 1].id][0]; pos[t.id] = [(a + b) / 2, 20 + d * (FH + FY)]; };
-  for (var r = 0; r < M.roots.length; r++) if (!rootIds || rootIds[M.roots[r].id]) { place(M.roots[r], 0); x += 30; }
-  return { pos: pos, order: order, W: Math.max(600, x + 20), H: 40 + (depth + 1) * (FH + FY) };
+function flLayout(M, comps) {
+  var pos = {}, order = [], x = 24, maxD = 0, frames = [];
+  var place = function (t, d, o) { order.push(t); o.d = Math.max(o.d, d); var ks = M.kids[t.id] || [];
+    if (!ks.length) { pos[t.id] = [x, 54 + d * (FH + FY)]; x += FW + FX; return; }
+    for (var i = 0; i < ks.length; i++) place(ks[i], d + 1, o);
+    var a = pos[ks[0].id][0], b = pos[ks[ks.length - 1].id][0]; pos[t.id] = [(a + b) / 2, 54 + d * (FH + FY)]; };
+  for (var c = 0; c < comps.length; c++) { var C = comps[c], x0 = x, o = { d: 0 }; for (var r = 0; r < C.roots.length; r++) place(C.roots[r], 0, o);
+    frames.push({ C: C, x: x0 - 14, w: x - FX - x0 + 28, h: (o.d + 1) * (FH + FY) - FY + 58 }); maxD = Math.max(maxD, o.d); x += 46; }
+  return { pos: pos, order: order, frames: frames, W: Math.max(600, x), H: 70 + (maxD + 1) * (FH + FY) };
 }
 function flDone(t) { var n = (t.subs || []).length, d = 0; for (var i = 0; i < n; i++) if (t.subs[i].status == "Done") d++; return { n: n, d: d, pct: n ? Math.round(d * 100 / n) : t.status == "Done" ? 100 : 0 }; }
 function flPeople(t) { var o = [], add = function (w) { w = LT.trim(w || ""); if (w && o.indexOf(w) < 0) o.push(w); }; add(t.who); add(t.dwho); if (t.delegated) add(t.delegated.to); for (var i = 0; i < (t.subs || []).length; i++) add(t.subs[i].who); return o; }
@@ -720,43 +688,76 @@ function flMe(w) { var n = ""; try { n = LT.settings().userName || ""; } catch (
 function flState(t) { return t.status == "Done" ? "done" : holdOf(t).length ? "hold" : overdue(t) ? "late" : t.status == "Doing" ? "doing" : "todo"; }
 var FLST = { done: "✔ Done", hold: "❚❚ On hold", late: "Late", doing: "Doing", todo: "To do" };
 function flNode(t, p) { var d = flDone(t), pe = flPeople(t), dl = flDel(t), st = flState(t);
-  return '<div class="fn f-' + st + (t.id == flSelId ? " sel" : "") + '" data-fl="' + esc(t.id) + '" style="left:' + p[0] + "px;top:" + p[1] + 'px"><span class="fs">' + FLST[st] + '</span><span class="fc">' + esc(t.code) + '</span><div class="ft" title="' + esc(t.title) + '">' + esc(t.title) + "</div>" +
-    '<div class="fbar"><i style="width:' + d.pct + '%"></i></div><div class="fw">' + (d.n ? "<b>" + d.d + " / " + d.n + "</b> done &middot; " : "") + (pe.length ? "&#128100; " + esc(pe.join(", ")) : '<span class="muted">nobody yet</span>') + "</div>" + (dl.text ? '<div class="fw ' + (dl.on ? "fdo" : "fdn") + '">' + esc(dl.text) + "</div>" : "") + "</div>"; }
+  var dup = DUPS && DUPS[t.id] && t.status != "Done", cl = t.status != "Done" ? clashOf(t) : null, gs = [], gi; for (gi = 0; gi < (t.groups || []).length; gi++) { var gg = grpById(t.groups[gi]); if (gg) gs.push(gg.name); }
+  var warn = dup ? "\u26a0 duplicate? " + DUPS[t.id].map(function (y) { return y.t.code; }).join(", ") : cl ? "\u26a0 " + cl.code + " is due after this" : "";
+  return '<div class="fn f-' + st + (t.id == flSelId ? " sel" : "") + (dup ? " dup" : "") + (cl ? " clash" : "") + '" data-fl="' + esc(t.id) + '" style="left:' + p[0] + "px;top:" + p[1] + 'px"' + (warn || gs.length ? ' title="' + esc((warn ? warn + "\n" : "") + (gs.length ? "Groups: " + gs.join(", ") : "")) + '"' : "") + '><span class="fdot" data-fdot="' + esc(t.id) + '" title="Drag to another task to connect them"></span>' + (warn ? '<span class="fwarn">' + esc(warn) + "</span>" : "") + '<span class="fs">' + FLST[st] + '</span><span class="fc">' + esc(t.code) + '</span><div class="ft" title="' + esc(t.title) + '">' + esc(t.title) + "</div>" +
+    '<div class="fbar"><i style="width:' + d.pct + '%"></i></div><div class="fw">' + (d.n ? "<b>" + d.d + " / " + d.n + "</b> done &middot; " : "") + (pe.length ? "&#128100; " + esc(pe.join(", ")) : '<span class="muted">nobody yet</span>') + "</div>" + (dl.text ? '<div class="fw ' + (dl.on ? "fdo" : "fdn") + '">' + esc(dl.text) + "</div>" : gs.length ? '<div class="fw">&#9638; ' + esc(gs.join(", ")) + "</div>" : "") + "</div>"; }
 function flEdgeSvg(e, L) { var a = L.pos[e.a.id], b = L.pos[e.b.id]; if (!a || !b || e.dup) return "";
-  var x1 = a[0] + FW / 2, y1 = a[1] + FH, x2 = b[0] + FW / 2, y2 = b[1], my = (y1 + y2) / 2, cls = "fe fe-" + e.k + ((e.k == "after" || e.k == "both") && e.b.status == "Done" ? " okd" : "");
+  var x1 = a[0] + FW / 2, y1 = a[1] + FH, x2 = b[0] + FW / 2, y2 = b[1], my = (y1 + y2) / 2, cls = "fe fe-" + e.k + ((e.k == "after" || e.k == "both") && e.b.status == "Done" ? " okd" : "") + (FL && FL.crit && FL.crit[e.b.id + ">" + e.a.id] ? " crit" : "");
   var d = "M" + x1 + "," + y1 + " C" + x1 + "," + my + " " + x2 + "," + my + " " + x2 + "," + y2, lab = e.k == "from" ? "found while doing" : e.k == "cont" ? "continues" : e.k == "both" ? "found while doing \u00b7 must finish first" : "must finish first";
   /* must finish first: the arrow points UP to the task that waits */
   return '<path class="' + cls + '" d="' + d + '" marker-' + (e.k == "after" || e.k == "both" ? "start" : "end") + '="url(#fa-' + (e.k == "both" ? "after" : e.k) + ')"></path><text class="flab fl-' + e.k + '" x="' + (x2 + 9) + '" y="' + (y2 - 8) + '">' + lab + "</text>"; }
 function flMarkers() { var m = ""; var ks = ["from", "cont", "after"]; for (var i = 0; i < ks.length; i++) m += '<marker id="fa-' + ks[i] + '" viewBox="0 0 10 10" refX="' + (ks[i] == "after" ? 1 : 9) + '" refY="5" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto"><path d="' + (ks[i] == "after" ? "M10,0 L0,5 L10,10 z" : "M0,0 L10,5 L0,10 z") + '" class="fm-' + ks[i] + '"></path></marker>'; return "<defs>" + m + "</defs>"; }
 function flRootOf(M, id) { var c = id, n = 0; while (M.par[c] && n++ < 200) c = M.par[c].p; return c; }
+function flUnlinked() { var o = []; for (var i = 0; i < data.tasks.length; i++) { var t = data.tasks[i]; if (t.status == "Done" || (FL && FL.compOf[t.id])) continue; o.push(t); } o.sort(function (a, b) { return a.code < b.code ? -1 : 1; }); return o; }
 function flowView() {
-  var M = flModel(); FL = M; var sel = data.flRoot && byId(data.flRoot) ? data.flRoot : "", only = null;
-  if (sel) { only = {}; only[flRootOf(M, sel)] = 1; }
-  if (!data.flDone) { /* done flows (every task in it done) are left out unless asked */ var keep = {}; for (var r = 0; r < M.roots.length; r++) { var open = false, st = [M.roots[r]]; while (st.length) { var x = st.pop(); if (x.status != "Done") open = true; var ks = M.kids[x.id] || []; for (var q = 0; q < ks.length; q++) st.push(ks[q]); } if (open) keep[M.roots[r].id] = 1; } if (!only) only = keep; }
-  var L = flLayout(M, only); FL.L = L;
-  var opts = '<option value="">All flows</option>'; for (var i = 0; i < M.roots.length; i++) opts += '<option value="' + esc(M.roots[i].id) + '"' + (M.roots[i].id == sel ? " selected" : "") + ">" + esc(M.roots[i].code + " " + (M.roots[i].title.length > 40 ? M.roots[i].title.substring(0, 39) + "…" : M.roots[i].title)) + "</option>";
-  var h = ['<div class="gbar"><span class="lbl">Show:</span><select id="flSel" style="width:300px;height:26px;margin:0 8px 6px 0">' + opts + '</select><label class="lbl"><input type="checkbox" id="flDone" style="height:auto"' + (data.flDone ? " checked" : "") + '> finished flows too</label><button class="btn small primary" id="flPres" title="Full screen for a meeting: click a box or use the arrow keys">&#9654; Present</button><button class="btn small" id="flExp">Export &#9662;</button>' +
-    '<span class="lbl muted" style="margin-left:10px"><span class="flg"><i class="lg-from"></i>found while doing</span><span class="flg"><i class="lg-after"></i>must finish first</span><span class="flg"><i class="lg-both"></i>both</span><span class="flg"><i class="lg-cont"></i>continues</span></span></div>'];
-  if (!L.order.length) { $("main").innerHTML = h[0] + '<div class="muted" style="padding:30px;line-height:1.9;max-width:760px"><b>No workflow yet.</b> Right-click a task (in any list):<br>&bull; <b>&#8627; Found while doing this &ndash; new task&hellip;</b> &ndash; e.g. while updating the ceiling: the lighting link isn&rsquo;t updated &rarr; a new task under it (and, if you say so, the ceiling waits for it)<br>&bull; <b>&#10548; New task that continues this one</b> &ndash; work given to you before and handed to you again<br>&bull; <b>Waits for another task&hellip;</b> &ndash; must finish first<br>Then come back here: the boxes and arrows show the whole story; click a box for its details.</div>'; flBind(); $("hint").innerHTML = ""; return; }
+  DUPS = dupMap(); var M = flModel(); FL = M; FL.crit = gCritical(data.tasks);
+  var sel = data.flComp && M.compOf[data.flComp] ? M.compOf[data.flComp] : null, show = [];
+  for (var c = 0; c < M.comps.length; c++) if (sel ? M.comps[c] === sel : data.flDone || M.comps[c].open) show.push(M.comps[c]);
+  var L = flLayout(M, show), un = flUnlinked(); FL.L = L;
+  var opts = '<option value="">All connected groups (' + M.comps.length + ")</option>";
+  for (var i = 0; i < M.comps.length; i++) { var C = M.comps[i]; opts += '<option value="' + esc(C.id) + '"' + (C === sel ? " selected" : "") + ">" + esc(C.head.code + " " + (C.head.title.length > 36 ? C.head.title.substring(0, 35) + "…" : C.head.title)) + " · " + C.tasks.length + " task" + (C.tasks.length == 1 ? "" : "s") + (C.open ? "" : " · done") + "</option>"; }
+  var h = ['<div class="gbar"><button class="btn small flTog' + (data.flTray ? " on" : "") + '" id="flTray" title="Show / hide the open tasks that aren\'t connected yet - drag from their ● onto a box to connect">&#128279; ' + un.length + '</button><span class="lbl">Show:</span><select id="flSel" style="width:330px;height:26px;margin:0 8px 6px 0">' + opts + '</select><label class="lbl"><input type="checkbox" id="flDone" style="height:auto"' + (data.flDone ? " checked" : "") + '> finished groups too</label><button class="btn small primary" id="flPres" title="Full screen for a meeting: click a box or use the arrow keys">&#9654; Present</button><button class="btn small" id="flExp">Export &#9662;</button>' +
+    '<span class="lbl muted" style="margin-left:10px"><span class="flg"><i class="lg-from"></i>found while doing</span><span class="flg"><i class="lg-after"></i>must finish first</span><span class="flg"><i class="lg-both"></i>both</span><span class="flg"><i class="lg-cont"></i>continues</span><span class="flg">&#9679; drag to connect</span></span></div>'];
+  var tray = "";
+  if (data.flTray) { tray = '<div id="flTrayL"><div class="ftH">Not connected yet <span class="muted">(' + un.length + ')</span></div><div class="muted small" style="margin-bottom:8px">Drag from a task&rsquo;s <b>&#9679;</b> onto a box (or from a box&rsquo;s &#9679; onto one of these)</div>';
+    for (var u = 0; u < un.length; u++) { var t = un[u]; tray += '<div class="fu' + (t.id == flSelId ? " sel" : "") + '" data-flu="' + esc(t.id) + '"><span class="fdot" data-fdot="' + esc(t.id) + '" title="Drag onto a box to connect"></span><b>' + esc(t.code) + "</b> " + esc(t.title.length > 44 ? t.title.substring(0, 43) + "…" : t.title) + '<div class="muted small">' + esc(statusText(t)) + (t.due ? " &middot; " + esc(nice(t.due)) : "") + "</div></div>"; }
+    if (!un.length) tray += '<div class="muted small">Every open task is connected.</div>'; tray += "</div>"; }
+  if (!L.order.length) { $("main").innerHTML = h[0] + '<div id="flWrap">' + tray + '<div class="muted" style="padding:30px;line-height:1.9;max-width:760px"><b>No workflow yet.</b><br>&bull; Click <b>&#128279;</b> above: your open tasks show on the left &ndash; drag from one task&rsquo;s <b>&#9679;</b> onto another to connect them<br>&bull; Or right-click a task: <b>&#8627; Found while doing this &ndash; new task&hellip;</b> &middot; <b>&#10548; New task that continues this one</b> &middot; <b>Waits for another task&hellip;</b></div><div id="flSide" style="display:none"></div></div>'; $("main").style.overflow = "hidden"; flFit(); flBind(); $("hint").innerHTML = ""; return; }
   var svg = '<svg width="' + L.W + '" height="' + L.H + '" xmlns="http://www.w3.org/2000/svg">' + flMarkers(); for (var e = 0; e < M.E.length; e++) svg += flEdgeSvg(M.E[e], L); svg += "</svg>";
+  var fr = ""; for (var f = 0; f < L.frames.length; f++) { var F = L.frames[f]; fr += '<div class="fgrp" style="left:' + F.x + "px;top:14px;width:" + F.w + "px;height:" + F.h + 'px"><span>' + esc(F.C.head.code + " " + F.C.head.title) + " &middot; " + F.C.tasks.length + " task" + (F.C.tasks.length == 1 ? "" : "s") + (F.C.open ? " &middot; " + F.C.open + " open" : " &middot; done") + "</span></div>"; }
   var nodes = ""; for (var n = 0; n < L.order.length; n++) nodes += flNode(L.order[n], L.pos[L.order[n].id]);
-  if (!flSelId || !L.pos[flSelId]) flSelId = L.order[0].id;
-  h.push('<div id="flWrap"><div id="flCan"><div id="flIn" style="width:' + L.W + "px;height:" + L.H + 'px">' + svg + nodes + '</div></div><div id="flSide"></div></div>');
+  if (!flSelId || !byId(flSelId)) flSelId = L.order[0].id;
+  h.push('<div id="flWrap">' + tray + '<div id="flCan"><div id="flIn" style="width:' + L.W + "px;height:" + L.H + 'px">' + fr + svg + nodes + '</div></div><div id="flSide"></div></div>');
   $("main").innerHTML = h.join(""); $("main").style.overflow = "hidden"; $("hint").innerHTML = "";
-  flFit();
-  flBind(); flSide();
+  flFit(); flBind(); flSide();
 }
+/* connecting: drag from a dot onto another task (a box, or a task in the "not connected" list) */
+var FDG = null;
+function flDown(e) { e = e || window.event; if (data.view != "flow") return; var t = e.target || e.srcElement, d = t && t.getAttribute ? t.getAttribute("data-fdot") : null; if (!d || e.button == 2) return;
+  FDG = { from: d, x: e.clientX, y: e.clientY }; var ov = $("flLine"); if (!ov) { ov = document.createElement("div"); ov.id = "flLine"; ov.innerHTML = '<svg width="100%" height="100%" xmlns="http://www.w3.org/2000/svg"><line x1="0" y1="0" x2="0" y2="0"></line><circle r="6" cx="0" cy="0"></circle></svg>'; document.body.appendChild(ov); }
+  ov.style.display = "block"; flLineTo(e.clientX, e.clientY); if (e.preventDefault) e.preventDefault(); e.returnValue = false; return false; }
+function flLineTo(x, y) { var ov = $("flLine"); if (!ov || !FDG) return; var l = ov.getElementsByTagName("line")[0], c = ov.getElementsByTagName("circle")[0]; l.setAttribute("x1", FDG.x); l.setAttribute("y1", FDG.y); l.setAttribute("x2", x); l.setAttribute("y2", y); c.setAttribute("cx", x); c.setAttribute("cy", y); }
+function flHit(x, y) { var el = document.elementFromPoint ? document.elementFromPoint(x, y) : null; return el ? LT.up(el, "data-fl") || LT.up(el, "data-flu") : null; }
+function flMove(e) { if (!FDG) return; e = e || window.event; flLineTo(e.clientX, e.clientY);
+  var hit = flHit(e.clientX, e.clientY), ns = document.querySelectorAll(".fn.over,.fu.over");
+  for (var i = 0; i < ns.length; i++) ns[i].className = ns[i].className.replace(/ over/g, ""); if (hit && (hit.getAttribute("data-fl") || hit.getAttribute("data-flu")) != FDG.from) hit.className += " over"; }
+function flUp(e) { if (!FDG) return; e = e || window.event; var d = FDG; FDG = null; if ($("flLine")) $("flLine").style.display = "none";
+  var ns = document.querySelectorAll(".fn.over,.fu.over"); for (var i = 0; i < ns.length; i++) ns[i].className = ns[i].className.replace(/ over/g, "");
+  var hit = flHit(e.clientX, e.clientY); if (!hit) return;
+  var to = byId(hit.getAttribute("data-fl") || hit.getAttribute("data-flu")), from = byId(d.from); if (!to || !from || to === from) return; flConnect(from, to, e.clientX, e.clientY); }
+function flConnect(a, b, x, y) { var A = esc(a.code), B = esc(b.code);
+  var done = function (msg) { save(); flSelId = b.id; render(); LT.toast(msg); };
+  LT.menu(x, y, [{ label: '<span class="muted">Connect ' + A + " &rarr; " + B + "</span>", fn: function () { } },
+    { label: "&#10074;&#10074; <b>" + B + "</b> waits for <b>" + A + "</b> &ndash; " + A + " must finish first", fn: function () { var w = prompt("Why does " + b.code + " wait? (optional - shows in the list)", ""); if (w !== null && linkTasks(a, b, w)) done(b.code + " waits for " + a.code); } },
+    { label: "&#10074;&#10074; <b>" + A + "</b> waits for <b>" + B + "</b> &ndash; " + B + " must finish first", fn: function () { var w = prompt("Why does " + a.code + " wait? (optional - shows in the list)", ""); if (w !== null && linkTasks(b, a, w)) done(a.code + " waits for " + b.code); } },
+    { label: "&#8627; <b>" + B + "</b> was found while doing <b>" + A + "</b>", fn: function () { b.from = a.id; LT.taskEvent(b, "Found while doing " + a.code); done(b.code + " - found while doing " + a.code); } },
+    { label: "&#10548; <b>" + B + "</b> continues <b>" + A + "</b> (handed again)", fn: function () { b.cont = a.id; LT.taskEvent(b, "Continues " + a.code); done(b.code + " continues " + a.code); } },
+    "-", { label: "&#9888; The same work &ndash; merge " + A + " into " + B + "...", fn: function () { if (!confirm("Merge " + a.code + " into " + b.code + "?\n\nIts checklist, references, notes, groups and links go into " + b.code + "; " + a.code + " is removed.")) return; merge(a, b); done(a.code + " merged into " + b.code); } }]); }
 function flFit() { var wrap = $("flWrap"); if (!wrap) return; try { wrap.style.height = Math.max(300, Math.floor($("main").getBoundingClientRect().bottom - wrap.getBoundingClientRect().top) - 2) + "px"; } catch (e) { } }
 function flBind() {
-  if ($("flSel")) $("flSel").onchange = function () { data.flRoot = this.value; save(); flowView(); };
+  if ($("flSel")) $("flSel").onchange = function () { data.flComp = this.value; if (this.value) flSelId = this.value; save(); flowView(); };
+  if ($("flTray")) $("flTray").onclick = function () { data.flTray = !data.flTray; save(); flowView(); };
+  if ($("flTrayL")) $("flTrayL").onclick = function (e) { var n = LT.up((e || window.event).target || (e || window.event).srcElement, "data-flu"); if (n) flPick(n.getAttribute("data-flu")); };
+  if ($("flTrayL")) $("flTrayL").ondblclick = function (e) { var n = LT.up((e || window.event).target || (e || window.event).srcElement, "data-flu"); if (n && byId(n.getAttribute("data-flu"))) edit(byId(n.getAttribute("data-flu"))); };
   if ($("flDone")) $("flDone").onclick = function () { data.flDone = this.checked; save(); flowView(); };
   if ($("flPres")) $("flPres").onclick = function () { flPresent(!flPres); };
   if ($("flExp")) $("flExp").onclick = function (e) { var r = this.getBoundingClientRect(); LT.menu(r.left, r.bottom + 2, [{ label: "HTML page (the flow + every task&rsquo;s details) &ndash; opens anywhere, print to PDF", fn: flHtml }, { label: "&#128203; Copy as text (for email / Teams)", fn: function () { if (LT.copyText(flText())) LT.toast("Copied"); } }]); (e || window.event).cancelBubble = true; };
   if ($("flIn")) $("flIn").onclick = function (e) { var n = LT.up((e || window.event).target || (e || window.event).srcElement, "data-fl"); if (n) flPick(n.getAttribute("data-fl")); };
   if ($("flIn")) $("flIn").ondblclick = function (e) { var n = LT.up((e || window.event).target || (e || window.event).srcElement, "data-fl"); if (n && byId(n.getAttribute("data-fl"))) edit(byId(n.getAttribute("data-fl"))); };
 }
-function flPick(id) { flSelId = id; var ns = $("flIn").querySelectorAll(".fn"); for (var i = 0; i < ns.length; i++) ns[i].className = ns[i].className.replace(/ sel/g, "") + (ns[i].getAttribute("data-fl") == id ? " sel" : "");
-  flSide(); var el = $("flIn").querySelector('[data-fl="' + id + '"]'), c = $("flCan"); if (el && c) { var l = el.offsetLeft, tp = el.offsetTop; if (l < c.scrollLeft || l + FW > c.scrollLeft + c.clientWidth) c.scrollLeft = l - 40; if (tp < c.scrollTop || tp + FH > c.scrollTop + c.clientHeight) c.scrollTop = tp - 40; } }
+function flPick(id) { flSelId = id; var ns = document.querySelectorAll(".fn,.fu"); for (var i = 0; i < ns.length; i++) ns[i].className = ns[i].className.replace(/ sel/g, "") + ((ns[i].getAttribute("data-fl") || ns[i].getAttribute("data-flu")) == id ? " sel" : "");
+  flSide(); var el = $("flIn") ? $("flIn").querySelector('[data-fl="' + id + '"]') : null, c = $("flCan"); if (el && c) { var l = el.offsetLeft, tp = el.offsetTop; if (l < c.scrollLeft || l + FW > c.scrollLeft + c.clientWidth) c.scrollLeft = l - 40; if (tp < c.scrollTop || tp + FH > c.scrollTop + c.clientHeight) c.scrollTop = tp - 40; } }
 function flStep(d) { if (!FL || !FL.L) return; var o = FL.L.order, i = 0; for (var k = 0; k < o.length; k++) if (o[k].id == flSelId) i = k; i = Math.max(0, Math.min(o.length - 1, i + d)); flPick(o[i].id); }
 var FLICON = { file: "&#128196;", folder: "&#128193;", link: "&#128279;", drawing: "&#128208;", note: "&#128221;" };
 function flSide() {
@@ -788,7 +789,7 @@ function flSide() {
   h.push('<div class="fh"></div><div class="facts"><button class="btn small" data-fa="open">Open the task</button>' + (t.delegated ? '<button class="btn small" data-fa="del">Show in Delegate</button>' : t.status != "Done" ? '<button class="btn small" data-fa="del">Delegate it&hellip;</button>' : "") + '<button class="btn small" data-fa="fu">&#8627; Found while doing&hellip;</button><button class="btn small" data-fa="ct">&#10548; Continue it&hellip;</button></div><div class="muted small">&larr; &rarr; next / previous box' + (flPres ? " &middot; Esc = end" : "") + "</div>");
   box.innerHTML = h.join("");
   box.onclick = function (e) { e = e || window.event; var tg = e.target || e.srcElement, g = LT.up(tg, "data-flgo"), a = LT.up(tg, "data-fa"), rf = LT.up(tg, "data-fref"), fo = LT.up(tg, "data-ffold");
-    if (g) { if (FL.L.pos[g.getAttribute("data-flgo")]) flPick(g.getAttribute("data-flgo")); else { flSelId = g.getAttribute("data-flgo"); data.flRoot = ""; data.flDone = true; flowView(); } if (e.preventDefault) e.preventDefault(); return false; }
+    if (g) { if (FL.L.pos[g.getAttribute("data-flgo")]) flPick(g.getAttribute("data-flgo")); else { flSelId = g.getAttribute("data-flgo"); data.flComp = ""; data.flDone = true; flowView(); } if (e.preventDefault) e.preventDefault(); return false; }
     if (rf) { var R = t.refs[+rf.getAttribute("data-fref")]; try { if (R.kind == "drawing") { var dl = LT.drawingLink(R.value); if (dl) LT.open(dl); } else if (R.kind != "note") LT.open(R.value); } catch (x) { } return; }
     if (fo) { try { LT.open(t.folder); } catch (x2) { } return; }
     if (a) { var k = a.getAttribute("data-fa"); if (k == "open") edit(t); else if (k == "del") { if (t.delegated) { if (LT.main()) LT.main().send("delegate", "show-task", t.delegated.code); } else delegate(t); } else if (k == "fu") followUp(t); else if (k == "ct") continueNew(t); } };
@@ -804,15 +805,16 @@ if (document.addEventListener) document.addEventListener("keydown", function (e)
 /* report: text (indented tree) and an HTML page */
 function flLine(t) { var d = flDone(t), pe = flPeople(t), dl = flDel(t); return t.code + " " + t.title + " – " + FLST[flState(t)].replace(/^\W+/, "") + (d.n ? ", " + d.d + "/" + d.n + " done" : "") + (pe.length ? ", " + pe.join(", ") : "") + (dl.text ? ", " + dl.text.replace(/^\W+/, "") : "") + (t.due && t.status != "Done" ? ", due " + LT.fmtDate(t.due) : ""); }
 function flText() { if (!FL || !FL.L) return ""; var s = "Workflow – " + LT.fmtDate(LT.today()) + "\r\n", walk = function (t, ind, how) { s += ind + (how ? how + " " : "• ") + flLine(t) + "\r\n"; var ks = FL.kids[t.id] || []; for (var i = 0; i < ks.length; i++) { var pk = FL.par[ks[i].id]; walk(ks[i], ind + "    ", pk.k == "from" || pk.k == "both" ? "↳ found while doing:" : pk.k == "cont" ? "→ continued in:" : "⏸ must finish first:"); } };
-  for (var r = 0; r < FL.roots.length; r++) if (FL.L.pos[FL.roots[r].id]) { s += "\r\n"; walk(FL.roots[r], "", ""); } return s; }
+  for (var f = 0; f < FL.L.frames.length; f++) { var C = FL.L.frames[f].C; s += "\r\n=== " + C.head.code + " " + C.head.title + " (" + C.tasks.length + " tasks, " + C.open + " open) ===\r\n"; for (var r = 0; r < C.roots.length; r++) walk(C.roots[r], "", ""); } return s; }
 function flHtml() {
   if (!FL || !FL.L) return; var L = FL.L, v = LT.themeVars(), css = "body{font-family:Segoe UI,Arial,sans-serif;margin:24px;color:#1d2430}h1{font-size:20px;margin:0 0 4px}.m{color:#6b7385;font-size:12px}.can{position:relative;margin:18px 0 26px;border:1px solid #dde2ea;border-radius:12px;overflow:auto;background:#fafbfc}.fn{position:absolute;width:236px;box-sizing:border-box;padding:9px 11px;border:1px solid #cfd6e0;border-radius:12px;background:#fff;font-size:12px}.fc{font-weight:bold;font-size:11px}.fs{float:right;font-size:10px;font-weight:bold}.ft{font-weight:600;font-size:13px;margin:3px 0 6px;height:35px;overflow:hidden}.fbar{height:7px;border-radius:4px;background:#e6e9ef;overflow:hidden;margin:2px 0 5px}.fbar i{display:block;height:7px;background:#2e9d5b}.fw{font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.f-done{border-color:#2e9d5b}.f-hold{border-color:#d98b19}.f-late{border-color:#d04545}path{fill:none;stroke-width:2}.fe-from{stroke:#3b6fd8;stroke-dasharray:6 4}.fe-after{stroke:#d98b19}.fe-both{stroke:#d98b19;stroke-dasharray:6 4}.fe-cont{stroke:#8a93a3;stroke-dasharray:2 4}.flab{font-size:10px;fill:#6b7385}.fm-from{fill:#3b6fd8}.fm-after{fill:#d98b19}.fm-cont{fill:#8a93a3}.sec{border-top:1px solid #dde2ea;padding:12px 0}.sec h3{margin:0 0 4px;font-size:15px}table{border-collapse:collapse}td{padding:2px 10px 2px 0;vertical-align:top;font-size:12.5px}@media print{.can{overflow:visible}}";
   var svg = '<svg width="' + L.W + '" height="' + L.H + '" style="position:absolute;left:0;top:0" xmlns="http://www.w3.org/2000/svg">' + flMarkers(); for (var e = 0; e < FL.E.length; e++) svg += flEdgeSvg(FL.E[e], L); svg += "</svg>";
+  var frs = ""; for (var fq = 0; fq < L.frames.length; fq++) { var FQ = L.frames[fq]; frs += '<div style="position:absolute;left:' + FQ.x + "px;top:14px;width:" + FQ.w + "px;height:" + FQ.h + 'px;border:1px dashed #c9d0db;border-radius:16px"><span style="position:absolute;left:12px;top:8px;font-size:11px;font-weight:bold;color:#6b7385">' + esc(FQ.C.head.code + " " + FQ.C.head.title) + "</span></div>"; }
   var keep = flSelId; flSelId = ""; var nodes = ""; for (var n = 0; n < L.order.length; n++) nodes += flNode(L.order[n], L.pos[L.order[n].id]); flSelId = keep;
   var sec = ""; for (var k = 0; k < L.order.length; k++) { var t = L.order[k], d = flDone(t), rem = []; for (var q = 0; q < t.subs.length; q++) if (t.subs[q].status != "Done") rem.push(t.subs[q].title + (t.subs[q].who ? " (" + t.subs[q].who + ")" : ""));
     sec += '<div class="sec"><h3>' + esc(t.code + " " + t.title) + '</h3><table><tr><td class="m">Status</td><td>' + FLST[flState(t)] + (t.due ? " &middot; due " + esc(LT.fmtDate(t.due)) : "") + "</td></tr>" + (d.n ? '<tr><td class="m">Progress</td><td>' + d.d + " / " + d.n + " done (" + d.pct + "%)" + (rem.length ? "<br>Remaining: " + esc(rem.slice(0, 20).join("; ")) + (rem.length > 20 ? " …" : "") : "") + "</td></tr>" : "") +
       '<tr><td class="m">People</td><td>' + esc(flPeople(t).join(", ") || "-") + '</td></tr><tr><td class="m">Delegate</td><td>' + esc(flDel(t).text.replace(/^\W+/, "") || "-") + "</td></tr>" + (t.notes ? '<tr><td class="m">Notes</td><td>' + esc(t.notes) + "</td></tr>" : "") + ((t.refs || []).length ? '<tr><td class="m">References</td><td>' + esc(LT.refLines(t.refs).join(" · ")) + "</td></tr>" : "") + "</table></div>"; }
-  var html = '<!DOCTYPE html><html><head><meta charset="utf-8"><title>Workflow</title><style>' + css + "</style></head><body><h1>Workflow" + (data.flRoot && byId(data.flRoot) ? " &ndash; " + esc(byId(data.flRoot).code + " " + byId(data.flRoot).title) : "") + '</h1><div class="m">' + esc(LT.fmtDate(LT.today())) + ' &middot; dashed blue = found while doing &middot; orange = must finish first (dashed orange = both) &middot; dotted grey = continues</div><div class="can" style="height:' + (L.H + 10) + 'px"><div style="position:relative;width:' + L.W + "px;height:" + L.H + 'px">' + svg + nodes + "</div></div>" + sec + "</body></html>";
+  var html = '<!DOCTYPE html><html><head><meta charset="utf-8"><title>Workflow</title><style>' + css + "</style></head><body><h1>Workflow" + (data.flComp && FL.compOf[data.flComp] ? " &ndash; " + esc(FL.compOf[data.flComp].head.code + " " + FL.compOf[data.flComp].head.title) : "") + '</h1><div class="m">' + esc(LT.fmtDate(LT.today())) + ' &middot; dashed blue = found while doing &middot; orange = must finish first (dashed orange = both) &middot; dotted grey = continues</div><div class="can" style="height:' + (L.H + 10) + 'px"><div style="position:relative;width:' + L.W + "px;height:" + L.H + 'px">' + frs + svg + nodes + "</div></div>" + sec + "</body></html>";
   LT.mkdirs(LT.exportsDir()); var p = LT.exportsDir() + "\\Workflow_" + LT.stamp() + ".html"; LT.writeText(p, html); LT.open(p); LT.toast("Saved: " + p);
 }
 /* the small tags under a task in the list */
@@ -1240,6 +1242,7 @@ function exportMenu(x, y) {
 
 /* ---------- events ---------- */
 function look() { LT.applyLook([".fn{background:{panel};border:2px solid {line};border-radius:14px;box-shadow:0 2px 6px rgba(0,0,0,.07)}.fn:hover{border-color:{accent}}.fn.sel{border-color:{accent};box-shadow:0 0 0 4px {accSoft},0 4px 14px rgba(0,0,0,.12)}.fn .fc{color:{accent}}.fn .fs{border-radius:{rc}px;background:{chip}}.fn.f-done{border-color:{ok}}.fn.f-done .fs{background:{okSoft};color:{ok}}.fn.f-hold .fs{background:{warnSoft};color:{warn}}.fn.f-hold{border-style:dashed;border-color:{warn}}.fn.f-late .fs{background:{badSoft};color:{bad}}.fn.f-doing .fs{background:{accSoft};color:{accent}}.fn .fw{color:{muted}}.fn .fdo{color:{ok}}.fn .fdn{color:{warn}}.fbar,.fbig{background:{chip}}.fbar i,.fbig i{background:{ok}}",
+".fgrp{border:1.5px dashed {line};background:{panel}}.fgrp span{color:{muted}}.fdot{background:{panel};border:3px solid {accent}}.fdot:hover{background:{accent}}.fn.over,.fu.over{box-shadow:0 0 0 4px {accent}}.fn.dup{border-color:{bad}}.fn.clash{border-style:dashed}.fn .fwarn{color:{bad}}#flTrayL{background:{panel};border-right:1px solid {line}}.fu{background:{bg};border:1px solid {line}}.fu:hover{border-color:{accent}}.fu.sel{border-color:{accent};box-shadow:0 0 0 3px {accSoft}}#flLine line{stroke:{accent}}#flLine circle{fill:{accent}}.flTog.on{background:{accent};color:{accText}}.fe.crit{stroke-width:4}",
 ".fe{fill:none;stroke-width:2}.fe-from{stroke:{accent};stroke-dasharray:7 5}.fe-after{stroke:{warn}}.fe-after.okd,.fe-both.okd{stroke:{ok}}.fe-both{stroke:{warn};stroke-dasharray:7 5}.fe-cont{stroke:{muted};stroke-dasharray:2 5}.fm-from{fill:{accent}}.fm-after{fill:{warn}}.fm-cont{fill:{muted}}.flab{fill:{muted}}.lg-from{border-top:2px dashed {accent}}.lg-after{border-top:2px solid {warn}}.lg-both{border-top:2px dashed {warn}}.lg-cont{border-top:2px dotted {muted}}",
 "#flCan{background:{bg}}#flSide{background:{panel};border-left:1px solid {line}}#flSide .fh{color:{muted};border-top:1px solid {line};padding-top:10px}#flSide .fref{color:{accent}}#flSide .fref:hover{text-decoration:underline}.fs2{display:inline-block;padding:1px 8px;border-radius:{rc}px;font-weight:bold;font-size:.85em;background:{chip}}.fs2.f-done{background:{okSoft};color:{ok}}.fs2.f-hold{background:{warnSoft};color:{warn}}.fs2.f-late{background:{badSoft};color:{bad}}.fs2.f-doing{background:{accSoft};color:{accent}}", ".olprev{height:110px;overflow:auto;padding:6px 10px;border:1px dashed {line};border-radius:{r}px;font-size:.92em;line-height:1.5}.olb{color:{accent};font-weight:bold;display:inline-block;min-width:18px}", "#eLink{padding:6px 8px;margin-bottom:6px;border:1px dashed {line};border-radius:{r}px}#eLink .lk{cursor:pointer;text-decoration:underline;color:{accent};margin-left:10px}#subs .lnew,#subs .lgn{display:inline-block;font-size:.72em;font-weight:bold;padding:0 5px;margin-right:4px;border-radius:{rc}px;background:{okSoft};color:{ok}}#subs .lgn{background:{badSoft};color:{bad}}#subs tr.lgone input.sT{text-decoration:line-through;opacity:.6}#subs .lnew+input,#subs .lgn+input{width:calc(100% - 60px)}", "#subs td.sinfo{font-size:.84em;color:{muted};white-space:nowrap}#subs td.sinfo .mlk{color:{accent};cursor:pointer;text-decoration:underline}#subs .sck{width:24px;padding-right:0}#subs tr.ssel td{background:{accSoft}}#subBulk{padding:6px 8px;margin-bottom:6px;border-radius:{r}px;background:{accSoft}}#subBulk input,#subBulk select{height:26px;margin:0 4px}#subBulk .btn{margin:0 8px 0 0}#subBulk .sbx{cursor:pointer;text-decoration:underline;color:{muted};margin-left:6px}", "#nd{position:fixed;right:16px;top:120px;width:330px;max-height:60%;overflow:auto;z-index:5;background:{panel};border:1px solid {line};border-radius:16px;box-shadow:{big}}#nd.fold{position:static;float:right;width:auto;max-height:none;overflow:visible;margin:0 6px 6px 0;box-shadow:none;border-radius:99px}#nd.fold #ndH{border-bottom:0;border-radius:99px}#nd.fold .ndt{margin-left:10px}#ndH{position:sticky;top:0;padding:10px 14px;cursor:pointer;background:{panel};border-bottom:1px solid {line};display:flex;align-items:center}#ndH .ndn{background:{accent};color:{accText};border-radius:99px;padding:0 8px;font-size:.8em;font-weight:700;margin-left:8px}#ndH .ndt{margin-left:auto;color:{muted};font-weight:700}",
     "#gp{border-left:1px solid {line};background:{bg}}.gcard{background:{panel};border:1px solid {line};border-radius:{r}px}.gcard:hover{border-color:{accent}}.gcard.on{background:{accSoft};border-color:{accent}}.gcard.over{outline:2px dashed {accent};background:{accSoft}}.gcard.gall .gn{font-weight:normal}#bGp.on{background:{accSoft};color:{accent}}",
@@ -1266,7 +1269,7 @@ $("main").ondblclick = function (e) { var r = LT.up(e.target || e.srcElement, "d
 $("eLinks").onclick = function (e) { e = e || window.event; var t = e.target || e.srcElement, o = LT.up(t, "data-eo"), u = LT.up(t, "data-eu");
   if (u && editing) { var f = byId(u.getAttribute("data-eu")); if (f) { unlink(editing, f); work.after = copy(editing.after || []); eLinks(); } return; }
   if (o) { var x = byId(o.getAttribute("data-eo")); if (x) { $("dlg").style.display = "none"; edit(x); } if (e.preventDefault) e.preventDefault(); e.returnValue = false; return false; } };
-$("main").oncontextmenu = function (e) { e = e || window.event; var gn = gNodeAt(e.target || e.srcElement); if (gn && byId(gn)) { taskMenu(byId(gn), e.clientX, e.clientY); return false; } var r = LT.up(e.target || e.srcElement, "data-i"); if (r) taskMenu(shown[+r.getAttribute("data-i")], e.clientX, e.clientY); return false; };
+$("main").oncontextmenu = function (e) { e = e || window.event; var gq = LT.up(e.target || e.srcElement, "data-fl") || LT.up(e.target || e.srcElement, "data-flu"), gn = gq ? gq.getAttribute("data-fl") || gq.getAttribute("data-flu") : null; if (gn && byId(gn)) { taskMenu(byId(gn), e.clientX, e.clientY); return false; } var r = LT.up(e.target || e.srcElement, "data-i"); if (r) taskMenu(shown[+r.getAttribute("data-i")], e.clientX, e.clientY); return false; };
 /* board: drag a card to another column */
 var dragI = null;
 $("main").ondragstart = function (e) { e = e || window.event; var c = LT.up(e.target || e.srcElement, "data-i"); if (!c) return; dragTask = null; dragI = +c.getAttribute("data-i"); try { e.dataTransfer.setData("text", "" + dragI); e.dataTransfer.effectAllowed = "copyMove"; } catch (x) { } };
@@ -1291,8 +1294,8 @@ var DUPCB0 = [];
 $("dupT").onclick = function (e) { var b = LT.up((e || window.event).target || (e || window.event).srcElement, "data-dm"); if (!b || !DUPCB) return; var cb = DUPCB; DUPCB = null; DUPCB0 = cb.list; $("dupDlg").style.display = "none"; cb.done("merge", cb.list[+b.getAttribute("data-dm")].t); };
 $("dupKeep").onclick = function () { var cb = DUPCB; DUPCB = null; if (!cb) return; DUPCB0 = cb.list; $("dupDlg").style.display = "none"; cb.done("keep"); };
 $("dupCancel").onclick = function () { var cb = DUPCB; DUPCB = null; $("dupDlg").style.display = "none"; if (cb) cb.done("cancel"); };
-if (document.addEventListener) { $("main").addEventListener("mousedown", gDown, false); document.addEventListener("mousemove", gMove, false); document.addEventListener("mouseup", gUp, false); }
-else { $("main").attachEvent("onmousedown", gDown); document.attachEvent("onmousemove", gMove); document.attachEvent("onmouseup", gUp); }
+if (document.addEventListener) { $("main").addEventListener("mousedown", flDown, false); document.addEventListener("mousemove", flMove, false); document.addEventListener("mouseup", flUp, false); }
+else { $("main").attachEvent("onmousedown", flDown); document.attachEvent("onmousemove", flMove); document.attachEvent("onmouseup", flUp); }
 $("eDeleg").onclick = function () { if (!LT.trim($("eAssign").value)) { alert("Fill in who does it first (a person or a group)."); return; } saveEdit(); if ($("dlg").style.display == "none") { var t = byCode(work.code); if (t) delegate(t); } };
 $("eTF").onclick = function () { saveEdit(); if ($("dlg").style.display == "none") { var t = byCode(work.code); if (t) openTF(t); } };
 $("bOpenTF").onclick = openTaskFolder;

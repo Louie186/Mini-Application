@@ -25,7 +25,7 @@ module.exports = async ({ page, out }) => {
     addTask(x); var y = blank(); y.title = 'Old late thing'; y.due = LT.iso(new Date(Date.now() - 3 * 864e5)); addTask(y); data.view = 'open'; save(); render(); });
   // 1. Ctrl+V on a task with no folder: offers to make one, then pastes into Reference
   await page.evaluate(() => { top.__clip = 'img'; top.__nextFolder = 'C:\\Jobs'; });
-  await t.click('#main tr[data-i] td.t >> text=Roof kitchen update');
+  await t.click('#main tr[data-i]:has(td.t:has-text("Roof kitchen update")) td.tid');
   ok(await t.evaluate(() => picked && picked.code == 'TL-001' && $('main').querySelectorAll('tr.pick').length == 1 && /Roof kitchen/.test($('main').querySelector('tr.pick').innerText)), 'click a task: it is picked (highlighted)');
   await t.evaluate(() => { window.confirm = () => true; });
   await page.keyboard.press('Control+v'); await page.waitForTimeout(200);
@@ -37,7 +37,7 @@ module.exports = async ({ page, out }) => {
   await t.click('#tfClose');
   // 2. copied files (Ctrl+C in Explorer) -> Ctrl+V on the task
   await page.evaluate(() => { top.__clip = ['C:\\Downloads\\RFI-021 reply.pdf', 'C:\\Downloads\\Kitchen.dwg']; });
-  await t.click('#main tr[data-i] td.t >> text=Roof kitchen update'); await page.keyboard.press('Control+v'); await page.waitForTimeout(200);
+  await t.click('#main tr[data-i]:has(td.t:has-text("Roof kitchen update")) td.tid'); await page.keyboard.press('Control+v'); await page.waitForTimeout(200);
   files = await F();
   ok(files.includes(D + '\\Reference\\RFI-021 reply.pdf') && files.includes(D + '\\Reference\\Kitchen.dwg') && files.includes('C:\\Downloads\\Kitchen.dwg'), 'copied files go into Reference (originals stay)');
   ok(/2 file\(s\) copied into TL-001/.test(await t.evaluate(() => $('toast').innerText)), 'toast: 2 file(s) copied into TL-001');

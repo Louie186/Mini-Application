@@ -207,6 +207,7 @@ Three steps on screen. Nothing changes on disk until you click **▶ Preview and
   - **Delegate this task** checks the Delegate tab: the same drawings already given to someone → asked first
   - Duplicates already in the list show **⚠ duplicate? TL-…** and a **⚠ Duplicates** view appears
   - Drag one task onto the other › **The same work – merge**
+- **The bar:** buttons **All tasks** (open and done, done at the bottom) · **Board** · **Calendar** · **🗺 Workflow**; the lists – Today, This week, Overdue, To delegate, Waiting on others, On hold, All open, Duplicates, Done – are in the **List ▾** drop-down (with counts). The list rows are one line each
 - **🗺 Workflow view** – how the work grows, for you and for meetings:
   - **Right-click a task:**
     - **↳ Found while doing this – new task…** – e.g. while updating the ceiling: the lighting link isn't updated → a new task under it. It asks: must it finish first? (yes = the main task is on hold until it's done). References and groups come along
@@ -217,7 +218,8 @@ Three steps on screen. Nothing changes on disk until you click **▶ Preview and
   - **One view for links and workflow** (the old 🕸 Links view is part of it now)
   - **Separate groups:** tasks connected to each other form a group; different groups sit side by side, each in a dashed frame with its name. **Show ▾** lists every group (*TL-002 Update of ceiling · 5 tasks*) – pick one to see only it; finished groups are hidden unless ticked
   - **Connect by dragging:** every box has a **●** at the bottom – drag it onto another box and pick: *B waits for A* / *A waits for B* (must finish first) · *B was found while doing A* · *B continues A* · *the same work – merge*
-  - **🔗 toggle** (top left, with the count): shows the **open tasks not connected yet** on the left – drag from their ● onto a box (or from a box's ● onto one of them)
+  - **Cards:** all the same size, a **●** at the **top** and the **bottom** (either one connects). **Drag a card** to put it where you like inside its group (kept); **Tidy up** puts them all back
+  - **🔗 toggle** (top left, with the count; open by default): shows the **open tasks not connected yet** on the left – connect one to any card of a group and it moves into that group – drag from their ● onto a box (or from a box's ● onto one of them)
   - Also: the **longest waiting chain glows**, possible **duplicates** are outlined red, a **date clash** is dashed, the task's **groups** show on the box; **right-click** a box = the task menu; **double-click** = open it
   - **▶ Present** – full screen for a meeting (side menu folds in): click a box or **← →** to go from box to box; **Esc** ends
   - **Export ▾** – **HTML page** (the picture + every task's details; opens anywhere, print to PDF) · **Copy as text** (indented list for email / Teams)

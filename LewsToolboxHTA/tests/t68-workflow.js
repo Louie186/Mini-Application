@@ -39,7 +39,7 @@ module.exports = async ({ page, out }) => {
   await t.evaluate(() => document.body.focus()); await page.keyboard.press('ArrowRight'); await page.waitForTimeout(80);
   ok(await t.evaluate(() => flSelId != window.__c && /TL-003/.test($('flSide').innerText.split('\n').slice(0, 3).join(' '))), '→ goes to the next box (TL-003)');
   await t.click('#flPres'); await page.waitForTimeout(300);
-  ok(await t.evaluate(() => /flp/.test(document.body.className) && getComputedStyle($('views')).display == 'none'), '▶ Present: the bars are hidden (full screen for a meeting)');
+  ok(await t.evaluate(() => /flp/.test(document.body.className) && getComputedStyle($('vrow')).display == 'none'), '▶ Present: the bars are hidden (full screen for a meeting)');
   await page.screenshot({ path: out + '/workflow_present.png' });
   ok(await t.evaluate(() => { const c = $('flCan').getBoundingClientRect(), d = $('flSide').getBoundingClientRect(); return c.right <= d.left + 1 && d.right <= document.documentElement.clientWidth + 1 && d.width >= 400 && /End/.test($('flPres').innerText); }), 'Present: the details panel sits beside the boxes, nothing cut off; the button says End');
   await page.keyboard.press('Escape'); await page.waitForTimeout(200);
@@ -49,6 +49,36 @@ module.exports = async ({ page, out }) => {
   ok(await t.evaluate(() => document.querySelectorAll('#flIn .fgrp').length == 2 && $('flSel').options.length == 3 && document.querySelectorAll('#flTrayL .fu').length == 2), 'two separate groups (each framed, each in the drop-down); the 🔗 tray lists the 2 tasks not connected');
   await page.screenshot({ path: out + '/workflow_groups.png' });
   await t.evaluate(() => { data.flTray = false; save(); render(); });
+  // same size cards; connector top and bottom
+  ok(await t.evaluate(() => { const hs = [...document.querySelectorAll('#flIn .fn')].map(x => x.offsetHeight); return hs.length >= 5 && hs.every(h => h == hs[0]) && [...document.querySelectorAll('#flIn .fn')].every(x => x.querySelectorAll('.fdot').length == 2 && x.querySelector('.fdot.top')); }), 'every card the same size, with a ● at the top and at the bottom');
+  // drag a card to move it (kept), Tidy up puts it back
+  const fr = await page.evaluate(() => { const b = [...document.querySelectorAll('iframe')].find(x => /tracker/.test(x.src)).getBoundingClientRect(); return [b.left, b.top]; });
+  const k5 = await t.evaluate(() => byCode('TL-005').id), b5 = await t.evaluate((id) => { const r = document.querySelector('[data-fl="' + id + '"] .ft').getBoundingClientRect(); return [r.left + 40, r.top + 10, document.querySelector('[data-fl="' + id + '"]').offsetLeft, document.querySelector('[data-fl="' + id + '"]').offsetTop]; }, k5);
+  await page.mouse.move(fr[0] + b5[0], fr[1] + b5[1]); await page.mouse.down(); await page.mouse.move(fr[0] + b5[0] + 120, fr[1] + b5[1] + 90, { steps: 8 }); await page.mouse.up(); await page.waitForTimeout(150);
+  const mv = await t.evaluate((id) => { const e = document.querySelector('[data-fl="' + id + '"]'); return [e.offsetLeft, e.offsetTop, !!(data.flPos && data.flPos[id]), $('dlg').style.display]; }, k5);
+  ok(Math.abs(mv[0] - b5[2] - 120) < 4 && Math.abs(mv[1] - b5[3] - 90) < 4 && mv[2] && mv[3] != 'block', 'drag a card: it moves (kept), the arrows follow, no window opens');
+  await t.evaluate(() => { data.view = 'today'; render(); data.view = 'flow'; render(); });
+  ok(await t.evaluate(([id, x]) => Math.abs(document.querySelector('[data-fl="' + id + '"]').offsetLeft - x) < 4, [k5, mv[0]]), '... still there after leaving and coming back');
+  await t.click('#flTidy'); await page.waitForTimeout(100);
+  ok(await t.evaluate(([id, x]) => Math.abs(document.querySelector('[data-fl="' + id + '"]').offsetLeft - x) < 4 && !Object.keys(data.flPos).length, [k5, b5[2]]), 'Tidy up: back in its place');
+  // connect from the TOP connector of a tray task
+  await t.evaluate(() => { const x = blank(); x.title = 'Lighting schedule check'; addTask(x); data.flTray = true; save(); render(); });
+  const lt = await t.evaluate(() => byCode('TL-010') ? byCode('TL-010').id : data.tasks[data.tasks.length - 1].id);
+  const dd = await t.evaluate(([u, c]) => { const a = document.querySelector('#flTrayL [data-flu="' + u + '"] .fdot').getBoundingClientRect(), b = document.querySelector('[data-fl="' + c + '"] .fdot.top').getBoundingClientRect(); return [a.left + 6, a.top + 6, b.left + 7, b.top + 7]; }, [lt, await t.evaluate(() => byCode('TL-003').id)]);
+  await page.mouse.move(fr[0] + dd[0], fr[1] + dd[1]); await page.mouse.down(); await page.mouse.move(fr[0] + dd[2], fr[1] + dd[3] + 30, { steps: 8 }); await page.mouse.up(); await page.waitForTimeout(100);
+  await t.evaluate(() => [...document.querySelectorAll('#menu .mi')].find(m => /waits for/.test(m.innerText) && m.innerText.indexOf('TL-003') < m.innerText.indexOf('waits')).click());
+  await t.evaluate(() => { window.prompt = () => ''; }); await page.waitForTimeout(100);
+  ok(await t.evaluate((u) => !!document.querySelector('#flIn [data-fl="' + u + '"]') && !document.querySelector('#flTrayL [data-flu="' + u + '"]'), lt), 'drop a task from the list onto a card: it joins that group');
+  await page.screenshot({ path: out + '/workflow_v2.png' });
+  // the view bar: 4 buttons + a List drop-down; All tasks; compact rows
+  ok(await t.evaluate(() => [...document.querySelectorAll('#views [data-v]')].map(b => b.getAttribute('data-v')).join(',') == 'all,board,cal,flow' && $('vSel').options.length >= 8), 'the bar: All tasks · Board · Calendar · Workflow buttons; the lists (Today, This week, Overdue...) in one drop-down');
+  await t.selectOption('#vSel', 'today'); await page.waitForTimeout(100);
+  ok(await t.evaluate(() => data.view == 'today' && $('vSel').className == 'on'), 'List ▾ > Today');
+  await t.click('#views [data-v="all"]'); await page.waitForTimeout(100);
+  ok(await t.evaluate(() => shown.length == data.tasks.length && shown[shown.length - 1].status == 'Done'), 'All tasks: every task, open and done (done at the bottom)');
+  ok(await t.evaluate(() => { const r = document.querySelector('#main tr[data-i]'); console.log('   row heights', [...document.querySelectorAll('#main tr[data-i]')].map(x => x.offsetHeight).join(',')); return r.offsetHeight < 34; }), 'compact rows (one line each)');
+  await page.screenshot({ path: out + '/tasks_all.png' });
+  await t.click('#views [data-v="flow"]'); await page.waitForTimeout(200);
   // export
   const tx = await t.evaluate(() => flText());
   ok(/• TL-001 Ceiling layout - first issue/.test(tx) && /→ continued in: TL-002 Update of ceiling – On hold, 12\/20 done/.test(tx) && /↳ found while doing: TL-003 Lighting link/.test(tx), 'Copy as text: the flow as an indented list');

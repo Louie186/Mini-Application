@@ -27,7 +27,7 @@ module.exports = async ({ page, out }) => {
   await f.click('#eOk'); await page.waitForTimeout(150);
   const t = await f.evaluate(() => { var t = byCode('TL-002'); return t && [t.who, t.subs.map(s => s.code + ':' + s.title + ':' + (s.who || '-') + ':' + s.refs.length).join(' '), t.refs.length].join(' | '); });
   ok(t == 'MEP Team | TL-002.1:Doors:-:0 TL-002.2:Windows:Ben:2 | 3', 'saved: TL-002 for MEP Team, items TL-002.1/.2 with their refs: ' + t);
-  await f.click('[data-v="todel"]'); await page.waitForTimeout(100);
+  await f.selectOption('#vSel', 'todel'); await page.waitForTimeout(100);
   ok(await f.evaluate(() => shown.length == 1 && /To delegate \(MEP Team\)/.test($('main').innerText)), 'To delegate view: 1 task, status "To delegate (MEP Team)"');
   ok(await f.evaluate(() => /Markup\.pdf/.test($('main').innerText) && /0\/2/.test($('main').innerText)), 'list shows the reference chips and checklist 0/2');
   await page.screenshot({ path: out + '/o_tasks_todel.png' });
@@ -35,7 +35,7 @@ module.exports = async ({ page, out }) => {
   await f.evaluate(() => { window.__sent = null; var m = LT.main(); m.__send = m.send; m.send = function (k, w, v) { window.__sent = [k, w, v]; }; delegate(byCode('TL-002')); m.send = m.__send; });
   ok(await f.evaluate(() => window.__sent && window.__sent[0] == 'delegate' && window.__sent[1] == 'from-log' && JSON.parse(window.__sent[2]).code == 'TL-002'), 'Delegate this task hands TL-002 to the Delegate tab');
   await f.evaluate(() => ltReceive('delegated', JSON.stringify({ log: 'TL-002', code: 'T004', to: 'Sam', tr: 'TR-005' })));
-  await f.click('[data-v="waiting"]'); await page.waitForTimeout(100);
+  await f.selectOption('#vSel', 'waiting'); await page.waitForTimeout(100);
   ok(await f.evaluate(() => /Delegated to Sam/.test($('main').innerText) && /TR-005/.test($('main').innerText) && byCode('TL-002').status == 'Waiting'), 'back from Delegate: "Delegated to Sam · TR-005", in Waiting on others');
   // progress from the Delegate feed, then completed
   await page.evaluate(() => { const fs = window.__mockFs, p = Object.values(fs.files).find(x => /tracker\.json$/i.test(x.path)).path.replace(/tracker\.json$/i, 'delegate-feed.json'); fs.files[p.toLowerCase()] = { path: p, text: JSON.stringify([{ id: 'x', log: 'TL-002', title: 'T004 Level 16', who: 'Sam (MEP Team)', status: 'In progress', progress: '1/2 done' }]), time: Date.now() }; });

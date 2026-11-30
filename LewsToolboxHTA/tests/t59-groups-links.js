@@ -64,12 +64,11 @@ module.exports = async ({ page, out }) => {
   await t.evaluate(() => { data.view = 'links'; save(); load(); render(); });
   ok(await t.evaluate(() => data.view == 'flow' && !document.querySelector('#views [data-v="links"]')), 'the old Links view opens as Workflow (one view now)');
   const g = await t.evaluate(() => ({ n: document.querySelectorAll('#flIn .fn').length, e: document.querySelectorAll('#flIn path.fe').length, crit: document.querySelectorAll('#flIn path.fe.crit').length, dup: document.querySelectorAll('#flIn .fn.dup').length, dots: document.querySelectorAll('#flIn .fn .fdot').length, groups: document.querySelectorAll('#flIn .fgrp').length, txt: $('flIn').innerText }));
-  ok(g.n >= 3 && g.e == 3 && g.dots == g.n && /Tower 1|Podium/.test(g.txt), 'Workflow: boxes going down, 3 arrows, a connecting point on every box, the task groups on the boxes: ' + JSON.stringify({ n: g.n, e: g.e, groups: g.groups }));
+  ok(g.n >= 3 && g.e == 3 && g.dots == 2 * g.n && /Tower 1|Podium/.test(g.txt), 'Workflow: boxes going down, 3 arrows, a connecting point at the top and bottom of every box, the task groups on the boxes: ' + JSON.stringify({ n: g.n, e: g.e, groups: g.groups }));
   ok(g.crit == 2, 'the longest waiting chain glows (TL-004 → TL-003 → TL-001)');
   // the tray: tasks not connected yet
-  await t.click('#flTray'); await page.waitForTimeout(150);
   const un = await t.evaluate(() => [...document.querySelectorAll('#flTrayL .fu')].map(x => x.getAttribute('data-flu')));
-  ok(un.length >= 1 && /Not connected yet/.test(await t.evaluate(() => $('flTrayL').innerText)) && /on/.test(await t.evaluate(() => $('flTray').className)), 'the 🔗 toggle shows the open tasks that aren\'t connected yet (' + un.length + ')');
+  ok(un.length >= 1 && /Not connected yet/.test(await t.evaluate(() => $('flTrayL').innerText)) && /on/.test(await t.evaluate(() => $('flTray').className)), 'the 🔗 list is open by default: the open tasks that aren\'t connected yet (' + un.length + ')');
   // connect: drag from a tray task's dot onto a box
   const dd = await t.evaluate((u) => { const a = document.querySelector('#flTrayL [data-fdot="' + u + '"]').getBoundingClientRect(), b = document.querySelector('#flIn [data-fl="' + byCode('TL-001').id + '"]').getBoundingClientRect(); return [a.left + a.width / 2, a.top + a.height / 2, b.left + 60, b.top + 30]; }, un[0]);
   const fr = await page.evaluate(() => { const b = [...document.querySelectorAll('iframe')].find(x => /tracker/.test(x.src)).getBoundingClientRect(); return [b.left, b.top]; });

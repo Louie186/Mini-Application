@@ -754,8 +754,11 @@ var LT = (function () {
     return o; };
 
   /* ---------- version + "What's new" (shown once after an update; newest first) ---------- */
-  L.VERSION = "2026.11.73";
+  L.VERSION = "2026.11.74";
   L.WHATS_NEW = [
+    { v: "2026.11.74", items: [
+      "Tasks: one compact bar - buttons for All tasks (open and done), Board, Calendar, Workflow; the lists (Today, This week, Overdue, To delegate, Waiting, On hold, All open, Done) in one List drop-down. Rows are one line each",
+      "Workflow: every card the same size, with a connector at the top and the bottom; drag a card to place it where you want (kept; Tidy up puts them back); the tasks not connected yet show on the left by default - connect one to any card of a group and it joins that group"] },
     { v: "2026.11.73", items: [
       "Workflow > Present: the details panel is no longer cut off (the boxes don't grow over it any more); the button turns into \u25a0 End"] },
     { v: "2026.11.72", items: [

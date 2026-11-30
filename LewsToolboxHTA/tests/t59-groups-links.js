@@ -70,6 +70,7 @@ module.exports = async ({ page, out }) => {
   const un = await t.evaluate(() => [...document.querySelectorAll('#flTrayL .fu')].map(x => x.getAttribute('data-flu')));
   ok(un.length >= 1 && /Not connected yet/.test(await t.evaluate(() => $('flTrayL').innerText)) && /on/.test(await t.evaluate(() => $('flTray').className)), 'the 🔗 list is open by default: the open tasks that aren\'t connected yet (' + un.length + ')');
   // connect: drag from a tray task's dot onto a box
+  await t.evaluate(() => { const c = $('flCan'), e = document.querySelector('#flIn [data-fl="' + byCode('TL-001').id + '"]'); c.scrollLeft = e.offsetLeft - 150; c.scrollTop = Math.max(0, e.offsetTop - 100); });
   const dd = await t.evaluate((u) => { const a = document.querySelector('#flTrayL [data-fdot="' + u + '"]').getBoundingClientRect(), b = document.querySelector('#flIn [data-fl="' + byCode('TL-001').id + '"]').getBoundingClientRect(); return [a.left + a.width / 2, a.top + a.height / 2, b.left + 60, b.top + 30]; }, un[0]);
   const fr = await page.evaluate(() => { const b = [...document.querySelectorAll('iframe')].find(x => /tracker/.test(x.src)).getBoundingClientRect(); return [b.left, b.top]; });
   await page.mouse.move(fr[0] + dd[0], fr[1] + dd[1]); await page.mouse.down(); await page.mouse.move(fr[0] + dd[2], fr[1] + dd[3], { steps: 8 });

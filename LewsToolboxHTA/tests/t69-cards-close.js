@@ -1,0 +1,40 @@
+// Workflow cards: progress ring, health stripe (on track / at risk / late), initials (max 3 + "+n"), people pill for a group (click = who + items), close-out choice (no TR needed)
+module.exports = async ({ page, out }) => {
+  const ok = (c, w) => console.log((c ? 'PASS ' : 'FAIL ') + w);
+  await page.setViewportSize({ width: 1600, height: 950 });
+  await page.evaluate(() => { LT.saveJson(LT.dataPath('delegate.json'), { tasks: [], groups: [{ name: 'North Egypt', lead: 'Ana', members: ['Ana', 'Mark', 'Sara', 'Omar', 'Yara', 'Hani'] }] }); });
+  await page.click('.nb[data-k="tracker"]'); await page.waitForTimeout(600); await page.mouse.move(900, 600);
+  const t = page.frame({ url: /tracker\.html/ });
+  await t.evaluate(() => { const day = n => LT.iso(new Date(Date.now() + n * 864e5)), mk = (title, due, who, n, done) => { const x = blank(); x.title = title; x.project = 'Akala'; x.due = due; x.who = who; for (let i = 0; i < n; i++) x.subs.push({ code: '', title: '5013-KEO-T1-ZZ-PLN-INT-' + (40000 + i) + ' plan', who: i % 3 == 0 ? 'Ana' : i % 3 == 1 ? 'Mark' : 'Sara', status: i < done ? 'Done' : 'To do', refs: [] }); addTask(x); return x; };
+    const a = mk('40000 Series update', day(2), 'North Egypt', 89, 34), b = mk('30000 Series update', day(9), 'Sam', 10, 2), c = mk('Resi plans printing', day(-2), '', 3, 0);
+    linkTasks(a, c, ''); linkTasks(b, c, ''); save(); data.view = 'flow'; data.flPeople = true; render(); window.__ids = [a.id, b.id, c.id]; });
+  await page.waitForTimeout(300);
+  const card = (i) => t.evaluate((i) => { const e = document.querySelector('[data-fl="' + window.__ids[i] + '"]'); return { txt: e.innerText, ring: !!e.querySelector('svg.ring'), stripe: e.querySelector('.fstr').className, av: e.querySelectorAll('.av').length, more: (e.querySelector('.av.more') || {}).innerText || '' }; }, i);
+  const A = await card(0), B = await card(1), C = await card(2);
+  ok(A.ring && /34\/89/.test(A.txt) && /At risk/.test(A.txt) && /2 days left/.test(A.txt) && /h-warn/.test(A.stripe), 'card: progress ring 34/89, "At risk · 2 days left", amber edge');
+  ok(/Late/.test(C.txt) && /2 days late/.test(C.txt) && /h-bad/.test(C.stripe) && /h-ok/.test(B.stripe), 'late task: red edge "2 days late"; on-track task: green edge');
+  ok(A.av == 4 && A.more == '+3', 'many people: 3 initials + "+3" on the card (never a long list)');
+  ok(/📐 89/.test(A.txt), 'icon row: 📐 89 drawings');
+  const pills = await t.evaluate(() => [...document.querySelectorAll('.fpp')].map(p => p.innerText.replace(/\s+/g, ' ')));
+  ok(pills.length == 3 && pills.some(p => /North Egypt 6 people/.test(p)) && pills.some(p => /Sam \+ team 4 people/.test(p)), 'people pills only for tasks with 2+ people: one pill for the group "North Egypt · 6 people": ' + pills.join(' | '));
+  await t.evaluate(() => { $('flCan').scrollLeft = 0; data.flTray = false; save(); render(); }); await page.waitForTimeout(150);
+  await page.screenshot({ path: out + '/cards_clean.png' });
+  ok(await t.evaluate(() => { const r = [...document.querySelectorAll('#flIn .fn, #flIn .fpp')].map(e => [e.offsetLeft, e.offsetTop, e.offsetLeft + e.offsetWidth, e.offsetTop + e.offsetHeight]); for (let i = 0; i < r.length; i++) for (let j = i + 1; j < r.length; j++) { const a = r[i], b = r[j]; if (a[0] < b[2] - 2 && b[0] < a[2] - 2 && a[1] < b[3] - 2 && b[1] < a[3] - 2) return false; } return true; }), 'no card or people pill overlaps another');
+  ok(await t.evaluate(() => [...document.querySelectorAll('#flIn .fn')].every(e => { const f = e.querySelector('.fin').getBoundingClientRect(), ic = e.querySelector('.ficons').getBoundingClientRect(); return ic.bottom <= f.bottom + 1 && e.querySelector('svg.ring').getBoundingClientRect().top > e.querySelector('.ft').getBoundingClientRect().bottom - 2; })), 'inside each card nothing is cut or on top of something else (ring under the title, initials row inside)');
+  await t.evaluate(() => document.querySelector('.fpp[data-fpp="' + window.__ids[0] + '"]').click()); await page.waitForTimeout(80);
+    ok(await t.evaluate(() => { const p = $('fpop'), x = p ? p.innerText.replace(/\s+/g, ' ') : ''; return /Ana \(lead\)/.test(x) && /Mark · 30 items/.test(x) && /6 people/.test(x); }), 'click the group pill: who is in it and how many items each');
+  await page.screenshot({ path: out + '/cards_people.png' });
+  await t.click('#flPpl'); await page.waitForTimeout(100);
+  ok(await t.evaluate(() => !document.querySelector('.fpp') && document.querySelectorAll('#flIn .fn .av').length > 0), '👤 switch: people pills hidden, initials stay on the cards');
+  await t.click('#flPpl');
+  // close-out
+  await t.evaluate(() => setStatus(byId(window.__ids[1]), 'Done')); await page.waitForTimeout(100);
+  ok(await t.evaluate(() => $('coBox').style.display == 'block' && /how was it closed/.test($('coBox').innerText) && /Transmittal/.test($('coBox').innerText) && /Printed/.test($('coBox').innerText)), 'tick Done: a small "How was it closed?" panel (doesn\'t block anything)');
+  await page.screenshot({ path: out + '/close_out.png' });
+  await t.evaluate(() => { window.prompt = () => 'site, 2 sets'; }); await t.click('#coBox [data-co="print"]'); await page.waitForTimeout(100);
+  ok(await t.evaluate(() => { const b = byId(window.__ids[1]); return b.close.how == 'print' && b.close.note == 'site, 2 sets' && !b.close.tr && /Printed \/ handed over · site, 2 sets/.test(statusText(b)); }), 'Printed / handed over (no TR needed): kept with the task, shown in the Status column');
+  await t.evaluate(() => setStatus(byId(window.__ids[2]), 'Done')); await t.click('#coBox [data-co="x"]'); await page.waitForTimeout(80);
+  ok(await t.evaluate(() => !byId(window.__ids[2]).close && $('coBox').style.display == 'none' && statusText(byId(window.__ids[2])) == 'Done'), '✕ skip = just done');
+  await t.evaluate(() => { data.closeAsk = 'never'; setStatus(byId(window.__ids[2]), 'To do'); $('coBox').style.display = 'none'; setStatus(byId(window.__ids[2]), 'Done'); });
+  ok(await t.evaluate(() => $('coBox').style.display == 'none'), 'Ask: never - not asked again (right-click > How was it closed? still works)');
+};

@@ -754,8 +754,12 @@ var LT = (function () {
     return o; };
 
   /* ---------- version + "What's new" (shown once after an update; newest first) ---------- */
-  L.VERSION = "2026.11.75";
+  L.VERSION = "2026.11.76";
   L.WHATS_NEW = [
+    { v: "2026.11.76", items: [
+      "Workflow cards: a progress ring, a coloured edge (green on track, amber at risk, red late), days left / late, initials (3 + \"+n\"), an icon row (drawings, folder, waiting on, how it was closed)",
+      "Workflow: a people pill next to a task with 2+ people (a Delegate group shows as one pill: North Egypt \u00b7 6 people) - click it for who and how many items each; \ud83d\udc64 hides the pills",
+      "Tasks: when a task is ticked Done, a small panel asks how it was closed - Just done, Transmittal, Printed / handed over, Email / Teams, Checked internally, Not needed (a TR is never required). Ask always / only for tasks with drawings / never"] },
     { v: "2026.11.75", items: [
       "Workflow: fixed a script error when the mouse moved right after dragging a card",
       "Workflow: disconnect tasks - in the details on the right, \u2715 next to each link; \u2702 Disconnect from all (also on right-click) takes a task out of its group, back to Not connected yet"] },

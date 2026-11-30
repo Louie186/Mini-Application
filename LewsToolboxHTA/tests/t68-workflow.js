@@ -29,7 +29,7 @@ module.exports = async ({ page, out }) => {
   ok(v.nodes == 5 && v.from == 1 && v.after == 2 && v.cont == 1, 'Workflow: 5 boxes; 1 "found while doing", 2 "found while doing + must finish first", 1 "continues": ' + JSON.stringify(v));
   const pos = await t.evaluate(() => { const g = id => document.querySelector('[data-fl="' + id + '"]'), o = g(window.__old), c = g(window.__c), k = data.tasks.filter(x => x.from == window.__c).map(x => g(x.id)); return o.offsetTop < c.offsetTop && k.every(x => x.offsetTop > c.offsetTop); });
   ok(pos, 'top to bottom: the earlier task, then the ceiling, then its 3 follow-ups under it');
-  ok(await t.evaluate(() => { const b = document.querySelector('[data-fl="' + window.__c + '"]').innerText; return /12 \/ 20/.test(b) && /On hold/.test(b) && /Lew, Mark/.test(b); }), 'a box: progress 12 / 20, on hold, the people (Lew, Mark)');
+  ok(await t.evaluate(() => { const b = document.querySelector('[data-fl="' + window.__c + '"]').innerText; return /12\/20/.test(b) && /On hold/.test(b) && /LE/.test(b) && /MA/.test(b); }), 'a box: progress ring 12/20, on hold, the people as initials (LE, MA)');
   ok(await t.evaluate(() => { const k = data.tasks.filter(x => x.from == window.__c); return /T004 → Ana/.test(document.querySelector('[data-fl="' + k[0].id + '"]').innerText) && /not handed out yet \(Outsource\)/.test(document.querySelector('[data-fl="' + k[2].id + '"]').innerText); }), 'Delegate on the box: "T004 → Ana" / "not handed out yet (Outsource)"');
   await t.click('[data-fl="' + await t.evaluate(() => window.__c) + '"]'); await page.waitForTimeout(100);
   const side = await t.evaluate(() => $('flSide').innerText);
@@ -53,7 +53,7 @@ module.exports = async ({ page, out }) => {
   ok(await t.evaluate(() => { const hs = [...document.querySelectorAll('#flIn .fn')].map(x => x.offsetHeight); return hs.length >= 5 && hs.every(h => h == hs[0]) && [...document.querySelectorAll('#flIn .fn')].every(x => x.querySelectorAll('.fdot').length == 2 && x.querySelector('.fdot.top')); }), 'every card the same size, with a ● at the top and at the bottom');
   // drag a card to move it (kept), Tidy up puts it back
   const fr = await page.evaluate(() => { const b = [...document.querySelectorAll('iframe')].find(x => /tracker/.test(x.src)).getBoundingClientRect(); return [b.left, b.top]; });
-  const k5 = await t.evaluate(() => byCode('TL-005').id), b5 = await t.evaluate((id) => { const r = document.querySelector('[data-fl="' + id + '"] .ft').getBoundingClientRect(); return [r.left + 40, r.top + 10, document.querySelector('[data-fl="' + id + '"]').offsetLeft, document.querySelector('[data-fl="' + id + '"]').offsetTop]; }, k5);
+  const k5 = await t.evaluate(() => byCode('TL-005').id); await t.evaluate((id) => { const c = $('flCan'), e = document.querySelector('[data-fl="' + id + '"]'); c.scrollLeft = e.offsetLeft - 200; c.scrollTop = e.offsetTop - 150; }, k5); const b5 = await t.evaluate((id) => { const r = document.querySelector('[data-fl="' + id + '"] .ft').getBoundingClientRect(); return [r.left + 40, r.top + 10, document.querySelector('[data-fl="' + id + '"]').offsetLeft, document.querySelector('[data-fl="' + id + '"]').offsetTop]; }, k5);
   await page.mouse.move(fr[0] + b5[0], fr[1] + b5[1]); await page.mouse.down(); await page.mouse.move(fr[0] + b5[0] + 120, fr[1] + b5[1] + 90, { steps: 8 }); await page.mouse.up(); await page.waitForTimeout(150);
   const mv = await t.evaluate((id) => { const e = document.querySelector('[data-fl="' + id + '"]'); return [e.offsetLeft, e.offsetTop, !!(data.flPos && data.flPos[id]), $('dlg').style.display]; }, k5);
   ok(Math.abs(mv[0] - b5[2] - 120) < 4 && Math.abs(mv[1] - b5[3] - 90) < 4 && mv[2] && mv[3] != 'block', 'drag a card: it moves (kept), the arrows follow, no window opens');
@@ -64,6 +64,7 @@ module.exports = async ({ page, out }) => {
   // connect from the TOP connector of a tray task
   await t.evaluate(() => { const x = blank(); x.title = 'Lighting schedule check'; addTask(x); data.flTray = true; save(); render(); });
   const lt = await t.evaluate(() => byCode('TL-010') ? byCode('TL-010').id : data.tasks[data.tasks.length - 1].id);
+  await t.evaluate(() => { const c = $('flCan'), e = document.querySelector('[data-fl="' + byCode('TL-003').id + '"]'); c.scrollLeft = e.offsetLeft - 200; c.scrollTop = Math.max(0, e.offsetTop - 150); });
   const dd = await t.evaluate(([u, c]) => { const a = document.querySelector('#flTrayL [data-flu="' + u + '"] .fdot').getBoundingClientRect(), b = document.querySelector('[data-fl="' + c + '"] .fdot.top').getBoundingClientRect(); return [a.left + 6, a.top + 6, b.left + 7, b.top + 7]; }, [lt, await t.evaluate(() => byCode('TL-003').id)]);
   await page.mouse.move(fr[0] + dd[0], fr[1] + dd[1]); await page.mouse.down(); await page.mouse.move(fr[0] + dd[2], fr[1] + dd[3] + 30, { steps: 8 }); await page.mouse.up(); await page.waitForTimeout(100);
   await t.evaluate(() => [...document.querySelectorAll('#menu .mi')].find(m => /waits for/.test(m.innerText) && m.innerText.indexOf('TL-003') < m.innerText.indexOf('waits')).click());

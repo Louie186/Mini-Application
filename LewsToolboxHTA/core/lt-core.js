@@ -754,8 +754,12 @@ var LT = (function () {
     return o; };
 
   /* ---------- version + "What's new" (shown once after an update; newest first) ---------- */
-  L.VERSION = "2026.11.78";
+  L.VERSION = "2026.12.01";
   L.WHATS_NEW = [
+    { v: "2026.12.01", items: [
+      "Folder Check > Check now also does Revisions and Compare: Checklist \u25be > The MIDP's revisions (or a LOD list) checks only the drawings in the folder - same / older / newer than the MIDP / not in the MIDP",
+      "Options \u25be > Compare with an earlier submission: new since then, revised (T0 \u2192 T1), same revision but the file changed (re-issued without a new revision?), gone since then. Options \u25be > Only the drawings in the folder hides the missing ones for any list",
+      "View \u25be is shorter: Check \u00b7 Find \u00b7 Review \u00b7 Names; Revisions and Compare are under Classic views"] },
     { v: "2026.11.78", items: [
       "Folder Check: a new, minimal layout - one View drop-down instead of a row of buttons (Check, Revisions, Find, Review; Tools: Names, Compare; Classic views: Contents, Groups, Submission check, Superseded). It opens on Check",
       "Check: one slim bar (Folders \u25be \u00b7 Checklist \u25be \u00b7 Options \u25be \u00b7 Check \u00b7 \u2605 Saved \u25be); after a check: the counts in one line, and three drop-downs - Show, Group, Actions (fix names, collect, move old revisions out, copy into folders by group, copy / Excel / CSV report, log to Transmittal, save the check)",

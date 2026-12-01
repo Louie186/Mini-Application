@@ -455,9 +455,11 @@ Five views (pick the folder once – every view uses it), plus **🔧 Tools ▾*
 
 ### Folder Check: the layout
 
-- **One View drop-down** (top left) instead of a row of buttons: **✅ Check** (opens first) · **🏷 Revisions** · **🔎 Find** · **📝 Review** · *Tools:* Names, Compare · *Classic views (now inside Check):* Contents, Groups, Submission check, Superseded
+- **One View drop-down** (top left) instead of a row of buttons: **✅ Check** (opens first) · **🔎 Find** · **📝 Review** · *Tools:* Names · *Classic views (now inside Check):* Contents, Groups, Submission check, Revisions, Compare, Superseded
 - **Check** has one slim bar: **📂 Folders ▾ · ☰ Checklist ▾ · ⚙ Options ▾ · ▶ Check** and **★ Saved ▾** on the right (run a saved check, save this one, delete)
 - After a check: the **counts in one line** (click one = only those) and three drop-downs: **Show ▾** · **Group ▾** · **Actions ▾** (Fix names · Collect from Folder 1 · Move old revisions out · Copy into folders by Tower / Typology / Model · Copy the result · **Excel report** · CSV · Log to Transmittal · Save this check). Only what has something to do is listed
+- **Revisions (now in Check):** Checklist ▾ › **The MIDP's revisions** – only the drawings in the folder, each against the MIDP: OK (same) · **⬇ Older than wanted** · **⬆ Newer than wanted** · *Not in the MIDP*. Or **A LOD list** (Excel / CSV with revisions) the same way. For any list, Options ▾ › **Only the drawings in the folder** hides the missing ones
+- **Compare (now in Check):** Options ▾ › **Compare with an earlier submission** (pick the last one sent): **🆕 New since the earlier one** · **⬆ Revised** (T0 → T1) · **≠ Changed, same revision** (same name, different file – re-issued without a new revision?) · **➖ Gone since the earlier one**. In the copied report too
 - **What moved into Check:** Contents (Checklist: *No checklist*; the older revisions in the folder show next to the one found) · Groups (Group ▾; Copy into folders in Actions) · Submission check (Checklist: Excel / CSV + Actions › Excel report) · Superseded (Actions › Move old revisions out)
 
 ### 🚦 Check (Folder Check › Check – was "Checklist" / Check all)

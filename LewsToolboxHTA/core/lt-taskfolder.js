@@ -26,7 +26,11 @@
   /* makes the folder + its subfolders; returns the full path (or throws with a clear message) */
   L.tfMake = function (where, name) {
     name = L.trim(L.safeName(name || "")); if (!name) throw new Error("Type a folder name.");
-    if (!where || !fso.FolderExists(where)) throw new Error("Pick where the folder goes.");
+    where = L.trim(where || "").replace(/[\\\/]+$/, "");
+    if (!where) throw new Error("Pick where the folder goes.");
+    /* folders typed at the end of the path that aren't there yet are made too (e.g. ...\\Tasks\\2026) */
+    if (!fso.FolderExists(where)) { var up = where; while (up && !fso.FolderExists(up)) { var i0 = up.lastIndexOf("\\"); up = i0 > 0 ? up.substring(0, i0) : ""; }
+      if (!up || !/^([a-z]:|\\\\)/i.test(where)) throw new Error("That place isn't there: " + where + "\n\nPick it with Browse, or type a full path (e.g. C:\\Projects\\Tasks)."); L.mkdirs(where); }
     var dir = where.replace(/[\\\/]+$/, "") + "\\" + name;
     if (fso.FolderExists(dir) && !L.tfIs(dir)) { var n = 0; var e = new Enumerator(fso.GetFolder(dir).Files); for (; !e.atEnd(); e.moveNext()) n++; if (n) throw new Error('"' + name + '" is already there and has files in it. Type another name, or use "Open a task folder" for an existing one.'); }
     L.mkdirs(dir); for (var i = 0; i < SUBS.length; i++) L.mkdirs(dir + "\\" + SUBS[i]); L.mkdirs(metaDir(dir));

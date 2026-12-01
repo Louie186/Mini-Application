@@ -186,7 +186,7 @@ table.cal td.busy .ev{display:inline-block;margin-right:3px;max-width:100%}.evc{
   <h3 id="tfT">Task folder</h3>
   <div id="tfMake">
     <div class="muted" style="margin-bottom:8px">A folder for everything about this task: <b>Reference</b> (what it's based on), <b>Incoming</b> (what comes back), <b>Output</b> (what you produce), your notes, and a summary (HTML + PDF) with links to every file.</div>
-    <div class="fld"><label>Where</label><div style="display:flex"><input type="text" id="tfWhere" style="flex:1 1 auto;margin-right:6px" placeholder="Pick the place for this task's folder"><button class="btn" id="tfBrowse" style="margin:0">Browse...</button></div></div>
+    <div class="fld"><label>Where</label><div style="display:flex"><input type="text" id="tfWhere" style="flex:1 1 auto;margin-right:6px" placeholder="Pick the place for this task's folder"><button class="btn" id="tfBrowse" style="margin:0">Browse...</button></div><div class="muted small" style="margin-top:3px">Need a new folder on the way? Type it at the end of the path (e.g. &hellip;\Tasks\2026) &ndash; it is made for you.</div></div>
     <div class="fld"><label>Folder name</label><input type="text" id="tfName"></div>
     <div class="acts"><span class="sp"></span><button class="btn" id="tfCancel">Cancel</button><button class="btn primary" id="tfMakeB">&#128193; Make the folder</button></div>
   </div>
@@ -1578,7 +1578,7 @@ $("eTF").onclick = function () { saveEdit(); if ($("dlg").style.display == "none
 $("bOpenTF").onclick = openTaskFolder;
 $("bTpl").onclick = function (e) { var r = this.getBoundingClientRect(); tplMenu(r.left, r.bottom + 2); (e || window.event).cancelBubble = true; };
 $("tfClose2").onclick = function () { var r = closeOut(tfTask); if (r) tfAfter({}, ""); };
-$("tfBrowse").onclick = function () { var f = LT.pickFolder("Where should this task's folder go?"); if (f) $("tfWhere").value = f; };
+$("tfBrowse").onclick = function () { var f = LT.pickFolder("Where should this task's folder go? (The folder itself is made by the Toolbox - type its name in the Toolbox window)", true); if (f) $("tfWhere").value = f; };
 $("tfMakeB").onclick = makeTF; $("tfCancel").onclick = function () { pastePending = null; $("tf").style.display = "none"; };
 $("tfClose").onclick = closeTF;
 $("tfOpen").onclick = function () { try { LT.open(tfTask.folder + (tfSub != "Notes" ? "\\" + tfSub : "")); } catch (e) { } };

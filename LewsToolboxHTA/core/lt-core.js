@@ -201,7 +201,8 @@ var LT = (function () {
     try { var o = new ActiveXObject("Outlook.Application"), m = o.CreateItem(0); m.To = to || ""; m.Subject = subject || ""; m.Body = body || ""; m.Display(); return true; } catch (e) { return false; }
   };
   L.copyText = function (t) { try { window.clipboardData.setData("Text", t); return true; } catch (e) { return false; } };
-  L.pickFolder = function (title) { try { var f = L.shell().BrowseForFolder(0, title || "Pick a folder", 0x51); return f ? f.Self.Path : null; } catch (e) { return null; } };
+  /* noNew: no "Make New Folder" button (Windows' rename box in that dialog loses what you type when the tree refreshes) */
+  L.pickFolder = function (title, noNew) { try { var f = L.shell().BrowseForFolder(0, title || "Pick a folder", 0x51 | (noNew ? 0x200 : 0)); return f ? f.Self.Path : null; } catch (e) { return null; } };
   /* file picker: the HTA engine gives the full path from a file input */
   /* a view inside Folder Check picked a folder: the other views use it too */
   L.folderPicked = function (f) { try { if (f && window.parent !== window && window.parent.ltFolderPicked) window.parent.ltFolderPicked(f); } catch (e) { } };
@@ -754,8 +755,10 @@ var LT = (function () {
     return o; };
 
   /* ---------- version + "What's new" (shown once after an update; newest first) ---------- */
-  L.VERSION = "2026.12.04";
+  L.VERSION = "2026.12.05";
   L.WHATS_NEW = [
+    { v: "2026.12.05", items: [
+      "Task folder: the Windows folder picker no longer shows Make New Folder (its name box loses what you type when the folder tree refreshes). Pick the place, type the folder name in the Toolbox; new folders typed at the end of Where (e.g. ...\\Tasks\\2026) are made for you"] },
     { v: "2026.12.04", items: [
       "Tasks: \u2611 Checklist view - every checklist item as a row you edit in place: for drawings the number and the description in separate columns; the item, who (with names to pick), due (dd/mm), status (click: To do \u2192 Doing \u2192 Done). Add items at the bottom of a task (paste several lines = several items). Tick rows (shift-click = a range) and With the ticked \u25be: mark done, who, due date, move to another task, delete. Filter by task, what to show, who, or words",
       "Workflow: cleaner cards - plain lines between them (no arrowheads, no words on the lines; the legend at the top says what each line style means, and pointing at a line tells you too); the \u25cf dots show only when you point at a card"] },

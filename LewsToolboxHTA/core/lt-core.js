@@ -754,8 +754,11 @@ var LT = (function () {
     return o; };
 
   /* ---------- version + "What's new" (shown once after an update; newest first) ---------- */
-  L.VERSION = "2026.12.01";
+  L.VERSION = "2026.12.02";
   L.WHATS_NEW = [
+    { v: "2026.12.02", items: [
+      "Workflow: a card you moved now follows when the pills are hidden or shown (the cards close up), and a card can never sit on another one or on its pills - it is pushed clear. Cards you moved before this version go back to their place once",
+      "Workflow: \u25eb hides / shows the details pane on the right; zoom in and out freely - the \u2212 / + / Fit control at the bottom right, or Ctrl + mouse wheel (click the % for 100%)"] },
     { v: "2026.12.01", items: [
       "Folder Check > Check now also does Revisions and Compare: Checklist \u25be > The MIDP's revisions (or a LOD list) checks only the drawings in the folder - same / older / newer than the MIDP / not in the MIDP",
       "Options \u25be > Compare with an earlier submission: new since then, revised (T0 \u2192 T1), same revision but the file changed (re-issued without a new revision?), gone since then. Options \u25be > Only the drawings in the folder hides the missing ones for any list",

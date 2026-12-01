@@ -754,8 +754,10 @@ var LT = (function () {
     return o; };
 
   /* ---------- version + "What's new" (shown once after an update; newest first) ---------- */
-  L.VERSION = "2026.12.02";
+  L.VERSION = "2026.12.03";
   L.WHATS_NEW = [
+    { v: "2026.12.03", items: [
+      "Drawing Register > List lookup: tick rows (click a row, shift-click = a range, the box at the top = all) and \u270e Edit ticked - one model / Tower / Typology for all of them at once"] },
     { v: "2026.12.02", items: [
       "Workflow: a card you moved now follows when the pills are hidden or shown (the cards close up), and a card can never sit on another one or on its pills - it is pushed clear. Cards you moved before this version go back to their place once",
       "Workflow: \u25eb hides / shows the details pane on the right; zoom in and out freely - the \u2212 / + / Fit control at the bottom right, or Ctrl + mouse wheel (click the % for 100%)"] },

@@ -755,8 +755,10 @@ var LT = (function () {
     return o; };
 
   /* ---------- version + "What's new" (shown once after an update; newest first) ---------- */
-  L.VERSION = "2026.12.05";
+  L.VERSION = "2026.12.06";
   L.WHATS_NEW = [
+    { v: "2026.12.06", items: [
+      "Drawing Register > List lookup > Export \u25be > Choose columns: tick the columns you want (e.g. Rev, Rev (MIDP), Drawing number + revision like ...-50000-T0, Section, Model path), put them in order, and choose which columns stay in view when scrolling sideways in Excel (e.g. up to Description). Used by Excel, the HTML page and Copy as text"] },
     { v: "2026.12.05", items: [
       "Task folder: the Windows folder picker no longer shows Make New Folder (its name box loses what you type when the folder tree refreshes). Pick the place, type the folder name in the Toolbox; new folders typed at the end of Where (e.g. ...\\Tasks\\2026) are made for you"] },
     { v: "2026.12.04", items: [

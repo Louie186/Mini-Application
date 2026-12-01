@@ -105,7 +105,7 @@ module.exports = async ({ page, out, drag }) => {
   ok(await tk.evaluate(() => mpRows.map(d => d.number).join(',')) == 'T1-ZZ-DR-A-5001,T3-ZZ-DR-A-7001,T2-ZZ-DR-A-6001', '... in the list\'s own order');
   await tk.evaluate(() => { $('mpSet').value = 's1'; $('mpSet').onchange(); }); await page.waitForTimeout(100);
   ok(await tk.evaluate(() => mpRows.map(d => d.number).join(',')) == 'T1-ZZ-DR-A-5001,T3-ZZ-DR-A-7001,T2-ZZ-DR-A-6001', 'a My set there also keeps its order');
-  await tk.click('#mpOk'); await page.waitForTimeout(150);
+  await tk.click('#mpAll'); await tk.click('#mpOk'); await page.waitForTimeout(150);
   ok(await tk.evaluate(() => work.subs.length == 3 && /T1 · 1BR-A/.test(document.querySelector('#subs .sinfo').innerText)), 'Add as checklist items: they show Tower · Typology · Model too');
   // ---------- back to the MIDP's order; Folder Check with a My set ----------
   await tk.evaluate(() => { var o = document.querySelectorAll('.ov'); for (var i = 0; i < o.length; i++) o[i].style.display = 'none'; });

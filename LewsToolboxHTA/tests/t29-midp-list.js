@@ -15,13 +15,13 @@ module.exports = async ({ page, out }) => {
   await t.click('#bDetail'); await t.click('#eMidp'); await page.waitForTimeout(100);
   ok(await t.evaluate(() => $('mp').style.display == 'block' && /Tower 1/.test($('mpProj').innerText) && /5 drawings in the current MIDP/.test($('mpProj').innerText)), 'From the MIDP: opens on the current MIDP (Tower 1, 5 drawings - the removed one left out)');
   await t.fill('#mpQ', '1BRA'); await t.press('#mpQ', 'A'); await t.press('#mpQ', 'Backspace'); await page.waitForTimeout(100);
-  ok(await t.evaluate(() => mpRows.map(d => d.number.slice(-4)).join() == '2101,2102,2103' && /3 ticked/.test($('mpN').innerText)), '"1BRA" finds the 3 drawings of that typology');
+  ok(await t.evaluate(() => mpRows.map(d => d.number.slice(-4)).join() == '2101,2102,2103' && /0 ticked/.test($('mpN').innerText)), '"1BRA" finds the 3 drawings of that typology - nothing ticked by itself');
   await t.fill('#mpQ', 'serviced apartment'); await t.press('#mpQ', 't'); await t.press('#mpQ', 'Backspace'); await page.waitForTimeout(100);
   ok(await t.evaluate(() => mpRows.length == 4), '"serviced apartment" finds all 4 serviced apartment drawings');
   await t.selectOption('#mpTypo', '1BRA'); await page.waitForTimeout(100);
   ok(await t.evaluate(() => mpRows.length == 3), 'words + Typology 1BRA together: 3');
   await t.click('[data-mp="1"]');
-  ok(/2 ticked/.test(await t.evaluate(() => $('mpN').innerText)), 'untick one: 2 ticked');
+  ok(/1 ticked/.test(await t.evaluate(() => $('mpN').innerText)), 'tick one: 1 ticked');
   await page.screenshot({ path: out + '/m_midp.png' });
   await t.click('#mpAll'); await t.click('#mpOk'); await page.waitForTimeout(100);
   ok(await t.evaluate(() => work.subs.length == 3 && work.subs[0].dwg == 'T1-ZZ-DR-A-2101' && /Serviced Apartment 1BR Type A - Plan/.test(work.subs[0].title) && work.subs[0].refs[0].kind == 'drawing' && work.midp.typo == '1BRA' && $('eTitle').value == 'serviced apartment drawings'), 'added as 3 checklist items (number - title, drawing reference); the task remembers the pick');

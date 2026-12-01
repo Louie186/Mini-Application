@@ -26,7 +26,7 @@ module.exports = async ({ page, out, drag }) => {
   const t = page.frame({ url: /tracker\.html/ });
   await t.click('#bDetail'); await t.click('#eMidp'); await page.waitForTimeout(100);
   ok(/Serviced units \(3\)/.test(await t.evaluate(() => $('mpSet').innerText)), 'From the MIDP: My set lists "Serviced units (3)"');
-  await t.selectOption('#mpSet', { label: 'Serviced units (3)' }); await page.waitForTimeout(100); await t.click('#mpOk');
+  await t.selectOption('#mpSet', { label: 'Serviced units (3)' }); await page.waitForTimeout(100); await t.click('#mpAll'); await t.click('#mpOk');
   ok(await t.evaluate(() => work.subs.length == 3 && $('eTitle').value == 'Serviced units drawings' && work.midp.set), 'the set becomes 3 checklist items (title from the set)');
   await t.fill('#eTitle', 'Print serviced units'); await t.evaluate(() => { $('eDue').value = ''; }); await t.click('#eOk');
   // the set changes later: Update from the MIDP follows it

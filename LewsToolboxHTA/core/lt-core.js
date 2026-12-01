@@ -755,8 +755,10 @@ var LT = (function () {
     return o; };
 
   /* ---------- version + "What's new" (shown once after an update; newest first) ---------- */
-  L.VERSION = "2026.12.06";
+  L.VERSION = "2026.12.07";
   L.WHATS_NEW = [
+    { v: "2026.12.07", items: [
+      "Tasks > From the MIDP: nothing is ticked by itself any more - only what you tick. Ticks stay while you search again, so you can pick from several searches. Click anywhere on a row to tick it; shift-click ticks every row in between. Update from the MIDP then follows only the drawings you picked"] },
     { v: "2026.12.06", items: [
       "Drawing Register > List lookup > Export \u25be > Choose columns: tick the columns you want (e.g. Rev, Rev (MIDP), Drawing number + revision like ...-50000-T0, Section, Model path), put them in order, and choose which columns stay in view when scrolling sideways in Excel (e.g. up to Description). Used by Excel, the HTML page and Copy as text"] },
     { v: "2026.12.05", items: [

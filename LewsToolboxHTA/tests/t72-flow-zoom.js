@@ -25,6 +25,11 @@ module.exports = async ({ page, out }) => {
   await t.click('#flPpl'); await t.click('#flInf'); await page.waitForTimeout(200);
   ok(await noClash(), 'pills shown again: no clash');
   await page.screenshot({ path: out + '/flow_noclash.png' });
+  ok(await t.evaluate(() => !document.querySelector('#flIn [marker-end], #flIn [marker-start], #flIn text.flab') && getComputedStyle(document.querySelector('#flIn .fn .fdot')).opacity == '0'), 'plain lines (no arrowheads, no words on them); the ● dots are hidden until you point at a card');
+  const hv = await t.evaluate(() => { const r = document.querySelector('[data-fl="' + window.__ids[2] + '"] .ft').getBoundingClientRect(); return [r.left + 20, r.top + 8]; });
+  await page.mouse.move(fr[0] + hv[0], fr[1] + hv[1]); await page.waitForTimeout(250);
+  ok(await t.evaluate(() => getComputedStyle(document.querySelector('[data-fl="' + window.__ids[2] + '"] .fdot')).opacity == '1'), '... pointing at a card shows its two dots (drag one to connect)');
+  await page.screenshot({ path: out + '/flow_lines.png' });
   // hide the details pane
   await t.click('#flSideB'); await page.waitForTimeout(100);
   ok(await t.evaluate(() => $('flSide').style.display == 'none' && data.flSideOff), '◫ hides the details pane (the boxes get the room)');

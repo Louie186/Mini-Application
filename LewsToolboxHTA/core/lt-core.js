@@ -754,8 +754,11 @@ var LT = (function () {
     return o; };
 
   /* ---------- version + "What's new" (shown once after an update; newest first) ---------- */
-  L.VERSION = "2026.12.03";
+  L.VERSION = "2026.12.04";
   L.WHATS_NEW = [
+    { v: "2026.12.04", items: [
+      "Tasks: \u2611 Checklist view - every checklist item as a row you edit in place: for drawings the number and the description in separate columns; the item, who (with names to pick), due (dd/mm), status (click: To do \u2192 Doing \u2192 Done). Add items at the bottom of a task (paste several lines = several items). Tick rows (shift-click = a range) and With the ticked \u25be: mark done, who, due date, move to another task, delete. Filter by task, what to show, who, or words",
+      "Workflow: cleaner cards - plain lines between them (no arrowheads, no words on the lines; the legend at the top says what each line style means, and pointing at a line tells you too); the \u25cf dots show only when you point at a card"] },
     { v: "2026.12.03", items: [
       "Drawing Register > List lookup: tick rows (click a row, shift-click = a range, the box at the top = all) and \u270e Edit ticked - one model / Tower / Typology for all of them at once"] },
     { v: "2026.12.02", items: [

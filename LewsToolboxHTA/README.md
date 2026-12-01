@@ -208,11 +208,16 @@ Three steps on screen. Nothing changes on disk until you click **▶ Preview and
   - Duplicates already in the list show **⚠ duplicate? TL-…** and a **⚠ Duplicates** view appears
   - Drag one task onto the other › **The same work – merge**
 - **The bar:** buttons **All tasks** (open and done, done at the bottom) · **Board** · **Calendar** · **🗺 Workflow**; the lists – Today, This week, Overdue, To delegate, Waiting on others, On hold, All open, Duplicates, Done – are in the **List ▾** drop-down (with counts). The list rows are one line each
+- **☑ Checklist view** – edit checklist items without opening the task:
+  - one table per task (with its progress), **one row per item** – items made from drawings (My set, the MIDP) show the **Drawing** number and the **Description** in separate columns (you edit the description; the number stays): type straight in the row – the **item**, **who** (names to pick from), **due** (dd/mm); click the **status** to go To do → Doing → Done. Enter in an item goes to the next one
+  - **Add items** in the last row of a task: Enter adds it; **paste several lines = several items** (numbered TL-…​.7, .8 …)
+  - **Tick rows** (click a row, **shift-click** = a range, the box in the heading = all of that task) → **With the ticked ▾**: Mark done / doing / to do · Who… · Due date… · Move to another task… · Delete
+  - Filters on top: the task (or all open tasks with a checklist) · Show: still to do / everything / done · Who · search
 - **🗺 Workflow view** – how the work grows, for you and for meetings:
   - **Right-click a task:**
     - **↳ Found while doing this – new task…** – e.g. while updating the ceiling: the lighting link isn't updated → a new task under it. It asks: must it finish first? (yes = the main task is on hold until it's done). References and groups come along
     - **⤴ New task that continues this one…** / **Continues an earlier task…** – work given to you before and handed to you again
-  - **Boxes top to bottom:** the earlier task → the task → what was found while doing it. Arrows: dashed blue = found while doing · orange = must finish first · dashed orange = both · dotted grey = continues
+  - **Boxes top to bottom:** the earlier task → the task → what was found while doing it. Arrows: dashed blue = found while doing · orange = must finish first · dashed orange = both · dotted grey = continues The lines are plain (no arrowheads or words) – the legend at the top says what each line style means; point at a line to see it. The **●** dots show when you point at a card
   - **Each box:** status (Done / On hold / Late), **progress** bar (done / total checklist items), **people**, **Delegate** (📤 T004 → Ana · 3/5, or ⚠ not handed out yet)
   - **Click a box** → the right panel: progress with the remaining items, people, Delegate (code, who, when, progress), what it waits for / holds up, follow-ups, **references** (click to open), task folder; buttons: Open · Delegate it · Found while doing… · Continue it…
   - **One view for links and workflow** (the old 🕸 Links view is part of it now)

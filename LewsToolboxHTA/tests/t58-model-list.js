@@ -68,7 +68,7 @@ module.exports = async ({ page, out }) => {
   ok(await f.evaluate((w0) => $('edCard').offsetWidth > w0 + 150, w0), 'opening it again: the same size');
   // the model list is the main reference
   await f.evaluate(() => { $('ovEdit').style.display = 'none'; P.drawings['9001-ABC-T1-ZZ-PLN-INT-10500'] = { num: '9001-ABC-T1-ZZ-PLN-INT-10500', title: 'GUESSED ONE', tower: 'T1', typo: '1BRA', ok: false, how: 'like', inMidp: true }; saveP(); view = 'midp'; render(); });
-  await f.dblclick('#tbl tr[data-k*="10500"] td:nth-child(5)'); await page.waitForTimeout(80);
+  await f.dblclick('#tbl tr[data-k*="10500"] td:nth-child(4)'); await page.waitForTimeout(80);
   await f.fill('#mlQ', '22010'); await f.dispatchEvent('#mlQ', 'keyup'); await f.click('#mlL .mlR'); await f.click('#edOk'); await page.waitForTimeout(80);
   ok(await f.evaluate(() => { const d = P.drawings['9001-ABC-T1-ZZ-PLN-INT-10500']; return d.tower == 'T2' && d.typo == '3BRD' && d.model == '9001-ABC-ZZ-ZZ-BIM-INT-22010' && d.ok; }), 'a drawing that had T1 · 1BRA, given model 22010 from the list: now T2 · 3BRD (the list wins)');
   const row = await f.evaluate(() => [...document.querySelector('#tbl tr[data-k*="10500"]').cells].map(c => c.innerText.trim()).join(' | '));

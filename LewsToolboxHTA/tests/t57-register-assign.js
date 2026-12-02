@@ -36,7 +36,7 @@ module.exports = async ({ page, out }) => {
   await r.click('#edOk'); await page.waitForTimeout(100);
   ok(/T1 \| 1BRA \| INT-21000/.test(await row('10101')), 'saved: T1 | 1BRA | INT-21000');
   // the model list tab: double-click opens on it; one click sets all three
-  await r.dblclick('#tbl tr[data-k*="10102"] td:nth-child(5)'); await page.waitForTimeout(80);
+  await r.dblclick('#tbl tr[data-k*="10102"] td:nth-child(4)'); await page.waitForTimeout(80);
   ok(await r.evaluate(() => $('edList').style.display == 'block' && $('edBoxes').style.display == 'none'), 'double-click: the window opens on "From the model list"');
   const ml = await r.evaluate(() => [...document.querySelectorAll('#mlL .mlR')].map(x => x.innerText.replace(/\s+/g, ' ').trim()));
   ok(ml.some(t => /^INT-21000 T1 · 1BRA/.test(t)) && ml.some(t => /^INT-21000 T2 · 9XX/.test(t)) && ml.some(t => /^INT-22000 T2 · 2BRC list/.test(t)), 'the list: every model with its Tower · Typology (a model on 2 typologies = 2 rows): ' + ml.join(' / '));
@@ -48,13 +48,13 @@ module.exports = async ({ page, out }) => {
   await page.screenshot({ path: out + '/reg_model_list.png' });
   await r.click('#edCancel');
   // model first on an empty drawing: one pair -> filled in
-  await r.dblclick('#tbl tr[data-k*="10102"] td:nth-child(5)'); await page.waitForTimeout(80); await r.click('.edTab[data-et="boxes"]');
+  await r.dblclick('#tbl tr[data-k*="10102"] td:nth-child(4)'); await page.waitForTimeout(80); await r.click('.edTab[data-et="boxes"]');
   await r.selectOption('#edModelS', 'INT-21001');
   ok(await r.evaluate(() => $('edTowerS').value == 'T1' && $('edTypoS').value == '1BRB' && $('edPairBox').style.display == 'none' && !$('edOk').disabled), 'model first: INT-21001 -> Tower T1, Typology 1BRB filled in');
   await r.click('#edOk'); await page.waitForTimeout(100);
   ok(/T1 \| 1BRB \| INT-21001/.test(await row('10102')), 'saved: ' + await row('10102'));
   // a model with several typologies -> pick which
-  await r.dblclick('#tbl tr[data-k*="10103"] td:nth-child(5)'); await page.waitForTimeout(80); await r.click('.edTab[data-et="boxes"]');
+  await r.dblclick('#tbl tr[data-k*="10103"] td:nth-child(4)'); await page.waitForTimeout(80); await r.click('.edTab[data-et="boxes"]');
   await r.selectOption('#edModelS', 'INT-21000');
   const pairs = await opts('edPair');
   ok(await r.evaluate(() => $('edPairBox').style.display == 'block') && pairs.join() == 'Pick the Tower + Typology…,T1 · 1BRA,T2 · 9XX', 'INT-21000 has 2 typologies: "which one?" with T1 · 1BRA / T2 · 9XX');
@@ -63,7 +63,7 @@ module.exports = async ({ page, out }) => {
   ok(await r.evaluate(() => $('edTowerS').value == 'T2' && $('edTypoS').value == '9XX' && $('edPairBox').style.display == 'none'), 'picked T2 · 9XX: filled in');
   await r.click('#edOk'); await page.waitForTimeout(100);
   ok(/T2 \| 9XX \| INT-21000/.test(await row('10103')), 'saved: ' + await row('10103'));
-  await r.dblclick('#tbl tr[data-k*="10101"] td:nth-child(5)'); await page.waitForTimeout(80); await r.click('.edTab[data-et="boxes"]');
+  await r.dblclick('#tbl tr[data-k*="10101"] td:nth-child(4)'); await page.waitForTimeout(80); await r.click('.edTab[data-et="boxes"]');
   await r.click('#edCancel');
   // bulk with "leave as it is"
   await r.evaluate(() => { ticked = {}; Object.keys(P.drawings).forEach(k => { if (/1010[01]/.test(k)) ticked[k] = 1; }); render(); });

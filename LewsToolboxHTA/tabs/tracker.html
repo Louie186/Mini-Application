@@ -17,6 +17,10 @@
   read-only as "Waiting on <name>". Format: [ { "id", "title", "who", "due" (yyyy-mm-dd), "status", "project" } ]
 -->
 <style>
+#jyLine{overflow-x:auto;padding:4px 0 6px}.jline{position:relative;display:flex;min-width:760px}.jtrack,.jdone{position:absolute;top:25px;height:6px;border-radius:3px}
+.jst{position:relative;text-align:center;cursor:pointer;z-index:1;padding:0 3px;box-sizing:border-box}.jdot{width:48px;height:48px;border-radius:50%;margin:0 auto;font-size:19px;line-height:40px;box-sizing:border-box}
+.jtab{font-size:10px;text-transform:uppercase;letter-spacing:.05em;margin-top:7px}.jt{font-weight:600;font-size:.92em;margin-top:2px}.jd{font-size:.8em;line-height:1.35;margin-top:3px}.jn{font-weight:bold}
+#jyDet{display:flex;margin-top:16px;padding-top:12px}.jcol{flex:1 1 50%;padding-right:22px;font-size:.92em}.jcol b{display:block;margin-bottom:6px}.jev{margin:3px 0}.jev i{font-style:normal;margin-right:8px}
 #app{display:flex;flex-direction:column;height:100%}
 #top,#vrow{flex:none}#vrow{display:flex;flex-wrap:wrap;align-items:center}#views,#filters{display:flex;flex-wrap:wrap;align-items:center}#views .btn{margin:0 6px 6px 0}#vSel{height:28px;margin:0 14px 6px 0;width:200px}#hint{display:none}
 #mid{flex:1 1 auto;display:flex;min-height:0}
@@ -163,9 +167,14 @@ table.cal td.busy .ev{display:inline-block;margin-right:3px;max-width:100%}.evc{
     <div id="subRefs"><div class="muted" id="subRefsT" style="margin-bottom:4px"></div><div id="subRefsE"></div></div>
   </div>
   <div class="fld"><label>Time</label><span id="eTime"></span> &nbsp; Add: <input type="text" id="eAddH" style="width:70px" placeholder="1.5 or 0:45"> <button class="btn small" id="eAddB">+ h</button></div>
-  <div class="acts"><button class="btn" id="eDel">Delete</button><span class="sp"></span><button class="btn" id="eCancel">Cancel</button><button class="btn" id="ePaste" title="Save, then copy the files whose paths you copied (Explorer: Shift + right-click &gt; Copy as path) into this task&#39;s Reference folder">&#128203; Paste files</button><button class="btn" id="eTF" title="Save, then make / open this task's folder">&#128193; Task folder...</button><button class="btn" id="eDeleg" title="Save, then open it in the Delegate tab to hand it out">&#128203; Save and delegate</button><button class="btn primary" id="eOk">Save</button></div>
+  <div class="acts"><button class="btn" id="eDel">Delete</button><span class="sp"></span><button class="btn" id="eCancel">Cancel</button><button class="btn" id="ePaste" title="Save, then copy the files whose paths you copied (Explorer: Shift + right-click &gt; Copy as path) into this task&#39;s Reference folder">&#128203; Paste files</button><button class="btn" id="eJy" title="What this task went through: Tasks, Delegate, Transmittal, Folder Check...">&#128646; Journey</button><button class="btn" id="eTF" title="Save, then make / open this task's folder">&#128193; Task folder...</button><button class="btn" id="eDeleg" title="Save, then open it in the Delegate tab to hand it out">&#128203; Save and delegate</button><button class="btn primary" id="eOk">Save</button></div>
 </div></div>
 <!-- drawings from the MIDP (Drawing Register) -> checklist items -->
+<div class="ov" id="jy"><div class="card" style="width:1180px;max-width:96%">
+  <h3 id="jyH"></h3><div class="muted" id="jySub" style="margin:-4px 0 14px"></div>
+  <div id="jyLine"></div><div id="jyDet"></div>
+  <div class="acts"><button class="btn" id="jyCopy" title="Copy the journey as text (for an email or a note)">Copy as text</button><span class="sp"></span><button class="btn primary" id="jyClose">Close</button></div>
+</div></div>
 <div class="ov" id="mp"><div class="card" style="width:880px">
   <h3>&#128216; Drawings from the MIDP <span class="muted" id="mpProj" style="font-weight:normal"></span></h3>
   <div class="bar2" style="padding:0">
@@ -505,7 +514,7 @@ function del(t) { if (t.fromDelegate) return; if (!confirm('Delete the task "' +
 
 function taskMenu(t, x, y) {
   if (t.fromDelegate) { LT.menu(x, y, [{ label: "From the Delegate tab &ndash; change it there", fn: function () { if (LT.main()) LT.main().show("delegate"); } }]); return; }
-  var m = [{ label: "<b>Edit...</b>", fn: function () { edit(t); } },
+  var m = [{ label: "<b>Edit...</b>", fn: function () { edit(t); } }, { label: "&#128646; Journey (what this task went through)", fn: function () { journey(t); } },
     t.delegated ? { label: "&#128203; Delegated (" + esc(t.delegated.code) + ") &ndash; open in Delegate", fn: function () { if (LT.main()) LT.main().send("delegate", "show-task", t.delegated.code); } }
                 : { label: "&#128203; <b>Delegate this task...</b>", fn: function () { delegate(t); } },
     { label: "&#128193; " + (t.folder ? "Task folder (review, add files, notes)..." : "Make a task folder..."), fn: function () { openTF(t); } },
@@ -989,14 +998,14 @@ function flSide() {
   if ((t.refs || []).length) for (i = 0; i < t.refs.length; i++) { var r = t.refs[i], sh = LT.refShort(r); h.push('<span class="fref" data-fref="' + i + '" title="' + esc(r.value) + '">' + (FLICON[r.kind] || "&#8226;") + " " + esc(sh.name) + (sh.where ? ' <span class="muted small">' + esc(sh.where) + "</span>" : "") + "</span>"); }
   else h.push('<div class="fr muted">None</div>');
   if (t.folder) h.push('<span class="fref" data-ffold="1">&#128193; Task folder <span class="muted small">' + esc(t.folder) + "</span></span>");
-  h.push('<div class="fh"></div><div class="facts"><button class="btn small" data-fa="open">Open the task</button>' + (t.delegated ? '<button class="btn small" data-fa="del">Show in Delegate</button>' : t.status != "Done" ? '<button class="btn small" data-fa="del">Delegate it&hellip;</button>' : "") + '<button class="btn small" data-fa="fu">&#8627; Found while doing&hellip;</button><button class="btn small" data-fa="ct">&#10548; Continue it&hellip;</button></div><div class="muted small">&larr; &rarr; next / previous box' + (flPres ? " &middot; Esc = end" : "") + "</div>");
+  h.push('<div class="fh"></div><div class="facts"><button class="btn small" data-fa="open">Open the task</button><button class="btn small" data-fa="jy" title="What this task went through: Tasks, Delegate, Transmittal, Folder Check...">&#128646; Journey</button>' + (t.delegated ? '<button class="btn small" data-fa="del">Show in Delegate</button>' : t.status != "Done" ? '<button class="btn small" data-fa="del">Delegate it&hellip;</button>' : "") + '<button class="btn small" data-fa="fu">&#8627; Found while doing&hellip;</button><button class="btn small" data-fa="ct">&#10548; Continue it&hellip;</button></div><div class="muted small">&larr; &rarr; next / previous box' + (flPres ? " &middot; Esc = end" : "") + "</div>");
   box.innerHTML = h.join("");
   box.onclick = function (e) { e = e || window.event; var tg = e.target || e.srcElement, ds = LT.up(tg, "data-fldis"); if (ds) { var pp = ds.getAttribute("data-fldis").split("|"); if (pp[0] == "m") { t.ms = ""; save(); render(); return; } flDisconnect(t, pp[0], byId(pp[1])); return; }
     var g = LT.up(tg, "data-flgo"), a = LT.up(tg, "data-fa"), rf = LT.up(tg, "data-fref"), fo = LT.up(tg, "data-ffold");
     if (g) { if (FL.L.pos[g.getAttribute("data-flgo")] || /^ms:/.test(g.getAttribute("data-flgo"))) flPick(g.getAttribute("data-flgo")); else { flSelId = g.getAttribute("data-flgo"); data.flComp = ""; data.flDone = true; flowView(); } if (e.preventDefault) e.preventDefault(); return false; }
     if (rf) { var R = t.refs[+rf.getAttribute("data-fref")]; try { if (R.kind == "drawing") { var dl = LT.drawingLink(R.value); if (dl) LT.open(dl); } else if (R.kind != "note") LT.open(R.value); } catch (x) { } return; }
     if (fo) { try { LT.open(t.folder); } catch (x2) { } return; }
-    if (a) { var k = a.getAttribute("data-fa"); if (k == "close") closeAsk(t, true); else if (k == "disall") flDisconnect(t, "all"); else if (k == "open") edit(t); else if (k == "del") { if (t.delegated) { if (LT.main()) LT.main().send("delegate", "show-task", t.delegated.code); } else delegate(t); } else if (k == "fu") followUp(t); else if (k == "ct") continueNew(t); } };
+    if (a) { var k = a.getAttribute("data-fa"); if (k == "close") closeAsk(t, true); else if (k == "disall") flDisconnect(t, "all"); else if (k == "open") edit(t); else if (k == "jy") journey(t); else if (k == "del") { if (t.delegated) { if (LT.main()) LT.main().send("delegate", "show-task", t.delegated.code); } else delegate(t); } else if (k == "fu") followUp(t); else if (k == "ct") continueNew(t); } };
 }
 var flRail = null;
 function flPresent(on) { if (on == flPres) return; flPres = on; document.body.className = document.body.className.replace(/\s*flp/g, "") + (on ? " flp" : "");
@@ -1161,7 +1170,7 @@ function edit(t, preset) {
   $("eDeleg").style.display = work.delegated ? "none" : ""; mpButtons();
   $("eTitle").value = work.title; $("eProj").value = work.project; $("eDue").value = work.due ? (function (d) { return LT.pad(d.getDate()) + "/" + LT.pad(d.getMonth() + 1) + "/" + d.getFullYear(); })(D(work.due)) : "";
   setSel($("ePrio"), work.priority, "Normal"); setSel($("eStat"), work.status, "To do"); $("eWho").value = work.waitingOn; $("eRep").value = work.repeat || ""; $("eNotes").value = work.notes || ""; $("eAddH").value = "";
-  showTime(); $("eDel").style.display = t ? "" : "none"; if (t && t.released) { delete t.released; save(); } eLinks();
+  showTime(); $("eDel").style.display = $("eJy").style.display = t ? "" : "none"; if (t && t.released) { delete t.released; save(); } eLinks();
   $("dlg").style.display = "block"; $("eTitle").focus();
 }
 /* ---------- task folder ---------- */
@@ -1375,6 +1384,7 @@ function mpAdd() {
   if (!all) f.only = only;   /* you picked some: "Update from the MIDP" follows only these */
   if (!n) { alert("Tick the drawings to add."); return; }
   var R = LT.register(); f.reg = R ? R.id : ""; work.midp = f;
+  if (!work.events || !work.events.length) LT.taskEvent(work, "Created"); LT.taskEvent(work, "Checklist: " + n + " drawing(s) from the MIDP");
   if (!LT.trim($("eTitle").value)) $("eTitle").value = (f.set && mpSetOf(f.set) ? mpSetOf(f.set).name : f.q || f.typo || f.cat || f.tower) + " drawings";
   $("mp").style.display = "none"; drawSubs(); mpButtons(); LT.toast(n + " drawing(s) added to the checklist");
 }
@@ -1522,11 +1532,103 @@ function exportMenu(x, y) {
       var f = LT.exportsDir() + "\\Tasks_all_" + LT.stamp() + ".csv"; LT.writeCsv(f, rows); LT.open(f); } }]);
 }
 
+/* ---------- 🚆 Journey: one task's route through the tabs (Tasks, Register, Task folder, Delegate, Transmittal, Folder Check, milestones) ---------- */
+var JST = {
+  "new": { i: "&#10010;", tab: "Tasks", t: "Created" },
+  ck: { i: "&#128216;", tab: "Register", t: "Checklist" },
+  tf: { i: "&#128193;", tab: "Task folder", t: "Folder made" },
+  dg: { i: "&#128101;", tab: "Delegate", t: "Delegated" },
+  tr: { i: "&#128228;", tab: "Transmittal", t: "Sent" },
+  out: { i: "&#128229;", tab: "Delegate", t: "Work came back" },
+  back: { i: "&#8617;", tab: "Delegate", t: "Sent back" },
+  chk: { i: "&#128270;", tab: "Folder Check", t: "Folder checked" },
+  ms: { i: "&#9670;", tab: "Milestone", t: "Feeds milestone" },
+  br: { i: "&#128279;", tab: "Workflow", t: "Linked" },
+  hold: { i: "&#10074;&#10074;", tab: "Tasks", t: "On hold" },
+  end: { i: "&#127937;", tab: "Tasks", t: "Closed" }
+};
+function jKind(e) { var x = e.text || "";
+  if (e.from == "Delegate") { if (/sent back/i.test(x)) return "back"; if (/Transmittal|Sent to /.test(x)) return "tr"; if (/output/i.test(x)) return "out"; if (/Completed/.test(x)) return "end"; return "dg"; }
+  if (/^Created|^Copied from/.test(x)) return "new";
+  if (/^Checklist of|^List |From the MIDP|^Checklist:/.test(x)) return "ck";
+  if (/^Task folder made/.test(x)) return "tf";
+  if (/^Close-out pack|^Closed|^Completed by/.test(x)) return "end";
+  if (/^Delegated to|^Progress/.test(x)) return "dg";
+  if (/^Checked a folder/.test(x)) return "chk";
+  if (/^Feeds milestone/.test(x)) return "ms";
+  if (/^On hold/.test(x)) return "hold";
+  if (/^Found while doing|^Continues|^Can continue|^Follow-up|^Merged|^No longer waits|waits for/i.test(x)) return "br";
+  return "";   /* small things (due moved, group...) stay with the stop before */
+}
+function jStops(t) {
+  var tl = LT.taskTimeline(t), S = [], cur = null;
+  for (var i = 0; i < tl.length; i++) { var k = jKind(tl[i]);
+    if (!k) { if (!cur) { cur = { k: "new", ev: [] }; S.push(cur); } cur.ev.push(tl[i]); continue; }
+    if (cur && cur.k == k && k != "back") cur.ev.push(tl[i]); else { cur = { k: k, ev: [tl[i]] }; S.push(cur); } }
+  if (!S.length || S[0].k != "new") S.unshift({ k: "new", ev: [{ at: (t.created || "") + "", text: "Created", from: "Tasks" }] });
+  var closed = t.status == "Done";
+  for (var j = 0; j < S.length; j++) { var s = S[j], last = s.ev[s.ev.length - 1].text;
+    s.st = "done"; if (s.k == "back" || s.k == "hold" || /Status C|Rejected|not needed/i.test(last)) s.st = "warn"; }
+  if (!closed && S.length) { var L = S[S.length - 1]; if (L.st != "warn") L.st = "now"; L.now = 1; }
+  /* still to come (grey) */
+  var m = msOf(t), hasMs = false; for (var q = 0; q < S.length; q++) if (S[q].k == "ms") hasMs = true;
+  if (!closed && m && m.date && m.date >= LT.today()) S.push({ k: "ms", st: "todo", plan: m.name + (m.date ? " &middot; " + esc(LT.fmtDate(m.date)) : ""), ev: [] });
+  if (!closed) S.push({ k: "end", st: "todo", plan: t.due ? "due " + esc(nice(t.due)) : "no due date", ev: [] });
+  else if (S[S.length - 1].k != "end") S.push({ k: "end", st: "done", ev: [{ at: (t.doneOn || "") + "", text: t.close ? "Closed: " + closeText(t) : "Done", from: "Tasks" }] });
+  return S;
+}
+var JY = null;
+function journey(t) { if (!t) return; JY = { t: t, S: jStops(t), sel: -1 };
+  for (var i = JY.S.length - 1; i >= 0; i--) if (JY.S[i].st != "todo") { JY.sel = i; break; }
+  $("jy").style.display = "block"; jDraw(); }
+function jDate(at) { var d = (at || "").substring(0, 10); return /^\d{4}-\d\d-\d\d$/.test(d) ? esc(LT.fmtDate(d)) : ""; }
+function jDraw() { var t = JY.t, S = JY.S, n = S.length, done = 0, h = [];
+  for (var i = 0; i < n; i++) if (S[i].st != "todo") done = i;
+  $("jyH").innerHTML = "&#128646; Journey &ndash; " + esc(t.code) + " &nbsp;" + esc(t.title);
+  var passed = 0; for (var p = 0; p < n; p++) if (S[p].st != "todo") passed++;
+  $("jySub").innerHTML = (t.who ? "Who: " + esc(t.who) + " &middot; " : "") + (t.due ? "Due " + esc(nice(t.due)) + " &middot; " : "") + esc(statusText(t)) + " &middot; " + passed + " of " + n + " stops passed &middot; click a stop to see what happened";
+  var edge = 50 / n, w = n > 1 ? (100 - 2 * edge) * done / (n - 1) : 0;
+  h.push('<div class="jline"><div class="jtrack" style="left:' + edge + "%;right:" + edge + '%"></div><div class="jdone" style="left:' + edge + "%;width:" + w + '%"></div>');
+  for (var j = 0; j < n; j++) { var s = S[j], D = JST[s.k], e0 = s.ev[0], eL = s.ev[s.ev.length - 1]; for (var z = s.ev.length - 1; z >= 0; z--) if (jKind(s.ev[z]) == s.k) { eL = s.ev[z]; break; }
+    var sub = s.st == "todo" ? (s.k == "ms" ? s.plan : "planned &middot; " + s.plan) : jDate(e0 && e0.at) + "<br>" + esc(jShort(eL.text)) + (s.ev.length > 1 ? ' <span class="jn">+' + (s.ev.length - 1) + "</span>" : "");
+    h.push('<div class="jst j-' + s.st + (j == JY.sel ? " jsel" : "") + '" data-jst="' + j + '" style="width:' + (100 / n) + '%"><div class="jdot">' + D.i + '</div><div class="jtab">' + D.tab + '</div><div class="jt">' + (s.st == "todo" && s.k == "end" ? "Finish" : D.t) + '</div><div class="jd">' + sub + "</div></div>"); }
+  h.push("</div>");
+  $("jyLine").innerHTML = h.join(""); jDetail(); }
+function jShort(x) { x = (x || "").replace(/^[A-Z]{1,4}-\d+[.\d]*:\s*/, ""); return x.length > 34 ? x.substring(0, 33) + "…" : x; }
+function jGo(k) { var t = JY.t, M = LT.main();
+  if (k == "tf") { $("jy").style.display = "none"; openTF(t); return; }
+  if (k == "dg" || k == "out" || k == "back") { if (t.delegated && M) M.send("delegate", "show-task", t.delegated.code); else if (M) M.show("delegate"); return; }
+  if (k == "tr") { if (M) M.show("transmittal"); return; }
+  if (k == "chk") { if (M) M.show("check"); return; }
+  if (k == "ck") { if (M) M.show("register"); return; }
+  if (k == "br" || k == "ms") { $("jy").style.display = "none"; flSelId = t.id; data.flComp = ""; data.flDone = true; data.view = "flow"; save(); render(); return; }
+  $("jy").style.display = "none"; edit(t); }
+function jDetail() { var t = JY.t, s = JY.S[JY.sel], h = [];
+  if (s) { var D = JST[s.k];
+    h.push('<div class="jcol"><b>' + D.i + " " + D.t + (s.st == "todo" ? " &ndash; still to come" : " &ndash; what happened") + '</b>');
+    if (!s.ev.length) h.push('<div class="jev muted">' + (s.k == "end" ? "Not finished yet &middot; " + s.plan : "Planned: " + s.plan) + "</div>");
+    for (var i = 0; i < s.ev.length; i++) h.push('<div class="jev"><i>' + esc(s.ev[i].at) + "</i>" + esc(s.ev[i].text) + (s.ev[i].from == "Delegate" ? ' <span class="muted">(Delegate)</span>' : "") + "</div>");
+    h.push('<button class="btn small" data-jgo="' + s.k + '" style="margin-top:8px">Open in ' + D.tab + " &rarr;</button></div>"); }
+  var b = [], A = function (x, how) { b.push('<div class="jev">' + how + ' <a href="#" data-jto="' + esc(x.id) + '">' + esc(x.code) + "</a> " + esc(x.title) + ' <span class="muted">&middot; ' + esc(x.status == "Done" ? "done" + (x.doneOn ? " " + LT.fmtDate(x.doneOn) : "") : statusText(x)) + "</span></div>"); };
+  var par = t.from && byId(t.from), cn = t.cont && byId(t.cont), ks = kidsOf(t), w = (t.after || []).map(byId).filter(Boolean);
+  if (par) A(par, "&#8627; Found while doing"); if (cn) A(cn, "&#10548; Continues");
+  for (var k = 0; k < w.length; k++) A(w[k], "&#10074;&#10074; Waits for");
+  for (var q = 0; q < ks.length; q++) A(ks[q], ks[q].from == t.id ? "&#8627; Follow-up" : "&#10548; Continued in");
+  h.push('<div class="jcol"><b>Side branches</b>' + (b.length ? b.join("") : '<div class="jev muted">None &ndash; connect tasks in the Workflow view</div>') + "</div>");
+  $("jyDet").innerHTML = h.join(""); }
+$("jyLine").onclick = function (e) { e = e || window.event; var s = LT.up(e.target || e.srcElement, "data-jst"); if (!s) return; var j = +s.getAttribute("data-jst"); if (j == JY.sel && JY.S[j].st != "todo") { jGo(JY.S[j].k); return; } JY.sel = j; jDraw(); };
+$("jyDet").onclick = function (e) { e = e || window.event; var tg = e.target || e.srcElement, g = LT.up(tg, "data-jgo"), to = LT.up(tg, "data-jto");
+  if (g) { jGo(g.getAttribute("data-jgo")); return; }
+  if (to) { var x = byId(to.getAttribute("data-jto")); if (x) journey(x); if (e.preventDefault) e.preventDefault(); e.returnValue = false; return false; } };
+$("jyClose").onclick = function () { $("jy").style.display = "none"; };
+$("jyCopy").onclick = function () { var t = JY.t, L = [t.code + " " + t.title + " - journey"]; for (var i = 0; i < JY.S.length; i++) { var s = JY.S[i], D = JST[s.k]; L.push((i + 1) + ". " + D.tab + " - " + D.t + (s.st == "todo" ? " (still to come)" : "")); for (var j = 0; j < s.ev.length; j++) L.push("     " + s.ev[j].at + "  " + s.ev[j].text); } LT.copyText(L.join("\r\n")); LT.toast("Journey copied - paste it into an email or a note"); };
+
 /* ---------- events ---------- */
 function look() { LT.applyLook([".fn{background:{panel};border:2px solid {line};border-radius:14px;box-shadow:0 2px 6px rgba(0,0,0,.07)}.fn:hover{border-color:{accent}}.fn.sel{border-color:{accent};box-shadow:0 0 0 4px {accSoft},0 4px 14px rgba(0,0,0,.12)}.fn .fc{color:{accent}}.fn .fs{border-radius:{rc}px;background:{chip}}.fn.f-done{border-color:{ok}}.fn.f-done .fs{background:{okSoft};color:{ok}}.fn.f-hold .fs{background:{warnSoft};color:{warn}}.fn.f-hold{border-style:dashed;border-color:{warn}}.fn.f-late .fs{background:{badSoft};color:{bad}}.fn.f-doing .fs{background:{accSoft};color:{accent}}.fn .fw{color:{muted}}.fn .fdo{color:{ok}}.fn .fdn{color:{warn}}.fbar,.fbig{background:{chip}}.fbar i,.fbig i{background:{ok}}",
 ".fgrp{border:1.5px dashed {line};background:{panel}}.fgrp span{color:{muted}}.fdot{background:{panel};border:3px solid {accent}}.fdot:hover{background:{accent}}.fms.over,.fn.over,.fu.over{box-shadow:0 0 0 4px {accent}}.fn.dup{border-color:{bad}}.fn.clash{border-style:dashed}.fn .fwarn,.fn .fwi{color:{bad}}#mpList tr.mpon td{background:{accSoft}}.ckbarp{background:{chip}}.ckbarp i{background:{ok}}.ckin:focus{border-color:{accent};background:{panel};outline:0}tr.ckon td{background:{accSoft}}tr.ckdone td{color:{muted}}.ckst.st-todo{background:{chip};color:{text}}.ckst.st-doing{background:{accSoft};color:{accent}}.ckst.st-done{background:{okSoft};color:{ok}}.ckx{color:{muted}}.ckx:hover{color:{bad}}.cksec{border:1px solid {line};border-radius:{r2}px;background:{panel};padding:0 6px 6px}.ckh a{color:{accent}}.fdis{color:{muted}}.fzoom{background:{panel};border:1px solid {line};box-shadow:0 2px 8px rgba(0,0,0,.12)}.h-ok{color:{ok}}.h-warn{color:{warn}}.h-bad{color:{bad}}.h-none{color:{muted}}.fstr.h-ok{background:{ok}}.fstr.h-warn{background:{warn}}.fstr.h-bad{background:{bad}}.fstr.h-none{background:{line}}.ring .rb{stroke:{chip}}.ring .rf.h-ok,.ring .rf.h-none{stroke:{ok}}.ring .rf.h-warn{stroke:{warn}}.ring .rf.h-bad{stroke:{bad}}.ring text{fill:{text}}.av{border-color:{panel}}.fpp{background:{panel};border:1.5px solid {line};color:{text}}.fpp:hover{border-color:{accent}}.fpp i{background:{accSoft}}.fpl{stroke:{accent};stroke-width:1.6;fill:none}.fil{stroke:{line};stroke-width:1.6;fill:none}.fms{background:{panel};border:2px solid {line};color:{text};box-shadow:0 2px 6px rgba(0,0,0,.07)}.fms i{background:{chip}}.fms.r-bad{border-color:{bad}}.fms.r-bad i{background:{badSoft}}.fms.r-warn{border-color:{warn}}.fms.r-warn i{background:{warnSoft}}.fms.r-ok{border-color:{ok}}.fms.r-ok i{background:{okSoft}}.fms.sel{box-shadow:0 0 0 4px {accSoft}}.r-ok{color:{ok}}.r-warn{color:{warn}}.r-bad{color:{bad}}.fe-ms{stroke-width:2}.fe-ms.r-bad{stroke:{bad}}.fe-ms.r-warn{stroke:{warn}}.fe-ms.r-ok{stroke:{ok}}.fm-ms{fill:{muted}}.fip{background:{panel};border:1.5px solid {line};color:{text}}.fip:hover{border-color:{accent}}.fip small{color:{muted}}.ip-set i{background:{okSoft}}.ip-inc i{background:{accSoft}}.ip-inc.new{border-color:{accent}}.ip-wait{border-color:{accSoft}}.ip-wait i{background:{badSoft}}.pulse{background:{accent};box-shadow:0 0 0 4px {accSoft}}.fpop{background:{panel};border:1px solid {line};box-shadow:0 8px 24px rgba(0,0,0,.16)}#coBox{background:{panel};border:1px solid {line};box-shadow:0 10px 30px rgba(0,0,0,.18)}.fcl{color:{ok}}.fbk{color:{accent}}.fdis:hover{background:{badSoft};color:{bad}}#vSel.on{border-color:{accent};font-weight:bold}#flTrayL{background:{panel};border-right:1px solid {line}}.fu{background:{bg};border:1px solid {line}}.fu:hover{border-color:{accent}}.fu.sel{border-color:{accent};box-shadow:0 0 0 3px {accSoft}}#flLine line{stroke:{accent}}#flLine circle{fill:{accent}}.flTog.on{background:{accent};color:{accText}}.fe.crit{stroke-width:4}",
 ".fe{fill:none;stroke-width:2}.fe-from{stroke:{accent};stroke-dasharray:7 5}.fe-after{stroke:{warn}}.fe-after.okd,.fe-both.okd{stroke:{ok}}.fe-both{stroke:{warn};stroke-dasharray:7 5}.fe-cont{stroke:{muted};stroke-dasharray:2 5}.fm-from{fill:{accent}}.fm-after{fill:{warn}}.fm-cont{fill:{muted}}.flab{fill:{muted}}.lg-from{border-top:2px dashed {accent}}.lg-after{border-top:2px solid {warn}}.lg-both{border-top:2px dashed {warn}}.lg-cont{border-top:2px dotted {muted}}",
 "#flCan{background:{bg}}#flSide{background:{panel};border-left:1px solid {line}}#flSide .fh{color:{muted};border-top:1px solid {line};padding-top:10px}#flSide .fref{color:{accent}}#flSide .fref:hover{text-decoration:underline}.fs2{display:inline-block;padding:1px 8px;border-radius:{rc}px;font-weight:bold;font-size:.85em;background:{chip}}.fs2.f-done{background:{okSoft};color:{ok}}.fs2.f-hold{background:{warnSoft};color:{warn}}.fs2.f-late{background:{badSoft};color:{bad}}.fs2.f-doing{background:{accSoft};color:{accent}}", ".olprev{height:110px;overflow:auto;padding:6px 10px;border:1px dashed {line};border-radius:{r}px;font-size:.92em;line-height:1.5}.olb{color:{accent};font-weight:bold;display:inline-block;min-width:18px}", "#eLink{padding:6px 8px;margin-bottom:6px;border:1px dashed {line};border-radius:{r}px}#eLink .lk{cursor:pointer;text-decoration:underline;color:{accent};margin-left:10px}#subs .lnew,#subs .lgn{display:inline-block;font-size:.72em;font-weight:bold;padding:0 5px;margin-right:4px;border-radius:{rc}px;background:{okSoft};color:{ok}}#subs .lgn{background:{badSoft};color:{bad}}#subs tr.lgone input.sT{text-decoration:line-through;opacity:.6}#subs .lnew+input,#subs .lgn+input{width:calc(100% - 60px)}", "#subs td.sinfo{font-size:.84em;color:{muted};white-space:nowrap}#subs td.sinfo .mlk{color:{accent};cursor:pointer;text-decoration:underline}#subs .sck{width:24px;padding-right:0}#subs tr.ssel td{background:{accSoft}}#subBulk{padding:6px 8px;margin-bottom:6px;border-radius:{r}px;background:{accSoft}}#subBulk input,#subBulk select{height:26px;margin:0 4px}#subBulk .btn{margin:0 8px 0 0}#subBulk .sbx{cursor:pointer;text-decoration:underline;color:{muted};margin-left:6px}", "#nd{position:fixed;right:16px;top:120px;width:330px;max-height:60%;overflow:auto;z-index:5;background:{panel};border:1px solid {line};border-radius:16px;box-shadow:{big}}#nd.fold{position:static;float:right;width:auto;max-height:none;overflow:visible;margin:0 6px 6px 0;box-shadow:none;border-radius:99px}#nd.fold #ndH{border-bottom:0;border-radius:99px}#nd.fold .ndt{margin-left:10px}#ndH{position:sticky;top:0;padding:10px 14px;cursor:pointer;background:{panel};border-bottom:1px solid {line};display:flex;align-items:center}#ndH .ndn{background:{accent};color:{accText};border-radius:99px;padding:0 8px;font-size:.8em;font-weight:700;margin-left:8px}#ndH .ndt{margin-left:auto;color:{muted};font-weight:700}",
+".jtrack{background:{line}}.jdone{background:{accent}}.jdot{background:{panel};border:4px solid {accent};color:{accent}}.jtab{color:{accent}}.jd,.jev i{color:{muted}}.j-now .jdot{background:{accent};color:{accText};box-shadow:0 0 0 6px {accSoft}}.j-now .jt{color:{accent}}.j-warn .jdot{border-color:{bad};color:{bad}}.j-warn .jd{color:{bad}}.j-todo .jdot{border-color:{line};color:{muted};background:{bg}}.j-todo .jtab,.j-todo .jt{color:{muted}}.jst:hover .jdot{box-shadow:0 0 0 4px {accSoft}}.jsel .jt{text-decoration:underline}#jyDet{border-top:1px solid {line}}",
     "#gp{border-left:1px solid {line};background:{bg}}.gcard{background:{panel};border:1px solid {line};border-radius:{r}px}.gcard:hover{border-color:{accent}}.gcard.on{background:{accSoft};border-color:{accent}}.gcard.over{outline:2px dashed {accent};background:{accSoft}}.gcard.gall .gn{font-weight:normal}#bGp.on{background:{accSoft};color:{accent}}",
     ".tchip{border-radius:{rc}px;background:{chip};color:{muted}}.tchip.tg{background:{accSoft};color:{accent}}.tchip.th{background:{warnSoft};color:{warn}}.tchip.tk{background:{chip};color:{text}}.tchip.tb{background:{badSoft};color:{bad}}.tchip.tok{background:{okSoft};color:{ok}}.tchip a{color:inherit}.tchip .ex{cursor:pointer;margin-left:4px}#eLinks .tchip{font-size:.85em;padding:2px 8px;margin-bottom:4px}#main tr.dropon td{background:{accSoft};box-shadow:inset 0 -2px 0 {accent}}",
     "#gSvg .gbox rect{fill:{accSoft};stroke:{accent};stroke-dasharray:5 4;opacity:.55}#gSvg .gbox text{fill:{accent};font-weight:bold;font-size:12px}#gSvg .gnode{cursor:move}#gSvg .gnode rect{fill:{panel};stroke:{line};stroke-width:1.5}#gSvg .gnode.sdoing rect{stroke:{warn}}#gSvg .gnode.sdone rect{fill:{okSoft};stroke:{ok}}#gSvg .gnode.hold rect{stroke:{warn};stroke-width:3}#gSvg .gnode.dup rect{stroke:{bad};stroke-width:3}#gSvg .gnode.clash rect{stroke-dasharray:6 3}#gSvg .gnode:hover rect{stroke:{accent}}",
@@ -1579,6 +1681,7 @@ $("dupCancel").onclick = function () { var cb = DUPCB; DUPCB = null; $("dupDlg")
 if (document.addEventListener) { $("main").addEventListener("mousedown", flDown, false); document.addEventListener("mousemove", flMove, false); document.addEventListener("mouseup", flUp, false); }
 else { $("main").attachEvent("onmousedown", flDown); document.attachEvent("onmousemove", flMove); document.attachEvent("onmouseup", flUp); }
 $("eDeleg").onclick = function () { if (!LT.trim($("eAssign").value)) { alert("Fill in who does it first (a person or a group)."); return; } saveEdit(); if ($("dlg").style.display == "none") { var t = byCode(work.code); if (t) delegate(t); } };
+$("eJy").onclick = function () { if (editing) journey(editing); };
 $("eTF").onclick = function () { saveEdit(); if ($("dlg").style.display == "none") { var t = byCode(work.code); if (t) openTF(t); } };
 $("bOpenTF").onclick = openTaskFolder;
 $("bTpl").onclick = function (e) { var r = this.getBoundingClientRect(); tplMenu(r.left, r.bottom + 2); (e || window.event).cancelBubble = true; };

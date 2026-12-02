@@ -156,6 +156,13 @@ Three steps on screen. Nothing changes on disk until you click **▶ Preview and
 - **Repeat** daily / weekdays / weekly / monthly: tick it done and the next one is made
 - **Time:** right-click → Start timer (shown at the top), or Add time (`1.5` or `0:45`)
 - **Export ▾:** copy this week's summary for email / Teams, or CSV for Excel (with checklist and references)
+- **🚆 Journey** – what one task went through, drawn like a train line to the finish flag (task window → **🚆 Journey**, right-click a task, or the Workflow side panel):
+  - Each **stop** is a tab the task passed through: Created (Tasks) → Checklist (Register / From the MIDP) → Task folder → Delegated → Transmittal sent → Sent back / Work came back (Delegate) → Folder checked → Milestone → **Finish**
+  - **Blue** = done · **red** = a problem (sent back, on hold) · **filled** = where it is now · **grey** = still to come (its milestone, then Finish with the due date)
+  - Click a stop: what happened there, with dates, underneath. Click it again (or **Open in …**) to jump to that tab
+  - **Side branches**: tasks found while doing it, follow-ups, and what it waits for – click one to see its own journey
+  - **Copy as text** – the whole journey for an email or a note
+  - Built from the task's timeline and its Delegate history, so older tasks show a journey too
 - **📘 From the MIDP…** (task window, under the checklist) – a drawing list straight from the **current MIDP** (Drawing Register), e.g. *print every serviced apartment drawing* or *every 1BRA drawing*:
   1. Type words (`serviced apartment`, `1BRA`, `enlarged plan`) and / or pick **Section**, **Tower**, **Typology** – the matching drawings show at once (only drawings in the current MIDP)
   2. **Nothing is ticked by itself** – tick the ones you want: click anywhere on a row, **Shift + click** = every row in between, **Tick all** for the whole result. Ticks **stay while you search again**, so you can pick from several searches (the count shows how many came from earlier searches) → **Add as checklist items** (in MIDP order). Each drawing becomes an item (`TL-001.1  T1-ZZ-DR-A-2101 – Serviced Apartment 1BR Type A – Plan`) with the drawing as its reference – give items a person / date like any other

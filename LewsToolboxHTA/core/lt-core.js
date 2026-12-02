@@ -755,8 +755,10 @@ var LT = (function () {
     return o; };
 
   /* ---------- version + "What's new" (shown once after an update; newest first) ---------- */
-  L.VERSION = "2026.12.07";
+  L.VERSION = "2026.12.08";
   L.WHATS_NEW = [
+    { v: "2026.12.08", items: [
+      "Tasks: \ud83d\ude86 Journey - see what a task went through, like a train line: Created \u2192 Checklist (Register) \u2192 Task folder \u2192 Delegate \u2192 Transmittal \u2192 Sent back / work came back \u2192 Folder Check \u2192 Milestone \u2192 Finish. Blue = done, red = a problem, filled = where it is now, grey = still to come. Click a stop for its history; click again (or Open in...) to go to that tab. Side branches show follow-ups and what it waits for. Open it from the task window, the right-click menu or the Workflow side panel"] },
     { v: "2026.12.07", items: [
       "Tasks > From the MIDP: nothing is ticked by itself any more - only what you tick. Ticks stay while you search again, so you can pick from several searches. Click anywhere on a row to tick it; shift-click ticks every row in between. Update from the MIDP then follows only the drawings you picked"] },
     { v: "2026.12.06", items: [

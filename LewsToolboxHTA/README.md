@@ -168,6 +168,7 @@ Three steps on screen. Nothing changes on disk until you click **▶ Preview and
     - **Folder Check** – a Check of a **My set** adds a note to the open tasks that follow that set (*Folder Check: 11 of 12 OK in Prints*)
   - **✎ Plan the route** – tick the stops the task should pass (Checklist, Task folder, Delegate, Transmittal, Reply, Folder Check); the ones not reached yet show **grey**. **Save as template** keeps the plan – or, with no plan, the route the task actually took – so the next task starts with it
   - **Close-out pack** – gets a **Journey.html** page: the line and each stop's history (a plain page, no scripts)
+- **Checklist view** (Tasks › ☑ Checklist): drawing items show **Tower · Typology · Model** in their own columns, straight from the Drawing Register (the model's short name; the full name on hover; 🔗 opens it)
 - **Checklist columns** (task window): items that are drawings show the **Drawing** number and the **Description** in their own columns – you edit the description; the number stays as it is
 - **📘 From the MIDP…** (task window, under the checklist) – a drawing list straight from the **current MIDP** (Drawing Register), e.g. *print every serviced apartment drawing* or *every 1BRA drawing*:
   1. Type words (`serviced apartment`, `1BRA`, `enlarged plan`) and / or pick **Section**, **Tower**, **Typology** – the matching drawings show at once (only drawings in the current MIDP)

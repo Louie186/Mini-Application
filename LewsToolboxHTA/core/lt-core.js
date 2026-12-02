@@ -760,6 +760,7 @@ var LT = (function () {
     { v: "2026.12.10", items: [
       "Drawing Register: \ud83d\udd01 renumbered drawings. When a new MIDP loads, a drawing that left it and a new one that is clearly the same drawing (same sequence, same title, same place, only a code changed - e.g. PLN \u2192 SEC) show as a pair. Sure pairs are ticked for you, Likely ones aren't, and two possible matches ask Which one?. A ticked pair keeps My sets, Tower / Typology, status, link and notes on the new number; the old number stays as a note. For a MIDP already loaded: Removed from the MIDP > Find renumbered drawings...",
       "Tasks: in the task window, checklist items that are drawings show the drawing number and the description in their own columns",
+      "Tasks > Checklist view: drawing items show Tower, Typology and Model (from the Drawing Register) in their own columns - the model opens with a click",
       "Fixed: a script error when clicking \u270e to rename a reference"] },
     { v: "2026.12.09", items: [
       "Folder Check > Find and Check: a big or network folder no longer looks stuck - a box shows it's still working: files and folders read so far, folders to go, the folder it's in, the time so far, and Stop. A folder with thousands of files is read a little at a time, so the window keeps answering",

@@ -666,7 +666,7 @@ var LT = (function () {
     for (var m = 0; m < (P.models || []).length; m++) { var mk = up(P.models[m].tower) + "|" + up(P.models[m].typo); if (!mm[mk]) mm[mk] = P.models[m].model; }
     for (var k in D) if (D.hasOwnProperty(k)) { var ns = k.split(/[-_ .]+/); for (var j = 0; j < ns.length; j++) if (/^\d{3,}$/.test(ns[j])) { seq[ns[j]] = k; cnt[ns[j]] = (cnt[ns[j]] || 0) + 1; } }
     return { name: name, id: id,
-      list: function () { var o = []; for (var k4 in D) if (D.hasOwnProperty(k4)) { var d4 = D[k4]; o.push({ key: k4, number: d4.num || k4, title: d4.title || "", link: d4.link || "", cat: d4.cat || "", tower: d4.tower || "", typo: d4.typo || "", inMidp: d4.inMidp !== false }); } return o; },
+      list: function () { var o = []; for (var k4 in D) if (D.hasOwnProperty(k4)) { var d4 = D[k4]; o.push({ key: k4, number: d4.num || k4, title: d4.title || "", link: d4.link || "", cat: d4.cat || "", tower: d4.tower || "", typo: d4.typo || "", inMidp: d4.inMidp !== false, rev: d4.rev || "", scope: d4.scope || "" }); } return o; },
       /* your own drawing sets (Drawing Register > My sets): [{ id, name, keys: [drawing keys] }] */
       sets: function () { return P.sets || []; },
       /* where a model opens: its link in the models table, or from an imported drawing list (Path column), or a file named like it
@@ -755,8 +755,10 @@ var LT = (function () {
     return o; };
 
   /* ---------- version + "What's new" (shown once after an update; newest first) ---------- */
-  L.VERSION = "2026.12.11";
+  L.VERSION = "2026.12.12";
   L.WHATS_NEW = [
+    { v: "2026.12.12", items: [
+      "Folder Check > \u26a1 Quick check (opens first): one line - folder(s), against the MIDP (whole, or by Section / Tower / Typology / Scope, a My set, or only what's in the folder), expected file types, ignore revision on / off - then \u25b6 Check. Four cards: 1. drawing numbers vs the MIDP (missing, not on the list, revision not as the MIDP), 2. quantity per file type (expected / drawings / files), 3. duplicates (the same drawing + type twice - different revisions or a copy) with Keep the latest, 4. the rest: missing one of its types, empty files, named differently, not a drawing, name not as the rule. Click a card for the list; Copy the summary for an email; \u2605 Saved checks"] },
     { v: "2026.12.11", items: [
       "Folder Check > \ud83d\udcc2 Sort into folders: sort a folder's files into new folders. Tick one or more ways - Tower, Typology, Model, Section, Scope, File type (PDF / DWG / IFC / DWF...), Series (10000, 20000... from the drawing sequence), Revision, a part of the number, In the MIDP or not, Month changed - and put them in any order (\u25c0 \u25b6). See every folder first and rename any of them; then Copy (safe) or Move. Nothing is overwritten; Undo puts it back. \u2605 Saved keeps your favourite sortings",
       "Sort into folders accepts new groupings without an update: \u271a My grouping (your own rules - e.g. Markups = names with MARKUP) and any extra column of the Drawing Register show as groupings to tick",

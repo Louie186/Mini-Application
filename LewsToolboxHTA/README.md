@@ -472,6 +472,13 @@ Five views (pick the folder once – every view uses it), plus **🔧 Tools ▾*
 1. **🔍 Contents** – what's in a folder: every drawing once, its revisions, file types and counts, with **Tower · Typology · Model** from the MIDP in one short column. Give it a checklist (the Drawing Register, **one of My sets** – it follows the set –, a list or pasted numbers) to see **finished / remaining** – see *Contents & checklist*
 2. **✅ Checklist** – a checklist (**My set**, Excel / CSV, pasted) against the folder that goes out: remaining, wrong revision, missing file types, extra files, old revisions – and **Collect** – see *Check all*
 3. **🏷 Revisions** – does a folder (or a list) have the revision it should? See *Revisions*
+- **⚡ Quick check** (Folder Check opens on it) – for when you're in a hurry:
+  - **One line:** **📂 Folders ▾** (one or more, with subfolders or not) · **against ▾** (the whole MIDP · part of it by Section / Tower / Typology / Scope · a My set · only what's in the folder) · **expected types ▾** (PDF + DWG…) · **ignore revision** (on = only the number has to match; off = every file at the MIDP's revision) · **▶ Check**
+  - **1 · Drawing numbers vs the MIDP** – how many OK, **missing**, **not on the list / not in the MIDP** (or taken out of it), **revision ≠ MIDP**
+  - **2 · Quantity per file type** – per type: *expected* · *drawings* (each once) · *files* (every file). Files ≠ drawings = duplicates
+  - **3 · Duplicates** – the same drawing + type more than once (different revisions, a *Copy (2)*, the same file in two folders) → **Keep the latest** moves the older ones into `_Superseded` next to them (**↶ Undo** moves them back)
+  - **4 · Also checked** – missing one of its types (PDF without DWG), empty / 0 KB files, named differently (e.g. *MARKUP 5013-…*), not a drawing, name not as the naming rule
+  - Click a card (or a line in it) for the list · **Export ▾** → *Copy the summary* (for an email) or an Excel list · **★ Saved ▾** keeps whole checks (folders, against, types, revision)
 - **📂 Sort into folders** (Folder Check › View, or Bulk Files › *Sort into folders…*, or Check › Actions): files of a folder into new folders
   1. **Folder to sort…** (with subfolders or not)
   2. **Sort by** – tick one or more: **Tower · Typology · Model · Section · Scope · File type** (PDF, DWG, IFC, DWF…) **· Series** (10000, 20000… from the drawing's sequence number – or 1000s / 100s) **· Revision · Part of the number** (e.g. PLN / SEC) **· In the MIDP or not · Month changed**. The ticked ones make the folders in the order you tick them – move a level with **◀ ▶**, take it out with **✕** (e.g. *Tower › Typology › File type*)

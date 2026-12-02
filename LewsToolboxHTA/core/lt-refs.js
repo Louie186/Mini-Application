@@ -76,7 +76,7 @@
     };
     el.onclick = function (e) { e = e || window.event; var t = e.target || e.srcElement, row = L.up(t, "data-ri"), i = row ? +row.getAttribute("data-ri") : -1;
       if (t.className == "rfx" && i >= 0) { refs.splice(i, 1); el.__edit = -1; draw(); if (onChange) onChange(); }
-      else if (/(^| )rfe( |$)/.test(t.className) && i >= 0) { el.__edit = el.__edit === i ? -1 : i; draw(); if (el.__edit === i) { var ins = row.parentNode.getElementsByTagName("input"); for (var z = 0; z < ins.length; z++) if (L.up(ins[z], "data-ri") && +L.up(ins[z], "data-ri").getAttribute("data-ri") == i) { try { ins[z].focus(); } catch (x) { } break; } } }
+      else if (/(^| )rfe( |$)/.test(t.className) && i >= 0) { el.__edit = el.__edit === i ? -1 : i; draw(); if (el.__edit === i) { var ins = el.getElementsByTagName("input");   /* the list was just drawn again: look in it, not in the old row */ for (var z = 0; z < ins.length; z++) if (L.up(ins[z], "data-ri") && +L.up(ins[z], "data-ri").getAttribute("data-ri") == i) { try { ins[z].focus(); } catch (x) { } break; } } }
       else if (/(^| )go( |$)/.test(t.className) && i >= 0) { try { L.open(refs[i].kind == "drawing" ? L.drawingLink(refs[i].value) : refs[i].value); } catch (x) { alert("Couldn't open:\n" + refs[i].value); } }
       else if (t.className == "rfo" && i >= 0) { try { L.open(refs[i].kind == "drawing" ? L.drawingLink(refs[i].value) : refs[i].value); } catch (x) { alert("Couldn't open:\n" + refs[i].value); } }
       else if ((" " + t.className + " ").indexOf(" rfa ") >= 0) add();

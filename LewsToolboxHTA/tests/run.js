@@ -34,5 +34,6 @@ const APP = path.resolve(__dirname, '..');
     await page.mouse.move(z.x + z.width / 2, z.y + z.height / 2, { steps: 10 }); await page.mouse.up(); };
   await test({ page, errors, work, drag, out: process.argv[3] || '/tmp/claude-0' });
   console.log(errors.length ? 'PAGE ERRORS:\n  ' + errors.join('\n  ') : 'no page errors');
+  for (const e of errors) if (!/^DIALOG: /.test(e)) console.log('FAIL script error on the page: ' + e.slice(0, 200));   // a real script error fails the run (dialogs are fine)
   await b.close();
 })().catch(e => { console.error('RUN FAILED', e); process.exit(1); });

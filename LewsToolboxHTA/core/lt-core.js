@@ -755,8 +755,10 @@ var LT = (function () {
     return o; };
 
   /* ---------- version + "What's new" (shown once after an update; newest first) ---------- */
-  L.VERSION = "2026.12.14";
+  L.VERSION = "2026.12.15";
   L.WHATS_NEW = [
+    { v: "2026.12.15", items: [
+      "Drawing Register: no tick boxes any more - click rows to select them (Ctrl / Shift for more, Ctrl+A = all shown). The bar with Set Tower / Typology..., Set scope \u25be, Select all shown and Clear selection now sits in the line above the list, so it never covers a row"] },
     { v: "2026.12.14", items: [
       "Tasks > Checklist view: click a column title (No., Drawing, Description, Tower, Typology, Model, Who, Due, Status) to sort A-Z \u25b2, again Z-A \u25bc, a third time back to the checklist's own order. Empty ones go last; the sort is remembered; the items keep their numbers"] },
     { v: "2026.12.13", items: [

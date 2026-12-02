@@ -17,7 +17,9 @@ module.exports = async ({ page, out }) => {
   await r.click(row(9)); ok(await sel() == '10090', 'click (no key): only that row again');
   await r.click(row(14), { modifiers: ['Shift'] }); ok(await sel() == '10090,10100,10110,10120,10130,10140', 'Shift+click: every row in between (6)');
   ok(await r.evaluate(() => { const s = window.getSelection(); return !s || !String(s); }), '... no text gets selected by Shift+click');
-  await r.click('#tbl tr[data-k="' + K(20) + '"] td.tk'); ok(await sel() == '10090,10100,10110,10120,10130,10140,10200', 'the tick box still adds one');
+  await r.click(row(20), { modifiers: ['Control'] }); ok(await sel() == '10090,10100,10110,10120,10130,10140,10200', 'Ctrl+click adds one more');
+  ok(await r.evaluate(() => !document.querySelector('#tbl td.tk, #tbl input[type=checkbox]')), 'no tick boxes in the list any more');
+  ok(await r.evaluate(() => { const b = $('tickBar').getBoundingClientRect(), t = $('res').getBoundingClientRect(); return b.bottom <= t.top + 1 && /7 selected/.test($('tickBar').innerText); }), 'the bar sits in the line above the list (never over a row): "7 selected"');
   /* a scope for all of them, from the bar - and the list stays where it was */
   await r.evaluate(() => { $('res').scrollTop = 300; $('res').scrollLeft = 200; window.prompt = () => 'Interiors'; });
   const before = await r.evaluate(() => [$('res').scrollTop, $('res').scrollLeft]);
@@ -32,6 +34,7 @@ module.exports = async ({ page, out }) => {
   await page.screenshot({ path: out + '/m_reg_select.png' });
   /* Esc, Ctrl+A */
   await r.evaluate(() => document.activeElement && document.activeElement.blur()); await r.press('#res', 'Escape'); ok(await sel() == '', 'Esc: nothing selected');
+  await r.click('#bAllSh').catch(() => {}); await r.evaluate(() => { ticked = {}; paintTicks(); });
   await r.press('#res', 'Control+a'); ok(await r.evaluate(() => Object.keys(ticked).length == shown.length && shown.length == 80), 'Ctrl+A: every drawing shown');
   /* right-click a selected row: the menu acts on all of them */
   await r.click(row(3)); await r.click(row(4), { modifiers: ['Shift'] });

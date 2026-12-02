@@ -38,8 +38,8 @@ module.exports = async ({ page, out }) => {
   ok(ex.some(t => /\.html\n/.test(t) && /<a href="https:\/\/acc\.example\.com\/models\/2brb">T1-2BRB-Unit Model<\/a>/.test(t) && /type="checkbox"/.test(t)), 'HTML page: clickable models, a tick box per drawing');
   // the other views still work after My sets
   await r.click('#views [data-v="sets"]'); await r.click('#views [data-v="midp"]');
-  await r.click('#res tr[data-k] td.tk'); 
-  ok(await r.evaluate(() => Object.keys(ticked).length == 1), 'after My sets, ticking rows in the list still works');
+  await r.click('#res tr[data-k] td.no'); 
+  ok(await r.evaluate(() => Object.keys(ticked).length == 1), 'after My sets, selecting rows in the list still works');
   // the models list with a Path column (ACC): imported, ACC paths found through the Desktop Connector folder, the lookup's links follow
   await page.evaluate(() => { const fs = window.__mockFs, add = (p, t) => { fs.files[p.toLowerCase()] = { path: p, text: t, time: Date.now() }; let d = p.substring(0, p.lastIndexOf('\\')); while (d) { fs.dirs[d.toLowerCase()] = d; d = d.substring(0, d.lastIndexOf('\\')); } };
     add('C:\\Users\\lew\\DC\\ACCDocs\\KEO\\5013 Tower\\Project Files\\03 WIP\\ARC\\T1-2BRB-Unit Model.rvt', 'RVT');

@@ -12,7 +12,7 @@ module.exports = async ({ page, out }) => {
   await r.evaluate(() => { loadAll(); view = 'all'; render(); });
   ok(await r.evaluate(() => $('tbl').querySelectorAll('input').length == $('tbl').querySelectorAll('input[type=checkbox]').length && $('cfPanel').style.display == 'none'), 'headings are plain (no boxes in them); the filter panel is closed');
   await r.click('#fCols'); await page.waitForTimeout(100);
-  ok(await r.evaluate(() => $('cfPanel').style.display == 'block' && $('cfPanel').querySelectorAll('input.cfi').length == 8 && document.activeElement.getAttribute('data-cf') == 'num'), 'Filter columns button: a panel with a box per column (Drawing, Rev, Title, Section, Tower, Typology, Model, Note)');
+  ok(await r.evaluate(() => $('cfPanel').style.display == 'block' && $('cfPanel').querySelectorAll('input.cfi').length == 9 && document.activeElement.getAttribute('data-cf') == 'num'), 'Filter columns button: a panel with a box per column (Drawing, Rev, Title, Section, Tower, Typology, Model, Scope, Note)');
   await r.fill('input.cfi[data-cf="cat"]', 'residential'); await r.press('input.cfi[data-cf="cat"]', 'l'); await r.press('input.cfi[data-cf="cat"]', 'Backspace'); await page.waitForTimeout(500);
   ok(await r.evaluate(() => shown.length == 14), 'Section: "residential" → 14');
   await r.fill('input.cfi[data-cf="title"]', 'enlarged'); await r.press('input.cfi[data-cf="title"]', 'd'); await r.press('input.cfi[data-cf="title"]', 'Backspace'); await page.waitForTimeout(500);

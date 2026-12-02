@@ -99,7 +99,7 @@ module.exports = async ({ page, out }) => {
   ok(await f.evaluate(() => document.querySelector('col[data-c="title"]').style.width == '210px'), 'width kept after redrawing');
   await f.dblclick('.rz[data-rz="title"]');
   ok(await f.evaluate(() => colW().title == 360), 'double-click the edge = back to normal');
-  ok(await f.evaluate(() => !document.querySelector('.rz[data-rz="no"]') && document.querySelectorAll('.rz').length == 7), 'Drawing column has no drag edge; the 7 others do');
+  ok(await f.evaluate(() => !document.querySelector('.rz[data-rz="no"]') && document.querySelectorAll('.rz').length == 8), 'Drawing column has no drag edge; the 8 others do (incl. Scope)');
   // other tabs use it
   await page.click('.nb[data-k="check"]'); await page.waitForTimeout(400); await page.mouse.move(900, 600); await page.frame({ url: /check\.html/ }).selectOption('#fcSel', 'contents'); await page.waitForTimeout(700);   // a view inside Folder Check
   const c = page.frame({ url: /contents\.html/ });

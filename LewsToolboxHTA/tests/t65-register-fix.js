@@ -46,5 +46,5 @@ module.exports = async ({ page, out }) => {
   await f.click('#ldOk'); await page.waitForTimeout(200);
   // History > Drawing numbers corrected
   ok(await f.evaluate(() => /was:\s+5013-KEO-T1-ZZ-PLN-INT-30160-T1[\s\S]*now:\s+5013-KEO-T1-ZZ-SEC-INT-30160-T0[\s\S]*PLN should be SEC/.test(fixText())), 'History > Drawing numbers corrected lists was / now / why');
-  ok(await f.evaluate(() => { shown = Object.keys(P.drawings); const r = exportRows(true); return r[0][9] == 'NOTE' && r.some(x => /Number corrected .* was 5013-KEO-T1-ZZ-PLN-INT-30160-T1/.test(x[9])); }), 'the Excel export (with revision...) has a NOTE column with the correction');
+  ok(await f.evaluate(() => { shown = Object.keys(P.drawings); const r = exportRows(true); return r[0][10] == 'NOTE' && r[0][7] == 'SCOPE' && r.some(x => /Number corrected .* was 5013-KEO-T1-ZZ-PLN-INT-30160-T1/.test(x[10])); }), 'the Excel export (with revision...) has a NOTE column with the correction');
 };

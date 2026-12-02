@@ -10,7 +10,7 @@ module.exports = async ({ page, out }) => {
     LT.writeText('C:\\Lists\\LOD.csv', 'Drawing,Rev\r\nT1-ZZ-DR-A-10101,P03\r\nT1-ZZ-DR-A-10102,P02\r\nT1-ZZ-DR-A-10103,P03\r\n'); });
   await page.click('.nb[data-k="check"]'); await page.waitForTimeout(600); await page.mouse.move(900, 600);
   const k = page.frame({ url: /check\.html/ });
-  ok(await k.evaluate(() => cfg.view == 'checkall' && $('fcSel').value == 'checkall'), 'Folder Check opens on Check (the merged view)');
+  ok(await k.evaluate(() => cfg.view == 'quick' && $('fcSel').value == 'quick'), 'Folder Check opens on Quick check');
   ok(/Names[\s\S]*Contents[\s\S]*Groups[\s\S]*Submission check[\s\S]*Revisions[\s\S]*Compare[\s\S]*Superseded/.test(await k.evaluate(() => $('fcSel').innerText)), 'View ▾ also has Tools (Names, Compare) and the classic views (Contents, Groups, Submission check, Superseded)');
   await k.selectOption('#fcSel', 'naming'); await page.waitForTimeout(400);
   ok(await k.evaluate(() => cfg.view == 'naming' && $('fcSel').value == 'naming'), 'a tool opens from the drop-down');

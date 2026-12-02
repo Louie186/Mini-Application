@@ -97,9 +97,14 @@ textarea{width:100%;font-family:Consolas,monospace;font-size:.9em}
   <button class="btn small" id="pkAll">Tick all shown</button><button class="btn small" id="pkNone">Untick all</button><button class="btn small primary" id="pkDone" style="float:right">Done</button></div>
 
 <!-- MIDP changes before they are saved -->
+<div class="ov" id="ovRn"><div class="card" style="width:700px">
+  <h3>&#128257; Renumbered drawings</h3><div class="muted small" style="margin-bottom:8px">Removed from the MIDP vs the new ones. Nothing changes until you press Renumber.</div>
+  <div id="rnTxt" style="max-height:420px;overflow:auto"></div>
+  <div class="acts"><button class="btn" id="rnCancel">Cancel</button><span class="sp"></span><button class="btn primary" id="rnOk">Renumber</button></div>
+</div></div>
 <div class="ov" id="ovLoad"><div class="card" style="width:640px">
   <h3>New MIDP</h3>
-  <div id="ldTxt"></div>
+  <div id="ldTxt" style="max-height:62vh;overflow:auto"></div>
   <div class="acts"><button class="btn" id="ldCancel">Cancel</button><span class="sp"></span><button class="btn primary" id="ldOk">Save to the register</button></div>
 </div></div>
 
@@ -325,6 +330,7 @@ function loadMidp(p, sheet) {
   var R = parseRows(b.rows);
   if (!R.list.length) { alert("No drawing numbers found on sheet \"" + b.sheet + "\".\n\nCheck Setup (sheet, number column, 'only numbers starting with')."); return; }
   pending = { path: p, file: fso.GetFileName(p), sheet: b.sheet, R: R, diff: diff(R.list) };
+  pending.ren = P.last ? rnLoad(pending.diff, R.list) : [];
   showDiff();
 }
 function sheetAsk(names, p) {
@@ -344,6 +350,14 @@ function diff(list) {
   if (!first) for (var k in D) if (D.hasOwnProperty(k) && D[k].inMidp !== false && !inNew[k]) o.gone.push(k);
   return o;
 }
+/* renumbered pairs while a new MIDP loads: removed (old) vs new; the place in the MIDP = the same neighbours as before */
+function rnLoad(d, list) { var D = P.drawings, olds = [], news = d.nw, ixN = {}, inN = {}, ord = P.order || [], ixO = {};
+  for (var i = 0; i < d.gone.length; i++) olds.push({ key: d.gone[i], d: D[d.gone[i]] });
+  for (var j = 0; j < list.length; j++) { ixN[list[j].key] = j; inN[list[j].key] = 1; }
+  for (var q = 0; q < ord.length; q++) ixO[ord[q]] = q;
+  var near = function (k, dir) { var i0 = ixO[k]; if (i0 == null) return ""; for (var s = 1; s <= 3; s++) { var z = ord[i0 + dir * s]; if (z && inN[z]) return z; } return ""; };
+  return rnFind(olds, news, function (g, n) { var a = ixN[n], pn = a > 0 ? list[a - 1].key : "", nn = a < list.length - 1 ? list[a + 1].key : "", po = near(g, -1), no = near(g, 1);
+    if ((po && po == pn) || (no && no == nn)) return 2; return D[g].cat && D[g].cat == (list[a] || {}).cat ? 1 : 0; }); }
 function showDiff() {
   var d = pending.diff, R = pending.R, h = [], li = function (a, f, max) { var s = ""; for (var i = 0; i < Math.min(a.length, max); i++) s += "<div>&bull; " + f(a[i]) + "</div>"; if (a.length > max) s += '<div class="muted">... and ' + (a.length - max) + " more</div>"; return s; };
   h.push("<div><b>" + esc(pending.file) + "</b> &middot; sheet <b>" + esc(pending.sheet || "-") + "</b> &middot; " + R.list.length + " drawings (numbers in column " + letter(R.numCol) + ", titles in " + letter(R.titleCol) + ")</div>");
@@ -352,6 +366,7 @@ function showDiff() {
   h.push('<div class="h">&#10133; New: ' + d.nw.length + "</div>" + li(d.nw, function (x) { return "<b>" + esc(x.num) + "</b> " + esc(x.title); }, 12));
   if (P.last) {
     h.push('<div class="h">&#10006; Removed from the MIDP: ' + d.gone.length + "</div>" + li(d.gone, function (k) { return "<b>" + esc(P.drawings[k].num) + "</b> " + esc(P.drawings[k].title); }, 12));
+    if (pending.ren && pending.ren.length) h.push(rnHtml(pending.ren));
     h.push('<div class="h">&#9998; Title changed: ' + d.chg.length + "</div>" + li(d.chg, function (c) { return "<b>" + esc(c.x.num) + '</b> <span class="muted">' + esc(c.old) + "</span> &rarr; " + esc(c.x.title); }, 8));
     if (d.back.length) h.push('<div class="h">&#8617; Back in the MIDP: ' + d.back.length + "</div>" + li(d.back, function (x) { return "<b>" + esc(x.num) + "</b> " + esc(x.title); }, 6));
     h.push('<div class="h">&#10004; Same: ' + d.same + "</div>");
@@ -360,21 +375,29 @@ function showDiff() {
   if (nFx) h.push('<div class="small" style="margin-top:6px">&#9998; ' + nFx + " drawing(s) still have their old (wrong) number in this MIDP &ndash; read as the number you corrected.</div>");
   if (R.dup.length) h.push('<div class="warn small">' + R.dup.length + " number(s) are in the MIDP twice; the first one is used: " + esc(R.dup.slice(0, 5).join(", ")) + "</div>");
   h.push('<div class="muted small" style="margin-top:8px">New drawings get a Tower / Typology guess (shown in orange until you accept it).</div>');
-  $("ldTxt").innerHTML = h.join(""); $("ovLoad").style.display = "block";
+  var sc = $("ldTxt").scrollTop; $("ldTxt").innerHTML = h.join(""); $("ldTxt").scrollTop = sc; $("ovLoad").style.display = "block";
+  rnBind($("ldTxt"), pending.ren || [], showDiff);
 }
 function applyMidp() {
   var d = pending.diff, D = P.drawings, list = pending.R.list, ch = {}, only = {};
+  /* ticked renumbered pairs: the old record moves to the new number first, so it is not "removed + new" */
+  var RN = rnChosen(pending.ren), rnTo = {};
+  for (var rr = 0; rr < RN.length; rr++) { var gk = RN[rr].g, xk = RN[rr].x.key; if (!D[gk] || D[xk]) continue; var wasT = D[gk].title;
+    moveKey(gk, xk, RN[rr].x.num, RN[rr].x.rev, "renumbered in the MIDP"); if (normT(wasT) != normT(RN[rr].x.title)) D[xk].oldTitle = wasT; rnTo[xk] = gk;
+    for (var gi = d.gone.length - 1; gi >= 0; gi--) if (d.gone[gi] == gk) d.gone.splice(gi, 1);
+    for (var ni = d.nw.length - 1; ni >= 0; ni--) if (d.nw[ni].key == xk) d.nw.splice(ni, 1); }
   for (var i = 0; i < list.length; i++) { var x = list[i], o = D[x.key];
     if (!o) { o = D[x.key] = { num: x.num, title: x.title, cat: x.cat, rev: x.rev, tower: "", typo: "", model: "", how: "", ok: false, first: LT.today() }; if (P.last) ch[x.key] = "new"; else if (d.known) ch[x.key] = "new"; only[x.key] = 1; }
     else { if (P.last && o.inMidp === false) ch[x.key] = "back"; else if (P.last && normT(o.title) != normT(x.title)) { ch[x.key] = "changed"; o.oldTitle = o.title; } o.title = x.title; o.cat = x.cat; if (x.rev || !x.was) o.rev = x.rev; o.num = x.num; }
     o.inMidp = true; only[x.key] = 1; }
   for (var g = 0; g < d.gone.length; g++) { D[d.gone[g]].inMidp = false; ch[d.gone[g]] = "removed"; }
+  for (var rk2 in rnTo) if (rnTo.hasOwnProperty(rk2)) ch[rk2] = "renumbered";
   if (!P.last) for (var q in D) if (D.hasOwnProperty(q) && !only[q] && D[q].inMidp !== true) D[q].inMidp = false;
   var ord = []; for (var r = 0; r < list.length; r++) ord.push(list[r].key); P.order = ord;
   var nG = guessAll(null);
   P.changes = ch;
   P.history.unshift({ date: nowTxt(), file: pending.file, count: list.length, nw: d.nw.length, gone: d.gone.length, chg: d.chg.length, back: d.back.length,
-    newList: keysOf(ch, "new"), goneList: d.gone.slice(0), chgList: keysOf(ch, "changed") });
+    newList: keysOf(ch, "new"), goneList: d.gone.slice(0), chgList: keysOf(ch, "changed"), renList: keysOf(ch, "renumbered") });
   if (P.history.length > 60) P.history.length = 60;
   P.last = { file: pending.file, path: pending.path, date: nowTxt(), count: list.length };
   saveP(); $("ovLoad").style.display = "none"; pending = null;
@@ -494,6 +517,7 @@ function render() {
   if (view == "scurve") { scurveView(); return; }
   $("sum").innerHTML = P.last ? "Last MIDP: <b>" + esc(P.last.file) + "</b> &middot; loaded " + esc(P.last.date) + " &middot; " + P.last.count + " drawings" + (P.history[0] ? " &middot; " + P.history[0].nw + " new, " + P.history[0].gone + " removed, " + P.history[0].chg + " titles changed" : "") + (n.check ? ' &middot; <span class="warn">' + n.check + " to check</span>" : "") + (P.models.length ? "" : ' &middot; <span class="muted">no models table yet (Setup)</span>')
     : (n.all ? n.all + " drawings imported. Load the MIDP next." : "Load the MIDP, or Setup &gt; import the list you already have.");
+  if (view == "gone" && n.gone) $("sum").innerHTML += ' &nbsp;<button class="btn small" id="bRenum" title="Removed drawings that are clearly a new drawing under a new number">&#128257; Find renumbered drawings&hellip;</button>';
   var D = P.drawings, ks = order(D), W = colW(), longest = 10;
   for (var z = 0; z < ks.length; z++) if (D[ks[z]].num.length > longest) longest = D[ks[z]].num.length;
   var fs = LT.themeVars().fs || 13, wNo = Math.round(longest * fs * 0.66) + 22, tot = 34 + wNo, cg = '<colgroup><col style="width:34px"><col style="width:' + wNo + 'px">', th = "";
@@ -1444,6 +1468,88 @@ function fixApply() {
   LT.toast("Number corrected: " + to + " (was " + from + ")");
 }
 
+/* ---------- 🔁 renumbered drawings: a drawing that left the MIDP and a new one that is clearly the same drawing under a new number ----------
+   scored on: same sequence (30170 = 30170), same title, same place in the MIDP (same neighbours / same section), only 1-2 parts of the number differ, same revision.
+   Sure = same sequence + same (or nearly the same) title, one match each way -> ticked for you. Likely = two signals -> not ticked. Two or more matches -> "Which one?" */
+function rnSeq(n) { var m = ("" + n).toUpperCase().match(/\d{3,}/g); return m ? m[m.length - 1] : ""; }
+function rnParts(a, b) { var A = ("" + a).toUpperCase().split(/[-_ .]+/), B = ("" + b).toUpperCase().split(/[-_ .]+/); if (A.length != B.length) return 99; var n = 0; for (var i = 0; i < A.length; i++) if (A[i] != B[i]) n++; return n; }
+function rnWords(t) { var o = {}, w = normT(t).split(/[^A-Z0-9]+/); for (var i = 0; i < w.length; i++) if (w[i].length > 1) o[w[i]] = 1; return o; }
+function rnSim(a, b) { var A = rnWords(a), B = rnWords(b), n = 0, u = 0, k; for (k in A) if (A.hasOwnProperty(k)) { u++; if (B[k]) n++; } for (k in B) if (B.hasOwnProperty(k) && !A[k]) u++; return u ? n / u : 0; }
+/* olds: [{ key, d }] (left the MIDP), news: [{ key, num, title, cat, rev }], pos(oldKey, newKey) -> 0 / 1 / 2 */
+function rnFind(olds, news, pos) {
+  var out = [], byNew = {};
+  for (var i = 0; i < olds.length; i++) { var o = olds[i], d = o.d, sq = rnSeq(d.num), c = [];
+    for (var j = 0; j < news.length; j++) { var x = news[j], sc = 0, why = [], sig = 0;
+      var sameSeq = sq && rnSeq(x.num) == sq, sim = rnSim(d.title, x.title), parts = rnParts(d.num, x.num), p = pos ? pos(o.key, x.key) : 0;
+      if (sameSeq) { sc += 3; sig++; why.push("same sequence " + sq); }
+      if (normT(d.title) == normT(x.title) && d.title) { sc += 3; sig++; why.push("same title"); } else if (sim >= 0.7) { sc += 2; sig++; why.push("nearly the same title"); }
+      if (p) { sc += p; sig++; why.push(p == 2 ? "same place in the MIDP" : "same section"); }
+      if (sameSeq && parts <= 2) { sc += parts == 1 ? 2 : 1; sig++; why.push(parts == 1 ? "one part of the number differs" : "two parts of the number differ"); }   /* only when the sequence stays: in a series every number differs in one part */
+      if (d.rev && x.rev && d.rev == x.rev) { sc += 1; why.push("same revision"); }
+      var strong = sameSeq || /title/.test(why.join());
+      if (strong && sig >= 2 && sc >= 5) c.push({ x: x, sc: sc, why: why, sure: sameSeq && /title/.test(why.join()) }); }
+    if (!c.length) continue;
+    c.sort(function (a, b) { return b.sc - a.sc; });
+    for (var q = 0; q < c.length; q++) byNew[c[q].x.key] = (byNew[c[q].x.key] || 0) + 1;
+    out.push({ g: o.key, d: d, c: c, pick: 0 }); }
+  for (var r = 0; r < out.length; r++) { var R = out[r], top = R.c[0];
+    R.lvl = R.c.length > 1 && R.c[1].sc >= top.sc - 1 ? "unsure" : top.sure && byNew[top.x.key] == 1 ? "sure" : "likely";
+    R.on = R.lvl == "sure"; }
+  out.sort(function (a, b) { var L = { sure: 0, likely: 1, unsure: 2 }; return L[a.lvl] - L[b.lvl]; });
+  return out;
+}
+/* old -> new number, the parts that changed marked */
+function rnShow(a, b) { var A = ("" + a).split(/([-_ .]+)/), B = ("" + b).split(/([-_ .]+)/), h = "";
+  if (A.length != B.length) return '<span class="rnold">' + esc(a) + "</span> &rarr; <b>" + esc(b) + "</b>";
+  for (var i = 0; i < A.length; i++) h += A[i] == B[i] ? esc(A[i]) : '<span class="rnold">' + esc(A[i]) + '</span><b class="rnnew">' + esc(B[i]) + "</b>"; return h; }
+function rnHtml(L) { if (!L || !L.length) return "";
+  var h = ['<div class="h">&#128257; Renumbered: ' + L.length + ' <span class="muted small" style="font-weight:normal">&ndash; tick a pair: it counts as a new number for the same drawing (My sets, Tower / Typology, status, link and notes move across; the old number is kept as a note)</span></div>'];
+  for (var i = 0; i < L.length; i++) { var R = L[i], C = R.c[R.pick];
+    h.push('<div class="rnrow"><label><input type="checkbox" data-rn="' + i + '"' + (R.on ? " checked" : "") + ' style="height:auto"> ' + rnShow(R.d.num, C.x.num) + "</label> " +
+      '<span class="rnl rn-' + R.lvl + '">' + (R.lvl == "sure" ? "sure" : R.lvl == "likely" ? "likely &ndash; check" : "which one?") + "</span>" +
+      '<div class="muted small">' + esc(C.why.join(" · ")) + (normT(R.d.title) != normT(C.x.title) ? " &middot; was: " + esc(R.d.title) : "") + "</div>");
+    if (R.c.length > 1) { h.push('<div class="small">Which one? <select data-rnp="' + i + '">'); for (var j = 0; j < R.c.length; j++) h.push('<option value="' + j + '"' + (j == R.pick ? " selected" : "") + ">" + esc(R.c[j].x.num + "  " + R.c[j].x.title) + "</option>"); h.push("</select></div>"); }
+    h.push("</div>"); }
+  return h.join(""); }
+function rnBind(box, L, redraw) {
+  box.onclick = function (e) { e = e || window.event; var t = e.target || e.srcElement, i = t.getAttribute && t.getAttribute("data-rn"); if (i == null) return; L[+i].on = t.checked; if (redraw) redraw(); };
+  box.onchange = function (e) { e = e || window.event; var t = e.target || e.srcElement, i = t.getAttribute && t.getAttribute("data-rnp"); if (i == null) return; L[+i].pick = +t.value; L[+i].on = true; if (redraw) redraw(); }; }
+/* ticked pairs, each new number used once */
+function rnChosen(L) { var o = [], used = {}; for (var i = 0; i < (L || []).length; i++) { var R = L[i]; if (!R.on) continue; var x = R.c[R.pick].x; if (used[x.key]) continue; used[x.key] = 1; o.push({ g: R.g, x: x }); } return o; }
+/* move a drawing's record from one number (key k) to another (nk): sets, order, changes, lookup, ticks follow; the old number is kept as a note and in P.fix so files with the old number are still found */
+function moveKey(k, nk, toNum, toRev, why) {
+  var D = P.drawings, d = D[k]; if (!d) return null; var from = fixFull(d.num, d.rev);
+  d.num = toNum; if (toRev) d.rev = toRev;
+  var f = { date: nowTxt(), from: from, to: fixFull(d.num, d.rev), why: why || "" }; d.fixes = d.fixes || []; d.fixes.unshift(f);
+  if (nk != k) {
+    var old = D[nk]; if (old) { if (!d.st && old.st) { d.st = old.st; d.stAt = old.stAt; } if (!d.link && old.link) d.link = old.link; if (old.fixes) d.fixes = d.fixes.concat(old.fixes); }
+    D[nk] = d; delete D[k];
+    P.fix = P.fix || {}; for (var a in P.fix) if (P.fix.hasOwnProperty(a) && P.fix[a] == k) P.fix[a] = nk; delete P.fix[nk]; P.fix[k] = nk;
+    var rk = function (arr) { if (!arr) return; for (var i = arr.length - 1; i >= 0; i--) if (arr[i] == k) { if (arr.indexOf(nk) >= 0) arr.splice(i, 1); else arr[i] = nk; } };
+    rk(P.order); for (var si = 0; si < (P.sets || []).length; si++) rk(P.sets[si].keys);
+    if (P.changes && P.changes[k]) { P.changes[nk] = P.changes[k]; delete P.changes[k]; }
+    if (P.lookup && P.lookup.rows) for (var lr = 0; lr < P.lookup.rows.length; lr++) if (P.lookup.rows[lr].key == k) { P.lookup.rows[lr].key = nk; P.lookup.rows[lr].num = d.num; }
+    if (ticked[k]) { delete ticked[k]; ticked[nk] = 1; } if (LF && LF.keys[k]) { delete LF.keys[k]; LF.keys[nk] = 1; }
+  }
+  P.fixLog = P.fixLog || []; P.fixLog.unshift({ date: f.date, from: f.from, to: f.to, why: f.why, title: d.title || "" });
+  return { d: d, f: f };
+}
+/* for a MIDP already loaded: Removed from the MIDP vs the new ones */
+function rnOpen() { var D = P.drawings, olds = [], news = [];
+  for (var k in D) if (D.hasOwnProperty(k)) { var d = D[k]; if (d.inMidp === false) olds.push({ key: k, d: d }); else if (P.changes && P.changes[k] == "new") news.push({ key: k, num: d.num, title: d.title, cat: d.cat, rev: d.rev }); }
+  var L = rnFind(olds, news, function (g, n) { return D[g].cat && D[g].cat == D[n].cat ? 1 : 0; });
+  RNL = L; var draw = function () { $("rnTxt").innerHTML = L.length ? rnHtml(L) : '<div class="muted" style="padding:14px 0">No renumbered drawings found: none of the ' + olds.length + " removed drawing(s) clearly matches one of the " + news.length + " new one(s).</div>"; $("rnOk").disabled = !rnChosen(L).length; $("rnOk").innerHTML = "Renumber " + rnChosen(L).length; };
+  draw(); rnBind($("rnTxt"), L, draw); $("ovRn").style.display = "block"; }
+var RNL = null;
+function rnApply() { var C = rnChosen(RNL), D = P.drawings, n = 0;
+  for (var i = 0; i < C.length; i++) { var g = C[i].g, x = C[i].x, nr = D[x.key]; if (!D[g] || !nr) continue;
+    var title = nr.title, cat = nr.cat, rev = nr.rev, wasT = D[g].title, keep = { tower: nr.tower, typo: nr.typo, model: nr.model };
+    var r = moveKey(g, x.key, nr.num, rev, "renumbered in the MIDP"); if (!r) continue;
+    r.d.title = title; r.d.cat = cat; r.d.inMidp = true; if (normT(wasT) != normT(title)) r.d.oldTitle = wasT;
+    if (!r.d.tower && keep.tower) { r.d.tower = keep.tower; r.d.typo = keep.typo; r.d.model = keep.model; }
+    P.changes[x.key] = "renumbered"; n++; }
+  saveP(); $("ovRn").style.display = "none"; render(); if (n) LT.toast(n + " drawing(s) renumbered - My sets and details moved across"); }
+
 /* ---------- events ---------- */
 function at(btn) { var r = btn.getBoundingClientRect(); return [r.left, r.bottom + 2]; }
 function stop(e) { (e || window.event).cancelBubble = true; }
@@ -1457,6 +1563,7 @@ $("bHist").onclick = function (e) { if (!P) return; var a = at(this); histMenu(a
 $("fxOk").onclick = fixApply; $("fxCancel").onclick = function () { $("ovFix").style.display = "none"; };
 $("fxNew").onkeyup = function (e) { e = e || window.event; if (e.keyCode == 13) { fixApply(); return; } if (e.keyCode == 27) { $("ovFix").style.display = "none"; return; } fixHint(); };
 $("fxWhy").onkeyup = function (e) { e = e || window.event; if (e.keyCode == 13) fixApply(); if (e.keyCode == 27) $("ovFix").style.display = "none"; };
+$("rnOk").onclick = rnApply; $("rnCancel").onclick = function () { $("ovRn").style.display = "none"; };
 $("ldOk").onclick = applyMidp; $("ldCancel").onclick = function () { pending = null; $("ovLoad").style.display = "none"; };
 $("shCancel").onclick = function () { $("ovSheet").style.display = "none"; };
 $("edOk").onclick = function () { saveEdit(false); }; $("edNa").onclick = function () { saveEdit(true); }; $("edCancel").onclick = function () { $("ovEdit").style.display = "none"; };
@@ -1568,8 +1675,8 @@ $("res").oncontextmenu = function (e) {
 };
 $("bSet").onclick = function () { edit(keys(ticked)); };
 $("bStat").onclick = function (e) { var a = at(this); statMenu(keys(ticked), a[0], a[1]); stop(e); };
-$("sum").onclick = function (e) { var c = LT.up(e.target || e.srcElement, "data-stf"); if (c) { stF = c.getAttribute("data-stf"); render(); } }; $("bAccept").onclick = function () { accept(keys(ticked)); }; $("bUntick").onclick = function () { ticked = {}; render(); };
-function look() { LT.applyLook(["#sum{border-bottom:1px solid {line}}", "#mlTb th{background:{panel};border-bottom:1px solid {line}}#mlTb td{border-bottom:1px solid {line}}#mlTb td[contenteditable]:focus{background:{accSoft}}.tg{border-radius:{rc}px}.tnew{background:{okSoft};color:{ok}}.tbad{background:{badSoft};color:{bad}}", "#edBig{border-radius:{rc}px;color:{accent}}#edBig:hover{background:{accSoft}}#edGrip{background:linear-gradient(135deg,transparent 50%,{accent} 50%,{accent} 60%,transparent 60%,transparent 72%,{accent} 72%,{accent} 82%,transparent 82%);opacity:.7}", ".edTab{border-radius:{rc}px;background:{chip}}.edTab.on{background:{accent};color:{accText}}#mlL{border:1px solid {line};border-radius:{r}px}.mlR{border-bottom:1px solid {line}}.mlR:hover{background:{accSoft}}.mlR.on{background:{accent};color:{accText}}.mlR.on .muted{color:{accText}}.mlR.clash{opacity:.55;cursor:not-allowed}.mlR.clash b{color:{bad}}", ".asg{color:{accent};background:{accSoft};border-radius:{rc}px;border:1px dashed {accent}}.asg:hover{background:{accent};color:{accText}}", "#res{background:{panel}}", ".lkcr{display:flex;align-items:center;padding:4px 2px;border-bottom:1px solid {line}}.lkcr .sp{flex:1 1 auto}.lkmv{cursor:pointer;padding:0 6px;color:{muted}}.lkmv:hover{color:{accent}}", "#lkT tr.lkon td{background:{accSoft}}#lkT tr[data-lr]{cursor:pointer}", ".tag{border-radius:{r}px;background:{chip}}", ".tag.fxt{background:{accSoft};color:{accent}}.fxw{color:{accent};margin-top:2px}.fxw s{color:{muted}}.fxl{font-size:12px;font-weight:600;color:{accent};cursor:pointer;margin-left:10px;padding:2px 8px;border-radius:{rc}px;background:{accSoft};white-space:nowrap}.fxl:hover{background:{accent};color:{accText}}.fxno{font-family:{mono};font-weight:bold;padding:8px 10px;background:{bg};border:1px solid {line};border-radius:{r}px}.fxin{font-family:{mono};font-weight:bold}.fxp{font-family:{mono};font-size:13px;padding:8px 10px;border-radius:{r}px;background:{okSoft};margin-top:4px}.fxp .fxd{color:{ok};font-weight:bold}.fxp s{color:{bad};font-weight:normal}", ".dr.ins{opacity:.5}.dr.ins:after{content:' \\2713  in the set';font-size:.8em;color:{ok}}", ".scf{padding:12px 16px 0}.scf .lbl{margin:0 6px 0 8px}.scf input{width:104px;margin:0 8px 6px 0}.scc{display:flex;flex-wrap:wrap;padding:6px 10px}.scc .mc{flex:0 1 220px;margin:6px;padding:12px 14px;border-radius:16px}.big2{font-size:1.7em;font-weight:700}.sleg2{padding:0 20px 4px;font-size:.85em}.sleg2 span{margin-right:18px}.sleg2 i{display:inline-block;width:18px;height:4px;border-radius:2px;margin-right:6px;vertical-align:3px}.sleg2 i.ds{height:0;border-top:3px dashed;background:none}",
+$("sum").onclick = function (e) { e = e || window.event; if ((e.target || e.srcElement).id == "bRenum") { rnOpen(); return; } var c = LT.up(e.target || e.srcElement, "data-stf"); if (c) { stF = c.getAttribute("data-stf"); render(); } }; $("bAccept").onclick = function () { accept(keys(ticked)); }; $("bUntick").onclick = function () { ticked = {}; render(); };
+function look() { LT.applyLook(["#sum{border-bottom:1px solid {line}}", ".rnrow{padding:6px 0;border-bottom:1px solid {line}}.rnold{text-decoration:line-through;color:{bad}}.rnnew{color:{ok}}.rnl{font-size:.8em;padding:1px 7px;border-radius:{rc}px;margin-left:6px}.rn-sure{background:{okSoft};color:{ok}}.rn-likely{background:{warnSoft};color:{warn}}.rn-unsure{background:{badSoft};color:{bad}}", "#mlTb th{background:{panel};border-bottom:1px solid {line}}#mlTb td{border-bottom:1px solid {line}}#mlTb td[contenteditable]:focus{background:{accSoft}}.tg{border-radius:{rc}px}.tnew{background:{okSoft};color:{ok}}.tbad{background:{badSoft};color:{bad}}", "#edBig{border-radius:{rc}px;color:{accent}}#edBig:hover{background:{accSoft}}#edGrip{background:linear-gradient(135deg,transparent 50%,{accent} 50%,{accent} 60%,transparent 60%,transparent 72%,{accent} 72%,{accent} 82%,transparent 82%);opacity:.7}", ".edTab{border-radius:{rc}px;background:{chip}}.edTab.on{background:{accent};color:{accText}}#mlL{border:1px solid {line};border-radius:{r}px}.mlR{border-bottom:1px solid {line}}.mlR:hover{background:{accSoft}}.mlR.on{background:{accent};color:{accText}}.mlR.on .muted{color:{accText}}.mlR.clash{opacity:.55;cursor:not-allowed}.mlR.clash b{color:{bad}}", ".asg{color:{accent};background:{accSoft};border-radius:{rc}px;border:1px dashed {accent}}.asg:hover{background:{accent};color:{accText}}", "#res{background:{panel}}", ".lkcr{display:flex;align-items:center;padding:4px 2px;border-bottom:1px solid {line}}.lkcr .sp{flex:1 1 auto}.lkmv{cursor:pointer;padding:0 6px;color:{muted}}.lkmv:hover{color:{accent}}", "#lkT tr.lkon td{background:{accSoft}}#lkT tr[data-lr]{cursor:pointer}", ".tag{border-radius:{r}px;background:{chip}}", ".tag.fxt{background:{accSoft};color:{accent}}.fxw{color:{accent};margin-top:2px}.fxw s{color:{muted}}.fxl{font-size:12px;font-weight:600;color:{accent};cursor:pointer;margin-left:10px;padding:2px 8px;border-radius:{rc}px;background:{accSoft};white-space:nowrap}.fxl:hover{background:{accent};color:{accText}}.fxno{font-family:{mono};font-weight:bold;padding:8px 10px;background:{bg};border:1px solid {line};border-radius:{r}px}.fxin{font-family:{mono};font-weight:bold}.fxp{font-family:{mono};font-size:13px;padding:8px 10px;border-radius:{r}px;background:{okSoft};margin-top:4px}.fxp .fxd{color:{ok};font-weight:bold}.fxp s{color:{bad};font-weight:normal}", ".dr.ins{opacity:.5}.dr.ins:after{content:' \\2713  in the set';font-size:.8em;color:{ok}}", ".scf{padding:12px 16px 0}.scf .lbl{margin:0 6px 0 8px}.scf input{width:104px;margin:0 8px 6px 0}.scc{display:flex;flex-wrap:wrap;padding:6px 10px}.scc .mc{flex:0 1 220px;margin:6px;padding:12px 14px;border-radius:16px}.big2{font-size:1.7em;font-weight:700}.sleg2{padding:0 20px 4px;font-size:.85em}.sleg2 span{margin-right:18px}.sleg2 i{display:inline-block;width:18px;height:4px;border-radius:2px;margin-right:6px;vertical-align:3px}.sleg2 i.ds{height:0;border-top:3px dashed;background:none}",
   ".tlb{margin:12px 12px 4px;padding:12px 14px;border-radius:14px;background:{bg};border:1px solid {line}}.tlh{display:flex;align-items:center;flex-wrap:wrap;margin-bottom:6px}.tlh b{margin-right:10px}.tlh select{width:150px;margin:0 6px 0 auto}.tlh .btn{margin:0 0 0 6px}#tlIn{width:100%;height:46px;font-family:{mono};resize:vertical}.tlw{display:flex;margin-top:8px}#tlRes{flex:1 1 60%;min-width:0;max-height:300px;overflow:auto;margin-right:10px}#tlBag{flex:1 1 40%;min-width:0;max-height:300px;overflow:auto;border:1px dashed {line};border-radius:{r}px;padding:6px}#tlBag.over{border-color:{accent};background:{accSoft}}", ".tlr{display:flex;padding:5px 6px;border-bottom:1px solid {lineSoft}}.tlr span{flex:1 1 0px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-right:6px}.tlr span:nth-child(4){flex:2 1 0px}.tlr span:nth-child(5){flex:0 0 44px}.tlr .wide{flex:6 1 0px}.tlhd{font-size:.78em;text-transform:uppercase;letter-spacing:.4px;color:{muted}}.tlr.dragme{cursor:move}.tlr.dragme:hover{background:{hover}}.tlr.ins{opacity:.55}", ".tlbh{padding:2px 4px 6px}.tli{display:flex;align-items:center;padding:5px 6px;margin-bottom:4px;border:1px solid {line};border-radius:{r}px;background:{panel};cursor:move}.tli.over{border-top:3px solid {accent}}.tli .n{flex:0 0 22px;font-weight:bold;color:{accent}}.tli .t{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tli .x{flex:none;cursor:pointer;padding:0 4px;color:{muted}}.tli .x:hover{color:{bad}}.tlba{margin-top:6px}.tlba .btn{margin:0 6px 4px 0}", ".mgrid{display:flex;flex-wrap:wrap;padding:12px 6px}.mc{flex:1 1 300px;max-width:520px;margin:0 6px 12px;padding:14px 16px;border-radius:16px;background:{bg};border:1px solid {line}}.mc.none{opacity:.75}.mh{display:flex;align-items:flex-start}.mn{flex:1 1 auto;min-width:0}.mp{text-align:right;margin-left:10px}.mp b{display:block;font-size:1.5em;line-height:1}.stbar.mb{display:block;width:auto;height:10px;margin:10px 0 6px}.mst span{margin-right:10px}.mst .t1{color:{warn}}.mst .t2{color:{accent}}.mst .t3{color:{ok}}.mst .t0{color:{muted}}.ma{margin-top:8px}.ma .mo{cursor:pointer;color:{accent};font-weight:600;margin-right:14px;font-size:.9em}.ml{margin-top:8px;border-top:1px solid {line};padding-top:6px;font-size:.9em}.ml div{padding:2px 0;display:flex}.ml .muted{flex:1 1 auto;margin:0 8px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.ml .s{font-weight:600;white-space:nowrap}.ml .st0{color:{muted}}.ml .st1{color:{warn}}.ml .st2{color:{accent}}.ml .st3{color:{ok}}", ".stc{cursor:pointer;margin-right:6px}.stbar{display:inline-block;vertical-align:middle;width:180px;height:10px;margin:0 8px;background:{chip};border-radius:5px;overflow:hidden;white-space:nowrap}.stbar i{display:inline-block;height:10px}", "td.st{cursor:pointer;font-weight:bold}td.st0{color:{muted};font-weight:normal}td.st1{color:{warn}}td.st2{color:{accent}}td.st3{color:{ok}}.stbar i.st0{background:{line}}.stbar i.st1{background:{warn}}.stbar i.st2{background:{accent}}.stbar i.st3{background:{ok}}.chip.st3{color:{ok}}.chip.st1{color:{warn}}", ".lk{display:flex;height:100%;padding:8px;box-sizing:border-box}.lkin{flex:0 0 270px;display:flex;flex-direction:column;padding-right:10px}.lkin textarea{flex:1 1 auto;min-height:200px;margin:6px 0;font-family:{mono};font-size:.9em}.lkres{flex:1 1 auto;min-width:0;overflow:auto}.lkh{font-weight:bold;margin-bottom:4px}.lkh .btn{margin-left:8px}",
   ".mlk{color:{accent};cursor:pointer;text-decoration:underline}.mlk:hover{color:{text}}", ".sets{display:flex;height:100%;padding:8px;box-sizing:border-box}.sl{flex:0 0 190px;overflow-y:auto;padding-right:8px}.slh{font-weight:bold;margin-bottom:6px}.si{padding:6px 8px;cursor:pointer;border-radius:{r}px;margin-bottom:2px}.si:hover{background:{hover}}.si.on{background:{chip};box-shadow:inset 3px 0 0 {accent}}",
   ".pane{flex:1 1 0px;min-width:0;display:flex;flex-direction:column;border:{bw}px solid {line};border-radius:{r}px;background:{panel}}.pane.over{outline:2px dashed {accent};background:{hover}}.ph{flex:none;padding:6px 10px;border-bottom:1px solid {line};background:{bg}}.pl{flex:1 1 auto;overflow-y:auto;min-height:0}",

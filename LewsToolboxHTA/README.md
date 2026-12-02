@@ -168,6 +168,7 @@ Three steps on screen. Nothing changes on disk until you click **▶ Preview and
     - **Folder Check** – a Check of a **My set** adds a note to the open tasks that follow that set (*Folder Check: 11 of 12 OK in Prints*)
   - **✎ Plan the route** – tick the stops the task should pass (Checklist, Task folder, Delegate, Transmittal, Reply, Folder Check); the ones not reached yet show **grey**. **Save as template** keeps the plan – or, with no plan, the route the task actually took – so the next task starts with it
   - **Close-out pack** – gets a **Journey.html** page: the line and each stop's history (a plain page, no scripts)
+- **Checklist columns** (task window): items that are drawings show the **Drawing** number and the **Description** in their own columns – you edit the description; the number stays as it is
 - **📘 From the MIDP…** (task window, under the checklist) – a drawing list straight from the **current MIDP** (Drawing Register), e.g. *print every serviced apartment drawing* or *every 1BRA drawing*:
   1. Type words (`serviced apartment`, `1BRA`, `enlarged plan`) and / or pick **Section**, **Tower**, **Typology** – the matching drawings show at once (only drawings in the current MIDP)
   2. **Nothing is ticked by itself** – tick the ones you want: click anywhere on a row, **Shift + click** = every row in between, **Tick all** for the whole result. Ticks **stay while you search again**, so you can pick from several searches (the count shows how many came from earlier searches) → **Add as checklist items** (in MIDP order). Each drawing becomes an item (`TL-001.1  T1-ZZ-DR-A-2101 – Serviced Apartment 1BR Type A – Plan`) with the drawing as its reference – give items a person / date like any other
@@ -345,6 +346,11 @@ One point per line; **Tab** = one level in, **Shift+Tab** = out (or paste a list
   - The drawing keeps its Tower / Typology / Model, status, link and sets
   - The old number and the reason stay as a note: under the title, in **History ▾ → Drawing numbers corrected**, and in the Excel export's **NOTE** column
   - Searching the old number still finds it. A MIDP that still has the old number is read as the corrected one (not new / removed)
+- **🔁 Renumbered drawings** (e.g. `…-PLN-INT-30170` became `…-SEC-INT-30170`):
+  - **While a new MIDP loads:** the *New MIDP* window lists **Renumbered** pairs – a drawing that left the MIDP and a new one that is clearly the same drawing. It checks: same sequence (30170), same title, same place in the MIDP (same neighbours), only 1–2 parts of the number changed, same revision
+  - **Sure** (same sequence + same title, one match) is ticked for you · **Likely** is not ticked – you decide · **Which one?** when two could match – pick one, it never guesses
+  - A ticked pair is **a new number for the same drawing**, not removed + new: **My sets** swap to the new number; Tower / Typology / Model, status, link and notes move across; the old number stays as a note (like *Correct the drawing number*), and files with the old number are still found
+  - **For a MIDP already loaded:** **Removed from the MIDP** → **🔁 Find renumbered drawings…** – same check, nothing changes until you press **Renumber**
 - **Edit any drawing:** double-click it (or **+ set ▾** in an empty cell, or tick rows → **Set Tower / Typology...**). The window has **drop-downs**:
   - **🧱 From the model list** (the tab it opens on): every model with its **Tower · Typology**, from your models table (Setup › Models) and the models already on drawings. Search it, **click one row = Model + Tower + Typology set together** (double-click = set and save). A model on two typologies is two rows. A row that clashes with the list is marked ⚠ and can't be picked
   - **⤢** (top right) makes the window big (again = back to normal), or **drag the bottom-right corner**. The size is remembered. Full model numbers always show; long descriptions wrap

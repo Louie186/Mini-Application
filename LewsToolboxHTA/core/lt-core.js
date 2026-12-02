@@ -755,8 +755,10 @@ var LT = (function () {
     return o; };
 
   /* ---------- version + "What's new" (shown once after an update; newest first) ---------- */
-  L.VERSION = "2026.12.13";
+  L.VERSION = "2026.12.14";
   L.WHATS_NEW = [
+    { v: "2026.12.14", items: [
+      "Tasks > Checklist view: click a column title (No., Drawing, Description, Tower, Typology, Model, Who, Due, Status) to sort A-Z \u25b2, again Z-A \u25bc, a third time back to the checklist's own order. Empty ones go last; the sort is remembered; the items keep their numbers"] },
     { v: "2026.12.13", items: [
       "Drawing Register: select rows like in My sets - click a row = just that one, Ctrl+click = add / take off, Shift+click = every row in between, Ctrl+A = all shown, Esc = none. Then Set scope \u25be, Set Tower / Typology..., Status, or right-click for all of them at once",
       "Drawing Register: after you change a row (scope, status, Tower / Typology...) the list stays where you were - up / down and sideways"] },

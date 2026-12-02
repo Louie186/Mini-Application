@@ -367,7 +367,7 @@ function acts() {
   if (nFix) o += '<option value="fix">&#9998; Fix ' + nFix + " name" + (nFix == 1 ? "" : "s") + " (rename to the drawing number)</option>";
   if (R.hasF1 && nCan) o += '<option value="collect">&#128229; Collect ' + nCan + " from Folder 1</option>";
   if (nOld) o += '<option value="old">&#128465; Move ' + nOld + " old revision" + (nOld == 1 ? "" : "s") + " out (_Superseded)</option>";
-  o += '<option value="copygrp">&#128193; Copy into folders by Tower / Typology / Model&hellip;</option><option disabled>&mdash; Report &mdash;</option><option value="copy">&#128203; Copy the result (email / Teams)</option><option value="xlsx">Excel report</option><option value="csv">CSV of every line</option><option value="log">&#128232; Log the complete drawings to Transmittal</option><option disabled>&mdash;</option><option value="save">&#9733; Save this check&hellip;</option>';
+  o += '<option value="copygrp">&#128194; Sort into folders (Tower, Typology, file type, series, scope...)&hellip;</option><option disabled>&mdash; Report &mdash;</option><option value="copy">&#128203; Copy the result (email / Teams)</option><option value="xlsx">Excel report</option><option value="csv">CSV of every line</option><option value="log">&#128232; Log the complete drawings to Transmittal</option><option disabled>&mdash;</option><option value="save">&#9733; Save this check&hellip;</option>';
   $("actSel").innerHTML = o; $("acts").style.display = "flex";
 }
 /* rename the near-match files to the drawing number (+ the revision when the name had one) */

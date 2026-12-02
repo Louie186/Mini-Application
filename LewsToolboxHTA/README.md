@@ -347,6 +347,7 @@ One point per line; **Tab** = one level in, **Shift+Tab** = out (or paste a list
   - The drawing keeps its Tower / Typology / Model, status, link and sets
   - The old number and the reason stay as a note: under the title, in **History ▾ → Drawing numbers corrected**, and in the Excel export's **NOTE** column
   - Searching the old number still finds it. A MIDP that still has the old number is read as the corrected one (not new / removed)
+- **Scope** column – your own grouping of drawings (e.g. *Interiors, Facade, Landscape*): tick drawings → **Set scope ▾** (or right-click → **Scope ▸**) → pick one or **New scope…**. Filter it like any column; it's in the Excel export, and Folder Check › Sort into folders can sort by it
 - **🔁 Renumbered drawings** (e.g. `…-PLN-INT-30170` became `…-SEC-INT-30170`):
   - **While a new MIDP loads:** the *New MIDP* window lists **Renumbered** pairs – a drawing that left the MIDP and a new one that is clearly the same drawing. It checks: same sequence (30170), same title, same place in the MIDP (same neighbours), only 1–2 parts of the number changed, same revision
   - **Sure** (same sequence + same title, one match) is ticked for you · **Likely** is not ticked – you decide · **Which one?** when two could match – pick one, it never guesses
@@ -471,6 +472,14 @@ Five views (pick the folder once – every view uses it), plus **🔧 Tools ▾*
 1. **🔍 Contents** – what's in a folder: every drawing once, its revisions, file types and counts, with **Tower · Typology · Model** from the MIDP in one short column. Give it a checklist (the Drawing Register, **one of My sets** – it follows the set –, a list or pasted numbers) to see **finished / remaining** – see *Contents & checklist*
 2. **✅ Checklist** – a checklist (**My set**, Excel / CSV, pasted) against the folder that goes out: remaining, wrong revision, missing file types, extra files, old revisions – and **Collect** – see *Check all*
 3. **🏷 Revisions** – does a folder (or a list) have the revision it should? See *Revisions*
+- **📂 Sort into folders** (Folder Check › View, or Bulk Files › *Sort into folders…*, or Check › Actions): files of a folder into new folders
+  1. **Folder to sort…** (with subfolders or not)
+  2. **Sort by** – tick one or more: **Tower · Typology · Model · Section · Scope · File type** (PDF, DWG, IFC, DWF…) **· Series** (10000, 20000… from the drawing's sequence number – or 1000s / 100s) **· Revision · Part of the number** (e.g. PLN / SEC) **· In the MIDP or not · Month changed**. The ticked ones make the folders in the order you tick them – move a level with **◀ ▶**, take it out with **✕** (e.g. *Tower › Typology › File type*)
+     - **Only these file types** (e.g. `pdf, dwg`) and **the latest revision only**
+     - **✚ My grouping…** – a new way to sort, no update needed: lines of *folder ← text in the file name* (has / starts with / ends with); what fits no line goes to e.g. *Others*. Right-click it to change it
+     - Any extra column of the Drawing Register (e.g. one added later) shows up as a grouping to tick too
+     - **★ Saved ▾** – save a sorting (e.g. *Tower > Typology > File type*) and use it again
+  3. **Into…** – where the folders go; you see every folder (and its files) first – **click a folder name to rename it** (kept for next time; *Names back to normal* resets) → **Copy** (safe) or **Move**. Nothing is overwritten; **↶ Undo last run** removes the copies (or moves the files back). A CSV log goes in your exports folder
 4. **🔎 Find** – where are these drawings? One, many, an Excel / CSV list, or **From My set** – in folders and subfolders
    - **Big or network folders:** a box shows it's still working – files and folders read so far, folders to go, the folder it's in and the time so far – with **Stop**. The circle turns a notch each time a bit more is read, so if it's turning, it's working. The same box shows in **✅ Check**
 5. **📝 Review** – the folder is your checklist: mark each drawing Checked / Comments (mark-ups too) / Not OK, with notes

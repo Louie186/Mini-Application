@@ -39,7 +39,7 @@
 </head>
 <body>
 <div id="app">
-  <div id="fcv" class="fcbar"><select id="fcSel" title="Folder Check: pick what to do"><option value="checkall">&#9989; Check &ndash; a folder: list, MIDP revisions, earlier submission</option><option value="find">&#128270; Find &ndash; where are these drawings?</option><option value="review">&#128221; Review &ndash; tick each drawing</option><optgroup label="Tools"><option value="naming">Names &ndash; the naming rule, rename to it</option></optgroup><optgroup label="Classic views (now inside Check)"><option value="contents">Contents</option><option value="groups">Groups</option><option value="sub">Submission check</option><option value="revisions">Revisions</option><option value="compare">Compare</option><option value="superseded">Superseded</option></optgroup></select></div>
+  <div id="fcv" class="fcbar"><select id="fcSel" title="Folder Check: pick what to do"><option value="checkall">&#9989; Check &ndash; a folder: list, MIDP revisions, earlier submission</option><option value="find">&#128270; Find &ndash; where are these drawings?</option><option value="review">&#128221; Review &ndash; tick each drawing</option><optgroup label="Tools"><option value="sort">&#128194; Sort into folders &ndash; by Tower, Typology, file type, series, scope...</option><option value="naming">Names &ndash; the naming rule, rename to it</option></optgroup><optgroup label="Classic views (now inside Check)"><option value="contents">Contents</option><option value="groups">Groups</option><option value="sub">Submission check</option><option value="revisions">Revisions</option><option value="compare">Compare</option><option value="superseded">Superseded</option></optgroup></select></div>
   <div class="step bar">
     <span class="num">1</span><button class="btn primary" id="bFolder">&#128194; Submission folder...</button><span class="path big" id="folderLbl"></span>
     <label class="lbl"><input type="checkbox" id="subs" checked style="height:auto"> include subfolders</label>
@@ -380,8 +380,8 @@ window.ltTheme = function () { look(); for (var n in subFrames) if (subFrames.ha
 window.ltReload = function () { loadCfg(); table = null; showPaths(); $("remTop").checked = cfg.remTop !== false; };
 window.ltReceive = function (what, value) { if (what == "view") { setView(value); return; }
   /* from Bulk Files: Groups with this folder, and its "Copy into folders" window open */
-  if (what == "groups-copy") { if (value && fso.FolderExists(value)) { cfg.folder = value; saveCfg(); showPaths(); } setView("groups");
-    var go = function (n) { try { var w = subFrames.groups.contentWindow; if (w.ltReceive && w.cfg) { if (value && w.cfg.folder != value) w.ltReceive("open-folder", value); w.ltReceive("copy-into-folders", ""); return; } } catch (e) { } if (n < 30) window.setTimeout(function () { go(n + 1); }, 150); }; go(0); return; } if (what == "check-folder" && fso.FolderExists(value)) { cfg.folder = value; saveCfg(); showPaths(); setView("sub"); } };
+  if (what == "groups-copy") { if (value && fso.FolderExists(value)) { cfg.folder = value; saveCfg(); showPaths(); } setView("sort");   /* Copy into folders -> Sort into folders */
+    var go = function (n) { try { var w = subFrames.sort.contentWindow; if (w.ltReceive && w.cfg) { if (value) w.ltReceive("open-folder", value); return; } } catch (e) { } if (n < 30) window.setTimeout(function () { go(n + 1); }, 150); }; go(0); return; } if (what == "check-folder" && fso.FolderExists(value)) { cfg.folder = value; saveCfg(); showPaths(); setView("sub"); } };
 /* ---------- the views ---------- */
 var subFrames = {};
 function setView(v) {

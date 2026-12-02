@@ -690,7 +690,7 @@ var LT = (function () {
       count: function () { var n = 0; for (var k2 in D) if (D.hasOwnProperty(k2)) n++; return n; },
       find: function (s) {
         s = L.trim(s).toUpperCase().replace(/\.[A-Z0-9]{2,4}$/, "").replace(/-+$/, "");
-        var hit = function (k3) { var d = D[k3]; return d ? { number: d.num || k3, title: d.title || "", rev: d.rev || "", inMidp: d.inMidp !== false, cat: d.cat || "", tower: d.tower || "", typo: d.typo || "", ok: !!d.ok, link: d.link || "", model: d.model || (d.typo && d.typo != "-" ? mm[up(d.tower) + "|" + up(d.typo)] || d.impModel || "" : "") } : null; };
+        var hit = function (k3) { var d = D[k3]; return d ? { number: d.num || k3, title: d.title || "", rev: d.rev || "", inMidp: d.inMidp !== false, cat: d.cat || "", tower: d.tower || "", typo: d.typo || "", ok: !!d.ok, link: d.link || "", model: d.model || (d.typo && d.typo != "-" ? mm[up(d.tower) + "|" + up(d.typo)] || d.impModel || "" : ""), scope: d.scope || "", rec: d } : null; };
         var FX = P.fix || {};
         if (D[s]) return hit(s); if (FX[s] && D[FX[s]]) return hit(FX[s]);
         var p = s.split(/[-_]/); while (p.length > 2) { p.pop(); var b = p.join("-"); if (D[b]) return hit(b); if (FX[b] && D[FX[b]]) return hit(FX[b]); }
@@ -755,8 +755,12 @@ var LT = (function () {
     return o; };
 
   /* ---------- version + "What's new" (shown once after an update; newest first) ---------- */
-  L.VERSION = "2026.12.10";
+  L.VERSION = "2026.12.11";
   L.WHATS_NEW = [
+    { v: "2026.12.11", items: [
+      "Folder Check > \ud83d\udcc2 Sort into folders: sort a folder's files into new folders. Tick one or more ways - Tower, Typology, Model, Section, Scope, File type (PDF / DWG / IFC / DWF...), Series (10000, 20000... from the drawing sequence), Revision, a part of the number, In the MIDP or not, Month changed - and put them in any order (\u25c0 \u25b6). See every folder first and rename any of them; then Copy (safe) or Move. Nothing is overwritten; Undo puts it back. \u2605 Saved keeps your favourite sortings",
+      "Sort into folders accepts new groupings without an update: \u271a My grouping (your own rules - e.g. Markups = names with MARKUP) and any extra column of the Drawing Register show as groupings to tick",
+      "Drawing Register: a Scope column (e.g. Interiors, Facade, Landscape) - tick drawings > Set scope \u25be, or right-click > Scope. In the Excel export too"] },
     { v: "2026.12.10", items: [
       "Drawing Register: \ud83d\udd01 renumbered drawings. When a new MIDP loads, a drawing that left it and a new one that is clearly the same drawing (same sequence, same title, same place, only a code changed - e.g. PLN \u2192 SEC) show as a pair. Sure pairs are ticked for you, Likely ones aren't, and two possible matches ask Which one?. A ticked pair keeps My sets, Tower / Typology, status, link and notes on the new number; the old number stays as a note. For a MIDP already loaded: Removed from the MIDP > Find renumbered drawings...",
       "Tasks: in the task window, checklist items that are drawings show the drawing number and the description in their own columns",
@@ -1047,7 +1051,7 @@ var LT = (function () {
     var now = L.now(); if (!DWG || now - DWG.at > 4000) { var R = null; try { R = L.register(); } catch (e) { } DWG = { R: R, at: now, c: {} }; }
     if (!DWG.R || !name) return null; var k = ("" + name).toUpperCase(); if (DWG.c.hasOwnProperty(k)) return DWG.c[k];
     var d = null; try { d = DWG.R.find(name); } catch (e) { }
-    var o = null; if (d) { var m = d.model || "", ps = m.split("-"); o = { tower: d.tower || "", typo: d.typo || "", model: m, short: ps.length > 3 ? ps.slice(-2).join("-") : m, title: d.title || "", link: m ? DWG.R.modelLink(m) : "" }; }
+    var o = null; if (d) { var m = d.model || "", ps = m.split("-"); o = { tower: d.tower || "", typo: d.typo || "", model: m, short: ps.length > 3 ? ps.slice(-2).join("-") : m, title: d.title || "", link: m ? DWG.R.modelLink(m) : "", cat: d.cat || "", scope: d.scope || "", number: d.number || "", rev: d.rev || "", inMidp: d.inMidp, rec: d.rec || null }; }
     return (DWG.c[k] = o);
   };
   L.dwgOn = function () { L.dwgInfo("-"); return !!(DWG && DWG.R); };   // no Drawing Register yet: no columns

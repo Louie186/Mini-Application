@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta http-equiv="x-ua-compatible" content="ie=edge">
+<meta charset="utf-8">
+<title>Sort into folders</title>
+<meta name="lt-desc" content="Sort a folder's files into new folders: tick the groupings you want (Tower, Typology, Model, Section, Scope, file type, series 10000 / 20000, revision, a part of the number, your own rules...) in the order you want; see the folders first, rename any of them, then copy or move. Undo puts it back.">
+<!--
+  Lew's Toolbox - (a view inside the Folder Check tab) Sort into folders.
+  GROUPINGS is the list of ways to group: each one gives a file its folder name (or "" = the "no ..." folder).
+  New ways are added in one place (GROUPINGS); your own rule groupings (My groupings) and any column of the Drawing Register need no code.
+  Safe: Copy is the default, nothing is ever overwritten, Undo moves files back / removes the copies it made.
+  Settings: sort.json { folder, subs, levels: [{ id, opt }], names: { "id:value": "folder name" }, custom: [{ id, name, rules: [{ to, has, how }], other }],
+            presets: [{ name, levels, types, latest }], types, latest, dest, move, last, made, lastMove }
+-->
+<style>
+#app{display:flex;flex-direction:column;height:100%}
+.step{flex:none;padding:10px 14px 4px}
+#res{flex:1 1 auto;overflow:auto;min-height:0;padding:0 14px 14px}
+.num{display:inline-block;width:24px;height:24px;line-height:24px;text-align:center;font-weight:bold;margin:0 8px 6px 0;vertical-align:middle}
+.lbl{display:inline-block;margin:0 8px 6px 0;vertical-align:middle}
+.big{font-weight:bold}
+.path{display:inline-block;max-width:460px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:middle;margin:0 8px 6px 0}
+.gch{display:inline-block;margin:0 6px 6px 0;padding:3px 10px 3px 6px;cursor:pointer;white-space:nowrap;vertical-align:middle;-ms-user-select:none;user-select:none}
+.gch input{height:auto;margin:0 4px 0 0;vertical-align:middle}
+#lv{margin:2px 0 6px 32px}
+.lvp{display:inline-block;padding:3px 4px 3px 10px;margin:0 2px 6px 0;font-weight:bold;white-space:nowrap;vertical-align:middle}
+.lvp select{height:22px;margin:0 0 0 6px;font-weight:normal;width:auto}
+.lvp .mv{cursor:pointer;padding:0 4px;font-weight:normal}
+.sep{margin:0 4px 6px 2px;vertical-align:middle}
+#tree{font-size:.95em}
+.tf{padding:3px 0;white-space:nowrap}
+.tf .ar{display:inline-block;width:16px;cursor:pointer;text-align:center;font-size:11px}
+.tf input.fnm{height:24px;width:260px;margin:0 6px 0 0;font-family:Consolas,monospace}
+.tf .cnt{font-size:.85em}
+.tfl{padding:1px 0;white-space:nowrap;font-family:Consolas,monospace;font-size:.88em}
+.dest{margin-left:32px}
+#busy{display:none;position:fixed;left:50%;top:140px;width:460px;margin-left:-230px;z-index:50;padding:18px 20px 16px;box-sizing:border-box}
+#busy .bsp{float:left;width:30px;height:30px;margin:2px 14px 0 0;border-radius:50%;border-width:4px;border-style:solid;box-sizing:border-box}
+#busyW{font-weight:bold;font-size:1.08em}#busyN{margin-top:4px}#busyF{font-size:.85em;margin-top:6px;word-wrap:break-word;font-family:Consolas,monospace;clear:both;padding-top:6px}#busy .acts{margin-top:10px;text-align:right}
+#cg .card{width:720px;max-width:96vw}
+#cgRules input{height:26px;margin:0 6px 4px 0}#cgRules select{height:26px;width:120px;margin:0 6px 4px 0}
+</style>
+<script src="../../core/lt-core.js"></script>
+<script src="../../core/lt-transmittal.js"></script>
+</head>
+<body>
+<div id="busy" role="status"><div class="bsp"></div><div id="busyW"></div><div id="busyN"></div><div id="busyF"></div><div class="acts"><button class="btn" id="busyStop">Stop</button></div></div>
+<div id="app">
+  <div class="step bar">
+    <span class="num">1</span><button class="btn primary" id="bFolder">&#128194; Folder to sort...</button><span class="path big" id="folderLbl"></span>
+    <label class="lbl"><input type="checkbox" id="subs" checked style="height:auto"> include subfolders</label>
+    <button class="btn small" id="bRead">&#8635; Read again</button><span class="lbl muted" id="readN"></span>
+  </div>
+  <div class="step">
+    <span class="num">2</span><span class="lbl">Sort by &ndash; tick one or more:</span><span id="chips"></span>
+    <button class="btn small" id="bMine" title="Your own grouping: folder names from text in the file name (e.g. Markups = names with MARKUP)">&#10010; My grouping...</button>
+    <button class="btn small" id="bPre">&#9733; Saved &#9662;</button>
+    <div id="lv"></div>
+    <div style="margin-left:32px"><span class="lbl">Only these file types:</span><input type="text" id="types" placeholder="all  (or e.g.  pdf, dwg)" style="width:170px;margin:0 10px 6px 0">
+      <label class="lbl"><input type="checkbox" id="latest" style="height:auto"> the latest revision only</label></div>
+  </div>
+  <div class="step bar">
+    <span class="num">3</span><button class="btn" id="bDest">&#128194; Into...</button><span class="path big" id="destLbl"></span>
+    <label class="lbl"><input type="radio" name="mv" id="mCopy" style="height:auto" checked> Copy (safe)</label><label class="lbl"><input type="radio" name="mv" id="mMove" style="height:auto"> Move</label>
+    <button class="btn primary" id="bGo">Copy</button><button class="btn" id="bUndo" style="display:none">&#8630; Undo last run</button>
+    <button class="btn small" id="bOpenAll">&#9662; Open all</button><button class="btn small" id="bShutAll">&#9656; Close all</button><button class="btn small" id="bNames" title="Every folder name back to its value">Names back to normal</button>
+    <span class="lbl" id="sum"></span>
+  </div>
+  <div id="res"><div id="tree"></div></div>
+</div>
+<div class="ov" id="cg"><div class="card">
+  <h3>&#10010; My grouping</h3>
+  <div class="muted small" style="margin-bottom:8px">A way to sort that the Toolbox doesn't have yet: each line = a folder and the text that puts a file in it. The first line that fits wins. Files that fit no line go into the last folder.</div>
+  <div class="bar2" style="padding:0 0 8px"><span class="lbl">Name of the grouping:</span><input type="text" id="cgName" style="width:220px;margin:0 8px 6px 0" placeholder="e.g. Markups / Issue type"></div>
+  <div id="cgRules"></div>
+  <button class="btn small" id="cgAdd">+ Line</button>
+  <div class="bar2" style="padding:8px 0 0"><span class="lbl">Files that fit no line go into:</span><input type="text" id="cgOther" style="width:180px;margin:0 8px 6px 0" value="Others"></div>
+  <div class="acts"><button class="btn" id="cgDel" style="display:none">Delete this grouping</button><span class="sp"></span><button class="btn" id="cgNo">Cancel</button><button class="btn primary" id="cgOk">Save</button></div>
+</div></div>
+<script>
+var $ = LT.$, esc = LT.esc, fso = LT.fso, cfg, FILES = [], OPEN = {}, scanning = false, stopNow = false, busy = { t0: 0, on: false, k: 0 };
+var BADC = /[\\\/:*?"<>|\u0000-\u001f]/g;
+function FILE() { return LT.dataPath("sort.json"); }
+function load() { cfg = LT.readJson(FILE(), null) || {}; if (cfg.subs == null) cfg.subs = true; cfg.levels = cfg.levels || [{ id: "tower" }, { id: "typo" }]; cfg.names = cfg.names || {}; cfg.custom = cfg.custom || []; cfg.presets = cfg.presets || []; }
+function save() { try { LT.saveJson(FILE(), cfg); } catch (e) { } }
+function U(x) { return LT.trim("" + (x || "")).toUpperCase(); }
+function clean(n) { n = LT.trim(("" + n).replace(BADC, "_")).replace(/[. ]+$/, ""); return n || "_"; }
+
+/* ---------- the ways to sort. Each: id, label, get(file, opt) -> the folder name ("" = no value), none: folder for "no value", opts: [[value, label]] (a choice next to it) ---------- */
+function seqOf(f) { var s = (f.info && f.info.number) || f.base, m = ("" + s).match(/\d{3,}/g); return m ? m[m.length - 1] : ""; }
+function partsOf(f) { return (((f.info && f.info.number) || f.base) + "").toUpperCase().split(/[-_ ]+/); }
+var GROUPINGS = [
+  { id: "tower", label: "Tower", none: "No tower", get: function (f) { return f.info ? f.info.tower : ""; } },
+  { id: "typo", label: "Typology", none: "No typology", get: function (f) { return f.info && f.info.typo != "-" ? f.info.typo : ""; } },
+  { id: "model", label: "Model", none: "No model", get: function (f) { return f.info ? f.info.model : ""; } },
+  { id: "cat", label: "Section", none: "No section", get: function (f) { return f.info ? f.info.cat : ""; } },
+  { id: "scope", label: "Scope", none: "No scope", get: function (f) { return f.info ? f.info.scope : ""; } },
+  { id: "type", label: "File type", none: "No type", get: function (f) { return f.ext ? f.ext.toUpperCase() : ""; } },
+  { id: "series", label: "Series", none: "No series", opts: [["10000", "10000, 20000..."], ["1000", "1000, 2000..."], ["100", "100, 200..."]],
+    get: function (f, o) { var s = seqOf(f), st = +(o || 10000); if (!s) return ""; var n = Math.floor(+s / st) * st; return n + " series"; } },
+  { id: "rev", label: "Revision", none: "No revision", get: function (f) { return f.rev; } },
+  { id: "part", label: "Part of the number", none: "No number", opts: function () { return partChoices(); },
+    get: function (f, o) { var p = partsOf(f), i = +(o || 0); return p.length > i ? p[i] : ""; } },
+  { id: "midp", label: "In the MIDP or not", get: function (f) { return f.info && f.info.inMidp !== false ? "In the MIDP" : "Not in the MIDP"; } },
+  { id: "month", label: "Month changed", none: "No date", get: function (f) { if (!f.t) return ""; var d = new Date(f.t); return d.getFullYear() + "-" + LT.pad(d.getMonth() + 1); } }
+];
+/* parts of the number, with an example from the folder: "Part 5 (e.g. PLN)" */
+function partChoices() { var ex = null; for (var i = 0; i < FILES.length && !ex; i++) if (FILES[i].info) ex = partsOf(FILES[i]); ex = ex || ["5013", "KEO", "T1", "ZZ", "PLN", "INT", "30100"]; var o = []; for (var j = 0; j < ex.length; j++) o.push(["" + j, "part " + (j + 1) + " (e.g. " + ex[j] + ")"]); return o; }
+/* + your own groupings (rules) and any other column of the Drawing Register (e.g. a column added later) */
+function allGroupings() { var a = GROUPINGS.slice(0), i;
+  for (i = 0; i < cfg.custom.length; i++) (function (C) { a.push({ id: C.id, label: C.name, mine: true, none: C.other || "Others", get: function (f) { return ruleOf(C, f); } }); })(cfg.custom[i]);
+  var known = { num: 1, title: 1, cat: 1, tower: 1, typo: 1, model: 1, scope: 1, rev: 1, ok: 1, how: 1, like: 1, inMidp: 1, first: 1, oldTitle: 1, fixes: 1, link: 1, st: 1, stAt: 1, misList: 1, impModel: 1, note: 1, checked: 1 }, seen = {};
+  for (i = 0; i < FILES.length; i++) { var r = FILES[i].info && FILES[i].info.rec; if (!r) continue; for (var k in r) if (r.hasOwnProperty(k) && !known[k] && !seen[k] && typeof r[k] == "string") seen[k] = 1; }
+  for (var c in seen) if (seen.hasOwnProperty(c)) (function (c) { a.push({ id: "reg:" + c, label: c.charAt(0).toUpperCase() + c.substring(1) + " (Register)", none: "No " + c, get: function (f) { return f.info && f.info.rec ? f.info.rec[c] || "" : ""; } }); })(c);
+  return a; }
+function gById(id) { var a = allGroupings(); for (var i = 0; i < a.length; i++) if (a[i].id == id) return a[i]; return null; }
+function ruleOf(C, f) { var n = U(f.name); for (var i = 0; i < (C.rules || []).length; i++) { var r = C.rules[i], h = U(r.has); if (!h) continue;
+    if (r.how == "starts" ? n.indexOf(h) == 0 : r.how == "ends" ? U(f.stem).slice(-h.length) == h : n.indexOf(h) >= 0) return r.to || r.has; } return C.other || "Others"; }
+
+/* ---------- read the folder (a little at a time, with the "still working" box) ---------- */
+function splitRev(stem) { var m = /^(.*?)[-_ ]((?:[A-Z]{1,2}\d{1,3})|(?:\d{2}))$/i.exec(stem); return m && /\d/.test(m[1]) && /[-_]/.test(m[1]) ? { base: m[1], rev: m[2].toUpperCase() } : { base: stem, rev: "" }; }
+function read() { if (scanning) return; FILES = []; if (!cfg.folder || !fso.FolderExists(cfg.folder)) { draw(); return; }
+  scanning = true; stopNow = false; busy.t0 = LT.now(); var queue = [{ d: cfg.folder, rel: "" }], nD = 0;
+  var step = function () { var t = LT.now(), q = null;
+    while (queue.length && LT.now() - t < 150) { q = queue[0];
+      if (!q.fo) { try { q.fo = fso.GetFolder(q.d); q.en = new Enumerator(q.fo.Files); } catch (e) { queue.shift(); continue; } nD++; }
+      var more = false, cnt = 0;
+      try { while (!q.en.atEnd()) { var f = q.en.item(); q.en.moveNext(); cnt++; addFile(f, q); if (cnt % 100 == 0 && LT.now() - t >= 150) break; } more = !q.en.atEnd(); } catch (x) { more = false; }
+      if (more) break; queue.shift();
+      if (cfg.subs) try { for (var s2 = new Enumerator(q.fo.SubFolders); !s2.atEnd(); s2.moveNext()) { var sf = s2.item(); if (!(sf.Attributes & 2)) queue.push({ d: "" + sf.Path, rel: (q.rel ? q.rel + "\\" : "") + sf.Name }); } } catch (x2) { }
+      q.fo = q.en = null; }
+    if (queue.length && !stopNow) { busyShow("Reading the folder&hellip;", "<b>" + FILES.length + "</b> files &middot; <b>" + nD + "</b> folders read &middot; <b>" + queue.length + "</b> to go", q ? q.d : ""); window.setTimeout(step, 1); return; }
+    scanning = false; busyHide(); $("readN").innerHTML = FILES.length + " file(s)" + (queue.length ? ' <span class="warn">&ndash; stopped part way</span>' : "") + " &middot; " + countKnown() + " found in the Drawing Register"; draw(); };
+  step(); }
+function addFile(f, q) { var n = "" + f.Name; if (f.Attributes & 6 || /^~\$|^thumbs\.db$|^desktop\.ini$/i.test(n)) return;
+  var i = n.lastIndexOf("."), stem = i > 0 ? n.substring(0, i) : n, sp = splitRev(stem), tm = 0; try { tm = +new Date(f.DateLastModified) || 0; } catch (e) { }
+  var info = null; try { info = LT.dwgInfo(n); } catch (e2) { }
+  FILES.push({ name: n, stem: stem, ext: i > 0 ? n.substring(i + 1).toLowerCase() : "", base: sp.base, rev: sp.rev, full: "" + f.Path, rel: q.rel, t: tm, info: info }); }
+function countKnown() { var n = 0; for (var i = 0; i < FILES.length; i++) if (FILES[i].info) n++; return n; }
+function busyShow(what, counts, where) { var s = Math.round((LT.now() - busy.t0) / 1000), b = $("busy");
+  $("busyW").innerHTML = what; $("busyN").innerHTML = counts + " &middot; " + Math.floor(s / 60) + ":" + LT.pad(s % 60); $("busyF").innerHTML = where ? esc(where.length > 90 ? "…" + where.slice(-89) : where) : "&nbsp;";
+  busy.k++; var sp = b.getElementsByTagName("div")[0]; sp.style.transform = sp.style.msTransform = "rotate(" + (busy.k * 40 % 360) + "deg)"; if (!busy.on) { b.style.display = "block"; busy.on = true; } }
+function busyHide() { $("busy").style.display = "none"; busy.on = false; }
+
+/* ---------- which files, and their folder path ---------- */
+function picked() { var ty = {}, any = false, a = (LT.trim($("types").value) || "").toLowerCase().split(/[\s,;\/+]+/), i;
+  for (i = 0; i < a.length; i++) if (a[i]) { ty[a[i].replace(/^\./, "")] = 1; any = true; }
+  var L = []; for (i = 0; i < FILES.length; i++) if (!any || ty[FILES[i].ext]) L.push(FILES[i]);
+  if (!$("latest").checked) return L;
+  var best = {}, key = function (f) { return U(f.base) + "|" + f.ext; };   /* the same name but for the revision (a markup of it is its own file) */
+  for (i = 0; i < L.length; i++) { var k = key(L[i]), b = best[k]; if (!b || LT.revCmp(L[i].rev, b.rev) > 0) best[k] = L[i]; }
+  var o = []; for (i = 0; i < L.length; i++) if (best[key(L[i])] === L[i]) o.push(L[i]); return o; }
+function folderName(lv, val, G) { var k = lv.id + (lv.opt != null ? "/" + lv.opt : "") + ":" + val, c = cfg.names[k]; return clean(c != null && c !== "" ? c : val || G.none || "Others"); }
+function pathOf(f) { var p = []; for (var i = 0; i < cfg.levels.length; i++) { var lv = cfg.levels[i], G = gById(lv.id); if (!G) continue; var v = LT.trim("" + (G.get(f, lv.opt) || "")); p.push({ lv: lv, val: v, name: folderName(lv, v, G) }); } return p; }
+function tree() { var root = { kids: {}, order: [], files: [], n: 0 }, L = picked();
+  for (var i = 0; i < L.length; i++) { var p = pathOf(L[i]), node = root; node.n++;
+    for (var j = 0; j < p.length; j++) { var nm = p[j].name, key = nm.toUpperCase(); if (!node.kids[key]) { node.kids[key] = { name: nm, val: p[j].val, lv: p[j].lv, kids: {}, order: [], files: [], n: 0, path: (node.path ? node.path + "\\" : "") + nm }; node.order.push(key); } node = node.kids[key]; node.n++; }
+    node.files.push(L[i]); }
+  var srt = function (n) { n.order.sort(function (a, b) { var x = n.kids[a].name, y = n.kids[b].name, nx = parseFloat(x), ny = parseFloat(y); if (!isNaN(nx) && !isNaN(ny) && nx != ny) return nx - ny; return x < y ? -1 : x > y ? 1 : 0; }); for (var i = 0; i < n.order.length; i++) srt(n.kids[n.order[i]]); }; srt(root);
+  return root; }
+
+/* ---------- draw: the groupings, the chosen order, the folders to be made ---------- */
+function draw() { var A = allGroupings(), on = {}, i, h = [];
+  for (i = 0; i < cfg.levels.length; i++) on[cfg.levels[i].id] = 1;
+  for (i = 0; i < A.length; i++) h.push('<label class="gch' + (on[A[i].id] ? " on" : "") + '"' + (A[i].mine ? ' title="Your grouping - right-click to change it"' : "") + ' data-gid="' + esc(A[i].id) + '"><input type="checkbox" data-g="' + esc(A[i].id) + '"' + (on[A[i].id] ? " checked" : "") + ">" + (A[i].mine ? "&#9733; " : "") + esc(A[i].label) + "</label>");
+  $("chips").innerHTML = h.join("");
+  var lv = ['<span class="lbl muted">Folders:</span><span class="lbl">' + esc(fso.GetFileName(cfg.dest || "") || "(into...)") + "</span>"];
+  for (i = 0; i < cfg.levels.length; i++) { var L = cfg.levels[i], G = gById(L.id); if (!G) continue; var op = typeof G.opts == "function" ? G.opts() : G.opts;
+    lv.push('<span class="sep">&rsaquo;</span><span class="lvp">' + (i ? '<span class="mv" data-mv="' + i + '|-1" title="Earlier (a level up)">&#9664;</span>' : "") + esc(G.label));
+    if (op) { lv.push('<select data-op="' + i + '">'); for (var q = 0; q < op.length; q++) lv.push('<option value="' + esc(op[q][0]) + '"' + ("" + (L.opt == null ? op[0][0] : L.opt) == op[q][0] ? " selected" : "") + ">" + esc(op[q][1]) + "</option>"); lv.push("</select>"); }
+    lv.push((i < cfg.levels.length - 1 ? '<span class="mv" data-mv="' + i + '|1" title="Later (a level down)">&#9654;</span>' : "") + '<span class="mv" data-rm="' + i + '" title="Take it out">&#10005;</span></span>'); }
+  if (!cfg.levels.length) lv.push('<span class="lbl muted">&ndash; tick at least one above</span>');
+  $("lv").innerHTML = lv.join("");
+  $("folderLbl").innerHTML = cfg.folder ? esc(cfg.folder) : '<span class="muted">not picked</span>'; $("subs").checked = cfg.subs !== false;
+  $("destLbl").innerHTML = cfg.dest ? esc(cfg.dest) : '<span class="muted">pick where the folders go</span>';
+  $("mMove").checked = !!cfg.move; $("mCopy").checked = !cfg.move; $("bGo").innerHTML = cfg.move ? "Move" : "Copy";
+  $("bUndo").style.display = (cfg.last || []).length ? "" : "none";
+  drawTree(); }
+function drawTree() {
+  if (!cfg.folder) { $("tree").innerHTML = '<div class="muted" style="padding:20px;line-height:1.8"><b>Sort a folder&rsquo;s files into new folders.</b><br>1. Pick the folder &middot; 2. Tick how to sort (one or more, in the order you want the folders) &middot; 3. Pick where the folders go, then Copy or Move.<br>You see every folder first, and can rename any of them.</div>'; $("sum").innerHTML = ""; return; }
+  if (!FILES.length) { $("tree").innerHTML = '<div class="muted" style="padding:20px">' + (scanning ? "Reading..." : "No files in this folder.") + "</div>"; $("sum").innerHTML = ""; return; }
+  var R = tree(), h = [], nF = 0;
+  var walk = function (n, dep) { for (var i = 0; i < n.order.length; i++) { var k = n.kids[n.order[i]], op = OPEN[k.path] !== false && (OPEN[k.path] || dep < 1); nF++;
+      var dflt = clean(k.val || (gById(k.lv.id) || {}).none || "Others");
+      h.push('<div class="tf" style="padding-left:' + (dep * 22) + 'px"><span class="ar" data-op2="' + esc(k.path) + '">' + (op ? "&#9660;" : "&#9654;") + '</span>&#128193; <input type="text" class="fnm" data-nm="' + esc(k.lv.id + (k.lv.opt != null ? "/" + k.lv.opt : "") + ":" + k.val) + '" value="' + esc(k.name) + '" title="Type to rename this folder (' + esc(dflt) + ')"><span class="cnt muted">' + k.n + " file" + (k.n == 1 ? "" : "s") + "</span></div>");
+      if (op) { walk(k, dep + 1); for (var j = 0; j < k.files.length && j < 200; j++) h.push('<div class="tfl muted" style="padding-left:' + ((dep + 1) * 22 + 22) + 'px">' + esc(k.files[j].name) + "</div>"); if (k.files.length > 200) h.push('<div class="tfl muted" style="padding-left:' + ((dep + 1) * 22 + 22) + 'px">... and ' + (k.files.length - 200) + " more</div>"); } } };
+  walk(R, 0);
+  if (!cfg.levels.length) h.push('<div class="muted" style="padding:14px">Tick how to sort (2).</div>');
+  $("tree").innerHTML = h.join(""); $("sum").innerHTML = "<b>" + R.n + "</b> file(s) into <b>" + nF + "</b> folder(s)"; }
+
+/* ---------- copy / move (never overwrites; Undo) ---------- */
+function go() { var move = !!cfg.move, dest = cfg.dest, L = picked(), todo = [], skip = [], done = [], made = [];
+  if (!cfg.levels.length) { alert("Tick how to sort first (2)."); return; }
+  if (!dest) { $("bDest").onclick(); dest = cfg.dest; if (!dest) return; }
+  if (!L.length) { alert("No files to " + (move ? "move" : "copy") + "."); return; }
+  for (var i = 0; i < L.length; i++) { var p = pathOf(L[i]), dir = dest; for (var j = 0; j < p.length; j++) dir += "\\" + p[j].name; todo.push({ from: L[i].full, dir: dir, to: dir + "\\" + L[i].name }); }
+  if (!confirm((move ? "MOVE " : "Copy ") + todo.length + " file(s) into folders in\n" + dest + "?\n\n" + todo.slice(0, 6).map(function (x) { return x.to.substring(dest.length + 1); }).join("\n") + (todo.length > 6 ? "\n..." : "") + (move ? "\n\nMove takes them out of where they are now (Undo puts them back)." : "\n\nThe originals stay where they are.") + "\nNothing is ever overwritten.")) return;
+  for (var t = 0; t < todo.length; t++) { var x = todo[t];
+    if (x.to.toLowerCase() == x.from.toLowerCase()) continue;
+    if (x.to.length >= 260) { skip.push(fso.GetFileName(x.from) + " (path too long)"); continue; }
+    if (fso.FileExists(x.to)) { skip.push(fso.GetFileName(x.from) + " (already there)"); continue; }
+    try { var dd = x.dir, nw = []; while (dd.length > dest.length && !fso.FolderExists(dd)) { nw.unshift(dd); dd = fso.GetParentFolderName(dd); } LT.mkdirs(x.dir); for (var q = 0; q < nw.length; q++) made.push(nw[q]);
+      if (move) fso.MoveFile(x.from, x.to); else fso.CopyFile(x.from, x.to, false); done.push([x.from, x.to]); } catch (e) { skip.push(fso.GetFileName(x.from) + " (" + (e.message || "open in another program?") + ")"); } }
+  cfg.last = done; cfg.made = made; cfg.lastMove = move; save();
+  try { var log = [["From", "To", "Done"]]; for (var g = 0; g < done.length; g++) log.push([done[g][0], done[g][1], move ? "moved" : "copied"]); LT.mkdirs(LT.exportsDir()); LT.writeCsv(LT.exportsDir() + "\\Sorted_" + LT.stamp() + ".csv", log); } catch (e3) { }
+  if (skip.length) alert("Not " + (move ? "moved" : "copied") + " (" + skip.length + "):\n" + skip.slice(0, 15).join("\n") + (skip.length > 15 ? "\n..." : ""));
+  LT.toast(done.length + " file(s) " + (move ? "moved" : "copied") + " into " + (fso.GetFileName(dest) || dest));
+  if (move) read(); else draw();
+  if (done.length) try { LT.open(dest); } catch (e4) { } }
+function undo() { var L = cfg.last || [], n = 0; if (!L.length) return;
+  if (!confirm(cfg.lastMove ? "Move the " + L.length + " file(s) back where they were?" : "Remove the " + L.length + " copies made last time? (The originals stay.)")) return;
+  for (var i = 0; i < L.length; i++) try { if (!fso.FileExists(L[i][1])) continue; if (cfg.lastMove) { if (!fso.FileExists(L[i][0])) { fso.MoveFile(L[i][1], L[i][0]); n++; } } else { fso.DeleteFile(L[i][1], true); n++; } } catch (e) { }
+  var M = (cfg.made || []).slice(0).sort(function (a, b) { return b.length - a.length; }); for (var j = 0; j < M.length; j++) try { var fo = fso.GetFolder(M[j]); if (!fo.Files.Count && !fo.SubFolders.Count) fso.DeleteFolder(M[j], true); } catch (e2) { }
+  var wasMove = cfg.lastMove; cfg.last = []; cfg.made = []; save(); LT.toast("Undone: " + n + " file(s)"); if (wasMove) read(); else draw(); }
+
+/* ---------- My grouping (rules) ---------- */
+var cgEd = null;
+function cgOpen(C) { cgEd = C || { id: "c" + LT.now(), name: "", rules: [{ to: "", has: "", how: "has" }], other: "Others" }; $("cgName").value = cgEd.name; $("cgOther").value = cgEd.other || "Others"; $("cgDel").style.display = C ? "" : "none"; cgDraw(); $("cg").style.display = "block"; try { $("cgName").focus(); } catch (e) { } }
+function cgRead() { var rows = $("cgRules").getElementsByTagName("div"), o = []; for (var i = 0; i < rows.length; i++) { var ins = rows[i].getElementsByTagName("input"), s = rows[i].getElementsByTagName("select")[0]; o.push({ to: LT.trim(ins[0].value), has: LT.trim(ins[1].value), how: s.value }); } cgEd.rules = o; }
+function cgDraw() { var h = []; for (var i = 0; i < cgEd.rules.length; i++) { var r = cgEd.rules[i]; h.push('<div><input type="text" placeholder="Folder (e.g. Markups)" style="width:190px" value="' + esc(r.to) + '"><select><option value="has"' + (r.how == "has" ? " selected" : "") + '>name has</option><option value="starts"' + (r.how == "starts" ? " selected" : "") + '>name starts with</option><option value="ends"' + (r.how == "ends" ? " selected" : "") + '>name ends with</option></select><input type="text" placeholder="text, e.g. MARKUP" style="width:200px" value="' + esc(r.has) + '"></div>'); } $("cgRules").innerHTML = h.join(""); }
+
+/* ---------- events ---------- */
+$("bFolder").onclick = function () { var f = LT.pickFolder("Pick the folder to sort"); if (f) { cfg.folder = f; OPEN = {}; save(); draw(); read(); } };
+$("subs").onclick = function () { cfg.subs = this.checked; save(); read(); };
+$("bRead").onclick = read; $("busyStop").onclick = function () { stopNow = true; };
+$("bDest").onclick = function () { var f = LT.pickFolder("Where should the new folders go?"); if (f) { cfg.dest = f; save(); draw(); } };
+$("mCopy").onclick = $("mMove").onclick = function () { cfg.move = $("mMove").checked; save(); draw(); };
+$("bGo").onclick = go; $("bUndo").onclick = undo;
+$("types").onkeyup = function () { cfg.types = this.value; save(); drawTree(); }; $("latest").onclick = function () { cfg.latest = this.checked; save(); drawTree(); };
+$("chips").onclick = function (e) { e = e || window.event; var t = e.target || e.srcElement, g = t.getAttribute && t.getAttribute("data-g"); if (g == null) return;
+  if (t.checked) cfg.levels.push({ id: g }); else for (var i = cfg.levels.length - 1; i >= 0; i--) if (cfg.levels[i].id == g) cfg.levels.splice(i, 1);
+  save(); draw(); };
+$("chips").oncontextmenu = function (e) { e = e || window.event; var c = LT.up(e.target || e.srcElement, "data-gid"); if (!c) return true; var id = c.getAttribute("data-gid"); for (var i = 0; i < cfg.custom.length; i++) if (cfg.custom[i].id == id) { cgOpen(cfg.custom[i]); return false; } return true; };
+$("lv").onclick = function (e) { e = e || window.event; var t = e.target || e.srcElement, m = t.getAttribute && t.getAttribute("data-mv"), r = t.getAttribute && t.getAttribute("data-rm");
+  if (m) { var p = m.split("|"), i = +p[0], j = i + +p[1]; if (j < 0 || j >= cfg.levels.length) return; var x = cfg.levels[i]; cfg.levels[i] = cfg.levels[j]; cfg.levels[j] = x; save(); draw(); }
+  if (r != null) { cfg.levels.splice(+r, 1); save(); draw(); } };
+$("lv").onchange = function (e) { e = e || window.event; var t = e.target || e.srcElement, i = t.getAttribute && t.getAttribute("data-op"); if (i == null) return; cfg.levels[+i].opt = t.value; save(); draw(); };
+$("tree").onclick = function (e) { e = e || window.event; var t = e.target || e.srcElement, a = t.getAttribute && t.getAttribute("data-op2"); if (a == null) return; var cur = t.innerHTML.charCodeAt(0) == 9660; OPEN[a] = !cur; var sc = $("res").scrollTop; drawTree(); $("res").scrollTop = sc; };
+$("tree").onchange = function (e) { e = e || window.event; var t = e.target || e.srcElement, k = t.getAttribute && t.getAttribute("data-nm"); if (k == null) return; var v = LT.trim(t.value), base = k.substring(k.indexOf(":") + 1);
+  if (!v || v == base) delete cfg.names[k]; else cfg.names[k] = v; save(); var sc = $("res").scrollTop; drawTree(); $("res").scrollTop = sc; };
+$("tree").onkeydown = function (e) { e = e || window.event; var t = e.target || e.srcElement; if (e.keyCode == 13 && t.getAttribute && t.getAttribute("data-nm") != null) { t.blur(); if (e.preventDefault) e.preventDefault(); return false; } };
+$("bOpenAll").onclick = function () { var R = tree(), w = function (n) { for (var i = 0; i < n.order.length; i++) { OPEN[n.kids[n.order[i]].path] = true; w(n.kids[n.order[i]]); } }; w(R); drawTree(); };
+$("bShutAll").onclick = function () { var R = tree(), w = function (n) { for (var i = 0; i < n.order.length; i++) { OPEN[n.kids[n.order[i]].path] = false; w(n.kids[n.order[i]]); } }; w(R); drawTree(); };
+$("bNames").onclick = function () { if (!confirm("Put every folder name back to its value?")) return; cfg.names = {}; save(); drawTree(); };
+$("bMine").onclick = function () { cgOpen(null); };
+$("cgAdd").onclick = function () { cgRead(); cgEd.rules.push({ to: "", has: "", how: "has" }); cgDraw(); };
+$("cgNo").onclick = function () { $("cg").style.display = "none"; };
+$("cgDel").onclick = function () { if (!confirm('Delete the grouping "' + cgEd.name + '"?')) return; for (var i = cfg.custom.length - 1; i >= 0; i--) if (cfg.custom[i].id == cgEd.id) cfg.custom.splice(i, 1); for (var j = cfg.levels.length - 1; j >= 0; j--) if (cfg.levels[j].id == cgEd.id) cfg.levels.splice(j, 1); save(); $("cg").style.display = "none"; draw(); };
+$("cgOk").onclick = function () { cgRead(); cgEd.name = LT.trim($("cgName").value); cgEd.other = LT.trim($("cgOther").value) || "Others";
+  var ok = []; for (var i = 0; i < cgEd.rules.length; i++) if (cgEd.rules[i].has) ok.push(cgEd.rules[i]); cgEd.rules = ok;
+  if (!cgEd.name) { alert("Give the grouping a name."); return; } if (!ok.length) { alert("Add at least one line (a folder and its text)."); return; }
+  var found = false; for (var j = 0; j < cfg.custom.length; j++) if (cfg.custom[j].id == cgEd.id) { cfg.custom[j] = cgEd; found = true; }
+  if (!found) { cfg.custom.push(cgEd); cfg.levels.push({ id: cgEd.id }); } save(); $("cg").style.display = "none"; draw(); };
+$("bPre").onclick = function (e) { var r = this.getBoundingClientRect(), m = [];
+  for (var i = 0; i < cfg.presets.length; i++) (function (P) { m.push({ label: "&#9733; " + esc(P.name) + ' <span class="muted">' + esc(P.levels.map(function (l) { var G = gById(l.id); return G ? G.label : l.id; }).join(" › ")) + "</span>", fn: function () { cfg.levels = JSON.parse(JSON.stringify(P.levels)); $("types").value = cfg.types = P.types || ""; $("latest").checked = cfg.latest = !!P.latest; save(); draw(); } }); })(cfg.presets[i]);
+  if (cfg.presets.length) m.push("-");
+  m.push({ label: "Save this sorting as...", fn: function () { if (!cfg.levels.length) { alert("Tick how to sort first."); return; } var n = prompt("Name (e.g. Tower > Typology > File type):", cfg.levels.map(function (l) { var G = gById(l.id); return G ? G.label : l.id; }).join(" > ")); if (!n || !LT.trim(n)) return;
+    for (var j = cfg.presets.length - 1; j >= 0; j--) if (cfg.presets[j].name.toLowerCase() == LT.trim(n).toLowerCase()) cfg.presets.splice(j, 1);
+    cfg.presets.push({ name: LT.trim(n), levels: JSON.parse(JSON.stringify(cfg.levels)), types: cfg.types || "", latest: !!cfg.latest }); save(); LT.toast("Saved: " + LT.trim(n)); } });
+  if (cfg.presets.length) m.push({ label: "Delete a saved one &#9656;", fn: function () { var d = []; for (var k = 0; k < cfg.presets.length; k++) (function (k) { d.push({ label: esc(cfg.presets[k].name), fn: function () { cfg.presets.splice(k, 1); save(); } }); })(k); LT.menu(r.left, r.bottom + 2, d); } });
+  LT.menu(r.left, r.bottom + 2, m); (e || window.event).cancelBubble = true; };
+function look() { LT.applyLook([".num{background:{accent};color:{accText};border-radius:{rc}px}", ".gch{border:1px solid {line};border-radius:{rc}px;background:{panel}}.gch.on{background:{accSoft};border-color:{accent};color:{accent}}",
+  ".lvp{background:{accSoft};color:{accent};border-radius:{rc}px}.lvp .mv:hover{color:{text}}.sep{color:{muted}}.tf .ar{color:{muted}}.tf input.fnm{background:transparent;border:1px solid transparent}.tf input.fnm:hover,.tf input.fnm:focus{border-color:{line};background:{panel}}",
+  "#busy{background:{panel};border:1px solid {line};border-radius:{r2}px;box-shadow:0 10px 30px rgba(0,0,0,.18)}#busy .bsp{border-color:{line};border-top-color:{accent}}#busyF{color:{muted};border-top:1px solid {line}}"]); }
+window.ltTheme = look; window.ltReload = function () { load(); draw(); read(); };
+window.ltReceive = function (what, value) { if (what == "open-folder" && fso.FolderExists(value) && value != cfg.folder) { cfg.folder = value; OPEN = {}; save(); draw(); read(); } };
+look(); load(); $("types").value = cfg.types || ""; $("latest").checked = !!cfg.latest; draw(); read(); LT.tabKeys();
+</script>
+</body>
+</html>

@@ -45,5 +45,6 @@ module.exports = async ({ page, out }) => {
   await page.click('.nb[data-k="files"]'); await page.waitForTimeout(500);
   const b = page.frame({ url: /files\.html/ }); await b.evaluate(() => { folder = 'C:\\Grp'; });
   await b.click('#bSortTT'); await page.waitForTimeout(900);
-  ok(await g.evaluate(() => $('cf').style.display == 'block' && cfg.folder == 'C:\\Grp'), 'Bulk Files: "Sort into Tower / Typology / Model folders" opens Folder Check > Groups with the window');
+  await page.waitForTimeout(600); const so = page.frame({ url: /sort\.html/ });
+  ok(so && await so.evaluate(() => cfg.folder == 'C:\\Grp' && FILES.length == 6), 'Bulk Files: "Sort into folders..." opens Folder Check > Sort into folders on that folder');
 };

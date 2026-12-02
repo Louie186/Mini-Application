@@ -347,6 +347,8 @@ One point per line; **Tab** = one level in, **Shift+Tab** = out (or paste a list
   - The drawing keeps its Tower / Typology / Model, status, link and sets
   - The old number and the reason stay as a note: under the title, in **History ▾ → Drawing numbers corrected**, and in the Excel export's **NOTE** column
   - Searching the old number still finds it. A MIDP that still has the old number is read as the corrected one (not new / removed)
+- **Select many rows** (like My sets / File Explorer): **click** a row = just that one · **Ctrl+click** = add / take off · **Shift+click** = every row in between · **Ctrl+A** = all shown · **Esc** = none. Selected rows are highlighted; the bar on top (**Set Tower / Typology…**, **Set scope ▾**, **Status**) and the right-click menu work on all of them. The tick boxes still work too
+- **The list stays where you were** after you change something (scope, status, Tower / Typology, a corrected number…) – up / down and sideways
 - **Scope** column – your own grouping of drawings (e.g. *Interiors, Facade, Landscape*): tick drawings → **Set scope ▾** (or right-click → **Scope ▸**) → pick one or **New scope…**. Filter it like any column; it's in the Excel export, and Folder Check › Sort into folders can sort by it
 - **🔁 Renumbered drawings** (e.g. `…-PLN-INT-30170` became `…-SEC-INT-30170`):
   - **While a new MIDP loads:** the *New MIDP* window lists **Renumbered** pairs – a drawing that left the MIDP and a new one that is clearly the same drawing. It checks: same sequence (30170), same title, same place in the MIDP (same neighbours), only 1–2 parts of the number changed, same revision

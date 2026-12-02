@@ -755,8 +755,11 @@ var LT = (function () {
     return o; };
 
   /* ---------- version + "What's new" (shown once after an update; newest first) ---------- */
-  L.VERSION = "2026.12.12";
+  L.VERSION = "2026.12.13";
   L.WHATS_NEW = [
+    { v: "2026.12.13", items: [
+      "Drawing Register: select rows like in My sets - click a row = just that one, Ctrl+click = add / take off, Shift+click = every row in between, Ctrl+A = all shown, Esc = none. Then Set scope \u25be, Set Tower / Typology..., Status, or right-click for all of them at once",
+      "Drawing Register: after you change a row (scope, status, Tower / Typology...) the list stays where you were - up / down and sideways"] },
     { v: "2026.12.12", items: [
       "Folder Check > \u26a1 Quick check (opens first): one line - folder(s), against the MIDP (whole, or by Section / Tower / Typology / Scope, a My set, or only what's in the folder), expected file types, ignore revision on / off - then \u25b6 Check. Four cards: 1. drawing numbers vs the MIDP (missing, not on the list, revision not as the MIDP), 2. quantity per file type (expected / drawings / files), 3. duplicates (the same drawing + type twice - different revisions or a copy) with Keep the latest, 4. the rest: missing one of its types, empty files, named differently, not a drawing, name not as the rule. Click a card for the list; Copy the summary for an email; \u2605 Saved checks"] },
     { v: "2026.12.11", items: [

@@ -162,7 +162,12 @@ Three steps on screen. Nothing changes on disk until you click **▶ Preview and
   - Click a stop: what happened there, with dates, underneath. Click it again (or **Open in …**) to jump to that tab
   - **Side branches**: tasks found while doing it, follow-ups, and what it waits for – click one to see its own journey
   - **Copy as text** – the whole journey for an email or a note
-  - Built from the task's timeline and its Delegate history, so older tasks show a journey too
+  - Built from the task's timeline and what the other tabs saved, so older tasks show a journey too:
+    - **Transmittal** – transmittals made for the task (from its Delegate task) or carrying its drawings, and their **replies** (Status C / D shows red)
+    - **Drawing Register** – a newer MIDP that retitled, removed or added the task's drawings
+    - **Folder Check** – a Check of a **My set** adds a note to the open tasks that follow that set (*Folder Check: 11 of 12 OK in Prints*)
+  - **✎ Plan the route** – tick the stops the task should pass (Checklist, Task folder, Delegate, Transmittal, Reply, Folder Check); the ones not reached yet show **grey**. **Save as template** keeps the plan – or, with no plan, the route the task actually took – so the next task starts with it
+  - **Close-out pack** – gets a **Journey.html** page: the line and each stop's history (a plain page, no scripts)
 - **📘 From the MIDP…** (task window, under the checklist) – a drawing list straight from the **current MIDP** (Drawing Register), e.g. *print every serviced apartment drawing* or *every 1BRA drawing*:
   1. Type words (`serviced apartment`, `1BRA`, `enlarged plan`) and / or pick **Section**, **Tower**, **Typology** – the matching drawings show at once (only drawings in the current MIDP)
   2. **Nothing is ticked by itself** – tick the ones you want: click anywhere on a row, **Shift + click** = every row in between, **Tick all** for the whole result. Ticks **stay while you search again**, so you can pick from several searches (the count shows how many came from earlier searches) → **Add as checklist items** (in MIDP order). Each drawing becomes an item (`TL-001.1  T1-ZZ-DR-A-2101 – Serviced Apartment 1BR Type A – Plan`) with the drawing as its reference – give items a person / date like any other
@@ -460,6 +465,7 @@ Five views (pick the folder once – every view uses it), plus **🔧 Tools ▾*
 2. **✅ Checklist** – a checklist (**My set**, Excel / CSV, pasted) against the folder that goes out: remaining, wrong revision, missing file types, extra files, old revisions – and **Collect** – see *Check all*
 3. **🏷 Revisions** – does a folder (or a list) have the revision it should? See *Revisions*
 4. **🔎 Find** – where are these drawings? One, many, an Excel / CSV list, or **From My set** – in folders and subfolders
+   - **Big or network folders:** a box shows it's still working – files and folders read so far, folders to go, the folder it's in and the time so far – with **Stop**. The circle turns a notch each time a bit more is read, so if it's turning, it's working. The same box shows in **✅ Check**
 5. **📝 Review** – the folder is your checklist: mark each drawing Checked / Comments (mark-ups too) / Not OK, with notes
 - **🔧 Tools ▾:** the classic **Submission check**, **Names** (naming rule), **Compare** (last submission vs this one), **Superseded** (move old revisions out)
 - Tower · Typology · Model is **one compact column** in every list (the model opens with a click; the full name on hover)

@@ -33,11 +33,15 @@
 .ddb{min-width:200px;max-width:340px;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin:0}
 .setup .sp{flex:1 1 auto}.setup #bRun{margin:0 0 6px}.setup #bRep{margin:0 0 6px}
 .fixn{font-family:Consolas,monospace;font-size:.9em}
+#busy{display:none;position:fixed;left:50%;top:140px;width:460px;margin-left:-230px;z-index:50;padding:18px 20px 16px;box-sizing:border-box}
+#busy .bsp{float:left;width:30px;height:30px;margin:2px 14px 0 0;border-radius:50%;border-width:4px;border-style:solid;box-sizing:border-box}
+#busyW{font-weight:bold;font-size:1.08em}#busyN{margin-top:4px}#busyF{font-size:.85em;margin-top:6px;word-wrap:break-word;font-family:Consolas,monospace;clear:both;padding-top:6px}#busyT{font-size:.85em;margin-top:6px}#busy .acts{margin-top:10px;text-align:right}
 </style>
 <script src="../../core/lt-core.js"></script>
 <script src="../../core/lt-transmittal.js"></script>
 </head>
 <body>
+<div id="busy" role="status"><div class="bsp"></div><div id="busyW"></div><div id="busyN"></div><div id="busyF"></div><div id="busyT" class="muted"></div><div class="acts"><button class="btn" id="busyStop">Stop</button></div></div>
 <div id="app">
   <div class="tb" id="setup">
     <button class="pill" id="bFold" title="The folder(s) to check"></button>
@@ -120,7 +124,36 @@ function items() {
   for (var r = L.headRow + 1; r < L.table.length; r++) { var n = LT.cell(L.table[r], iN); if (!n || !LT.isDocNo(n) && !/^\d{3,}$/.test(n)) continue; add(n, LT.cell(L.table[r], iR), LT.cell(L.table[r], iT), LT.cell(L.table[r], iF)); }
   return out;
 }
+/* SC: folders read beforehand, a little at a time (scanAhead), so a big folder never freezes the window; scan() uses them */
+var SC = null, scanning = false, stopNow = false, busy = { t0: 0, on: false, k: 0 };
+function scanAhead(roots, deep, done) {
+  SC = {}; scanning = true; stopNow = false; busy.t0 = LT.now(); var nF = 0, nD = 0, queue = [];
+  for (var r = 0; r < roots.length; r++) { SC[roots[r].toLowerCase() + "|" + deep] = []; queue.push({ d: roots[r], rel: "", root: roots[r] }); }
+  var step = function () { var t = LT.now(), q = null;
+    while (queue.length && LT.now() - t < 150) { q = queue[0]; var out = SC[q.root.toLowerCase() + "|" + deep];
+      if (!q.fo) { try { q.fo = fso.GetFolder(q.d); q.en = new Enumerator(q.fo.Files); } catch (e) { queue.shift(); continue; } nD++; }
+      var more = false, cnt = 0;
+      try { while (!q.en.atEnd()) { var f = q.en.item(); q.en.moveNext(); nF++; cnt++; scanFile(out, f, q.root, q.rel, q.d); if (cnt % 100 == 0 && LT.now() - t >= 150) break; } more = !q.en.atEnd(); } catch (x) { more = false; }
+      if (more) break;
+      queue.shift();
+      if (deep) try { var s2 = new Enumerator(q.fo.SubFolders); for (; !s2.atEnd(); s2.moveNext()) { var sf = s2.item(); if (!(sf.Attributes & 6) && !/^_superseded$/i.test("" + sf.Name)) queue.push({ d: "" + sf.Path, rel: (q.rel ? q.rel + "\\" : "") + sf.Name, root: q.root }); } } catch (x2) { }
+      q.fo = q.en = null; }
+    if (queue.length && !stopNow) { busyShow("Reading the folders&hellip;", "<b>" + fmtN(nF) + "</b> files &middot; <b>" + fmtN(nD) + "</b> folders read &middot; <b>" + fmtN(queue.length) + "</b> folders to go", q ? q.d : ""); window.setTimeout(step, 1); return; }
+    var stopped = !!queue.length; scanning = false; busyHide();
+    if (stopped) { SC = null; LT.toast("Stopped - nothing checked"); return; }
+    try { done(); } finally { SC = null; } };
+  step(); }
+function scanFile(out, f, root, rel, d) { var n = "" + f.Name; if (f.Attributes & 6 || /^~\$|^thumbs\.db$|^desktop\.ini$|^_review/i.test(n)) return;
+  var i = n.lastIndexOf("."), stem = i > 0 ? n.substring(0, i) : n, sp = split(stem); out.push({ name: n, stem: stem, ext: i > 0 ? n.substring(i + 1).toLowerCase() : "", base: sp.base, rev: sp.rev, full: "" + f.Path, rel: rel, size: +f.Size || 0, root: root, dir: "" + d }); }
+function fmtN(n) { return ("" + n).replace(/\B(?=(\d{3})+(?!\d))/g, ","); }
+function busyShow(what, counts, where) { var s = Math.round((LT.now() - busy.t0) / 1000), b = $("busy");
+  $("busyW").innerHTML = what; $("busyN").innerHTML = counts; $("busyF").innerHTML = where ? LT.esc(where.length > 90 ? "\u2026" + where.slice(-89) : where) : "&nbsp;";
+  $("busyT").innerHTML = Math.floor(s / 60) + ":" + LT.pad(s % 60) + (s >= 20 ? " &middot; large or network folders can take a few minutes" : "");
+  busy.k++; var sp = b.getElementsByTagName("div")[0]; sp.style.transform = sp.style.msTransform = "rotate(" + (busy.k * 40 % 360) + "deg)";
+  if (!busy.on) { b.style.display = "block"; busy.on = true; } }
+function busyHide() { $("busy").style.display = "none"; busy.on = false; }
 function scan(root, deep) {
+  if (SC && SC[root.toLowerCase() + "|" + deep]) return SC[root.toLowerCase() + "|" + deep];
   var out = [], walk = function (d, rel) { var fo; try { fo = fso.GetFolder(d); } catch (e) { return; }
     var e2 = new Enumerator(fo.Files); for (; !e2.atEnd(); e2.moveNext()) { var f = e2.item(), n = "" + f.Name; if (f.Attributes & 6 || /^~\$|^thumbs\.db$|^desktop\.ini$|^_review/i.test(n)) continue;
       var i = n.lastIndexOf("."), stem = i > 0 ? n.substring(0, i) : n, sp = split(stem); out.push({ name: n, stem: stem, ext: i > 0 ? n.substring(i + 1).toLowerCase() : "", base: sp.base, rev: sp.rev, full: "" + f.Path, rel: rel, size: +f.Size || 0, root: root, dir: "" + d }); }
@@ -176,6 +209,8 @@ function run() {
   for (var fi = 0; fi < F.length; fi++) if (fso.FolderExists(F[fi])) okF.push(F[fi]);
   if (!F.length) { alert("Pick the folder to check first (1)."); return; }
   if (!okF.length) { alert("The folder isn't there:\n" + F.join("\n")); return; }
+  if (scanning) return;
+  if (!SC) { var need = okF.slice(0); if (cfg.f1 && fso.FolderExists(cfg.f1)) need.push(cfg.f1); if (cfg.prev && fso.FolderExists(cfg.prev)) need.push(cfg.prev); scanAhead(need, cfg.subs !== false, run); return; }
   var deep = cfg.subs !== false, f2 = []; for (var fj = 0; fj < okF.length; fj++) { var sc = scan(okF[fj], deep); for (var fk = 0; fk < sc.length; fk++) { if (okF.length > 1) sc[fk].rel = fso.GetFileName(okF[fj]) + (sc[fk].rel ? "\\" + sc[fk].rel : ""); f2.push(sc[fk]); } }
   var its; try { its = items(); } catch (e) { alert(e.message || e); return; }
   var noList = !its, midp = its == "midp", onlyIn = midp || !!(cfg.src && cfg.src.lod) || cfg.onlyIn === true; if (noList) its = itemsFromFiles(f2); else if (midp) { try { its = itemsFromMidp(f2); } catch (e) { alert(e.message || e); return; } }
@@ -232,8 +267,15 @@ function run() {
     for (var pb in ip) if (ip.hasOwnProperty(pb) && !here[pb]) removed.push({ base: pb, rev: latest(ip[pb]), files: ip[pb] }); }
   var extra = []; for (var x = 0; x < f2.length; x++) if (!onList[f2[x].base] && !f2[x].near) { if (rule) f2[x].probs = LT.nameCheck(f2[x].stem, rule); extra.push(f2[x]); }
   R = { rows: rows, extra: extra, f2: f2, qty: qty, at: LT.today(), hasF1: !!i1, rule: rule ? rule.name : "", noList: noList, nF: okF.length, midp: midp, onlyIn: onlyIn, hasPrev: hasPrev, removed: removed };
-  filter = "all"; render(); savedResult();
+  filter = "all"; render(); savedResult(); journeyNote(okF);
 }
+/* a check of a My set goes onto the journey of the open tasks that follow that set (Tasks > From the MIDP > My set) */
+function journeyNote(okF) { if (!cfg.src || cfg.src.kind != "set" || !R || !LT.taskNote) return;
+  var tr = LT.readJson(LT.dataPath("tracker.json"), null) || {}, ts = tr.tasks || [], ok = 0;
+  for (var i = 0; i < R.rows.length; i++) if (R.rows[i].st == "OK") ok++;
+  var names = []; for (var j = 0; j < okF.length; j++) names.push(fso.GetFileName(okF[j]) || okF[j]);
+  for (var k = 0; k < ts.length; k++) { var t = ts[k]; if (t.status == "Done" || !t.midp || t.midp.set != cfg.src.id) continue;
+    try { LT.taskNote(t.id, "Folder Check: " + ok + " of " + R.rows.length + " OK in " + names.join(", ") + " (My set " + (cfg.src.name || "") + ")"); } catch (e) { } } }
 /* what Folder 1 can give to fix a row: the wanted revision (or its latest) in the needed file types not in Folder 2 yet */
 /* ---------- saved checks: the checklist + folders + settings under a name, run again in one click ---------- */
 var KEEP = ["src", "f1", "f2", "folders", "need", "subs", "names", "near", "prev", "onlyIn"];
@@ -400,6 +442,7 @@ $("bSrc").onclick = function (e) { var a = at(this); srcMenu(a[0], a[1]); (e || 
 $("bFold").onclick = function (e) { var a = at(this); folderMenu(a[0], a[1]); (e || window.event).cancelBubble = true; };
 $("bOth").onclick = function (e) { var a = at(this); otherMenu(a[0], a[1]); (e || window.event).cancelBubble = true; };
 $("bRun").onclick = run;
+$("busyStop").onclick = function () { stopNow = true; $("busyW").innerHTML = "Stopping&hellip;"; };
 $("fShow").onchange = function () { filter = this.value; render(); };
 $("actSel").onchange = function () { var v = this.value; this.selectedIndex = 0; if (!v) return; doAction(v); };
 function doAction(v) {
@@ -426,7 +469,7 @@ $("cards").onclick = function (e) { var c = LT.up(e ? e.target : window.event.sr
 $("bSaved").onclick = function (e) { var a2 = at(this); savedMenu(a2[0] - 120, a2[1]); (e || window.event).cancelBubble = true; };
 $("pCancel").onclick = function () { $("pasteDlg").style.display = "none"; };
 $("pOk").onclick = function () { var ls = $("pText").value.split(/\r?\n/), o = []; for (var i = 0; i < ls.length; i++) if (LT.trim(ls[i])) o.push(LT.trim(ls[i])); if (!o.length) return; cfg.src = { kind: "paste", lines: o }; save(); show(); $("pasteDlg").style.display = "none"; };
-function look() { LT.applyLook(LT.GRP_CSS.concat([".num{background:{accent};color:{accText};border-radius:{rc}px}", "#res{background:{panel}}", "#qty{border-bottom:1px solid {line}}", ".pill{background:{panel};border:1px solid {line};color:{text}}.pill:hover{border-color:{accent}}.pill.ghost{background:transparent}.tb{border-bottom:1px solid {line}}.tb2{border-bottom:1px solid {line};background:{panel}}.tb2 select{border:1px solid {line};background:{bg}}", "#cards .cd b{color:{text}}#cards .cd.c-bad b{color:{bad}}#cards .cd.c-warn b{color:{warn}}#cards .cd.c-ok b{color:{ok}}#cards .cd.on{color:{accent}}",
+function look() { LT.applyLook(LT.GRP_CSS.concat(["#busy{background:{panel};border:1px solid {line};border-radius:{r2}px;box-shadow:0 10px 30px rgba(0,0,0,.18)}#busy .bsp{border-color:{line};border-top-color:{accent}}#busyF{color:{muted};border-top:1px solid {line}}", ".num{background:{accent};color:{accText};border-radius:{rc}px}", "#res{background:{panel}}", "#qty{border-bottom:1px solid {line}}", ".pill{background:{panel};border:1px solid {line};color:{text}}.pill:hover{border-color:{accent}}.pill.ghost{background:transparent}.tb{border-bottom:1px solid {line}}.tb2{border-bottom:1px solid {line};background:{panel}}.tb2 select{border:1px solid {line};background:{bg}}", "#cards .cd b{color:{text}}#cards .cd.c-bad b{color:{bad}}#cards .cd.c-warn b{color:{warn}}#cards .cd.c-ok b{color:{ok}}#cards .cd.on{color:{accent}}",
   "#saved .sv{display:inline-block;margin:0 8px 6px 0;padding:5px 8px 5px 14px;border-radius:99px;cursor:pointer;font-weight:600;background:{panel};border:1px solid {line};vertical-align:middle}#saved .sv:hover{border-color:{accent}}#saved .sv.on{background:{pill};color:{pillText};border-color:{pill}}#saved .sv small{font-weight:400;opacity:.75;margin-left:6px}#saved .sv i{font-style:normal;margin-left:8px;opacity:.45;font-size:.85em;padding:0 4px}#saved .sv i:hover{opacity:1;color:{bad}}",
   ".cd{background:{panel};border:{bw}px solid {line};border-radius:{r}px}.cd:hover{border-color:{accent}}.cd.on{box-shadow:inset 0 -3px 0 {accent};border-color:{accent}}.cd.c-ok b{color:{ok}}.cd.c-bad b{color:{bad}}.cd.c-warn b{color:{warn}}.cd.c-zero b{color:{muted}}"])); }
 window.ltTheme = function () { look(); render(); };

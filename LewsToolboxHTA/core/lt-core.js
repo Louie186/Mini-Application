@@ -755,8 +755,12 @@ var LT = (function () {
     return o; };
 
   /* ---------- version + "What's new" (shown once after an update; newest first) ---------- */
-  L.VERSION = "2026.12.08";
+  L.VERSION = "2026.12.09";
   L.WHATS_NEW = [
+    { v: "2026.12.09", items: [
+      "Folder Check > Find and Check: a big or network folder no longer looks stuck - a box shows it's still working: files and folders read so far, folders to go, the folder it's in, the time so far, and Stop. A folder with thousands of files is read a little at a time, so the window keeps answering",
+      "Journey: Transmittal (sent for the task or carrying its drawings, and the replies - Status C shows red), the Drawing Register (a newer MIDP that changed or removed its drawings) and Folder Check (a check of the My set the task follows) now show on a task's journey",
+      "Journey: \u270e Plan the route - tick the stops a task should pass; the ones not reached yet show grey. A template keeps the route (or the route the task actually took). The close-out pack gets a Journey page"] },
     { v: "2026.12.08", items: [
       "Tasks: \ud83d\ude86 Journey - see what a task went through, like a train line: Created \u2192 Checklist (Register) \u2192 Task folder \u2192 Delegate \u2192 Transmittal \u2192 Sent back / work came back \u2192 Folder Check \u2192 Milestone \u2192 Finish. Blue = done, red = a problem, filled = where it is now, grey = still to come. Click a stop for its history; click again (or Open in...) to go to that tab. Side branches show follow-ups and what it waits for. Open it from the task window, the right-click menu or the Workflow side panel"] },
     { v: "2026.12.07", items: [
@@ -1114,6 +1118,10 @@ var LT = (function () {
   L.project = function () { try { var ix = L.registerIndex(); for (var i = 0; i < (ix.projects || []).length; i++) if (ix.projects[i].id == ix.current) return ix.projects[i]; } catch (e) { } return null; };
 
   /* ---------- inside the main window ---------- */
+  /* a note for a task's timeline from another tab: kept in a small file until the Tasks tab takes it in (also when Tasks isn't open) */
+  L.taskNote = function (id, text) { var f = L.dataPath("task-notes.json"), q = L.readJson(f, null) || { notes: [] }, d = new Date();
+    q.notes.push({ id: id, at: L.iso(d) + " " + L.pad(d.getHours()) + ":" + L.pad(d.getMinutes()), text: text }); L.saveJson(f, q);
+    try { var m = L.main && L.main(); if (m && m.post) m.post("tracker", "task-notes", ""); } catch (e) { } };
   L.main = function () { try { return window.top && window.top.LTMain ? window.top.LTMain : null; } catch (e) { return null; } };
   /* tab pages: Ctrl+1..9 switches tabs even while a tab has the keyboard */
   /* ---------- result tables: frozen first column, drag-to-resize columns, wrapped text ----------

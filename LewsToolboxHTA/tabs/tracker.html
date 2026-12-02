@@ -20,7 +20,7 @@
 #jyLine{overflow-x:auto;padding:4px 0 6px}.jline{position:relative;display:flex;min-width:760px}.jtrack,.jdone{position:absolute;top:25px;height:6px;border-radius:3px}
 .jst{position:relative;text-align:center;cursor:pointer;z-index:1;padding:0 3px;box-sizing:border-box}.jdot{width:48px;height:48px;border-radius:50%;margin:0 auto;font-size:19px;line-height:40px;box-sizing:border-box}
 .jtab{font-size:10px;text-transform:uppercase;letter-spacing:.05em;margin-top:7px}.jt{font-weight:600;font-size:.92em;margin-top:2px}.jd{font-size:.8em;line-height:1.35;margin-top:3px}.jn{font-weight:bold}
-#jyDet{display:flex;margin-top:16px;padding-top:12px}.jcol{flex:1 1 50%;padding-right:22px;font-size:.92em}.jcol b{display:block;margin-bottom:6px}.jev{margin:3px 0}.jev i{font-style:normal;margin-right:8px}
+.jrc{display:inline-block;margin:0 16px 6px 0;white-space:nowrap}#jyDet{display:flex;margin-top:16px;padding-top:12px}.jcol{flex:1 1 50%;padding-right:22px;font-size:.92em}.jcol b{display:block;margin-bottom:6px}.jev{margin:3px 0}.jev i{font-style:normal;margin-right:8px}
 #app{display:flex;flex-direction:column;height:100%}
 #top,#vrow{flex:none}#vrow{display:flex;flex-wrap:wrap;align-items:center}#views,#filters{display:flex;flex-wrap:wrap;align-items:center}#views .btn{margin:0 6px 6px 0}#vSel{height:28px;margin:0 14px 6px 0;width:200px}#hint{display:none}
 #mid{flex:1 1 auto;display:flex;min-height:0}
@@ -172,8 +172,8 @@ table.cal td.busy .ev{display:inline-block;margin-right:3px;max-width:100%}.evc{
 <!-- drawings from the MIDP (Drawing Register) -> checklist items -->
 <div class="ov" id="jy"><div class="card" style="width:1180px;max-width:96%">
   <h3 id="jyH"></h3><div class="muted" id="jySub" style="margin:-4px 0 14px"></div>
-  <div id="jyLine"></div><div id="jyDet"></div>
-  <div class="acts"><button class="btn" id="jyCopy" title="Copy the journey as text (for an email or a note)">Copy as text</button><span class="sp"></span><button class="btn primary" id="jyClose">Close</button></div>
+  <div id="jyLine"></div><div id="jyRoute" style="display:none;margin-top:12px"></div><div id="jyDet"></div>
+  <div class="acts"><button class="btn" id="jyCopy" title="Copy the journey as text (for an email or a note)">Copy as text</button><button class="btn" id="jyPlan" title="Which stops this task should pass - the ones still to come show grey">&#9998; Plan the route</button><span class="sp"></span><button class="btn primary" id="jyClose">Close</button></div>
 </div></div>
 <div class="ov" id="mp"><div class="card" style="width:880px">
   <h3>&#128216; Drawings from the MIDP <span class="muted" id="mpProj" style="font-weight:normal"></span></h3>
@@ -1235,13 +1235,14 @@ function tfNotes() {
 }
 function tfTimeline() {
   var tl = LT.taskTimeline(tfTask), h = '<table class="grid nofit nonum"><tr><th style="width:130px">When</th><th>What happened</th></tr>';
-  for (var i = tl.length - 1; i >= 0; i--) h += '<tr><td class="tid">' + esc(tl[i].at) + "</td><td>" + esc(tl[i].text) + (tl[i].from == "Delegate" ? ' <span class="muted">(Delegate)</span>' : "") + "</td></tr>";
+  for (var i = tl.length - 1; i >= 0; i--) h += '<tr><td class="tid">' + esc((tl[i].at || "").replace(/ 23:5[89]$/, "")) + "</td><td>" + esc(tl[i].text) + (tl[i].from && tl[i].from != "Tasks" ? ' <span class="muted">(' + esc(tl[i].from) + ")</span>" : "") + "</td></tr>";
   $("tfTime").innerHTML = tl.length ? h + "</table>" : '<div class="muted" style="padding:20px">Nothing recorded yet.</div>';
 }
 /* close-out pack: Output + summary + notes copied into one folder in the task folder (Safe Edition: zip it yourself if needed) */
 function closeOut(t) {
   if (!t.folder || !LT.fso.FolderExists(t.folder)) { alert("This task has no task folder - make one first (Task folder...)."); return; }
   var r; try { r = LT.tfCloseOut(t.folder, t); } catch (e) { alert(e.message || e); return; }
+  try { LT.writeText(r.folder + "\\Journey.html", jHtml(t)); } catch (e2) { }
   LT.taskEvent(t, "Close-out pack made: " + LT.fso.GetFileName(r.folder)); save(); LT.tfSave(t.folder, t, { pdf: false });
   LT.toast("Close-out folder made - zip it yourself if you need to (right-click > Send to > Compressed folder)"); try { LT.showInFolder(r.folder); } catch (e) { }
   LT.logOut({ source: "Close-out pack", file: r.folder, items: [], project: t.project || "", notes: (t.code ? t.code + " " : "") + t.title + " - close-out" });
@@ -1253,7 +1254,7 @@ function saveTemplate(t) {
   data.templates = data.templates || []; var old = -1; for (var i = 0; i < data.templates.length; i++) if (data.templates[i].name.toLowerCase() == n.toLowerCase()) old = i;
   if (old >= 0 && !confirm('Replace the template "' + n + '"?')) return;
   var subs = []; for (var j = 0; j < t.subs.length; j++) subs.push({ title: t.subs[j].title, who: t.subs[j].who || "", refs: copy(t.subs[j].refs || []), dwg: t.subs[j].dwg || "" });
-  var tp = { name: n, title: t.title, project: t.project, priority: t.priority, who: t.who, notes: t.notes, repeat: t.repeat || "", refs: copy(t.refs || []), subs: subs, midp: t.midp ? copy(t.midp) : null, days: t.due && t.created ? Math.max(0, Math.round((D(t.due) - D(t.created)) / 864e5)) : 0 };
+  var tp = { name: n, title: t.title, project: t.project, priority: t.priority, who: t.who, notes: t.notes, repeat: t.repeat || "", refs: copy(t.refs || []), subs: subs, midp: t.midp ? copy(t.midp) : null, route: jRouteOf(t), days: t.due && t.created ? Math.max(0, Math.round((D(t.due) - D(t.created)) / 864e5)) : 0 };
   if (old >= 0) data.templates[old] = tp; else data.templates.push(tp);
   data.templates.sort(function (a, b) { return a.name.toLowerCase() < b.name.toLowerCase() ? -1 : 1; });
   save(); LT.toast('Template saved: ' + n);
@@ -1263,6 +1264,7 @@ function fromTemplate(tp) {
   if (tp.days) t.due = LT.iso(addDays(todayD(), tp.days));
   for (var i = 0; i < (tp.subs || []).length; i++) t.subs.push({ code: "", title: tp.subs[i].title, who: tp.subs[i].who || "", due: "", status: "To do", refs: copy(tp.subs[i].refs || []), dwg: tp.subs[i].dwg || "" });
   if (tp.midp) t.midp = copy(tp.midp);
+  if (tp.route && tp.route.length) t.route = tp.route.slice(0);
   t.fromTpl = tp.name; edit(null, t);
   if (t.midp && LT.register()) mpUpdate();   // a template made from an MIDP pick: brought up to date with today's MIDP
 }
@@ -1539,6 +1541,8 @@ var JST = {
   tf: { i: "&#128193;", tab: "Task folder", t: "Folder made" },
   dg: { i: "&#128101;", tab: "Delegate", t: "Delegated" },
   tr: { i: "&#128228;", tab: "Transmittal", t: "Sent" },
+  rep: { i: "&#128232;", tab: "Transmittal", t: "Reply" },
+  reg: { i: "&#128216;", tab: "Register", t: "New MIDP" },
   out: { i: "&#128229;", tab: "Delegate", t: "Work came back" },
   back: { i: "&#8617;", tab: "Delegate", t: "Sent back" },
   chk: { i: "&#128270;", tab: "Folder Check", t: "Folder checked" },
@@ -1548,6 +1552,9 @@ var JST = {
   end: { i: "&#127937;", tab: "Tasks", t: "Closed" }
 };
 function jKind(e) { var x = e.text || "";
+  if (e.from == "Transmittal") return / reply/.test(x) ? "rep" : "tr";
+  if (e.from == "Register") return "reg";
+  if (/^Folder Check:/.test(x)) return "chk";
   if (e.from == "Delegate") { if (/sent back/i.test(x)) return "back"; if (/Transmittal|Sent to /.test(x)) return "tr"; if (/output/i.test(x)) return "out"; if (/Completed/.test(x)) return "end"; return "dg"; }
   if (/^Created|^Copied from/.test(x)) return "new";
   if (/^Checklist of|^List |From the MIDP|^Checklist:/.test(x)) return "ck";
@@ -1568,10 +1575,11 @@ function jStops(t) {
   if (!S.length || S[0].k != "new") S.unshift({ k: "new", ev: [{ at: (t.created || "") + "", text: "Created", from: "Tasks" }] });
   var closed = t.status == "Done";
   for (var j = 0; j < S.length; j++) { var s = S[j], last = s.ev[s.ev.length - 1].text;
-    s.st = "done"; if (s.k == "back" || s.k == "hold" || /Status C|Rejected|not needed/i.test(last)) s.st = "warn"; }
+    s.st = "done"; if (s.k == "back" || s.k == "hold" || /Status [CD]\b|Rejected|not needed|removed/i.test(last)) s.st = "warn"; }
   if (!closed && S.length) { var L = S[S.length - 1]; if (L.st != "warn") L.st = "now"; L.now = 1; }
-  /* still to come (grey) */
-  var m = msOf(t), hasMs = false; for (var q = 0; q < S.length; q++) if (S[q].k == "ms") hasMs = true;
+  /* still to come (grey): the planned route's stops not reached yet, then the milestone, then Finish */
+  var m = msOf(t), hasMs = false, been = {}; for (var q = 0; q < S.length; q++) { if (S[q].k == "ms") hasMs = true; been[S[q].k] = 1; }
+  if (!closed) for (var r = 0; r < (t.route || []).length; r++) { var rk = t.route[r]; if (!been[rk] && JST[rk]) { S.push({ k: rk, st: "todo", plan: "on the plan", ev: [] }); been[rk] = 1; } }
   if (!closed && m && m.date && m.date >= LT.today()) S.push({ k: "ms", st: "todo", plan: m.name + (m.date ? " &middot; " + esc(LT.fmtDate(m.date)) : ""), ev: [] });
   if (!closed) S.push({ k: "end", st: "todo", plan: t.due ? "due " + esc(nice(t.due)) : "no due date", ev: [] });
   else if (S[S.length - 1].k != "end") S.push({ k: "end", st: "done", ev: [{ at: (t.doneOn || "") + "", text: t.close ? "Closed: " + closeText(t) : "Done", from: "Tasks" }] });
@@ -1590,15 +1598,28 @@ function jDraw() { var t = JY.t, S = JY.S, n = S.length, done = 0, h = [];
   var edge = 50 / n, w = n > 1 ? (100 - 2 * edge) * done / (n - 1) : 0;
   h.push('<div class="jline"><div class="jtrack" style="left:' + edge + "%;right:" + edge + '%"></div><div class="jdone" style="left:' + edge + "%;width:" + w + '%"></div>');
   for (var j = 0; j < n; j++) { var s = S[j], D = JST[s.k], e0 = s.ev[0], eL = s.ev[s.ev.length - 1]; for (var z = s.ev.length - 1; z >= 0; z--) if (jKind(s.ev[z]) == s.k) { eL = s.ev[z]; break; }
-    var sub = s.st == "todo" ? (s.k == "ms" ? s.plan : "planned &middot; " + s.plan) : jDate(e0 && e0.at) + "<br>" + esc(jShort(eL.text)) + (s.ev.length > 1 ? ' <span class="jn">+' + (s.ev.length - 1) + "</span>" : "");
+    var sub = s.st == "todo" ? (s.k == "ms" ? s.plan : s.plan == "on the plan" ? "planned" : "planned &middot; " + s.plan) : jDate(e0 && e0.at) + "<br>" + esc(jShort(eL.text)) + (s.ev.length > 1 ? ' <span class="jn">+' + (s.ev.length - 1) + "</span>" : "");
     h.push('<div class="jst j-' + s.st + (j == JY.sel ? " jsel" : "") + '" data-jst="' + j + '" style="width:' + (100 / n) + '%"><div class="jdot">' + D.i + '</div><div class="jtab">' + D.tab + '</div><div class="jt">' + (s.st == "todo" && s.k == "end" ? "Finish" : D.t) + '</div><div class="jd">' + sub + "</div></div>"); }
   h.push("</div>");
   $("jyLine").innerHTML = h.join(""); jDetail(); }
+/* the journey as a plain page (close-out pack): no scripts, everything written out */
+function jHtml(t) { var S = jStops(t), n = S.length, C = { done: "#2f6fde", warn: "#c0392b", now: "#2f6fde", todo: "#b8c0cc" }, h = [];
+  h.push('<!DOCTYPE html><html><head><meta charset="utf-8"><title>Journey - ' + esc(t.code) + '</title><style>body{font-family:Segoe UI,Arial,sans-serif;color:#1d2733;margin:28px}h1{font-size:20px;margin:0 0 4px}.m{color:#6b7785;font-size:13px;margin-bottom:22px}' +
+    '.ln{display:table;width:100%;table-layout:fixed;border-collapse:collapse}.st{display:table-cell;text-align:center;vertical-align:top;padding:0 4px}.dot{width:40px;height:40px;line-height:34px;border-radius:50%;margin:0 auto;border:3px solid;font-size:16px;box-sizing:border-box}' +
+    '.tab{font-size:10px;text-transform:uppercase;letter-spacing:.05em;margin-top:6px;color:#6b7785}.t{font-weight:600;font-size:13px}.d{font-size:11px;color:#6b7785}h2{font-size:15px;margin:26px 0 6px;border-bottom:1px solid #dde3ea;padding-bottom:4px}' +
+    'table.ev{border-collapse:collapse;font-size:12.5px}table.ev td{padding:3px 12px 3px 0;vertical-align:top}.w{color:#c0392b}</style></head><body>');
+  h.push("<h1>Journey &ndash; " + esc(t.code) + " " + esc(t.title) + '</h1><div class="m">' + (t.who ? "Who: " + esc(t.who) + " &middot; " : "") + (t.due ? "Due " + esc(LT.fmtDate(t.due)) + " &middot; " : "") + esc(statusText(t)) + " &middot; made " + esc(LT.fmtDate(LT.today())) + "</div>");
+  h.push('<div class="ln">'); for (var i = 0; i < n; i++) { var s = S[i], D = JST[s.k], c = C[s.st] || C.done; h.push('<div class="st"><div class="dot" style="border-color:' + c + ";color:" + c + (s.st == "now" ? ";background:" + c + ";color:#fff" : "") + '">' + D.i + '</div><div class="tab">' + D.tab + '</div><div class="t' + (s.st == "warn" ? " w" : "") + '">' + (s.st == "todo" && s.k == "end" ? "Finish" : D.t) + '</div><div class="d">' + (s.st == "todo" ? "still to come" : s.ev[0] ? jDate(s.ev[0].at) : "") + "</div></div>"); }
+  h.push("</div>");
+  for (var j = 0; j < n; j++) { var s2 = S[j]; if (!s2.ev.length) continue; h.push("<h2>" + JST[s2.k].i + " " + JST[s2.k].tab + " &ndash; " + JST[s2.k].t + '</h2><table class="ev">');
+    for (var k = 0; k < s2.ev.length; k++) h.push("<tr><td>" + esc((s2.ev[k].at || "").replace(/ 23:5[89]$/, "")) + "</td><td>" + esc(s2.ev[k].text) + (s2.ev[k].from && s2.ev[k].from != "Tasks" ? " (" + esc(s2.ev[k].from) + ")" : "") + "</td></tr>"); h.push("</table>"); }
+  h.push("</body></html>"); return h.join(""); }
 function jShort(x) { x = (x || "").replace(/^[A-Z]{1,4}-\d+[.\d]*:\s*/, ""); return x.length > 34 ? x.substring(0, 33) + "…" : x; }
 function jGo(k) { var t = JY.t, M = LT.main();
   if (k == "tf") { $("jy").style.display = "none"; openTF(t); return; }
   if (k == "dg" || k == "out" || k == "back") { if (t.delegated && M) M.send("delegate", "show-task", t.delegated.code); else if (M) M.show("delegate"); return; }
-  if (k == "tr") { if (M) M.show("transmittal"); return; }
+  if (k == "tr" || k == "rep") { if (M) M.show("transmittal"); return; }
+  if (k == "reg") { if (M) M.show("register"); return; }
   if (k == "chk") { if (M) M.show("check"); return; }
   if (k == "ck") { if (M) M.show("register"); return; }
   if (k == "br" || k == "ms") { $("jy").style.display = "none"; flSelId = t.id; data.flComp = ""; data.flDone = true; data.view = "flow"; save(); render(); return; }
@@ -1607,7 +1628,7 @@ function jDetail() { var t = JY.t, s = JY.S[JY.sel], h = [];
   if (s) { var D = JST[s.k];
     h.push('<div class="jcol"><b>' + D.i + " " + D.t + (s.st == "todo" ? " &ndash; still to come" : " &ndash; what happened") + '</b>');
     if (!s.ev.length) h.push('<div class="jev muted">' + (s.k == "end" ? "Not finished yet &middot; " + s.plan : "Planned: " + s.plan) + "</div>");
-    for (var i = 0; i < s.ev.length; i++) h.push('<div class="jev"><i>' + esc(s.ev[i].at) + "</i>" + esc(s.ev[i].text) + (s.ev[i].from == "Delegate" ? ' <span class="muted">(Delegate)</span>' : "") + "</div>");
+    for (var i = 0; i < s.ev.length; i++) h.push('<div class="jev"><i>' + esc((s.ev[i].at || "").replace(/ 23:5[89]$/, "")) + "</i>" + esc(s.ev[i].text) + (s.ev[i].from && s.ev[i].from != "Tasks" ? ' <span class="muted">(' + esc(s.ev[i].from) + ")</span>" : "") + "</div>");
     h.push('<button class="btn small" data-jgo="' + s.k + '" style="margin-top:8px">Open in ' + D.tab + " &rarr;</button></div>"); }
   var b = [], A = function (x, how) { b.push('<div class="jev">' + how + ' <a href="#" data-jto="' + esc(x.id) + '">' + esc(x.code) + "</a> " + esc(x.title) + ' <span class="muted">&middot; ' + esc(x.status == "Done" ? "done" + (x.doneOn ? " " + LT.fmtDate(x.doneOn) : "") : statusText(x)) + "</span></div>"); };
   var par = t.from && byId(t.from), cn = t.cont && byId(t.cont), ks = kidsOf(t), w = (t.after || []).map(byId).filter(Boolean);
@@ -1621,7 +1642,17 @@ $("jyDet").onclick = function (e) { e = e || window.event; var tg = e.target || 
   if (g) { jGo(g.getAttribute("data-jgo")); return; }
   if (to) { var x = byId(to.getAttribute("data-jto")); if (x) journey(x); if (e.preventDefault) e.preventDefault(); e.returnValue = false; return false; } };
 $("jyClose").onclick = function () { $("jy").style.display = "none"; };
-$("jyCopy").onclick = function () { var t = JY.t, L = [t.code + " " + t.title + " - journey"]; for (var i = 0; i < JY.S.length; i++) { var s = JY.S[i], D = JST[s.k]; L.push((i + 1) + ". " + D.tab + " - " + D.t + (s.st == "todo" ? " (still to come)" : "")); for (var j = 0; j < s.ev.length; j++) L.push("     " + s.ev[j].at + "  " + s.ev[j].text); } LT.copyText(L.join("\r\n")); LT.toast("Journey copied - paste it into an email or a note"); };
+/* the planned route: which stops this task should pass (a template keeps it) */
+var JROUTE = ["ck", "tf", "dg", "tr", "rep", "chk"];
+function jRouteOf(t) { if (t.route && t.route.length) return t.route.slice(0); var o = [], S = jStops(t); for (var i = 0; i < S.length; i++) if (S[i].st != "todo" && JROUTE.indexOf(S[i].k) >= 0 && o.indexOf(S[i].k) < 0) o.push(S[i].k); return o; }
+$("jyPlan").onclick = function () { var t = JY.t, cur = t.route || [], h = ['<div class="muted" style="margin-bottom:6px">Tick the stops this task should pass &ndash; the ones not reached yet show grey on the line. A template made from this task keeps the plan.</div>'];
+  for (var i = 0; i < JROUTE.length; i++) { var k = JROUTE[i]; h.push('<label class="jrc"><input type="checkbox" data-jr="' + k + '"' + (cur.indexOf(k) >= 0 ? " checked" : "") + ' style="height:auto"> ' + JST[k].i + " " + JST[k].tab + " &ndash; " + JST[k].t + "</label>"); }
+  h.push('<div style="margin-top:8px"><button class="btn small primary" id="jrOk">Save the plan</button> <button class="btn small" id="jrNo">Cancel</button></div>');
+  $("jyRoute").innerHTML = h.join(""); $("jyRoute").style.display = "block";
+  $("jrNo").onclick = function () { $("jyRoute").style.display = "none"; };
+  $("jrOk").onclick = function () { var o = [], cb = $("jyRoute").getElementsByTagName("input"); for (var j = 0; j < cb.length; j++) if (cb[j].checked) o.push(cb[j].getAttribute("data-jr"));
+    t.route = o; LT.taskEvent(t, "Route planned: " + (o.length ? o.map(function (k) { return JST[k].t; }).join(" \u2192 ") : "none")); save(); $("jyRoute").style.display = "none"; journey(t); }; };
+$("jyCopy").onclick = function () { var t = JY.t, L = [t.code + " " + t.title + " - journey"]; for (var i = 0; i < JY.S.length; i++) { var s = JY.S[i], D = JST[s.k]; L.push((i + 1) + ". " + D.tab + " - " + D.t + (s.st == "todo" ? " (still to come)" : "")); for (var j = 0; j < s.ev.length; j++) L.push("     " + (s.ev[j].at || "").replace(/ 23:5[89]$/, "") + "  " + s.ev[j].text); } LT.copyText(L.join("\r\n")); LT.toast("Journey copied - paste it into an email or a note"); };
 
 /* ---------- events ---------- */
 function look() { LT.applyLook([".fn{background:{panel};border:2px solid {line};border-radius:14px;box-shadow:0 2px 6px rgba(0,0,0,.07)}.fn:hover{border-color:{accent}}.fn.sel{border-color:{accent};box-shadow:0 0 0 4px {accSoft},0 4px 14px rgba(0,0,0,.12)}.fn .fc{color:{accent}}.fn .fs{border-radius:{rc}px;background:{chip}}.fn.f-done{border-color:{ok}}.fn.f-done .fs{background:{okSoft};color:{ok}}.fn.f-hold .fs{background:{warnSoft};color:{warn}}.fn.f-hold{border-style:dashed;border-color:{warn}}.fn.f-late .fs{background:{badSoft};color:{bad}}.fn.f-doing .fs{background:{accSoft};color:{accent}}.fn .fw{color:{muted}}.fn .fdo{color:{ok}}.fn .fdn{color:{warn}}.fbar,.fbig{background:{chip}}.fbar i,.fbig i{background:{ok}}",
@@ -1746,10 +1777,15 @@ window.setInterval(timer, 1000);
 
 /* called by the main window */
 window.ltTheme = function () { look(); render(); };
-window.ltReload = function () { load(); syncLists(); render(); };
+window.ltReload = function () { load(); syncLists(); takeNotes(); render(); };
 window.ltShown = function () { loadFeed(); syncLists(); render(); try { $("quick").focus(); } catch (e) { } };
 /* from Home: "add-task" with quick-add words, "view" to open a view */
+/* notes other tabs left for a task (Folder Check...): onto its timeline */
+function takeNotes() { var f = LT.dataPath("task-notes.json"), q = LT.readJson(f, null); if (!q || !q.notes || !q.notes.length) return 0; var n = 0;
+  for (var i = 0; i < q.notes.length; i++) { var x = byId(q.notes[i].id); if (!x) continue; x.events = x.events || []; x.events.push({ at: q.notes[i].at, text: q.notes[i].text }); n++; }
+  try { LT.saveJson(f, { notes: [] }); } catch (e) { } if (n) { save(); render(); } return n; }
 window.ltReceive = function (what, value) {
+  if (what == "task-notes") { takeNotes(); return; }
   if (what == "add-task" && value) { var v = data.view; data.view = "today"; $("quick").value = value; quickAdd(); data.view = v; save(); render(); }
   else if (what == "view") { data.view = value; save(); render(); }
   /* from the top bar's + New */
@@ -1764,7 +1800,7 @@ window.ltReceive = function (what, value) {
   /* from Delegate: the task is handed out  { log: "TL-001", code: "T004", to: "Sam", tr: "TR-005" } */
   else if (what == "delegated") { var v = JSON.parse(value), t = byCode(v.log); if (t) { t.delegated = { code: v.code, to: v.to, on: LT.today(), tr: v.tr || "" }; LT.taskEvent(t, "Delegated to " + v.to + " as " + v.code + (v.tr ? " (" + v.tr + ")" : "")); if (t.status == "To do") t.status = "Waiting"; save(); render(); } }
 };
-look(); load(); syncLists(); render(); LT.tabKeys(); LT.datePicker(function (i) { return i.id == "eDue" || /(^| )sD( |$)/.test(i.className); });
+look(); load(); syncLists(); takeNotes(); render(); LT.tabKeys(); LT.datePicker(function (i) { return i.id == "eDue" || /(^| )sD( |$)/.test(i.className); });
 </script>
 </body>
 </html>

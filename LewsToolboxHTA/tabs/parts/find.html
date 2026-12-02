@@ -37,6 +37,10 @@
 .fchip .x{cursor:pointer;margin-right:6px;padding:0 6px;font-weight:bold}
 .fchip .t{display:inline-block;max-width:300px;overflow:hidden;text-overflow:ellipsis;vertical-align:bottom}
 #prog{display:none}
+#busy{display:none;position:fixed;left:50%;top:140px;width:460px;margin-left:-230px;z-index:50;padding:18px 20px 16px;box-sizing:border-box}
+#busy .bsp{float:left;width:30px;height:30px;margin:2px 14px 0 0;border-radius:50%;border-width:4px;border-style:solid;box-sizing:border-box;animation:bspin .9s linear infinite}
+@keyframes bspin{from{transform:rotate(0)}to{transform:rotate(360deg)}}
+#busyW{font-weight:bold;font-size:1.08em}#busyN{margin-top:4px}#busyF{font-size:.85em;margin-top:6px;word-wrap:break-word;font-family:Consolas,monospace;clear:both;padding-top:6px}#busyT{font-size:.85em;margin-top:6px}#busy .acts{margin-top:10px;text-align:right}
 .s2{display:inline-block;vertical-align:top;width:calc(100% - 40px)}.s2t{margin:2px 0 6px}.s2r{display:flex;align-items:stretch}
 #q{flex:1 1 auto;min-width:240px;height:92px;resize:vertical;overflow-y:auto;font-family:Consolas,monospace;font-size:.92em;line-height:1.5;margin-right:12px;padding:8px 10px;box-sizing:border-box}
 .s2b{flex:0 0 auto;width:250px}.s2b .btn{margin:0 6px 6px 0}#bFind{min-width:110px}#qN{margin-top:2px}
@@ -46,6 +50,7 @@
 <script src="../../core/lt-transmittal.js"></script>
 </head>
 <body>
+<div id="busy" class="card3" role="status"><div class="bsp"></div><div id="busyW"></div><div id="busyN"></div><div id="busyF"></div><div id="busyT" class="muted"></div><div class="acts"><button class="btn" id="busyStop">Stop</button></div></div>
 <div id="app">
   <div class="step bar">
     <span class="num">1</span><span id="roots"></span><button class="btn primary" id="bAdd">&#128194; Add folder...</button><button class="btn" id="bNew" title="Take all folders off and empty the drawings box">New search</button>
@@ -119,34 +124,51 @@ function readFolders(done) {
   if (scanning) return; if (!cfg.roots.length) { alert("Add a folder first."); return; }
   var idx = { files: [], dirs: [], byKey: {}, bySeq: {}, other: [], bad: [], nFiles: 0, nDraw: 0, nDirs: 0, skipped: 0, stopped: false, types: {} };
   var queue = []; for (var r = 0; r < cfg.roots.length; r++) queue.push({ path: cfg.roots[r], rel: "", root: cfg.roots.length > 1 ? rootName(cfg.roots[r]) : "" });
-  stopNow = false; scanning = true; $("prog").style.display = ""; var t0 = LT.now();
+  stopNow = false; scanning = true; $("prog").style.display = ""; var t0 = LT.now(); busy.t0 = t0;
+  var oneFile = function (f, di) { var n = "" + f.Name, i = n.lastIndexOf(".");
+    idx.nFiles++; if (/^~\$|^thumbs\.db$|^desktop\.ini$/i.test(n)) return;
+    var stem = i > 0 ? n.substring(0, i) : n, ext = i > 0 ? n.substring(i + 1).toLowerCase() : "", dn = drawNo(stem); var tm = 0, sz = 0; try { tm = +new Date(f.DateLastModified) || 0; sz = +f.Size || 0; } catch (x4) { }
+    if (!dn) { idx.other.push({ n: n, d: di, ext: ext, up: up(stem), t: tm, sz: sz }); return; }
+    var s = splitRev(dn), key = up(s.base), rec = { n: n, d: di, ext: ext, base: s.base, rev: s.rev, key: key, t: tm, sz: sz };
+    idx.files.push(rec); idx.nDraw++; (idx.byKey[key] || (idx.byKey[key] = [])).push(rec); idx.types[ext] = 1;
+    var seg = key.split(/[-_ .]+/); for (var k = 0; k < seg.length; k++) if (/^\d{3,}$/.test(seg[k])) { var b = idx.bySeq[seg[k]] || (idx.bySeq[seg[k]] = {}); b[key] = 1; } };
   var step = function () {
-    var t = LT.now();
-    while (queue.length && LT.now() - t < 120) {
-      var q = queue.shift(), fo; try { fo = fso.GetFolder(q.path); } catch (e) { idx.skipped++; idx.bad.push(q.long || q.path); continue; }
-      /* full = the real (long) path you see; open = the path used to read / open it (the short 8.3 form when the real one is too long for Windows' file functions) */
-      var di = idx.dirs.length; idx.dirs.push({ full: q.long || q.path, open: q.path, show: q.root && q.rel ? q.root + "\\" + q.rel : q.root || q.rel, rootFull: q.top || q.path }); idx.nDirs++;
-      try { for (var e = new Enumerator(fo.Files); !e.atEnd(); e.moveNext()) { var f = e.item(), n = "" + f.Name, i = n.lastIndexOf(".");
-          idx.nFiles++; if (/^~\$|^thumbs\.db$|^desktop\.ini$/i.test(n)) continue;
-          var stem = i > 0 ? n.substring(0, i) : n, ext = i > 0 ? n.substring(i + 1).toLowerCase() : "", dn = drawNo(stem); var tm = 0, sz = 0; try { tm = +new Date(f.DateLastModified) || 0; sz = +f.Size || 0; } catch (x4) { }
-          if (!dn) { idx.other.push({ n: n, d: di, ext: ext, up: up(stem), t: tm, sz: sz }); continue; }
-          var s = splitRev(dn), key = up(s.base), rec = { n: n, d: di, ext: ext, base: s.base, rev: s.rev, key: key, t: tm, sz: sz };
-          idx.files.push(rec); idx.nDraw++; (idx.byKey[key] || (idx.byKey[key] = [])).push(rec); idx.types[ext] = 1;
-          var seg = key.split(/[-_ .]+/); for (var k = 0; k < seg.length; k++) if (/^\d{3,}$/.test(seg[k])) { var b = idx.bySeq[seg[k]] || (idx.bySeq[seg[k]] = {}); b[key] = 1; } } } catch (x) { }
+    var t = LT.now(), q = null;
+    while (queue.length && LT.now() - t < 150) {
+      q = queue[0];
+      if (!q.fo) { try { q.fo = fso.GetFolder(q.path); } catch (e) { queue.shift(); idx.skipped++; idx.bad.push(q.long || q.path); continue; }
+        /* full = the real (long) path you see; open = the path used to read / open it (the short 8.3 form when the real one is too long for Windows' file functions) */
+        q.di = idx.dirs.length; idx.dirs.push({ full: q.long || q.path, open: q.path, show: q.root && q.rel ? q.root + "\\" + q.rel : q.root || q.rel, rootFull: q.top || q.path }); idx.nDirs++;
+        try { q.en = new Enumerator(q.fo.Files); } catch (x0) { q.en = null; } }
+      /* the files of this folder - a folder with thousands of files is read over several steps, so the window never freezes */
+      var more = false, cnt = 0;
+      if (q.en) try { while (!q.en.atEnd()) { oneFile(q.en.item(), q.di); q.en.moveNext(); if (++cnt % 100 == 0 && LT.now() - t >= 150) break; } more = !q.en.atEnd(); } catch (x) { more = false; }
+      if (more) break;
+      queue.shift();
       /* subfolders: hidden ones are left out (like Explorer); "system" ones (a folder with its own icon / OneDrive) are read */
-      if (cfg.subs) try { for (var d = new Enumerator(fo.SubFolders); !d.atEnd(); d.moveNext()) { var sf = d.item(); if (sf.Attributes & 2) continue; var nm = "" + sf.Name, op = "" + sf.Path, lg = (q.long || q.path) + "\\" + nm;
+      if (cfg.subs) try { for (var d = new Enumerator(q.fo.SubFolders); !d.atEnd(); d.moveNext()) { var sf = d.item(); if (sf.Attributes & 2) continue; var nm = "" + sf.Name, op = "" + sf.Path, lg = (q.long || q.path) + "\\" + nm;
           if (lg.length > 230) { try { var sh = "" + sf.ShortPath; if (sh && sh != "undefined" && sh.length < op.length) op = sh; } catch (x3) { } }
           queue.push({ path: op, long: lg, rel: q.rel ? q.rel + "\\" + nm : nm, root: q.root, top: q.top || q.path }); } } catch (x2) { idx.skipped++; }
+      q.fo = q.en = null;
     }
     $("progTxt").innerHTML = "Reading... " + fmt(idx.nFiles) + " files, " + fmt(idx.nDirs) + " folders";
+    busyShow("Reading the folders&hellip;", "<b>" + fmt(idx.nFiles) + "</b> files &middot; <b>" + fmt(idx.nDirs) + "</b> folders read &middot; <b>" + fmt(queue.length) + "</b> folders to go", q ? (q.long || q.path) : "");
     idx.steps = (idx.steps || 0) + 1;
     if (queue.length && !stopNow) { window.setTimeout(step, 1); return; }
     idx.stopped = !!queue.length; idx.secs = Math.round((LT.now() - t0) / 100) / 10;
-    IDX = idx; scanning = null; $("prog").style.display = "none"; showRoots(); fillTypes();
+    IDX = idx; scanning = null; $("prog").style.display = "none"; busyHide(); showRoots(); fillTypes();
     if (done) done();
   };
   step();
 }
+/* the "still working" box: spinner, what it is doing, counts, the folder it is in, time so far, Stop */
+var busy = { t0: 0, on: false };
+function busyShow(what, counts, where) { var s = Math.round((LT.now() - busy.t0) / 1000), b = $("busy");
+  $("busyW").innerHTML = what; $("busyN").innerHTML = counts; $("busyF").innerHTML = where ? esc(where.length > 90 ? "…" + where.slice(-89) : where) : "&nbsp;";
+  $("busyT").innerHTML = Math.floor(s / 60) + ":" + LT.pad(s % 60) + (s >= 20 ? " &middot; large or network folders can take a few minutes" : "");
+  busy.k = (busy.k || 0) + 1; var sp = b.getElementsByTagName("div")[0]; sp.style.transform = sp.style.msTransform = "rotate(" + (busy.k * 40 % 360) + "deg)";   /* turns a notch each step: still turns in Smooth mode (no animations), and only while work is really going on */
+  if (!busy.on) { b.style.display = "block"; busy.on = true; } }
+function busyHide() { $("busy").style.display = "none"; busy.on = false; }
 
 /* ---------- step 2: what to find ---------- */
 function entries() {
@@ -182,11 +204,13 @@ function regCount() { $("rN").innerHTML = regPick().length + " drawings"; }
 
 /* ---------- step 3: find ---------- */
 function find() {
+  if (scanning) return;
   var q = entries(); if (!q.length) { alert("Type or paste the drawing numbers to find."); return; }
   save();
   if (!IDX) { readFolders(find); return; }
-  var order = revOrder(), groups = [];
-  for (var i = 0; i < q.length; i++) { var e = q[i], keys = [];
+  var order = revOrder(), groups = [], at = 0; stopNow = false; busy.t0 = LT.now();
+  /* one drawing at a time, a little at a time: a long list on a big folder never freezes the window */
+  var one = function (e) { var keys = [];
     if (!e.short) { if (IDX.byKey[e.key]) keys.push(e.key); }
     else { var b = IDX.bySeq[e.key]; if (b) for (var k in b) if (b.hasOwnProperty(k)) keys.push(k); keys.sort(); }
     var files = []; for (var j = 0; j < keys.length; j++) files = files.concat(IDX.byKey[keys[j]]);
@@ -202,9 +226,13 @@ function find() {
     /* the latest on top: highest revision first, then the newest (date modified), then by folder */
     fs.sort(function (a, b) { return a.rec.key < b.rec.key ? -1 : a.rec.key > b.rec.key ? 1 : revKey(b.rec.rev, order) - revKey(a.rec.rev, order) || (b.rec.t || 0) - (a.rec.t || 0) || (a.loc < b.loc ? -1 : a.loc > b.loc ? 1 : 0) || (a.rec.ext < b.rec.ext ? -1 : 1); });
     var info = null; try { var R = LT.register(); if (R) info = R.find(keys[0] || e.base); } catch (x2) { }
-    groups.push({ q: e, keys: keys, files: fs, info: info }); }
-  last = { groups: groups, when: LT.now() };
-  render();
+    groups.push({ q: e, keys: keys, files: fs, info: info }); };
+  var step = function () { var t = LT.now();
+    while (at < q.length && LT.now() - t < 150) one(q[at++]);
+    if (at < q.length && !stopNow) { scanning = true; busyShow("Finding the drawings&hellip;", "<b>" + fmt(at) + "</b> of <b>" + fmt(q.length) + "</b> drawings &middot; in " + fmt(IDX.nFiles) + " files", ""); window.setTimeout(step, 1); return; }
+    scanning = null; busyHide(); last = { groups: groups, when: LT.now(), stopped: at < q.length ? q.length - at : 0 };
+    render(); if (last.stopped) LT.toast("Stopped - " + last.stopped + " drawing(s) not looked for"); };
+  step();
 }
 function loc(x) { var d = IDX.dirs[x.d]; return d.show || "(top of " + rootName(d.full) + ")"; }
 function fillTypes() { var a = []; for (var k in IDX.types) if (IDX.types.hasOwnProperty(k)) a.push(k); a.sort(); var keep = $("fType").value, h = '<option value="">All</option>'; for (var i = 0; i < a.length; i++) h += "<option" + (a[i] == keep ? " selected" : "") + ">" + esc(a[i]) + "</option>"; $("fType").innerHTML = h; }
@@ -294,7 +322,7 @@ $("roots").onclick = function (e) { var b = LT.up(e.target || e.srcElement, "dat
 $("bAdd").onclick = function () { addFolder(LT.pickFolder("Pick a folder to search (its subfolders are included)")); };
 $("subs").onclick = function () { cfg.subs = this.checked; IDX = null; save(); showRoots(); };
 $("bRead").onclick = function () { IDX = null; readFolders(last ? find : null); };
-$("bStop").onclick = function () { stopNow = true; };
+$("bStop").onclick = $("busyStop").onclick = function () { stopNow = true; $("busyW").innerHTML = "Stopping&hellip;"; };
 $("bSet").onclick = function (e) { var R = null; try { R = LT.register(); } catch (x) { } var ss = R ? R.sets() : [], m = [], r = this.getBoundingClientRect();
   if (!ss.length) m.push({ label: '<span class="muted">No sets yet &ndash; make one in Drawing Register &gt; My sets</span>', fn: function () { } });
   for (var i = 0; i < ss.length; i++) (function (S) { m.push({ label: esc(S.name) + ' <span class="muted">' + S.keys.length + "</span>", fn: function () { var t = []; for (var k = 0; k < S.keys.length; k++) { var d = R.find(S.keys[k]); t.push(d ? d.number : S.keys[k]); } $("q").value = t.join("\r\n"); find(); } }); })(ss[i]);
@@ -329,7 +357,7 @@ $("res").oncontextmenu = function (e) {
     "-", { label: "Copy the location", fn: function () { LT.copyText(IDX.dirs[x.rec.d].full); LT.toast("Copied"); } }, { label: "Copy the full path", fn: function () { LT.copyText(x.real || x.full); LT.toast("Copied"); } }]);
   if (e.preventDefault) e.preventDefault(); e.returnValue = false; return false;
 };
-function look() { LT.applyLook([".card3{border:1px solid {line};border-radius:{r2}px;background:{panel};box-shadow:0 1px 3px rgba(0,0,0,.06)}#ft th{background:{bg};color:{muted};border-bottom:1px solid {line}}#ft th .rz:after{border-left-color:{line}}#ft th .rz:hover:after,body.rzing #ft th .rz:after{border-left:2px solid {accent}}#ft tr.g1 td{border-top-color:{line}}#ft td.dc{background:{bg}}#ft tr.fr:hover td{background:{hover}}#ft tr.lat td.fn{font-weight:bold}",
+function look() { LT.applyLook(["#busy .bsp{border-color:{line};border-top-color:{accent}}#busyF{color:{muted};border-top:1px solid {line}}#busy{box-shadow:0 10px 30px rgba(0,0,0,.18)}.card3{border:1px solid {line};border-radius:{r2}px;background:{panel};box-shadow:0 1px 3px rgba(0,0,0,.06)}#ft th{background:{bg};color:{muted};border-bottom:1px solid {line}}#ft th .rz:after{border-left-color:{line}}#ft th .rz:hover:after,body.rzing #ft th .rz:after{border-left:2px solid {accent}}#ft tr.g1 td{border-top-color:{line}}#ft td.dc{background:{bg}}#ft tr.fr:hover td{background:{hover}}#ft tr.lat td.fn{font-weight:bold}",
   "#ft .dt,#ft .dst,#ft td.loc,#ft td.tm,#ft .sz,#ft .tk,#ft .nr{color:{muted}}#ft td.loc .sep{color:{accent}}#ft .dhid{color:{warn}}#ft .rv{border-radius:{rc}px;background:{chip}}#ft .rv.new{background:{okSoft};color:{ok}}#ft .lt{color:{ok}}#ft .ty{border-radius:{rc}px;background:{chip};color:{text}}#ft .t-pdf{background:{badSoft};color:{bad}}#ft .t-dwg{background:{accSoft};color:{accent}}#ft .cn{border-radius:{rc}px;background:{warnSoft};color:{warn}}#ft tr.gmiss td{background:{badSoft}}#ft td.nf{color:{bad}}", ".num{background:{accent};color:{accText};border-radius:{rc}px}", "#sum{border-bottom:1px solid {line}}", "#res{background:{panel}}", ".ty{background:{chip};color:{text};border-radius:{r}px}", ".fchip{background:{chip};border-radius:{r}px}.fchip .x:hover{background:{bad};color:#fff;border-radius:{r}px}", "tr.grp td{border-top:2px solid {line}}"]); }
 window.ltTheme = look; window.ltReload = function () { load(); IDX = null; showRoots(); };
 if (document.addEventListener) { document.addEventListener("mousedown", rzDown, false); document.addEventListener("mousemove", rzMove, false); document.addEventListener("mouseup", rzUp, false); document.addEventListener("dblclick", rzReset, false); }

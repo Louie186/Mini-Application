@@ -107,6 +107,25 @@
         var m = /^(\d{1,2}) ([A-Z][a-z]{2}) (\d\d:\d\d)\s+(.*)$/.exec(d.history[i]); if (!m) continue;
         var mo = L.MON.indexOf(m[2]), y = now.getFullYear(); if (mo < 0) continue; if (mo > now.getMonth()) y--;   // Delegate's history has no year
         out.push({ at: L.iso(new Date(y, mo, +m[1])) + " " + m[3], text: d.code + ": " + m[4], from: "Delegate" }); } }
+    /* read-only: what the other tabs saved about this task's drawings (nothing is written to their files) */
+    var dw = {}, nDw = 0, up = function (x) { return L.trim("" + (x || "")).toUpperCase(); }, since = t.created || "", dcode = t.delegated && t.delegated.code;
+    for (i = 0; i < (t.subs || []).length; i++) if (t.subs[i].dwg && !dw[up(t.subs[i].dwg)]) { dw[up(t.subs[i].dwg)] = 1; nDw++; }
+    for (i = 0; i < (t.refs || []).length; i++) if (t.refs[i].kind == "drawing" && !dw[up(t.refs[i].value)]) { dw[up(t.refs[i].value)] = 1; nDw++; }
+    /* Transmittal: sent for this task (made from its Delegate task) or carrying its drawings; and its replies */
+    try { var TR = (L.readJson(L.trFile ? L.trFile() : L.dataPath("transmittals.json"), null) || {}).log || [];
+      for (i = 0; i < TR.length; i++) { var x = TR[i], mine = dcode && (x.tasks || []).indexOf(dcode) >= 0, hit = 0;
+        if (!mine && (!nDw || (x.date || "") < since)) continue;
+        for (var q = 0; q < (x.items || []).length; q++) if (dw[up(x.items[q].number)]) hit++;
+        if (!mine && !hit) continue;
+        out.push({ at: (x.date || "") + " 23:58", text: "Transmittal " + x.no + " to " + (x.to || "?") + (x.purpose ? " (" + x.purpose + ")" : "") + (hit ? ": " + hit + " of this task's drawings" : ""), from: "Transmittal", tr: x.no });
+        for (var rp = 0; rp < (x.replies || []).length; rp++) { var R = x.replies[rp]; out.push({ at: (R.date || "") + " 23:59", text: x.no + " reply" + (R.code ? ": Status " + R.code : "") + (R.note ? " \u2013 " + R.note : ""), from: "Transmittal", tr: x.no, reply: R.code || "" }); } } } catch (e1) { }
+    /* Drawing Register: a newer MIDP that changed or removed this task's drawings */
+    try { if (nDw) { var ixr = L.registerIndex(), P = ixr && ixr.current ? L.readJson(L.registerFile(ixr.current), null) : null, H = P && P.history || [];
+      for (i = H.length - 1; i >= 0; i--) { var h = H[i]; if ((h.date || "") < since) continue; var gone = 0, chg = 0, nw = 0, k;
+        for (k = 0; k < (h.goneList || []).length; k++) if (dw[up(h.goneList[k])]) gone++;
+        for (k = 0; k < (h.chgList || []).length; k++) if (dw[up(h.chgList[k])]) chg++;
+        for (k = 0; k < (h.newList || []).length; k++) if (dw[up(h.newList[k])]) nw++;
+        if (gone || chg || nw) out.push({ at: h.date, text: "New MIDP" + (h.file ? " (" + h.file + ")" : "") + ": " + [chg ? chg + " retitled" : "", gone ? gone + " removed" : "", nw ? nw + " new" : ""].filter(function (z) { return z; }).join(", ") + " of this task's drawings", from: "Register" }); } } } catch (e2) { }
     out.sort(function (a, b) { return a.at < b.at ? -1 : a.at > b.at ? 1 : 0; });
     return out;
   };
@@ -170,7 +189,7 @@
       h.push("</div>"); }
     var tl = L.taskTimeline(t);
     if (tl.length) { h.push('<div class="sec"><h2>Timeline</h2><table><tr><th style="width:130px">When</th><th>What happened</th></tr>');
-      for (var z = 0; z < tl.length; z++) h.push('<tr><td class="n">' + e(tl[z].at) + "</td><td>" + e(tl[z].text) + (tl[z].from == "Delegate" ? ' <span class="muted">(Delegate)</span>' : "") + "</td></tr>");
+      for (var z = 0; z < tl.length; z++) h.push('<tr><td class="n">' + e((tl[z].at || "").replace(/ 23:5[89]$/, "")) + "</td><td>" + e(tl[z].text) + (tl[z].from && tl[z].from != "Tasks" ? ' <span class="muted">(' + e(tl[z].from) + ")</span>" : "") + "</td></tr>");
       h.push("</table></div>"); }
     h.push('<div class="ft"><span title="' + e(dir) + '">&#128193; ' + e(fso.GetFileName(dir)) + "</span><span>Updated " + date(L.today()) + " " + L.pad(now.getHours()) + ":" + L.pad(now.getMinutes()) + (L.settings().userName ? " by " + e(L.settings().userName) : "") + " &middot; Lew's Toolbox</span></div></div></body></html>");
     return h.join("\n");

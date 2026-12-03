@@ -91,4 +91,7 @@ module.exports = async ({ page, out }) => {
   await c.evaluate(() => { data.cur = data.trackers.slice().sort((a, b) => b.items.length - a.items.length)[0].id; save(); load(); });
   await c.evaluate((png) => { T.items.forEach(i => { if (i.img) i.img = { data: png }; }); T.items[0].v.desc = 'Duct 600x300 clashes with the transfer beam at gridline C/4. Lower the duct below the beam or reroute it through the corridor ceiling void - confirm the clear height with the ID ceiling at +2.700.'; T.items[1].v.desc = 'Door tag missing on the kitchen door of the 1BR-A unit plan.'; T.items[1].v.loc = 'T1 · Typical floor · 1BR-A'; draw(); }, PNG);
   await page.screenshot({ path: out + '/m_coord.png' });
+  /* pictures kept inside: loaded first, then the Excel copy / paste runs (a picture still loading gave Excel nothing) */
+  const prep = await c.evaluate((png) => new Promise(res => { const L = [{ id: 'p1', img: { data: png } }, { id: 'p2', img: { data: png } }]; const t0 = Date.now(); prepPics(L, () => { const im = [...$('clipBox').querySelectorAll('img')]; res({ n: im.length, ready: im.every(i => i.complete && i.naturalWidth > 0), ms: Date.now() - t0 }); }); }), PNG);
+  ok(prep.n == 2 && prep.ready, 'Excel export: every picture is loaded before it is copied in (' + prep.ms + ' ms)');
 };

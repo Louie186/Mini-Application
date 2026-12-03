@@ -780,8 +780,10 @@ var LT = (function () {
     return o; };
 
   /* ---------- version + "What's new" (shown once after an update; newest first) ---------- */
-  L.VERSION = "2026.12.20";
+  L.VERSION = "2026.12.21";
   L.WHATS_NEW = [
+    { v: "2026.12.21", items: [
+      "Coordination > Excel: fixed some pictures missing - every picture is now loaded before it's copied into Excel, and each one is tried up to 3 times"] },
     { v: "2026.12.20", items: [
       "Coordination: a tracker per type - New MEP / ARC / STR / ID / Civil / Landscape / Facade tracker (or your own type). Each type remembers its columns: a new MEP tracker starts with your MEP columns, an ARC one with your ARC columns. The drop-down groups them (MEP coordination, ARC coordination...)",
       "Coordination: pick what to send - click rows (Ctrl / Shift for more, Ctrl+A all, Esc none) - then \ud83d\udce4 Export and send: which items (the selected / not sent yet / all), To and Purpose (both needed before it exports), an optional note, Excel or HTML. The file is named and headed with who it's to and why, and it's logged straight away",

@@ -214,10 +214,20 @@ function baseName(M) { return LT.safeName("Coordination - " + typeTag(T) + T.nam
 function metaLine(M, n) { return (T.project ? T.project + " - " : "") + LT.fmtDate(LT.today()) + " " + LT.today().substring(0, 4) + " - " + n + " item(s)"; }
 function rowsOf(list) { var C = T.cols, o = [], L = list || T.items; for (var i = 0; i < L.length; i++) { var it = L[i], r = [it.no]; for (var j = 0; j < C.length; j++) r.push((it.v || {})[C[j].id] || ""); o.push({ it: it, cells: r }); } return o; }
 /* the picture onto the clipboard (the page copies it, like Ctrl+C on a picture) and pasted into the sheet - no file needed */
-function clipPaste(ws, cell, dataUri) { var box = $("clipBox"), n0 = ws.Shapes.Count; box.innerHTML = '<img src="' + dataUri + '">'; var im = box.getElementsByTagName("img")[0];
+/* the pictures are loaded first (prepPics) - copying a picture that hasn't finished loading gives Excel nothing - and each one is tried up to 3 times */
+function prepPics(L, done) { var box = $("clipBox"), h = [], n = 0; for (var i = 0; i < L.length; i++) if (L[i].img && L[i].img.data && !(L[i].img.file && fso.FileExists(L[i].img.file))) { h.push('<img data-pid="' + esc(L[i].id) + '" src="' + L[i].img.data + '">'); n++; }
+  box.innerHTML = h.join(""); if (!n) { done(); return; } var t0 = LT.now(); LT.toast("Getting the pictures ready...");
+  var wait = function () { var im = box.getElementsByTagName("img"), ok = true; for (var j = 0; j < im.length; j++) if (!im[j].complete || (im[j].naturalWidth === 0)) ok = false;
+    if (ok || LT.now() - t0 > 6000) { window.setTimeout(done, 150); return; } window.setTimeout(wait, 100); }; wait(); }
+function clipPaste(ws, cell, it) { var box = $("clipBox"), im = box.querySelector('img[data-pid="' + it.id + '"]');
+  if (!im) { box.insertAdjacentHTML("beforeend", '<img data-pid="' + esc(it.id) + '" src="' + it.img.data + '">'); im = box.querySelector('img[data-pid="' + it.id + '"]'); }
   if (!document.body.createControlRange) throw new Error("this window can't copy a picture");
-  var cr = document.body.createControlRange(); cr.add(im); if (!cr.execCommand("Copy")) throw new Error("copying the picture was refused");
-  ws.Activate(); ws.Paste(cell); box.innerHTML = ""; if (ws.Shapes.Count <= n0) throw new Error("Excel didn't take the picture"); return ws.Shapes(ws.Shapes.Count); }
+  var last = "";
+  for (var tries = 0; tries < 3; tries++) { var n0 = ws.Shapes.Count;
+    try { var cr = document.body.createControlRange(); cr.add(im); if (!cr.execCommand("Copy")) { last = "copying the picture was refused"; continue; }
+      ws.Activate(); ws.Paste(cell); if (ws.Shapes.Count > n0) return ws.Shapes(ws.Shapes.Count); last = "Excel didn't take the picture"; } catch (e) { last = e.message || "" + e; }
+    var t = LT.now(); while (LT.now() - t < 250) { }   /* a short breath before trying again */ }
+  throw new Error(last); }
 var clipErr = "";
 function exportExcel(list, M) { M = M || {}; toFiles(T); clipErr = ""; var C = T.cols, R = rowsOf(list), out = LT.exportsDir() + "\\" + baseName(M) + ".xlsx", xl = null, wb = null, noPic = 0, H0 = M.to ? 6 : 4; LT.mkdirs(LT.exportsDir());
   try { xl = new ActiveXObject("Excel.Application"); xl.Visible = false; xl.DisplayAlerts = false; wb = xl.Workbooks.Add(); var ws = wb.Worksheets(1); ws.Name = "Coordination";
@@ -231,7 +241,7 @@ function exportExcel(list, M) { M = M || {}; toFiles(T); clipErr = ""; var C = T
       var pf = it.img && it.img.file && fso.FileExists(it.img.file) ? it.img.file : "";
       var cell = ws.Cells(row, 2), sh = null;
       if (pf) sh = ws.Shapes.AddPicture(pf, 0, 1, cell.Left, cell.Top, -1, -1);
-      else if (it.img && it.img.data) { try { sh = clipPaste(ws, cell, it.img.data); } catch (ec) { clipErr = ec.message || "" + ec; } }   /* no file allowed: through the clipboard */
+      else if (it.img && it.img.data) { try { sh = clipPaste(ws, cell, it); } catch (ec) { clipErr = ec.message || "" + ec; } }   /* no file allowed: through the clipboard */
       if (sh) { var pad = 6; sh.LockAspectRatio = -1; var k = Math.min((cell.Width - 2 * pad) / sh.Width, (cell.Height - 2 * pad) / sh.Height); sh.Width = sh.Width * k;   /* fits the cell (both ways), keeps its shape */
         sh.Left = cell.Left + (cell.Width - sh.Width) / 2; sh.Top = cell.Top + (cell.Height - sh.Height) / 2; sh.Placement = 1; }   /* centred in the cell; moves and sizes with it */
       else if (it.img) { cell.Value = "(picture in the Toolbox)"; noPic++; } }
@@ -271,7 +281,8 @@ $("sndTo").onkeyup = $("sndTo").onchange = $("sndPurX").onkeyup = $("sndPur").on
 $("sndNo").onclick = function () { $("snd").style.display = "none"; };
 $("sndOk").onclick = function () { var c = sendCheck(); if (this.disabled) return; var L = sendList(sendWhich()), M = { to: c.to, purpose: c.purpose, note: LT.trim($("sndNote").value) }, html = $("sndH").checked;
   data.lastFmt = html ? "html" : "xlsx"; $("snd").style.display = "none";
-  var file = html ? exportHtml(L, M) : exportExcel(L, M); if (!file) return;   /* nothing made (e.g. no Excel): nothing logged */
+  if (html) sendDone(L, M, html, exportHtml(L, M)); else prepPics(L, function () { var f = exportExcel(L, M); $("clipBox").innerHTML = ""; sendDone(L, M, html, f); }); };
+function sendDone(L, M, html, file) { if (!file) return;   /* nothing made (e.g. no Excel): nothing logged */
   var d = new Date(), at = LT.iso(d) + " " + LT.pad(d.getHours()) + ":" + LT.pad(d.getMinutes()), nos = [], its = [];
   for (var i = 0; i < L.length; i++) { var it = L[i]; it.sent = it.sent || []; it.sent.push({ at: at, to: M.to, purpose: M.purpose }); nos.push(it.no); its.push({ number: "#" + it.no, title: (it.v || {}).desc || "", rev: "" }); }
   T.sent = T.sent || []; T.sent.push({ at: at, to: M.to, purpose: M.purpose, note: M.note, file: file, kind: html ? "HTML" : "Excel", nos: nos }); SEL = {}; save(); draw();

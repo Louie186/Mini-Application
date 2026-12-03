@@ -388,7 +388,7 @@ var LT = (function () {
      L.icon("tasks") -> '<svg ...>'.  Same look on every PC (emoji differ between Windows versions). */
   L.ICONS = {
     home: "M3 11l9-7 9 7M5 10v10h5v-6h4v6h5V10", launch: "M5 19l3-3M9 15l-3-1 2-4 4-1M14 9l1 4-4 2M14 9c2-4 5-5 7-5 0 2-1 5-5 7M15 13c0 2-1 3-1 3", tasks: "M4 6h2M4 12h2M4 18h2M9 6h11M9 12h11M9 18h11",
-    taskcheck: "M4 12l3 3 6-6M14 7h6M14 12h6M14 17h6", delegate: "M9 11a4 4 0 100-8 4 4 0 000 8zM2 21v-1a6 6 0 0112 0v1M16 3.5a4 4 0 010 7.5M18 15a5 5 0 014 5v1", transmittal: "M3 11l18-8-8 18-2-8-8-2zM11 13l10-10",
+    taskcheck: "M4 12l3 3 6-6M14 7h6M14 12h6M14 17h6", coord: "M3 8h4l2-3h6l2 3h4v12H3zM12 17a4 4 0 100-8 4 4 0 000 8z", delegate: "M9 11a4 4 0 100-8 4 4 0 000 8zM2 21v-1a6 6 0 0112 0v1M16 3.5a4 4 0 010 7.5M18 15a5 5 0 014 5v1", transmittal: "M3 11l18-8-8 18-2-8-8-2zM11 13l10-10",
     register: "M5 4h11l3 3v13H5zM9 9h7M9 13h7M9 17h4", check: "M3 7h6l2 2h10v10H3zM9 14l2 2 4-4", files: "M7 3h7l5 5v13H7zM14 3v5h5M4 7v14h11", folders: "M3 5h6l2 2h10v4H3zM3 11h18v8H3zM7 15h4",
     settings: "M12 15a3 3 0 100-6 3 3 0 000 6zM19 12l2-1-1-3-2 .2-1.3-1.3L17 5l-3-1-1 2h-2l-1-2-3 1 .2 2L6 8.3 4 8l-1 3 2 1v0l-2 1 1 3 2-.2 1.3 1.3L7 19l3 1 1-2h2l1 2 3-1-.2-2 1.3-1.3 2 .2 1-3z",
     search: "M11 18a7 7 0 100-14 7 7 0 000 14zM21 21l-5-5", bell: "M6 9a6 6 0 0112 0c0 6 3 7 3 7H3s3-1 3-7M10 20a2 2 0 004 0", project: "M4 21V5l8-3 8 3v16M9 21v-5h6v5M8 8h2M14 8h2M8 12h2M14 12h2",
@@ -755,8 +755,10 @@ var LT = (function () {
     return o; };
 
   /* ---------- version + "What's new" (shown once after an update; newest first) ---------- */
-  L.VERSION = "2026.12.15";
+  L.VERSION = "2026.12.16";
   L.WHATS_NEW = [
+    { v: "2026.12.16", items: [
+      "New tab: \ud83d\udcf8 Coordination - coordination trackers. Snip an issue (Win+Shift+S), Ctrl+V in the tab: a new row with the picture (click a row first to put it there). Type the Description and Location; + Column adds more (Responsible, Discipline, Status, Due date, Response... or your own) - move, rename, delete them. Export \u25be Excel (pictures in the cells, ready for their response) or an HTML page (any PC, print to PDF), then Log as sent: the items are marked as coordinated (to whom, when), in the Sent log and the Transmittal history. One tracker per round / package"] },
     { v: "2026.12.15", items: [
       "Drawing Register: no tick boxes any more - click rows to select them (Ctrl / Shift for more, Ctrl+A = all shown). The bar with Set Tower / Typology..., Set scope \u25be, Select all shown and Clear selection now sits in the line above the list, so it never covers a row"] },
     { v: "2026.12.14", items: [

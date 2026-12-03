@@ -339,6 +339,18 @@ One point per line; **Tab** = one level in, **Shift+Tab** = out (or paste a list
   - The pack also shows them what you **already received** for each item
 - **↩ Send back for changes…** – not right yet: back to *In progress*, your comment goes in its notes (and the Team Board), *↩ sent back* shows on it
 
+## Coordination (📸 tab)
+
+- **A tracker per round / package** (e.g. *MEP clashes – T1 L05*): **Tracker ▾** → New / Rename / Copy as a new tracker (same columns) / Delete; a project name on top
+- **The flow:**
+  1. **Win+Shift+S** – snip the issue
+  2. **Ctrl+V** in the tab (anywhere but a text box) – a new row: **No. · Issue snap** (the picture) and the cursor in **Description**. Click a row first to put the picture into *that* row
+  3. Type the **Description** and **Location**
+  4. **+ Column ▾** – Responsible, Discipline, Status, Due date, Response, Drawing / sheet, Priority, Grid / level, or **Another column…** (your own). Click ▾ on a column title to rename, move left / right, make wider / narrower or delete it
+  5. **Export ▾** – **Excel** (the pictures in the cells, the title row frozen, fits a landscape page – people type their response in it) or an **HTML page** (opens on any PC; print it to PDF). Then **Log as sent** (to whom): every item gets *✔ sent … to …*, it goes in **📜 Sent log** (when, which tracker, to whom, which items, the file) and in the Transmittal history
+- **Pictures:** click one to see it big; right-click → replace with the clipboard picture, a picture file, remove, move the row up / down. **+ Picture file…** adds a saved snip (if pasting a picture doesn't work on a PC)
+- **Safe Edition:** no helper programs – the HTA's own engine takes the pasted picture. It's saved as a PNG in the data folder (`coord\…`); on a PC that blocks that, it's kept inside the tracker's data instead (the Excel then shows *(picture in the Toolbox)* – use the HTML page)
+
 ## Drawing Register
 
 - **Correct a wrong drawing number** (e.g. the MIDP says PLN but it should be SEC):

@@ -795,8 +795,10 @@ var LT = (function () {
     return o; };
 
   /* ---------- version + "What's new" (shown once after an update; newest first) ---------- */
-  L.VERSION = "2026.12.22";
+  L.VERSION = "2026.12.23";
   L.WHATS_NEW = [
+    { v: "2026.12.23", items: [
+      "Folder Check > \u21c4 Two folders: two folders side by side like Explorer. Pick files (click, Ctrl, Shift, Ctrl+A), then Copy / Move with the middle buttons or drag them across (it asks Copy or Move). Every file is checked first - ready / already there (newer or the same) / the same drawing with another revision / the same file under another name (spaces, dots, dashes) / open in another program / path too long / no space - and you pick replace, keep both, skip or move the old one to _Superseded. \u25b6 Run: what can't go is skipped, the rest goes. Undo, a CSV log, compare the two sides, a preview pane (pictures, PDF, text) and \u2605 folder pairs"] },
     { v: "2026.12.22", items: [
       "Smaller backups: the spare copies (*.backup, *.tmp) are left out - about half the size. Kept: every day for the days you choose (3 / 7 / 14, 7 by default), then one a week for 3 weeks; the newest 5 manual / before-restore backups; the newest 3 program versions. Settings > Backups shows the space they use and has \ud83e\uddf9 Clean up now (applies the rules and takes the spares out of the backups you already have)"] },
     { v: "2026.12.21", items: [

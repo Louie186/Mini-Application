@@ -500,6 +500,20 @@ Five views (pick the folder once – every view uses it), plus **🔧 Tools ▾*
   - **3 · Duplicates** – the same drawing + type more than once (different revisions, a *Copy (2)*, the same file in two folders) → **Keep the latest** moves the older ones into `_Superseded` next to them (**↶ Undo** moves them back)
   - **4 · Also checked** – missing one of its types (PDF without DWG), empty / 0 KB files, named differently (e.g. *MARKUP 5013-…*), not a drawing, name not as the naming rule
   - Click a card (or a line in it) for the list · **Export ▾** → *Copy the summary* (for an email) or an Excel list · **★ Saved ▾** keeps whole checks (folders, against, types, revision)
+- **⇄ Two folders** (Folder Check › View) – copy / move between two folders, like two Explorer windows side by side:
+  - **📂** pick each folder, **↑** one up, double-click a subfolder to go in, **filter** box; Name · Size · Modified
+  - **Pick files:** click · **Ctrl+click** · **Shift+click** · **Ctrl+A** · **Esc** – the size of what's picked shows below
+  - **Copy → / Move →** (or **← Copy / ← Move**), or **drag the picked files across** – it asks *Copy* or *Move*
+  - **Checked first – the Plan** at the bottom, a line per file:
+    - ✔ **ready**
+    - ⚠ **already there** (yours is newer / the one there is newer / the same file) → *replace the one there* · *keep both* (… (2).pdf) · *skip* – the safe choice is picked for you
+    - ⚠ **the same drawing with another revision** (…-30140-T1 there, you have -T2) or **the same file under another name** (spaces, dots, dashes, *Copy (2)*) → *keep both* · *old one to _Superseded, then copy / move* · *skip*
+    - ✖ **can't**: open in another program (Move), not there any more, can't write in that folder, path too long – **skipped, the rest goes ahead**; also *not enough space* on the target drive
+    - **↻ Check again** (e.g. after closing the file) · **Clear**
+  - **▶ Copy 5 · skip 1** runs it; both sides refresh; **↶ Undo last run** (moved files go back, copies go, replaced files come back); a CSV log in your exports folder
+  - **compare the two sides:** each file is tagged *only here* · *newer here* · *older here* · *same* · *other rev there (T1)* · *same, other name there*
+  - **preview:** the picked file's details and a preview – pictures, PDF, text – like Explorer's preview pane; **Open** opens it
+  - **★ Folder pairs ▾:** save the two folders (e.g. *WIP PDF ⇄ IFC PDF*), open them again in one click, **⇄ Swap the two sides**
 - **📂 Sort into folders** (Folder Check › View, or Bulk Files › *Sort into folders…*, or Check › Actions): files of a folder into new folders
   1. **Folder to sort…** (with subfolders or not)
   2. **Sort by** – tick one or more: **Tower · Typology · Model · Section · Scope · File type** (PDF, DWG, IFC, DWF…) **· Series** (10000, 20000… from the drawing's sequence number – or 1000s / 100s) **· Revision · Part of the number** (e.g. PLN / SEC) **· In the MIDP or not · Month changed**. The ticked ones make the folders in the order you tick them – move a level with **◀ ▶**, take it out with **✕** (e.g. *Tower › Typology › File type*)

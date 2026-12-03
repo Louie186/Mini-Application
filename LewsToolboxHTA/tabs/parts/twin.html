@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta http-equiv="x-ua-compatible" content="ie=edge">
+<meta charset="utf-8">
+<title>Two folders</title>
+<meta name="lt-desc" content="Two folders side by side: pick files, drag them across or use Copy / Move; each file is checked first (already there, same drawing with another revision, open in another program...), then Run. What can't go is skipped, the rest goes. Undo, folder pairs, compare, preview.">
+<!--
+  Lew's Toolbox - (a view inside the Folder Check tab) Two folders: copy / move between two folders with a checked plan.
+  Same file: names that differ only by revision, spaces, dots, dashes or a "copy" are the same drawing (sameKey).
+  Safe: nothing is overwritten unless you pick "replace" for that file - the file replaced is kept for Undo (data\twin-undo).
+  Settings: twin.json { L, R, compare, preview, pairs: [{ name, L, R }], last: [{ op, from, to, old }] }
+-->
+<style>
+#app{display:flex;flex-direction:column;height:100%}
+.bar{flex:none;padding:8px 12px 2px;display:flex;flex-wrap:wrap;align-items:center}
+.bar .btn,.bar label{margin:0 6px 6px 0}
+#main{flex:1 1 auto;display:flex;min-height:0;padding:0 12px}
+.pane{flex:1 1 0px;display:flex;flex-direction:column;min-width:0}
+.ph{flex:none;display:flex;align-items:center;padding:6px 8px}
+.ph .btn{margin-right:6px;padding:2px 9px}
+.ph .path{flex:1 1 auto;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-right:6px;cursor:default}
+.ph input{width:120px;height:26px}
+.pl{flex:1 1 auto;overflow:auto;min-height:0}
+.pl table{border-collapse:collapse;width:100%;table-layout:fixed}
+.pl th{text-align:left;font-size:.8em;padding:4px 8px;position:sticky;top:0;z-index:1}
+.pl td{padding:4px 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;-ms-user-select:none;user-select:none;cursor:default}
+.pl td.n{font-family:Consolas,monospace;font-size:.92em}
+.cmp{display:inline-block;font-size:.75em;padding:0 6px;margin-left:6px;font-family:"Segoe UI",Arial,sans-serif}
+.pf{flex:none;padding:4px 8px;font-size:.85em}
+#mid{flex:none;width:112px;display:flex;flex-direction:column;justify-content:center;padding:0 8px}
+#mid .btn{margin:4px 0;width:100%}
+#prev{flex:none;width:320px;margin-left:10px;display:none;flex-direction:column;min-height:0}
+#prevB{flex:1 1 auto;overflow:auto;min-height:0;padding:8px}
+#prevB img{max-width:100%;display:block;margin-top:8px}
+#prevB iframe{width:100%;height:420px;border:0;margin-top:8px}
+#prevB pre{white-space:pre-wrap;word-wrap:break-word;font-size:.82em;margin-top:8px;max-height:420px;overflow:auto}
+#plan{flex:none;margin:8px 12px 10px;max-height:38%;display:none;flex-direction:column}
+#planH{flex:none;display:flex;flex-wrap:wrap;align-items:center;padding:6px 10px}
+#planH .btn,#planH .tag{margin:2px 6px 2px 0}
+#planL{flex:1 1 auto;overflow:auto;min-height:0}
+#planL table{border-collapse:collapse;width:100%}
+#planL td,#planL th{padding:4px 8px;text-align:left;vertical-align:middle}
+#planL td.n{font-family:Consolas,monospace;font-size:.9em;max-width:420px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#planL select{height:24px}
+.tag{display:inline-block;padding:0 8px;font-size:.82em;white-space:nowrap}
+#ghost{display:none;position:fixed;z-index:70;padding:3px 10px;font-weight:600;pointer-events:none}
+.pane.drop{outline:3px dashed}
+</style>
+<script src="../../core/lt-core.js"></script>
+<script src="../../core/lt-transmittal.js"></script>
+</head>
+<body>
+<div id="ghost"></div>
+<div id="app">
+  <div class="bar">
+    <button class="btn small" id="bPairs">&#9733; Folder pairs &#9662;</button>
+    <label class="lbl"><input type="checkbox" id="cCmp" style="height:auto"> compare the two sides</label>
+    <label class="lbl"><input type="checkbox" id="cPrev" style="height:auto"> preview</label>
+    <button class="btn small" id="bUndo" style="display:none">&#8630; Undo last run</button>
+    <span class="lbl muted small" id="hint">Pick files (click &middot; Ctrl &middot; Shift &middot; Ctrl+A), then a button in the middle &ndash; or drag them across. Each file is checked first; then &#9654; Run.</span>
+  </div>
+  <div id="main">
+    <div class="pane" id="pL" data-side="L"><div class="ph"><button class="btn" data-pick="L" title="Pick the folder">&#128194;</button><button class="btn" data-upd="L" title="One folder up">&#8593;</button><span class="path" id="pathL"></span><input type="text" data-flt="L" placeholder="filter..."></div><div class="pl" id="lL"></div><div class="pf muted" id="fL"></div></div>
+    <div id="mid">
+      <button class="btn primary" data-op="copy|L">Copy &rarr;</button><button class="btn" data-op="move|L">Move &rarr;</button>
+      <div style="height:14px"></div>
+      <button class="btn" data-op="copy|R">&larr; Copy</button><button class="btn" data-op="move|R">&larr; Move</button>
+      <div class="muted small" style="text-align:center;margin-top:8px">or drag across<br>(asks Copy / Move)</div>
+    </div>
+    <div class="pane" id="pR" data-side="R"><div class="ph"><button class="btn" data-pick="R" title="Pick the folder">&#128194;</button><button class="btn" data-upd="R" title="One folder up">&#8593;</button><span class="path" id="pathR"></span><input type="text" data-flt="R" placeholder="filter..."></div><div class="pl" id="lR"></div><div class="pf muted" id="fR"></div></div>
+    <div id="prev"><div class="ph"><b>Preview</b></div><div id="prevB" class="muted">Click a file to see it here.</div></div>
+  </div>
+  <div id="plan"><div id="planH"></div><div id="planL"></div></div>
+</div>
+<script>
+var $ = LT.$, esc = LT.esc, fso = LT.fso, cfg, P = { L: { files: [], sel: {}, last: -1, flt: "" }, R: { files: [], sel: {}, last: -1, flt: "" } }, PLAN = null, PREV = null;
+function FILE() { return LT.dataPath("twin.json"); }
+function load() { cfg = LT.readJson(FILE(), null) || {}; cfg.pairs = cfg.pairs || []; if (cfg.compare == null) cfg.compare = true; }
+function save() { try { LT.saveJson(FILE(), cfg); } catch (e) { } }
+function other(s) { return s == "L" ? "R" : "L"; }
+function size(n) { return n >= 1048576 ? (Math.round(n / 104857.6) / 10) + " MB" : n >= 1024 ? Math.round(n / 1024) + " KB" : n + " B"; }
+function when(t) { if (!t) return ""; var d = new Date(t), now = new Date(); return d.getDate() + " " + LT.MON[d.getMonth()] + (d.getFullYear() != now.getFullYear() ? " " + d.getFullYear() : "") + (now - d < 7 * 864e5 ? " " + LT.pad(d.getHours()) + ":" + LT.pad(d.getMinutes()) : ""); }
+
+/* ---------- same file: names that differ only by revision, spaces, dots, dashes, underscores, case or a "copy" ---------- */
+function stemOf(n) { var i = n.lastIndexOf("."); return i > 0 ? n.substring(0, i) : n; }
+function extOf(n) { var i = n.lastIndexOf("."); return i > 0 ? n.substring(i + 1).toLowerCase() : ""; }
+function split(n) { var st = stemOf(n).replace(/(\s*-\s*copy(\s*\(\d+\))?|\s*\(\d+\)|\s+copy)$/i, ""), m = /^(.*?)[-_ .]+((?:[A-Z]{1,2}\d{1,3})|(?:\d{2}))$/i.exec(st), rev = "";
+  if (m && /\d/.test(m[1]) && /[-_ .]/.test(m[1])) { st = m[1]; rev = m[2].toUpperCase(); }
+  return { key: st.toUpperCase().replace(/[^A-Z0-9]/g, "") + "." + extOf(n), rev: rev }; }
+
+/* ---------- the two lists ---------- */
+function read(s) { var p = P[s], d = cfg[s]; p.files = []; p.dirs = [];
+  if (!d || !fso.FolderExists(d)) { draw(s); return; }
+  try { var fo = fso.GetFolder(d), e;
+    for (e = new Enumerator(fo.SubFolders); !e.atEnd(); e.moveNext()) { var sf = e.item(); if (!(sf.Attributes & 2)) p.dirs.push({ name: "" + sf.Name, path: "" + sf.Path }); }
+    for (e = new Enumerator(fo.Files); !e.atEnd(); e.moveNext()) { var f = e.item(), n = "" + f.Name; if (f.Attributes & 6 || /^~\$|^thumbs\.db$|^desktop\.ini$/i.test(n)) continue; var tm = 0, sz = 0; try { tm = +new Date(f.DateLastModified) || 0; sz = +f.Size || 0; } catch (x) { }
+      var sp = split(n); p.files.push({ name: n, path: "" + f.Path, size: sz, t: tm, key: sp.key, rev: sp.rev }); } } catch (e2) { }
+  p.dirs.sort(function (a, b) { return a.name.toLowerCase() < b.name.toLowerCase() ? -1 : 1; }); p.files.sort(function (a, b) { return a.name.toLowerCase() < b.name.toLowerCase() ? -1 : 1; });
+  var keep = {}; for (var i = 0; i < p.files.length; i++) if (p.sel[p.files[i].name]) keep[p.files[i].name] = 1; p.sel = keep;
+  draw(s); }
+function shown(s) { var p = P[s], q = LT.trim(p.flt).toLowerCase(), o = []; for (var i = 0; i < p.files.length; i++) if (!q || p.files[i].name.toLowerCase().indexOf(q) >= 0) o.push(p.files[i]); return o; }
+/* compared with the other side: same (identical) / newer here / older here / same drawing with another revision / only here */
+function cmpOf(f, s) { var o = P[other(s)], best = null; if (!cfg[other(s)]) return null;
+  for (var i = 0; i < o.files.length; i++) { var g = o.files[i]; if (g.name.toLowerCase() == f.name.toLowerCase()) { best = g; break; } }
+  if (best) { if (best.size == f.size && Math.abs(best.t - f.t) < 3000) return { c: "ok", t: "same" }; return f.t > best.t ? { c: "warn", t: "newer here" } : { c: "muted", t: "older here" }; }
+  var sm = []; for (var j = 0; j < o.files.length; j++) if (o.files[j].key == f.key) sm.push(o.files[j]);
+  if (sm.length) { var r = sm[0].rev; return { c: "acc", t: r != f.rev ? "other rev there (" + (r || "none") + ")" : "same, other name there" }; }
+  return { c: "bad", t: "only here" }; }
+function draw(s) { var p = P[s], L = shown(s), h = ['<table><colgroup><col><col style="width:70px"><col style="width:84px"></colgroup><tr><th>Name</th><th>Size</th><th>Modified</th></tr>'], selN = 0, selB = 0;
+  $("path" + s).innerHTML = cfg[s] ? esc(cfg[s]) : '<span class="muted">pick a folder &rarr; &#128194;</span>'; $("path" + s).title = cfg[s] || "";
+  if (cfg[s]) { for (var d = 0; d < p.dirs.length; d++) h.push('<tr data-dir="' + esc(p.dirs[d].path) + '" title="Double-click to open"><td class="n">&#128193; ' + esc(p.dirs[d].name) + "</td><td></td><td></td></tr>");
+    for (var i = 0; i < L.length; i++) { var f = L[i], on = p.sel[f.name], c = cfg.compare ? cmpOf(f, s) : null; if (on) { selN++; selB += f.size; }
+      h.push('<tr data-f="' + i + '"' + (on ? ' class="on"' : "") + ' title="' + esc(f.name) + '"><td class="n">' + esc(f.name) + (c ? '<span class="cmp c-' + c.c + '">' + c.t + "</span>" : "") + "</td><td>" + size(f.size) + "</td><td>" + when(f.t) + "</td></tr>"); } }
+  h.push("</table>"); if (cfg[s] && !L.length && !p.dirs.length) h.push('<div class="muted" style="padding:14px">' + (p.flt ? "Nothing matches the filter." : "No files here.") + "</div>");
+  $("l" + s).innerHTML = h.join(""); $("f" + s).innerHTML = cfg[s] ? L.length + " file(s)" + (p.dirs.length ? " &middot; " + p.dirs.length + " folder(s)" : "") + (selN ? " &middot; <b>" + selN + " selected</b> &middot; " + size(selB) : "") : ""; }
+function drawBoth() { draw("L"); draw("R"); }
+function go(s, dir) { cfg[s] = dir; P[s].sel = {}; P[s].last = -1; save(); read(s); if (cfg.compare) draw(other(s)); }
+
+/* selecting: click, Ctrl+click, Shift+click, Ctrl+A - like Explorer / My sets */
+function clickRow(s, i, e) { var p = P[s], L = shown(s), f = L[i]; if (!f) return; P[other(s)].sel = {}; draw(other(s));
+  if (e.shiftKey && p.last >= 0) { if (!e.ctrlKey) p.sel = {}; for (var q = Math.min(p.last, i); q <= Math.max(p.last, i); q++) p.sel[L[q].name] = 1; }
+  else if (e.ctrlKey) { if (p.sel[f.name]) delete p.sel[f.name]; else p.sel[f.name] = 1; p.last = i; }
+  else { p.sel = {}; p.sel[f.name] = 1; p.last = i; }
+  ACT = s; draw(s); preview(f); }
+var ACT = "L";
+function selOf(s) { var o = [], L = P[s].files; for (var i = 0; i < L.length; i++) if (P[s].sel[L[i].name]) o.push(L[i]); return o; }
+
+/* ---------- preview (like Explorer's preview pane): pictures, PDF, text; details for the rest ---------- */
+function preview(f) { PREV = f; if (!cfg.preview) return; var b = $("prevB"); if (!f) { b.innerHTML = '<span class="muted">Click a file to see it here.</span>'; return; }
+  var x = extOf(f.name), url = "file:///" + f.path.replace(/\\/g, "/").replace(/#/g, "%23"), h = ['<div style="word-wrap:break-word"><b>' + esc(f.name) + '</b></div><div class="muted small">' + size(f.size) + " &middot; " + when(f.t) + (f.rev ? " &middot; rev " + esc(f.rev) : "") + '</div><button class="btn small" id="pvOpen" style="margin-top:6px">Open</button>'];
+  if (/^(png|jpe?g|gif|bmp)$/.test(x)) h.push('<img src="' + esc(url) + '">');
+  else if (x == "pdf") h.push('<iframe src="' + esc(url) + '"></iframe>');
+  else if (/^(txt|csv|log|json|md|xml|ini|bat|lsp|sql)$/.test(x) && f.size < 400000) { var t = ""; try { t = LT.readText(f.path); } catch (e) { } h.push("<pre>" + esc(t.substring(0, 20000)) + "</pre>"); }
+  else h.push('<div class="muted" style="margin-top:10px">No preview for .' + esc(x) + " files &ndash; Open shows it in its program.</div>");
+  b.innerHTML = h.join(""); }
+
+/* ---------- the plan: every file checked first ---------- */
+function plan(op, s, files) { if (!cfg[s] || !cfg[other(s)]) { alert("Pick both folders first."); return; } if (!files.length) { alert("Pick the files first (click, Ctrl / Shift for more)."); return; }
+  if (cfg[s].toLowerCase() == cfg[other(s)].toLowerCase()) { alert("The two sides are the same folder."); return; }
+  PLAN = { op: op, from: s, to: other(s), dir: cfg[other(s)], items: [] };
+  for (var i = 0; i < files.length; i++) PLAN.items.push({ f: files[i] }); check(); }
+function canWrite(dir) { try { var t = dir + "\\~lt-check-" + LT.now() + ".tmp", f = fso.CreateTextFile(t, true); f.Close(); fso.DeleteFile(t, true); return true; } catch (e) { return false; } }
+function check() { if (!PLAN) return; read("L"); read("R"); var T = P[PLAN.to].files, okDir = fso.FolderExists(PLAN.dir) && canWrite(PLAN.dir), need = 0, mv = PLAN.op == "move";
+  for (var i = 0; i < PLAN.items.length; i++) { var it = PLAN.items[i], f = it.f, dst = PLAN.dir + "\\" + f.name, why = "", ex = null, same = null; it.dst = dst;
+    if (!fso.FileExists(f.path)) why = "not there any more";
+    else if (!okDir) why = "can't write in that folder";
+    else if (dst.length >= 260) why = "the path would be too long (" + dst.length + " characters)";
+    else if (mv) { try { var h = fso.OpenTextFile(f.path, 8, false); h.Close(); } catch (e) { why = "open in another program (or read-only)"; } }
+    if (!why) { for (var j = 0; j < T.length; j++) { if (T[j].name.toLowerCase() == f.name.toLowerCase()) ex = T[j]; else if (T[j].key == f.key && !same) same = T[j]; } }
+    it.why = why; it.ex = ex; it.same = same;
+    if (why) { it.st = "bad"; it.what = "skip"; }
+    else if (ex) { var ident = ex.size == f.size && Math.abs(ex.t - f.t) < 3000; it.st = "warn"; it.note = ident ? "already there - the same file" : f.t > ex.t ? "already there - yours is newer" : "already there - the one there is newer"; if (!it.chosen) it.what = !ident && f.t > ex.t ? "replace" : "skip"; }
+    else if (same) { it.st = "warn"; it.note = same.rev != f.rev ? "the same drawing is there with revision " + (same.rev || "none") + " (" + same.name + ")" : "the same file is there under another name (" + same.name + ")"; if (!it.chosen) it.what = "both"; }
+    else { it.st = "ok"; it.what = PLAN.op; }
+    if (it.what != "skip") need += f.size; }
+  PLAN.space = ""; try { var dr = fso.GetDrive(fso.GetDriveName(PLAN.dir)), sameDrive = fso.GetDriveName(PLAN.dir).toLowerCase() == fso.GetDriveName(cfg[PLAN.from]).toLowerCase(); if (!(mv && sameDrive) && +dr.FreeSpace < need) PLAN.space = "Not enough space on " + fso.GetDriveName(PLAN.dir) + ": needs " + size(need) + ", " + size(+dr.FreeSpace) + " free"; } catch (e) { }
+  drawPlan(); }
+var WHAT = { copy: "copy", move: "move", replace: "replace the one there", both: "keep both", superseded: "old one there to _Superseded, then " , skip: "skip" };
+function drawPlan() { var b = $("plan"); if (!PLAN) { b.style.display = "none"; return; } b.style.display = "flex";
+  var n = { ok: 0, warn: 0, bad: 0 }, go = 0, sk = 0; for (var i = 0; i < PLAN.items.length; i++) { n[PLAN.items[i].st]++; if (PLAN.items[i].what == "skip") sk++; else go++; }
+  var V = PLAN.op == "move" ? "Move" : "Copy";
+  $("planH").innerHTML = "<b>Plan: " + V + " " + PLAN.items.length + " file(s) " + (PLAN.to == "R" ? "&rarr; " : "&larr; ") + esc(fso.GetFileName(PLAN.dir) || PLAN.dir) + "</b>&nbsp; " + (n.ok ? '<span class="tag t-ok">&#10004; ' + n.ok + " ready</span>" : "") + (n.warn ? '<span class="tag t-warn">&#9888; ' + n.warn + " to decide</span>" : "") + (n.bad ? '<span class="tag t-bad">&#10006; ' + n.bad + " can&rsquo;t</span>" : "") +
+    (PLAN.space ? '<span class="tag t-bad">' + esc(PLAN.space) + "</span>" : "") + '<button class="btn small" id="plCheck">&#8635; Check again</button><button class="btn small" id="plClear">Clear</button><span class="sp" style="flex:1 1 auto"></span><button class="btn primary" id="plRun"' + (go && !PLAN.space ? "" : " disabled") + ">&#9654; " + V + " " + go + (sk ? " &middot; skip " + sk : "") + "</button>";
+  var h = ['<table><tr><th>File</th><th>Check</th><th>What happens</th></tr>'];
+  for (var j = 0; j < PLAN.items.length; j++) { var it = PLAN.items[j];
+    h.push('<tr><td class="n" title="' + esc(it.f.path) + '">' + esc(it.f.name) + '</td><td><span class="tag t-' + it.st + '">' + (it.st == "ok" ? "&#10004; ready" : it.st == "bad" ? "&#10006; " + esc(it.why) : "&#9888; " + esc(it.note)) + "</span></td><td>");
+    if (it.st == "warn") { var opts = it.ex ? ["replace", "both", "skip"] : ["both", "superseded", "skip"]; h.push('<select data-pw="' + j + '">'); for (var k = 0; k < opts.length; k++) h.push('<option value="' + opts[k] + '"' + (it.what == opts[k] ? " selected" : "") + ">" + (opts[k] == "superseded" ? WHAT.superseded + PLAN.op : opts[k] == "both" ? "keep both" + (it.ex ? " (… (2)." + extOf(it.f.name) + ")" : "") : WHAT[opts[k]]) + "</option>"); h.push("</select>"); }
+    else h.push(it.st == "bad" ? '<span class="muted">skipped &ndash; the rest go ahead</span>' : PLAN.op == "move" ? "moved" : "copied");
+    h.push("</td></tr>"); }
+  $("planL").innerHTML = h.join("") + "</table>"; }
+$("planL").onchange = function (e) { e = e || window.event; var t = e.target || e.srcElement, j = t.getAttribute && t.getAttribute("data-pw"); if (j == null) return; PLAN.items[+j].what = t.value; PLAN.items[+j].chosen = true; drawPlan(); };
+$("planH").onclick = function (e) { e = e || window.event; var t = e.target || e.srcElement; if (t.id == "plCheck") check(); else if (t.id == "plClear") { PLAN = null; drawPlan(); } else if (t.id == "plRun") run(); };
+
+/* ---------- run: what can't go is skipped, the rest goes; Undo keeps what it needs ---------- */
+function freeName(dir, name) { var st = stemOf(name), x = name.substring(st.length), k = 2, p; do { p = dir + "\\" + st + " (" + k++ + ")" + x; } while (fso.FileExists(p)); return p; }
+function run() { if (!PLAN) return; var mv = PLAN.op == "move", done = [], skip = [], undoDir = LT.dataPath("twin-undo\\" + LT.stamp().replace(/[^0-9_]/g, "")), U = [];
+  for (var i = 0; i < PLAN.items.length; i++) { var it = PLAN.items[i], f = it.f, dst = it.dst;
+    if (it.what == "skip") { skip.push(f.name + (it.why ? " (" + it.why + ")" : "")); continue; }
+    try {
+      if (it.what == "both" && fso.FileExists(dst)) dst = freeName(PLAN.dir, f.name);   /* only when that very name is there */
+      var u = { op: mv ? "move" : "copy", from: f.path, to: dst };
+      if (it.what == "replace" && fso.FileExists(dst)) { var keep = undoDir + "\\" + LT.uid("r") + "-" + f.name; LT.mkdirs(undoDir); fso.MoveFile(dst, keep); u.old = keep; }
+      if (it.what == "superseded" && it.same && fso.FileExists(it.same.path)) { var sd = PLAN.dir + "\\_Superseded", sp = sd + "\\" + it.same.name; LT.mkdirs(sd); if (fso.FileExists(sp)) sp = freeName(sd, it.same.name); fso.MoveFile(it.same.path, sp); u.sup = [it.same.path, sp]; }
+      if (mv) fso.MoveFile(f.path, dst); else fso.CopyFile(f.path, dst, false);
+      done.push(f.name); U.push(u);
+    } catch (e) { skip.push(f.name + " (" + (e.message || "couldn't") + ")"); } }
+  cfg.last = U; save();
+  try { var log = [["Done", "From", "To"]]; for (var k = 0; k < U.length; k++) log.push([U[k].op + (U[k].old ? " (replaced)" : ""), U[k].from, U[k].to]); LT.mkdirs(LT.exportsDir()); LT.writeCsv(LT.exportsDir() + "\\Two folders_" + LT.stamp() + ".csv", log); } catch (e2) { }
+  PLAN = null; drawPlan(); P.L.sel = {}; P.R.sel = {}; read("L"); read("R"); $("bUndo").style.display = U.length ? "" : "none";
+  var msg = done.length + " file(s) " + (mv ? "moved" : "copied") + (skip.length ? ", " + skip.length + " skipped" : ""); LT.toast(msg);
+  if (skip.length) alert(msg + "\n\nSkipped:\n" + skip.slice(0, 15).join("\n") + (skip.length > 15 ? "\n..." : "")); }
+function undo() { var U = cfg.last || [], n = 0; if (!U.length) return; if (!confirm("Undo the last run (" + U.length + " file(s))?\n\nMoved files go back, copies are removed, replaced files come back.")) return;
+  for (var i = U.length - 1; i >= 0; i--) { var u = U[i]; try {
+      if (u.op == "move") { if (fso.FileExists(u.to) && !fso.FileExists(u.from)) fso.MoveFile(u.to, u.from); } else if (fso.FileExists(u.to)) fso.DeleteFile(u.to, true);
+      if (u.old && fso.FileExists(u.old) && !fso.FileExists(u.to)) fso.MoveFile(u.old, u.to);
+      if (u.sup && fso.FileExists(u.sup[1]) && !fso.FileExists(u.sup[0])) fso.MoveFile(u.sup[1], u.sup[0]); n++; } catch (e) { } }
+  cfg.last = []; save(); $("bUndo").style.display = "none"; read("L"); read("R"); LT.toast("Undone: " + n + " file(s)"); }
+
+/* ---------- drag across (asks Copy / Move) ---------- */
+var DG = null;
+$("main").onmousedown = function (e) { e = e || window.event; var t = e.target || e.srcElement, tr = LT.up(t, "data-f"), pane = LT.up(t, "data-side"); if (!tr || !pane || e.button == 2) return;
+  var s = pane.getAttribute("data-side"), i = +tr.getAttribute("data-f"), f = shown(s)[i]; if (e.shiftKey || e.ctrlKey) { if (e.preventDefault) e.preventDefault(); e.returnValue = false; }
+  if (!f || !P[s].sel[f.name]) return; DG = { s: s, x: e.clientX, y: e.clientY, on: false }; };
+document.onmousemove = function (e) { if (!DG) return; e = e || window.event; if (!DG.on && Math.abs(e.clientX - DG.x) + Math.abs(e.clientY - DG.y) < 8) return;
+  var n = selOf(DG.s).length; DG.on = true; var g = $("ghost"); g.innerHTML = n + " file(s) " + (DG.s == "L" ? "&rarr;" : "&larr;"); g.style.display = "block"; g.style.left = (e.clientX + 12) + "px"; g.style.top = (e.clientY + 8) + "px";
+  var over = LT.up(document.elementFromPoint(e.clientX, e.clientY), "data-side"), os = over && over.getAttribute("data-side"); $("p" + other(DG.s)).className = "pane" + (os == other(DG.s) ? " drop" : ""); };
+document.onmouseup = function (e) { if (!DG) return; e = e || window.event; var d = DG; DG = null; $("ghost").style.display = "none"; $("pL").className = $("pR").className = "pane"; if (!d.on) return;
+  var over = LT.up(document.elementFromPoint(e.clientX, e.clientY), "data-side"); if (!over || over.getAttribute("data-side") != other(d.s)) return; var fs = selOf(d.s);
+  LT.menu(e.clientX, e.clientY, [{ label: "<b>Copy</b> " + fs.length + " file(s) here", fn: function () { plan("copy", d.s, fs); } }, { label: "<b>Move</b> " + fs.length + " file(s) here", fn: function () { plan("move", d.s, fs); } }, { label: '<span class="muted">Cancel</span>', fn: function () { } }]); };
+
+/* ---------- events ---------- */
+$("main").onclick = function (e) { e = e || window.event; var t = e.target || e.srcElement, pkB = LT.up(t, "data-pick"), upB = LT.up(t, "data-upd"), pk = pkB && pkB.getAttribute("data-pick"), up = upB && upB.getAttribute("data-upd"), op = LT.up(t, "data-op"), tr = LT.up(t, "data-f"), pane = LT.up(t, "data-side");
+  if (pk) { var f = LT.pickFolder("Pick the folder for the " + (pk == "L" ? "left" : "right") + " side"); if (f) go(pk, f); return; }
+  if (up) { if (cfg[up]) { var pa = fso.GetParentFolderName(cfg[up]); if (pa) go(up, pa); } return; }
+  if (op) { var a = op.getAttribute("data-op").split("|"); plan(a[0], a[1], selOf(a[1])); return; }
+  if (tr && pane) clickRow(pane.getAttribute("data-side"), +tr.getAttribute("data-f"), e); };
+$("main").ondblclick = function (e) { e = e || window.event; var t = e.target || e.srcElement, d = LT.up(t, "data-dir"), pane = LT.up(t, "data-side"), tr = LT.up(t, "data-f");
+  if (d && pane) { go(pane.getAttribute("data-side"), d.getAttribute("data-dir")); return; }
+  if (tr && pane) { var f = shown(pane.getAttribute("data-side"))[+tr.getAttribute("data-f")]; if (f) try { LT.open(f.path); } catch (x) { } } };
+$("main").onkeyup = function (e) { e = e || window.event; var t = e.target || e.srcElement, s = t.getAttribute && t.getAttribute("data-flt"); if (!s) return; P[s].flt = t.value; draw(s); };
+(function (f) { if (document.attachEvent) document.attachEvent("onkeydown", f); else document.addEventListener("keydown", f, false); })(function (e) { e = e || window.event; var t = e.target || e.srcElement; if (/INPUT|SELECT|TEXTAREA/.test(t.tagName || "")) return;
+  if (e.ctrlKey && e.keyCode == 65) { var L = shown(ACT); P[ACT].sel = {}; for (var i = 0; i < L.length; i++) P[ACT].sel[L[i].name] = 1; draw(ACT); if (e.preventDefault) e.preventDefault(); e.returnValue = false; return false; }
+  if (e.keyCode == 27) { P.L.sel = {}; P.R.sel = {}; drawBoth(); } });
+$("prevB").onclick = function (e) { e = e || window.event; if ((e.target || e.srcElement).id == "pvOpen" && PREV) try { LT.open(PREV.path); } catch (x) { } };
+$("cCmp").onclick = function () { cfg.compare = this.checked; save(); drawBoth(); };
+$("cPrev").onclick = function () { cfg.preview = this.checked; save(); $("prev").style.display = cfg.preview ? "flex" : "none"; preview(PREV); };
+$("bUndo").onclick = undo;
+$("bPairs").onclick = function (e) { var r = this.getBoundingClientRect(), m = [];
+  for (var i = 0; i < cfg.pairs.length; i++) (function (p) { m.push({ label: "&#9733; <b>" + esc(p.name) + '</b> <span class="muted">' + esc(fso.GetFileName(p.L) + " ⇄ " + fso.GetFileName(p.R)) + "</span>", fn: function () { cfg.L = p.L; cfg.R = p.R; P.L.sel = {}; P.R.sel = {}; save(); read("L"); read("R"); } }); })(cfg.pairs[i]);
+  if (cfg.pairs.length) m.push("-");
+  m.push({ label: "Save these two folders as a pair...", fn: function () { if (!cfg.L || !cfg.R) { alert("Pick both folders first."); return; } var n = prompt("Name of the pair (e.g. WIP PDF ⇄ IFC PDF):", fso.GetFileName(cfg.L) + " ⇄ " + fso.GetFileName(cfg.R)); if (!n || !LT.trim(n)) return;
+      for (var j = cfg.pairs.length - 1; j >= 0; j--) if (cfg.pairs[j].name.toLowerCase() == LT.trim(n).toLowerCase()) cfg.pairs.splice(j, 1); cfg.pairs.push({ name: LT.trim(n), L: cfg.L, R: cfg.R }); save(); LT.toast("Saved: " + LT.trim(n)); } },
+    { label: "&#8644; Swap the two sides", fn: function () { var x = cfg.L; cfg.L = cfg.R; cfg.R = x; P.L.sel = {}; P.R.sel = {}; save(); read("L"); read("R"); } });
+  if (cfg.pairs.length) m.push({ label: "Delete a pair &#9656;", fn: function () { var d = []; for (var k = 0; k < cfg.pairs.length; k++) (function (k) { d.push({ label: esc(cfg.pairs[k].name), fn: function () { cfg.pairs.splice(k, 1); save(); } }); })(k); LT.menu(r.left, r.bottom + 2, d); } });
+  LT.menu(r.left, r.bottom + 2, m); (e || window.event).cancelBubble = true; };
+function look() { LT.applyLook([".pane{border:1px solid {line};border-radius:{r2}px;background:{panel};overflow:hidden}.ph{background:{bg};border-bottom:1px solid {line}}.pl th{background:{panel};color:{muted};border-bottom:1px solid {line}}.pl td{border-bottom:1px solid {line}}.pl tr.on td{background:{accSoft}}.pl tr[data-dir] td{color:{text}}.pf{border-top:1px solid {line}}.pane.drop{outline-color:{accent}}",
+  ".cmp{border-radius:{rc}px}.c-ok{background:{okSoft};color:{ok}}.c-warn{background:{warnSoft};color:{warn}}.c-muted{background:{chip};color:{muted}}.c-acc{background:{accSoft};color:{accent}}.c-bad{background:{badSoft};color:{bad}}",
+  "#prev{border:1px solid {line};border-radius:{r2}px;background:{panel};overflow:hidden}#plan{border:1px solid {line};border-radius:{r2}px;background:{panel};overflow:hidden}#planH{background:{bg};border-bottom:1px solid {line}}#planL td{border-bottom:1px solid {line}}#planL th{color:{muted}}",
+  ".tag{border-radius:{rc}px}.t-ok{background:{okSoft};color:{ok}}.t-warn{background:{warnSoft};color:{warn}}.t-bad{background:{badSoft};color:{bad}}#ghost{background:{panel};border:2px solid {accent};border-radius:{r}px;color:{accent};box-shadow:0 6px 18px rgba(0,0,0,.2)}"]); }
+window.ltTheme = look; window.ltReload = function () { load(); read("L"); read("R"); };
+window.ltReceive = function (what, value) { if (what == "open-folder" && value && fso.FolderExists(value) && !cfg.L) go("L", value); };
+window.ltTwin = { plan: plan, check: check, run: run, split: split };   // (tests)
+look(); load(); $("cCmp").checked = !!cfg.compare; $("cPrev").checked = !!cfg.preview; $("prev").style.display = cfg.preview ? "flex" : "none"; $("bUndo").style.display = (cfg.last || []).length ? "" : "none"; read("L"); read("R"); LT.tabKeys();
+</script>
+</body>
+</html>

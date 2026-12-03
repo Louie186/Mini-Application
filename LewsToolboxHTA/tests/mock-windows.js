@@ -35,8 +35,11 @@
       var buf = [];
       return { Write: function (t) { buf.push(t); }, WriteLine: function (t) { buf.push(t + "\r\n"); }, Close: function () { FS.files[norm(p)] = { path: p, text: buf.join(""), time: Date.now() }; FS.log.push("write " + p); } };
     },
-    OpenTextFile: function (p) {
+    GetDriveName: function (p) { var m = /^([a-z]:|\\\\[^\\]+\\[^\\]+)/i.exec(p || ""); return m ? m[1] : ""; },
+    GetDrive: function (d) { return { FreeSpace: FS.freeSpace != null ? FS.freeSpace : 50e9, DriveLetter: d }; },
+    OpenTextFile: function (p, mode) {
       var f = FS.files[norm(p)]; if (!f) throw err("File not found: " + p);
+      if (f.locked && mode == 8) throw err("Permission denied");   // open in another program
       var t = f.text, pos = 0;
       return { get AtEndOfStream() { return pos >= t.length; }, ReadAll: function () { pos = t.length; return t; }, Read: function (n) { var s = t.substring(pos, pos + n); pos += n; return s; }, Close: function () { } };
     },
@@ -49,6 +52,7 @@
     },
     MoveFile: function (a, b) {
       var f = FS.files[norm(a)]; if (!f) throw err("File not found: " + a);
+      if (f.locked) throw err("Permission denied");
       if (FS.files[norm(b)] && norm(a) != norm(b)) throw err("File already exists");
       delete FS.files[norm(a)]; FS.files[norm(b)] = { path: b, text: f.text, time: f.time }; addDirs(b); FS.log.push("move " + a + " -> " + b);
     },

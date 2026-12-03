@@ -349,7 +349,8 @@ One point per line; **Tab** = one level in, **Shift+Tab** = out (or paste a list
   4. **+ Column ▾** – Responsible, Discipline, Status, Due date, Response, Drawing / sheet, Priority, Grid / level, or **Another column…** (your own). Click ▾ on a column title to rename, move left / right, make wider / narrower or delete it
   5. **Export ▾** – **Excel** (each picture fitted and centred in its cell, the title row frozen, fits a landscape page – people type their response in it) or an **HTML page** (opens on any PC; print it to PDF). Then **Log as sent** (to whom): every item gets *✔ sent … to …*, it goes in **📜 Sent log** (when, which tracker, to whom, which items, the file) and in the Transmittal history
 - **Pictures:** click one to see it big; right-click → replace with the clipboard picture, a picture file, remove, move the row up / down. **+ Picture file…** adds a saved snip (if pasting a picture doesn't work on a PC)
-- **Safe Edition:** no helper programs – the HTA's own engine takes the pasted picture. It's saved as a PNG in the data folder (`coord\…`); on a PC that blocks that, it's kept inside the tracker's data instead (the Excel then shows *(picture in the Toolbox)* – use the HTML page)
+- **The table:** every row the same height (the picture fits), no boxes – type straight into the cell, light lines between rows and columns, long text wraps inside its column
+- **Safe Edition:** no helper programs – the HTA's own engine takes the pasted picture. It's saved as a PNG in the data folder (`coord\…`); work PCs differ in what they allow, so three ways are tried: the usual one (ADODB), Windows' own image tool (WIA), then a plain byte-for-byte file (checked after saving). Only if all three are blocked is the picture kept inside the tracker's data (it's tried again each time you open the tab or export; the Excel then shows *(picture in the Toolbox)* for it – the HTML page always has it)
 
 ## Drawing Register
 

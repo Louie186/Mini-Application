@@ -212,6 +212,30 @@ var LT = (function () {
     inp.click();
   };
 
+  /* ---------- a picture (base64, e.g. from a pasted screenshot) -> a file. Work PCs differ in what they allow, so three ways are tried in turn:
+     1. ADODB.Stream (+ MSXML to read the base64)   2. WIA (Windows' own image tool)   3. plain FileSystemObject text, byte for byte
+     (Windows' Western code page maps every byte to one character and back; the file is checked after writing, and removed if it isn't exact).
+     Returns the way that worked ("adodb" | "wia" | "text"); throws if none did. No helper programs. */
+  L.b64Bytes = function (b64) { var A = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/", m = {}, o = [], i; for (i = 0; i < 64; i++) m[A.charAt(i)] = i;
+    b64 = ("" + b64).replace(/^data:[^,]*,/, "").replace(/[^A-Za-z0-9+\/]/g, "");
+    for (i = 0; i + 1 < b64.length; i += 4) { var a = m[b64.charAt(i)], b = m[b64.charAt(i + 1)], c = m[b64.charAt(i + 2)], d = m[b64.charAt(i + 3)];
+      o.push((a << 2) | (b >> 4)); if (c != null) o.push(((b & 15) << 4) | (c >> 2)); if (d != null) o.push(((c & 3) << 6) | d); } return o; };
+  var CP1252 = { 128: 8364, 130: 8218, 131: 402, 132: 8222, 133: 8230, 134: 8224, 135: 8225, 136: 710, 137: 8240, 138: 352, 139: 8249, 140: 338, 142: 381, 145: 8216, 146: 8217, 147: 8220, 148: 8221, 149: 8226, 150: 8211, 151: 8212, 152: 732, 153: 8482, 154: 353, 155: 8250, 156: 339, 158: 382, 159: 376 };
+  L.writeBinary = function (path, b64) { b64 = ("" + b64).replace(/^data:[^,]*,/, ""); L.mkdirs(fso.GetParentFolderName(path)); var tv = null;
+    try { var x = new ActiveXObject("Microsoft.XMLDOM"), el = x.createElement("b"); el.dataType = "bin.base64"; el.text = b64; tv = el.nodeTypedValue; } catch (e0) { }
+    if (tv) try { var s = new ActiveXObject("ADODB.Stream"); s.Type = 1; s.Open(); s.Write(tv); s.SaveToFile(path, 2); s.Close(); return "adodb"; } catch (e1) { }
+    var bytes = null;
+    try { var v = new ActiveXObject("WIA.Vector"); if (tv) v.BinaryData = tv; else { bytes = L.b64Bytes(b64); for (var i = 0; i < bytes.length; i++) v.Add(bytes[i]); }
+      var img = v.ImageFile; if (fso.FileExists(path)) fso.DeleteFile(path, true); img.SaveFile(path); return "wia"; } catch (e2) { }
+    bytes = bytes || L.b64Bytes(b64); var ch = [];
+    for (var j = 0; j < bytes.length; j++) { var b = bytes[j]; ch.push(String.fromCharCode(b >= 128 && b < 160 && CP1252[b] ? CP1252[b] : b)); }
+    var str = ch.join(""), ok = false;
+    try { var f = fso.CreateTextFile(path, true, false); f.Write(str); f.Close();
+      ok = fso.GetFile(path).Size == bytes.length; if (ok) { var r = fso.OpenTextFile(path, 1, false, 0), back = r.ReadAll(); r.Close(); ok = back == str; } } catch (e3) { ok = false; }
+    if (ok) return "text";
+    try { if (fso.FileExists(path)) fso.DeleteFile(path, true); } catch (e4) { }
+    throw new Error("This PC doesn't let the Toolbox save the picture as a file."); };
+
   /* ---------- small helpers ---------- */
   L.$ = function (id) { return document.getElementById(id); };
   L.esc = function (s) { return ("" + (s == null ? "" : s)).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); };
@@ -755,8 +779,11 @@ var LT = (function () {
     return o; };
 
   /* ---------- version + "What's new" (shown once after an update; newest first) ---------- */
-  L.VERSION = "2026.12.17";
+  L.VERSION = "2026.12.18";
   L.WHATS_NEW = [
+    { v: "2026.12.18", items: [
+      "Coordination: pasted pictures are now saved as files on PCs that block the usual way - the Toolbox tries Windows' own image tool, then a plain byte-for-byte file (checked after saving) - so they go into the Excel. Pictures kept inside the Toolbox before are saved as files when you open the tab or export",
+      "Coordination: a cleaner table - every row the same height, no boxes around the text (type straight in the cell), light lines between rows and columns, long text wraps inside its column"] },
     { v: "2026.12.17", items: [
       "Coordination > Export > Excel: each picture now fits inside its cell (keeping its shape) and sits in the middle of it; it moves and resizes with the cell"] },
     { v: "2026.12.16", items: [

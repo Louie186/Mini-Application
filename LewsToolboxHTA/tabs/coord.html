@@ -23,17 +23,19 @@
 #paste{flex:none;margin:2px 14px 8px;padding:12px 14px;cursor:pointer;line-height:1.5}
 #paste b{font-size:1.05em}
 #list{flex:1 1 auto;overflow:auto;min-height:0;padding:0 14px 14px}
-#ct{border-collapse:collapse;table-layout:fixed}
+#ct{border-collapse:collapse;table-layout:fixed}#ct th,#ct td{border-width:1px;border-style:solid}
 #ct th{text-align:left;padding:6px 8px;font-size:.85em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;position:relative}
 #ct th .cm{cursor:pointer;margin-left:4px;font-weight:normal}
-#ct td{padding:6px 8px;vertical-align:top}
-#ct td.no{font-weight:bold;font-family:Consolas,monospace;white-space:nowrap}
-#ct td textarea{width:100%;min-height:96px;box-sizing:border-box;resize:vertical;font-family:inherit;font-size:inherit;padding:6px 8px}
-.snap{width:236px;height:150px;display:flex;align-items:center;justify-content:center;cursor:pointer;overflow:hidden;text-align:center;font-size:.85em;padding:4px;box-sizing:border-box}
+#ct td{padding:0;vertical-align:top;height:162px}
+#ct td.no{font-weight:bold;font-family:Consolas,monospace;padding:8px;word-wrap:break-word}
+#ct td textarea{display:block;width:100%;height:162px;box-sizing:border-box;resize:none;overflow:auto;word-wrap:break-word;white-space:pre-wrap;font-family:inherit;font-size:inherit;line-height:1.45;padding:8px 10px;margin:0;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;outline:none}
+#ct td textarea:focus{box-shadow:inset 0 0 0 2px rgba(127,127,127,.35)!important}
+#ct td.sn{padding:6px}
+.snap{width:240px;height:150px;display:flex;align-items:center;justify-content:center;cursor:pointer;overflow:hidden;text-align:center;font-size:.85em;padding:4px;box-sizing:border-box}
 .snap img{max-width:100%;max-height:100%;display:block}
 #ct tr.on td{box-shadow:inset 0 0 0 999px rgba(127,127,127,.06)}
 .rx{cursor:pointer;padding:0 4px}
-.sentc{font-size:.8em;margin-top:4px}
+.sentc{font-size:.78em;margin-top:6px;font-family:"Segoe UI",Arial,sans-serif;font-weight:normal;line-height:1.3;word-wrap:normal}
 #catch{position:fixed;left:-9999px;top:0;width:10px;height:10px;overflow:hidden;opacity:0}
 #big{display:none;position:fixed;left:0;top:0;right:0;bottom:0;z-index:60;background:rgba(0,0,0,.72);cursor:zoom-out;text-align:center}
 #big img{max-width:94%;max-height:90%;margin-top:3%;box-shadow:0 10px 40px rgba(0,0,0,.5)}
@@ -85,11 +87,11 @@ function newTracker(name) { var t = { id: LT.uid("c"), name: name, project: (T &
 function ensure() { if (!T) newTracker("Coordination " + LT.fmtDate(LT.today())); return T; }
 
 /* ---------- pictures: data:image/png;base64,... -> a PNG file next to the data (or kept in the data when the PC blocks it) ---------- */
-function writePng(path, dataUri) { var b64 = ("" + dataUri).replace(/^data:[^,]*,/, "");
-  var x = new ActiveXObject("Microsoft.XMLDOM"), el = x.createElement("b64"); el.dataType = "bin.base64"; el.text = b64;
-  var s = new ActiveXObject("ADODB.Stream"); s.Type = 1; s.Open(); s.Write(el.nodeTypedValue); LT.mkdirs(fso.GetParentFolderName(path)); s.SaveToFile(path, 2); s.Close(); }
 function setPic(it, dataUri) { var p = DIR(T) + "\\" + it.id + "-" + LT.now() + ".png";
-  try { writePng(p, dataUri); it.img = { file: p }; } catch (e) { it.img = { data: dataUri }; } }
+  try { data.picWay = LT.writeBinary(p, dataUri); it.img = { file: p }; } catch (e) { it.img = { data: dataUri }; data.picWay = "none"; } }
+/* pictures kept in the data (an older version, or a PC that blocked every way at the time): try again to save them as files */
+function toFiles(t) { var n = 0, fail = 0; for (var i = 0; i < t.items.length; i++) { var it = t.items[i]; if (!it.img || !it.img.data) continue; var p = DIR(t) + "\\" + it.id + "-" + LT.now() + ".png";
+    try { data.picWay = LT.writeBinary(p, it.img.data); it.img = { file: p }; n++; } catch (e) { fail++; } } if (n) save(); return fail; }
 function picSrc(it) { if (!it.img) return ""; if (it.img.data) return it.img.data; return "file:///" + it.img.file.replace(/\\/g, "/").replace(/#/g, "%23"); }
 function addItem(dataUri, into) { ensure(); var it = into;
   if (!it) { it = { id: LT.uid("i"), no: T.next || (T.items.length + 1), v: {}, at: LT.today(), sent: [] }; T.next = it.no + 1; T.items.push(it); }
@@ -116,13 +118,13 @@ function trOpts() { var h = ""; for (var i = data.trackers.length - 1; i >= 0; i
 function sentText(it) { var s = it.sent || []; if (!s.length) return ""; var l = s[s.length - 1]; return '<div class="sentc ok">&#10004; sent ' + esc(LT.fmtDate(l.at.substring(0, 10))) + (l.to ? " to " + esc(l.to) : "") + (s.length > 1 ? " (" + s.length + "&times;)" : "") + "</div>"; }
 function draw() { $("trSel").innerHTML = trOpts(); $("trProj").value = T ? T.project || "" : "";
   if (!T || !T.items.length) { $("list").innerHTML = '<div class="muted" style="padding:20px;line-height:1.9"><b>How it works</b><br>1. <b>Win+Shift+S</b> &ndash; snip the issue (a clash, a missing tag...)<br>2. <b>Ctrl+V</b> here &ndash; a row with the picture<br>3. Type the <b>Description</b> and <b>Location</b>; <b>+ Column</b> for more (Responsible, Status...)<br>4. <b>Export</b> &ndash; Excel (pictures in the cells) or an HTML page &ndash; and log who you sent it to</div>'; $("sum").innerHTML = ""; return; }
-  var C = T.cols, h = ['<table class="grid nofit nonum" id="ct"><colgroup><col style="width:56px"><col style="width:252px">'];
+  var C = T.cols, h = ['<table class="grid nofit nonum" id="ct"><colgroup><col style="width:92px"><col style="width:254px">'];
   for (var i = 0; i < C.length; i++) h.push('<col style="width:' + (C[i].id == "desc" ? 360 : C[i].w || 180) + 'px">'); h.push('<col style="width:30px"></colgroup><tr><th>No.</th><th>Issue snap</th>');
   for (var j = 0; j < C.length; j++) h.push('<th title="Right-click: rename, move, delete">' + esc(C[j].name) + '<span class="cm" data-cm="' + j + '">&#9662;</span></th>'); h.push("<th></th></tr>");
   var nS = 0; for (var k = 0; k < T.items.length; k++) { var it = T.items[k]; if ((it.sent || []).length) nS++;
-    h.push('<tr data-i="' + esc(it.id) + '"' + (SELI == it.id ? ' class="on"' : "") + '><td class="no">' + it.no + sentText(it) + '</td><td><div class="snap" data-snap="' + esc(it.id) + '" title="' + (it.img ? "Click: see it big - right-click: replace / remove" : "Click this row, then Ctrl+V") + '">' + (it.img ? '<img src="' + esc(picSrc(it)) + '">' : '<span class="muted">Click, then Ctrl+V<br>to put the snip here</span>') + "</div></td>");
-    for (var q = 0; q < C.length; q++) h.push('<td><textarea data-c="' + esc(C[q].id) + '" rows="' + (C[q].id == "desc" ? 5 : 3) + '" placeholder="' + esc(C[q].name) + '">' + esc((it.v || {})[C[q].id] || "") + "</textarea></td>");
-    h.push('<td><span class="rx" data-rx="' + esc(it.id) + '" title="Delete this item">&#10005;</span></td></tr>'); }
+    h.push('<tr data-i="' + esc(it.id) + '"' + (SELI == it.id ? ' class="on"' : "") + '><td class="no">' + it.no + sentText(it) + '</td><td class="sn"><div class="snap' + (it.img ? " has" : "") + '" data-snap="' + esc(it.id) + '" title="' + (it.img ? "Click: see it big - right-click: replace / remove" : "Click this row, then Ctrl+V") + '">' + (it.img ? '<img src="' + esc(picSrc(it)) + '">' : '<span class="muted">Click, then Ctrl+V<br>to put the snip here</span>') + "</div></td>");
+    for (var q = 0; q < C.length; q++) h.push('<td><textarea data-c="' + esc(C[q].id) + '" placeholder="' + esc(C[q].name) + '">' + esc((it.v || {})[C[q].id] || "") + "</textarea></td>");
+    h.push('<td style="padding:6px 4px;text-align:center"><span class="rx" data-rx="' + esc(it.id) + '" title="Delete this item">&#10005;</span></td></tr>'); }
   h.push("</table>"); $("list").innerHTML = h.join("");
   $("sum").innerHTML = T.items.length + " item(s)" + (nS ? " &middot; " + nS + " sent" : "") + ((T.sent || []).length ? " &middot; last sent " + esc(LT.fmtDate(T.sent[T.sent.length - 1].at.substring(0, 10))) : ""); }
 function itemOf(id) { for (var i = 0; i < T.items.length; i++) if (T.items[i].id == id) return T.items[i]; return null; }
@@ -170,7 +172,7 @@ $("bPic").onclick = function () { picFile(null); };
 /* ---------- export: Excel (pictures in the cells) or an HTML page; then log it as sent ---------- */
 function baseName() { return "Coordination - " + LT.safeName(T.name) + " - " + LT.stamp(); }
 function rowsOf() { var C = T.cols, o = []; for (var i = 0; i < T.items.length; i++) { var it = T.items[i], r = [it.no]; for (var j = 0; j < C.length; j++) r.push((it.v || {})[C[j].id] || ""); o.push({ it: it, cells: r }); } return o; }
-function exportExcel() { var C = T.cols, R = rowsOf(), out = LT.exportsDir() + "\\" + baseName() + ".xlsx", xl = null, wb = null, noPic = 0; LT.mkdirs(LT.exportsDir());
+function exportExcel() { toFiles(T); var C = T.cols, R = rowsOf(), out = LT.exportsDir() + "\\" + baseName() + ".xlsx", xl = null, wb = null, noPic = 0; LT.mkdirs(LT.exportsDir());
   try { xl = new ActiveXObject("Excel.Application"); xl.Visible = false; xl.DisplayAlerts = false; wb = xl.Workbooks.Add(); var ws = wb.Worksheets(1); ws.Name = "Coordination";
     ws.Cells(1, 1).Value = T.name; ws.Cells(1, 1).Font.Bold = true; ws.Cells(1, 1).Font.Size = 14; ws.Cells(2, 1).Value = (T.project ? T.project + " - " : "") + LT.fmtDate(LT.today()) + " " + LT.today().substring(0, 4) + " - " + R.length + " item(s)";
     var hd = ["No.", "Issue snap"]; for (var j = 0; j < C.length; j++) hd.push(C[j].name); for (var k = 0; k < hd.length; k++) ws.Cells(4, k + 1).Value = hd[k];
@@ -189,7 +191,7 @@ function exportExcel() { var C = T.cols, R = rowsOf(), out = LT.exportsDir() + "
     wb.SaveAs(out, 51); }
   catch (e) { out = ""; alert("Excel isn't available on this PC - use Export > HTML page instead.\n\n" + (e.message || e)); }
   finally { try { if (wb) wb.Close(false); } catch (e2) { } try { if (xl) xl.Quit(); } catch (e3) { } }
-  if (!out) return; if (noPic) alert(noPic + " picture(s) are kept inside the Toolbox (this PC blocks saving them as files), so they aren't in the Excel - use the HTML page for those.");
+  if (!out) return; if (noPic) alert(noPic + " picture(s) couldn't be put in the Excel: this PC blocks every way of saving a picture as a file. The HTML page has them - or save the snip as a file (Snipping Tool > Save) and right-click the picture > A picture file...");
   try { LT.open(out); } catch (e4) { } askSent(out, "Excel"); }
 function exportHtml() { var C = T.cols, R = rowsOf(), dir = LT.exportsDir() + "\\" + baseName(), out = dir + "\\" + LT.safeName(T.name) + ".html"; LT.mkdirs(dir + "\\pictures");
   var h = ['<!DOCTYPE html><html><head><meta charset="utf-8"><title>' + esc(T.name) + "</title><style>body{font-family:Segoe UI,Arial,sans-serif;font-size:10.5pt;color:#1c1713;margin:26px 30px}h1{font-size:17pt;margin:0}.s{color:#777;margin:4px 0 16px}" +
@@ -219,11 +221,11 @@ $("bLog").onclick = function () { var h = ['<table class="grid nofit nonum"><tr>
   $("logL").innerHTML = all.length ? h.join("") + "</table>" : '<div class="muted" style="padding:14px">Nothing sent yet: Export, then Log as sent.</div>'; $("log").style.display = "block"; };
 $("logL").onclick = function (e) { e = e || window.event; var a = LT.up(e.target || e.srcElement, "data-lf"); if (!a) return; try { LT.open(a.getAttribute("data-lf")); } catch (x) { alert("Couldn't open:\n" + a.getAttribute("data-lf")); } if (e.preventDefault) e.preventDefault(); return false; };
 $("logOk").onclick = function () { $("log").style.display = "none"; };
-function look() { LT.applyLook(["#paste{border:2px dashed {line};border-radius:{r2}px;background:{panel}}#paste:hover{border-color:{accent}}#paste b{color:{accent}}#ct th{background:{bg};color:{muted};border-bottom:1px solid {line}}#ct td{border-bottom:1px solid {line}}",
-  ".snap{border:1px dashed {line};border-radius:{r}px;background:{bg}}.snap:hover{border-color:{accent}}#ct tr.on td{background:{accSoft}}#ct td.no{color:{accent}}.rx{color:{muted}}.rx:hover{color:{bad}}#ct th .cm{color:{muted}}"]); }
+function look() { LT.applyLook(["#paste{border:2px dashed {line};border-radius:{r2}px;background:{panel}}#paste:hover{border-color:{accent}}#paste b{color:{accent}}#ct th{background:{bg};color:{muted}}#ct th,#ct td{border-color:{line}}#ct td textarea{color:{text}}",
+  ".snap{border:1px dashed {line};border-radius:{r}px;background:{bg}}.snap.has{border-color:transparent;background:transparent}.snap:hover{border-color:{accent}}#ct tr.on td{background:{accSoft}}#ct td.no{color:{accent}}.rx{color:{muted}}.rx:hover{color:{bad}}#ct th .cm{color:{muted}}"]); }
 window.ltTheme = look; window.ltReload = function () { load(); draw(); };
 window.ltCoord = { addItem: addItem, catchDone: catchDone, exportHtml: exportHtml, exportExcel: exportExcel };   // (tests)
-look(); load(); draw(); LT.tabKeys();
+look(); load(); try { for (var ti = 0; ti < data.trackers.length; ti++) toFiles(data.trackers[ti]); } catch (e) { } draw(); LT.tabKeys();
 </script>
 </body>
 </html>

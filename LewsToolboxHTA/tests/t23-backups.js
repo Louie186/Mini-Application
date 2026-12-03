@@ -30,9 +30,20 @@ module.exports = async ({ page, out }) => {
   ok(await st.evaluate(() => LT.backups().some(b => /\(before restore\)$/.test(b.name))), 'what was there before the restore is kept as "(before restore)"');
   f = await files();
   ok(!f.some(p => /Backups\\[^\\]+\\Backups\\/.test(p)) && !f.some(p => /Backups\\[^\\]+\\exports\\/.test(p)), 'no backups inside backups, exports left out');
-  // only the newest 14 daily backups are kept
-  const kept = await page.evaluate(() => { const fs = window.__mockFs, b = LT.backupDir(); for (let i = 1; i <= 20; i++) { const n = b + '\\2025-01-' + String(i).padStart(2, '0'); fs.dirs[n.toLowerCase()] = n; fs.files[(n + '\\tracker.json').toLowerCase()] = { path: n + '\\tracker.json', text: '{}', time: 0 }; } LT.pruneBackups(); return LT.backups().filter(x => /^\d{4}-\d{2}-\d{2}$/.test(x.name)).length; });
-  ok(kept == 14, 'old daily backups cleared: 14 kept');
+  // kept: the last 7 days, then one a week for 3 weeks; 5 manual; 3 program versions
+  const kept = await page.evaluate(() => { const fs = window.__mockFs, b = LT.backupDir(), mk = (nm) => { const n = b + '\\' + nm; fs.dirs[n.toLowerCase()] = n; fs.files[(n + '\\tracker.json').toLowerCase()] = { path: n + '\\tracker.json', text: '{}', time: 0 }; };
+    for (let i = 0; i < 40; i++) mk(LT.iso(new Date(Date.now() - i * 864e5)));
+    for (let i = 0; i < 8; i++) mk('2025-02-0' + (i + 1) + ' 10' + i + '0 (manual)'); for (let i = 0; i < 6; i++) mk('Program 2026.12.0' + i + ' 2026-12-01 1000');
+    LT.pruneBackups(); const all = LT.backups(), d = all.filter(x => /^\d{4}-\d{2}-\d{2}$/.test(x.name)); return { daily: d.length, recent: d.filter(x => (new Date(LT.today()) - new Date(x.name)) / 864e5 < 7).length, man: all.filter(x => !/^\d{4}-\d{2}-\d{2}$/.test(x.name) && !/^Program/.test(x.name)).length, prog: all.filter(x => /^Program/.test(x.name)).length }; });
+  ok(kept.daily == 10 && kept.recent == 7 && kept.man == 5 && kept.prog == 3, 'kept: the last 7 days + one a week for 3 weeks (10), 5 manual / before restore, 3 program versions: ' + JSON.stringify(kept));
+  // lean: no spare copies (*.backup / *.tmp) in a backup
+  ok(await page.evaluate(() => { const fs = window.__mockFs, d = LT.dataDir(); fs.files[(d + '\\tracker.json.backup').toLowerCase()] = { path: d + '\\tracker.json.backup', text: '{}', time: 0 }; fs.files[(d + '\\x.tmp').toLowerCase()] = { path: d + '\\x.tmp', text: '1', time: 0 };
+    const r = LT.backupNow('manual'); return r && !Object.keys(fs.files).some(k => k.indexOf(r.path.toLowerCase() + '\\') == 0 && /\.(backup|tmp)$/.test(k)) && Object.keys(fs.files).some(k => k.indexOf(r.path.toLowerCase() + '\\') == 0 && /tracker\.json$/.test(k)); }), 'a new backup leaves out the spare copies (*.backup, *.tmp)');
+  // Settings: keep N days, Clean up now (spares taken out of older backups too)
+  await page.evaluate(() => { const fs = window.__mockFs, n = LT.backupDir() + '\\' + LT.today(); fs.files[(n + '\\old.json.backup').toLowerCase()] = { path: n + '\\old.json.backup', text: 'x'.repeat(5000), time: 0 }; });
+  await st.evaluate(() => { showBackups(); window.__al = ''; window.alert = m => { window.__al = m; }; }); await st.selectOption('#bkDays', '3'); await st.click('#bBkClean');
+  ok(await st.evaluate(() => LT.settings().bkDays == 3 && /spare copy file\(s\) taken out/.test(window.__al) && /Backups use/.test(LT.$('bkSize').innerText)), 'Settings: keep 3 / 7 / 14 days, Clean up now (says how much space before / after), the space backups use');
+  ok(await page.evaluate(() => !Object.keys(window.__mockFs.files).some(k => k.indexOf(LT.backupDir().toLowerCase()) == 0 && /\.backup$/.test(k)) && LT.backups().filter(x => /^\d{4}-\d{2}-\d{2}$/.test(x.name)).length == 6), '... spares gone from every backup; 3 days + 3 weekly kept');
   // moving the data out of the program folder: no more warning
   await st.evaluate(() => { top.__nextFolder = 'D:\\OneDrive'; window.confirm = () => true; }); await page.evaluate(() => { window.__mockFs.dirs['d:\\onedrive'] = 'D:\\OneDrive'; });
   await st.click('#bData'); await page.waitForTimeout(200);

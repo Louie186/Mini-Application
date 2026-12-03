@@ -35,7 +35,7 @@
 - **Your data** = the data folder (tasks, delegate tasks and groups, transmittal log, Drawing Register, lists, Launcher list). It's never in the update zip
 - **Do this once:** Settings → **Data folder → Change folder…** → e.g. Documents or OneDrive → **Yes** to copy your data. Until then a small box in the side menu reminds you
 - **Updating:** close the Toolbox → unblock + extract the new zip → copy the new `LewsToolboxHTA` folder **over** the old one → **Replace the files**. Never delete the old folder while your data is still in it
-- **Backups:** every day, the first time you open the Toolbox, the data folder is copied to `Backups\<date>` (last 14 days kept). Settings → **💾 Back up now** · **↩ Restore this backup…** (what you have is backed up first, as "before restore")
+- **Backups:** every day, the first time you open the Toolbox, the data folder is copied to `Backups\<date>` – **without the spare copies** (*.backup, *.tmp), so each backup is about half the size. **Kept:** every day for the days you choose (Settings → *Keep daily backups for* 3 / 7 / 14 days, 7 by default), then one a week for 3 weeks; the newest 5 manual / before-restore backups; the newest 3 program versions. Settings shows **how much space backups use**; **🧹 Clean up now** applies the rules and takes the spares out of older backups. Settings → **💾 Back up now** · **↩ Restore this backup…** (what you have is backed up first, as "before restore")
 - Every saved file also keeps its previous version as `.backup` (used by itself if a file is ever damaged)
 
 ## Tabs

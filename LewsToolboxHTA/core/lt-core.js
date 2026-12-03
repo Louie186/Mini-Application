@@ -89,11 +89,13 @@ var LT = (function () {
   /* ---------- backups of the data folder: <data>\Backups\<date> (daily) / "<date> <time> (manual)" ---------- */
   L.backupDir = function () { return L.dataDir() + "\\Backups"; };
   /* copies a folder, file by file (Backups and exports are left out at the top: no backups of backups) */
-  function copyTree(src, dst, top) {
+  /* lean: leave out the spare copies (*.backup = the version before the last save, *.tmp, Office ~$ files) - a backup doesn't need them */
+  var SPARE = /(\.backup|\.tmp)$|^~\$/i;
+  function copyTree(src, dst, top, lean) {
     L.mkdirs(dst); var fo = fso.GetFolder(src), n = 0, e = new Enumerator(fo.Files);
-    for (; !e.atEnd(); e.moveNext()) { var f = e.item(); try { fso.CopyFile("" + f.Path, dst + "\\" + f.Name, true); n++; } catch (x) { } }
+    for (; !e.atEnd(); e.moveNext()) { var f = e.item(); if (lean && SPARE.test("" + f.Name)) continue; try { fso.CopyFile("" + f.Path, dst + "\\" + f.Name, true); n++; } catch (x) { } }
     var s = new Enumerator(fo.SubFolders);
-    for (; !s.atEnd(); s.moveNext()) { var d = s.item(), nm = "" + d.Name; if (top && /^(backups|exports)$/i.test(nm)) continue; n += copyTree("" + d.Path, dst + "\\" + nm, false); }
+    for (; !s.atEnd(); s.moveNext()) { var d = s.item(), nm = "" + d.Name; if (top && /^(backups|exports)$/i.test(nm)) continue; n += copyTree("" + d.Path, dst + "\\" + nm, false, lean); }
     return n;
   }
   L.copyTree = copyTree;
@@ -102,18 +104,31 @@ var LT = (function () {
     var e = new Enumerator(fso.GetFolder(b).SubFolders); for (; !e.atEnd(); e.moveNext()) out.push({ name: "" + e.item().Name, path: "" + e.item().Path });
     out.sort(function (x, y) { return x.name < y.name ? 1 : -1; }); return out;
   };
-  /* keeps the newest 14 daily backups and the newest 10 others (manual / before restore) */
+  /* what is kept: daily backups of the last N days (Settings, 7 by default) + one a week for 3 weeks before that;
+     the newest 5 manual / before-restore backups; the newest 3 program versions (Settings > Safe update) */
   L.pruneBackups = function () {
-    var all = L.backups(), daily = 0, other = 0;
-    for (var i = 0; i < all.length; i++) { var d = /^\d{4}-\d{2}-\d{2}$/.test(all[i].name), keep = d ? ++daily <= 14 : ++other <= 10; if (!keep) { try { fso.DeleteFolder(all[i].path, true); } catch (e) { } } }
+    var all = L.backups(), keepDays = +(L.settings().bkDays || 7), today = L.parseIso(L.today()), weeks = {}, other = 0, prog = 0, gone = 0;
+    for (var i = 0; i < all.length; i++) { var nm = all[i].name, keep = true;
+      if (/^\d{4}-\d{2}-\d{2}$/.test(nm)) { var age = Math.round((today - L.parseIso(nm)) / 864e5);
+        if (age >= keepDays) { var wk = Math.floor((age - keepDays) / 7); keep = wk < 3 && !weeks[wk]; if (keep) weeks[wk] = 1; } }   /* newest first: the first one of each older week stays */
+      else if (/^Program /.test(nm)) keep = ++prog <= 3;
+      else keep = ++other <= 5;
+      if (!keep) { try { fso.DeleteFolder(all[i].path, true); gone++; } catch (e) { } } }
+    return gone;
   };
+  /* the spare copies taken out of backups made before backups were lean; returns how many files went */
+  L.leanBackups = function () { var n = 0, all = L.backups();
+    var walk = function (dir) { var fo = fso.GetFolder(dir), e = new Enumerator(fo.Files); for (; !e.atEnd(); e.moveNext()) { var f = e.item(); if (SPARE.test("" + f.Name)) { try { fso.DeleteFile("" + f.Path, true); n++; } catch (x) { } } }
+      var s = new Enumerator(fo.SubFolders); for (; !s.atEnd(); s.moveNext()) walk("" + s.item().Path); };
+    for (var i = 0; i < all.length; i++) if (!/^Program /.test(all[i].name)) { try { walk(all[i].path); } catch (e) { } } return n; };
+  L.backupSize = function () { try { return fso.FolderExists(L.backupDir()) ? +fso.GetFolder(L.backupDir()).Size || 0 : 0; } catch (e) { return -1; } };
   /* kind: "daily" (once a day, silent) | "manual" | "before restore". Returns { name, path, files } or null */
   L.backupNow = function (kind) {
     var src = L.dataDir(); if (!fso.FolderExists(src)) return null;
     var d = new Date(), name = L.today() + (kind == "daily" ? "" : " " + L.pad(d.getHours()) + L.pad(d.getMinutes()) + " (" + kind + ")"), dst = L.backupDir() + "\\" + name;
     if (kind == "daily" && fso.FolderExists(dst)) return null;
     var n = 0, k = 2; while (kind != "daily" && fso.FolderExists(dst)) dst = L.backupDir() + "\\" + name + " " + (k++);
-    n = copyTree(src, dst, true);
+    n = copyTree(src, dst, true, true);
     if (!n) { try { fso.DeleteFolder(dst, true); } catch (e) { } return null; }   // nothing saved yet: no empty backup
     L.pruneBackups(); return { name: fso.GetFileName(dst), path: dst, files: n };
   };
@@ -780,8 +795,10 @@ var LT = (function () {
     return o; };
 
   /* ---------- version + "What's new" (shown once after an update; newest first) ---------- */
-  L.VERSION = "2026.12.21";
+  L.VERSION = "2026.12.22";
   L.WHATS_NEW = [
+    { v: "2026.12.22", items: [
+      "Smaller backups: the spare copies (*.backup, *.tmp) are left out - about half the size. Kept: every day for the days you choose (3 / 7 / 14, 7 by default), then one a week for 3 weeks; the newest 5 manual / before-restore backups; the newest 3 program versions. Settings > Backups shows the space they use and has \ud83e\uddf9 Clean up now (applies the rules and takes the spares out of the backups you already have)"] },
     { v: "2026.12.21", items: [
       "Coordination > Excel: fixed some pictures missing - every picture is now loaded before it's copied into Excel, and each one is tried up to 3 times"] },
     { v: "2026.12.20", items: [

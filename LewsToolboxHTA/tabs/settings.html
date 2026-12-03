@@ -66,11 +66,13 @@
   <button class="btn" id="bDataOpen">Open data folder</button>
 
   <div class="h">Backups</div>
-  <div class="muted">Every day, the first time you open the Toolbox, your data is copied to <b>Backups\&lt;date&gt;</b> in the data folder (the last 14 days are kept). Your task folders aren't touched &ndash; they're already your own files.</div>
+  <div class="muted">Every day, the first time you open the Toolbox, your data is copied to <b>Backups\&lt;date&gt;</b> in the data folder. Kept: every day for the days you choose, then one a week for 3 weeks; the newest 5 manual / before-restore backups; the newest 3 program versions. Spare copies (*.backup, *.tmp) are left out. Your task folders aren't touched &ndash; they're already your own files.</div>
   <div id="bkLast" style="margin:6px 0"></div>
   <button class="btn primary" id="bBackup">&#128190; Back up now</button>
   <select id="bkList" style="width:300px;margin:0 6px 6px 0"></select><button class="btn" id="bRestore">&#8617; Restore this backup...</button>
-  <button class="btn" id="bBkOpen">Open the Backups folder</button>
+  <button class="btn" id="bBkOpen">Open the Backups folder</button><br>
+  <span class="lbl">Keep daily backups for</span><select id="bkDays" style="width:110px;margin:0 8px 6px 0"><option value="3">3 days</option><option value="7">7 days</option><option value="14">14 days</option></select>
+  <button class="btn" id="bBkClean" title="Apply the keep rules now and take the spare copies out of the backups you have">&#129529; Clean up now</button> <span class="lbl" id="bkSize"></span>
 
   <div class="h">Launcher list</div>
   <div class="muted">Use the Toolbox's own list, or share the same list with your QuickLaunch.hta (pick the folder that has QuickLaunch.hta in it).</div>
@@ -161,7 +163,12 @@ function showBackups() {
   var b = LT.backups(), h = ""; for (var i = 0; i < b.length; i++) h += '<option value="' + LT.esc(b[i].path) + '">' + LT.esc(b[i].name) + "</option>";
   LT.$("bkList").innerHTML = h || "<option value=\"\">No backups yet</option>"; LT.$("bRestore").disabled = !b.length;
   LT.$("bkLast").innerHTML = b.length ? "Newest: <b>" + LT.esc(b[0].name) + "</b> &middot; " + b.length + " backup(s) kept" : '<span class="muted">No backup yet &ndash; the first one is made today (or click Back up now).</span>';
+  var sz = LT.backupSize(); LT.$("bkSize").innerHTML = sz >= 0 ? "Backups use <b>" + mb(sz) + "</b>" : ""; LT.$("bkDays").value = "" + (LT.settings().bkDays || 7);
 }
+function mb(n) { return n >= 1048576 ? (Math.round(n / 104857.6) / 10) + " MB" : Math.max(1, Math.round(n / 1024)) + " KB"; }
+LT.$("bkDays").onchange = function () { var s = LT.settings(); s.bkDays = +this.value; LT.saveSettings(s); showBackups(); };
+LT.$("bBkClean").onclick = function () { var before = LT.backupSize(); var gone = LT.pruneBackups(), spare = LT.leanBackups(), after = LT.backupSize(); showBackups();
+  alert("Backups cleaned up:\n\n" + gone + " old backup(s) removed\n" + spare + " spare copy file(s) taken out\n\n" + mb(before) + " \u2192 " + mb(after)); };
 LT.$("bBackup").onclick = function () { var r = LT.backupNow("manual"); showBackups(); LT.toast(r ? "Backed up: " + r.name + " (" + r.files + " files)" : "Nothing to back up yet"); };
 LT.$("bRestore").onclick = function () {
   var p = LT.$("bkList").value, nm = LT.$("bkList").options[LT.$("bkList").selectedIndex].text; if (!p) return;

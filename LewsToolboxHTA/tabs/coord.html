@@ -179,7 +179,9 @@ function exportExcel() { var C = T.cols, R = rowsOf(), out = LT.exportsDir() + "
     for (var i = 0; i < R.length; i++) { var row = 5 + i, it = R[i].it; ws.Rows(row).RowHeight = 165; ws.Cells(row, 1).Value = it.no;
       for (var q = 1; q < R[i].cells.length; q++) { var cl = ws.Cells(row, q + 2); cl.NumberFormat = "@"; cl.Value = R[i].cells[q]; cl.WrapText = true; }
       var pf = it.img && it.img.file && fso.FileExists(it.img.file) ? it.img.file : "";
-      if (pf) { var cell = ws.Cells(row, 2), sh = ws.Shapes.AddPicture(pf, 0, 1, cell.Left + 3, cell.Top + 3, -1, -1); sh.LockAspectRatio = -1; if (sh.Width > cell.Width - 6) sh.Width = cell.Width - 6; if (sh.Height > cell.Height - 6) sh.Height = cell.Height - 6; sh.Placement = 1; }
+      if (pf) { var cell = ws.Cells(row, 2), sh = ws.Shapes.AddPicture(pf, 0, 1, cell.Left, cell.Top, -1, -1), pad = 6;
+        sh.LockAspectRatio = -1; var k = Math.min((cell.Width - 2 * pad) / sh.Width, (cell.Height - 2 * pad) / sh.Height); sh.Width = sh.Width * k;   /* fits the cell (both ways), keeps its shape */
+        sh.Left = cell.Left + (cell.Width - sh.Width) / 2; sh.Top = cell.Top + (cell.Height - sh.Height) / 2; sh.Placement = 1; }   /* centred in the cell; moves and sizes with it */
       else if (it.img) { ws.Cells(row, 2).Value = "(picture in the Toolbox)"; noPic++; } }
     var all = ws.Range(ws.Cells(4, 1), ws.Cells(4 + R.length, hd.length)); all.VerticalAlignment = -4160; all.Borders.LineStyle = 1; all.Borders.Color = 0xCCCCCC;
     try { ws.Activate(); xl.ActiveWindow.FreezePanes = false; ws.Cells(5, 1).Select(); xl.ActiveWindow.FreezePanes = true; } catch (e0) { }

@@ -755,8 +755,10 @@ var LT = (function () {
     return o; };
 
   /* ---------- version + "What's new" (shown once after an update; newest first) ---------- */
-  L.VERSION = "2026.12.16";
+  L.VERSION = "2026.12.17";
   L.WHATS_NEW = [
+    { v: "2026.12.17", items: [
+      "Coordination > Export > Excel: each picture now fits inside its cell (keeping its shape) and sits in the middle of it; it moves and resizes with the cell"] },
     { v: "2026.12.16", items: [
       "New tab: \ud83d\udcf8 Coordination - coordination trackers. Snip an issue (Win+Shift+S), Ctrl+V in the tab: a new row with the picture (click a row first to put it there). Type the Description and Location; + Column adds more (Responsible, Discipline, Status, Due date, Response... or your own) - move, rename, delete them. Export \u25be Excel (pictures in the cells, ready for their response) or an HTML page (any PC, print to PDF), then Log as sent: the items are marked as coordinated (to whom, when), in the Sent log and the Transmittal history. One tracker per round / package"] },
     { v: "2026.12.15", items: [

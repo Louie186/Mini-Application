@@ -221,17 +221,18 @@ var LT = (function () {
     for (i = 0; i + 1 < b64.length; i += 4) { var a = m[b64.charAt(i)], b = m[b64.charAt(i + 1)], c = m[b64.charAt(i + 2)], d = m[b64.charAt(i + 3)];
       o.push((a << 2) | (b >> 4)); if (c != null) o.push(((b & 15) << 4) | (c >> 2)); if (d != null) o.push(((c & 3) << 6) | d); } return o; };
   var CP1252 = { 128: 8364, 130: 8218, 131: 402, 132: 8222, 133: 8230, 134: 8224, 135: 8225, 136: 710, 137: 8240, 138: 352, 139: 8249, 140: 338, 142: 381, 145: 8216, 146: 8217, 147: 8220, 148: 8221, 149: 8226, 150: 8211, 151: 8212, 152: 732, 153: 8482, 154: 353, 155: 8250, 156: 339, 158: 382, 159: 376 };
-  L.writeBinary = function (path, b64) { b64 = ("" + b64).replace(/^data:[^,]*,/, ""); L.mkdirs(fso.GetParentFolderName(path)); var tv = null;
-    try { var x = new ActiveXObject("Microsoft.XMLDOM"), el = x.createElement("b"); el.dataType = "bin.base64"; el.text = b64; tv = el.nodeTypedValue; } catch (e0) { }
-    if (tv) try { var s = new ActiveXObject("ADODB.Stream"); s.Type = 1; s.Open(); s.Write(tv); s.SaveToFile(path, 2); s.Close(); return "adodb"; } catch (e1) { }
+  L.lastBinErr = [];
+  L.writeBinary = function (path, b64) { b64 = ("" + b64).replace(/^data:[^,]*,/, ""); L.mkdirs(fso.GetParentFolderName(path)); var tv = null, why = L.lastBinErr = [], m = function (e) { return (e && (e.message || e.description)) || "" + e; };
+    try { var x = new ActiveXObject("Microsoft.XMLDOM"), el = x.createElement("b"); el.dataType = "bin.base64"; el.text = b64; tv = el.nodeTypedValue; } catch (e0) { why.push("MSXML: " + m(e0)); }
+    if (tv) try { var s = new ActiveXObject("ADODB.Stream"); s.Type = 1; s.Open(); s.Write(tv); s.SaveToFile(path, 2); s.Close(); return "adodb"; } catch (e1) { why.push("ADODB: " + m(e1)); }
     var bytes = null;
     try { var v = new ActiveXObject("WIA.Vector"); if (tv) v.BinaryData = tv; else { bytes = L.b64Bytes(b64); for (var i = 0; i < bytes.length; i++) v.Add(bytes[i]); }
-      var img = v.ImageFile; if (fso.FileExists(path)) fso.DeleteFile(path, true); img.SaveFile(path); return "wia"; } catch (e2) { }
+      var img = v.ImageFile; if (fso.FileExists(path)) fso.DeleteFile(path, true); img.SaveFile(path); return "wia"; } catch (e2) { why.push("WIA: " + m(e2)); }
     bytes = bytes || L.b64Bytes(b64); var ch = [];
     for (var j = 0; j < bytes.length; j++) { var b = bytes[j]; ch.push(String.fromCharCode(b >= 128 && b < 160 && CP1252[b] ? CP1252[b] : b)); }
     var str = ch.join(""), ok = false;
     try { var f = fso.CreateTextFile(path, true, false); f.Write(str); f.Close();
-      ok = fso.GetFile(path).Size == bytes.length; if (ok) { var r = fso.OpenTextFile(path, 1, false, 0), back = r.ReadAll(); r.Close(); ok = back == str; } } catch (e3) { ok = false; }
+      var sz = fso.GetFile(path).Size; ok = sz == bytes.length; if (!ok) why.push("text: " + sz + " of " + bytes.length + " bytes"); if (ok) { var r = fso.OpenTextFile(path, 1, false, 0), back = r.ReadAll(); r.Close(); ok = back == str; if (!ok) why.push("text: not the same when read back (code page)"); } } catch (e3) { ok = false; why.push("text: " + m(e3)); }
     if (ok) return "text";
     try { if (fso.FileExists(path)) fso.DeleteFile(path, true); } catch (e4) { }
     throw new Error("This PC doesn't let the Toolbox save the picture as a file."); };
@@ -779,8 +780,10 @@ var LT = (function () {
     return o; };
 
   /* ---------- version + "What's new" (shown once after an update; newest first) ---------- */
-  L.VERSION = "2026.12.18";
+  L.VERSION = "2026.12.19";
   L.WHATS_NEW = [
+    { v: "2026.12.19", items: [
+      "Coordination > Export > Excel: on a PC that doesn't let the Toolbox save pictures as files, each picture now goes into Excel through the clipboard instead (copied and pasted into its cell, then fitted and centred) - no file needed. If a picture still can't go in, the message says what the PC refused"] },
     { v: "2026.12.18", items: [
       "Coordination: pasted pictures are now saved as files on PCs that block the usual way - the Toolbox tries Windows' own image tool, then a plain byte-for-byte file (checked after saving) - so they go into the Excel. Pictures kept inside the Toolbox before are saved as files when you open the tab or export",
       "Coordination: a cleaner table - every row the same height, no boxes around the text (type straight in the cell), light lines between rows and columns, long text wraps inside its column"] },

@@ -39,9 +39,10 @@
 #catch{position:fixed;left:-9999px;top:0;width:10px;height:10px;overflow:hidden;opacity:0}
 #big{display:none;position:fixed;left:0;top:0;right:0;bottom:0;z-index:60;background:rgba(0,0,0,.72);cursor:zoom-out;text-align:center}
 #big img{max-width:94%;max-height:90%;margin-top:3%;box-shadow:0 10px 40px rgba(0,0,0,.5)}
-#log .card{width:760px}#logL{max-height:420px;overflow:auto}
+#log .card{width:900px}#logL{max-height:420px;overflow:auto}
 #logL td{padding:4px 8px;vertical-align:top}
-#snd .card{width:460px}
+#snd .card{width:520px}.sdl{font-weight:600;font-size:.9em;margin:10px 0 4px}#sndWhich label{display:block;padding:2px 0}#sndWhich input{height:auto}
+.crz{position:absolute;right:-3px;top:0;bottom:0;width:7px;cursor:col-resize;z-index:2}body.crzing,body.crzing *{cursor:col-resize!important;-ms-user-select:none;user-select:none}
 </style>
 <script src="../core/lt-core.js"></script>
 <script src="../core/lt-transmittal.js"></script>
@@ -58,7 +59,7 @@
     <button class="btn" id="bAdd" title="A row without a picture">+ Item</button>
     <button class="btn" id="bPic" title="A saved picture (if pasting doesn't work on this PC)">+ Picture file...</button>
     <button class="btn" id="bCol" title="Another column (Responsible, Discipline, Status...)">+ Column &#9662;</button>
-    <button class="btn primary" id="bExp">Export &#9662;</button>
+    <button class="btn primary" id="bExp" title="Pick who it's to and why, then export (Excel or HTML)">&#128228; Export and send...</button>
     <button class="btn" id="bLog" title="What you sent, to whom, when">&#128220; Sent log</button>
     <span class="lbl muted small" id="sum"></span>
   </div>
@@ -66,10 +67,15 @@
   <div id="list"></div>
 </div>
 <div class="ov" id="snd"><div class="card">
-  <h3>Log it as sent?</h3>
-  <div class="muted small" style="margin-bottom:8px">The <span id="sndN"></span> item(s) in it are marked as coordinated (sent to whom, when) and it goes in the Sent log and the Transmittal history.</div>
-  <div class="lbl">Sent to:</div><input type="text" id="sndTo" list="sndPpl" style="width:100%;margin-bottom:8px" placeholder="e.g. MEP consultant / Mark"><datalist id="sndPpl"></datalist>
-  <div class="acts"><button class="btn" id="sndNo">Not now</button><span class="sp"></span><button class="btn primary" id="sndOk">Log as sent</button></div>
+  <h3>&#128228; Export and send</h3>
+  <div class="muted small" style="margin-bottom:10px">Every export goes to someone, for a reason: the file says it, the items are marked as sent, and it goes in the Sent log and the Transmittal history.</div>
+  <div class="sdl">Which items</div><div id="sndWhich"></div>
+  <div class="sdl">To <span class="bad">*</span></div><input type="text" id="sndTo" list="sndPpl" style="width:100%" placeholder="e.g. MEP consultant; Mark (several: separate with ;)"><datalist id="sndPpl"></datalist>
+  <div class="sdl">Purpose <span class="bad">*</span></div><select id="sndPur" style="width:100%"><option value="">Pick one...</option><option>For coordination</option><option>For response / comment</option><option>For information</option><option>For approval</option><option>For action</option><option value="\u0001">Another purpose...</option></select>
+  <input type="text" id="sndPurX" style="width:100%;display:none;margin-top:6px" placeholder="The purpose">
+  <div class="sdl">Note <span class="muted">(optional - goes on the file)</span></div><input type="text" id="sndNote" style="width:100%" placeholder="e.g. please reply by Thursday">
+  <div class="sdl">Format</div><label class="lbl"><input type="radio" name="sndF" id="sndX" checked style="height:auto"> Excel &ndash; pictures in the cells, they type their response</label><br><label class="lbl"><input type="radio" name="sndF" id="sndH" style="height:auto"> HTML page &ndash; any PC, print to PDF</label>
+  <div class="acts"><span class="lbl small muted" id="sndHint"></span><span class="sp"></span><button class="btn" id="sndNo">Cancel</button><button class="btn primary" id="sndOk" disabled>Export and log</button></div>
 </div></div>
 <div class="ov" id="log"><div class="card">
   <h3>&#128220; Sent log &ndash; coordinated items</h3>
@@ -77,15 +83,19 @@
   <div class="acts"><span class="sp"></span><button class="btn primary" id="logOk">Close</button></div>
 </div></div>
 <script>
-var $ = LT.$, esc = LT.esc, fso = LT.fso, data, T = null, SELI = null, lastExp = null;
+var $ = LT.$, esc = LT.esc, fso = LT.fso, data, T = null, SELI = null, SEL = {}, lastSel = -1;
+var TYPES = ["MEP", "ARC", "STR", "ID", "Civil", "Landscape", "Facade"];
 var BASE_COLS = [{ id: "desc", name: "Description" }, { id: "loc", name: "Location" }];
 var SUGGEST = ["Responsible", "Discipline", "Status", "Due date", "Response", "Drawing / sheet", "Priority", "Grid / level"];
 function FILE() { return LT.dataPath("coord.json"); }
 function DIR(t) { return LT.dataPath("coord\\" + t.id); }
 function load() { data = LT.readJson(FILE(), null) || {}; data.trackers = data.trackers || []; T = null; for (var i = 0; i < data.trackers.length; i++) if (data.trackers[i].id == data.cur) T = data.trackers[i]; if (!T && data.trackers.length) T = data.trackers[data.trackers.length - 1]; }
 function save() { try { LT.saveJson(FILE(), data); } catch (e) { alert("The tracker couldn't be saved:\n" + FILE()); } }
-function newTracker(name) { var t = { id: LT.uid("c"), name: name, project: (T && T.project) || "", made: LT.today(), cols: JSON.parse(JSON.stringify(BASE_COLS)), items: [], sent: [], next: 1 }; data.trackers.push(t); data.cur = t.id; T = t; save(); return t; }
-function ensure() { if (!T) newTracker("Coordination " + LT.fmtDate(LT.today())); return T; }
+/* a tracker of a type (MEP, ARC...) starts with the columns your last tracker of that type had */
+function newTracker(name, type) { type = type || "Other"; var tc = (data.typeCols || {})[type], t = { id: LT.uid("c"), name: name, type: type, project: (T && T.project) || "", made: LT.today(), cols: JSON.parse(JSON.stringify(tc && tc.length ? tc : BASE_COLS)), items: [], sent: [], next: 1 }; data.trackers.push(t); data.cur = t.id; T = t; SEL = {}; save(); return t; }
+function ensure() { if (!T) newTracker("Coordination " + LT.fmtDate(LT.today()), "Other"); return T; }
+function colsChanged() { if (!T) return; data.typeCols = data.typeCols || {}; data.typeCols[T.type || "Other"] = JSON.parse(JSON.stringify(T.cols)); save(); }
+function typeTag(t) { return t.type && t.type != "Other" ? "[" + t.type + "] " : ""; }
 
 /* ---------- pictures: data:image/png;base64,... -> a PNG file next to the data (or kept in the data when the PC blocks it) ---------- */
 function setPic(it, dataUri) { var p = DIR(T) + "\\" + it.id + "-" + LT.now() + ".png";
@@ -115,27 +125,52 @@ function typing(t) { return t && (/INPUT|TEXTAREA|SELECT/.test(t.tagName) || (t.
 $("paste").onclick = function () { armCatch(); LT.toast("Now Ctrl+V"); };
 
 /* ---------- draw ---------- */
-function trOpts() { var h = ""; for (var i = data.trackers.length - 1; i >= 0; i--) { var t = data.trackers[i]; h += '<option value="' + esc(t.id) + '"' + (T && t.id == T.id ? " selected" : "") + ">" + esc(t.name) + " (" + t.items.length + ")</option>"; } return h || '<option value="">(a new tracker starts with your first item)</option>'; }
-function sentText(it) { var s = it.sent || []; if (!s.length) return ""; var l = s[s.length - 1]; return '<div class="sentc ok">&#10004; sent ' + esc(LT.fmtDate(l.at.substring(0, 10))) + (l.to ? " to " + esc(l.to) : "") + (s.length > 1 ? " (" + s.length + "&times;)" : "") + "</div>"; }
+function trOpts() { var h = "", ty = TYPES.concat(["Other"]), seen = {};
+  for (var q = 0; q < data.trackers.length; q++) { var y = data.trackers[q].type || "Other"; if (ty.indexOf(y) < 0) ty.push(y); }
+  for (var k = 0; k < ty.length; k++) { var g = []; for (var i = data.trackers.length - 1; i >= 0; i--) { var t = data.trackers[i]; if ((t.type || "Other") != ty[k]) continue; g.push('<option value="' + esc(t.id) + '"' + (T && t.id == T.id ? " selected" : "") + ">" + esc(typeTag(t) + t.name) + " (" + t.items.length + ")</option>"); }
+    if (g.length) h += '<optgroup label="' + esc(ty[k] == "Other" ? "Other" : ty[k] + " coordination") + '">' + g.join("") + "</optgroup>"; }
+  return h || '<option value="">(a new tracker starts with your first item)</option>'; }
+function sentText(it) { var s = it.sent || []; if (!s.length) return ""; var l = s[s.length - 1]; return '<div class="sentc ok" title="' + esc(s.map(function (x) { return x.at + "  to " + (x.to || "?") + (x.purpose ? " - " + x.purpose : ""); }).join("\n")) + '">&#10004; sent ' + esc(LT.fmtDate(l.at.substring(0, 10))) + (l.to ? " to " + esc(l.to) : "") + (l.purpose ? '<br><span class="muted">' + esc(l.purpose) + "</span>" : "") + (s.length > 1 ? " (" + s.length + "&times;)" : "") + "</div>"; }
 function draw() { $("trSel").innerHTML = trOpts(); $("trProj").value = T ? T.project || "" : "";
-  if (!T || !T.items.length) { $("list").innerHTML = '<div class="muted" style="padding:20px;line-height:1.9"><b>How it works</b><br>1. <b>Win+Shift+S</b> &ndash; snip the issue (a clash, a missing tag...)<br>2. <b>Ctrl+V</b> here &ndash; a row with the picture<br>3. Type the <b>Description</b> and <b>Location</b>; <b>+ Column</b> for more (Responsible, Status...)<br>4. <b>Export</b> &ndash; Excel (pictures in the cells) or an HTML page &ndash; and log who you sent it to</div>'; $("sum").innerHTML = ""; return; }
+  if (!T || !T.items.length) { $("list").innerHTML = '<div class="muted" style="padding:20px;line-height:1.9"><b>How it works</b><br>1. <b>Win+Shift+S</b> &ndash; snip the issue (a clash, a missing tag...)<br>2. <b>Ctrl+V</b> here &ndash; a row with the picture<br>3. Type the <b>Description</b> and <b>Location</b>; <b>+ Column</b> for more (Responsible, Status...)<br>4. Click the rows to send (Ctrl / Shift for more) &rarr; <b>Export and send</b>: to whom, what for, Excel or HTML &ndash; it&rsquo;s logged</div>'; $("sum").innerHTML = ""; return; }
   var C = T.cols, h = ['<table class="grid nofit nonum" id="ct"><colgroup><col style="width:92px"><col style="width:254px">'];
-  for (var i = 0; i < C.length; i++) h.push('<col style="width:' + (C[i].id == "desc" ? 360 : C[i].w || 180) + 'px">'); h.push('<col style="width:30px"></colgroup><tr><th>No.</th><th>Issue snap</th>');
-  for (var j = 0; j < C.length; j++) h.push('<th title="Right-click: rename, move, delete">' + esc(C[j].name) + '<span class="cm" data-cm="' + j + '">&#9662;</span></th>'); h.push("<th></th></tr>");
+  for (var i = 0; i < C.length; i++) h.push('<col data-cw="' + i + '" style="width:' + colW(C[i]) + 'px">'); h.push('<col style="width:30px"></colgroup><tr><th>No.</th><th>Issue snap</th>');
+  for (var j = 0; j < C.length; j++) h.push('<th title="&#9662;: rename, move, delete - drag the right edge to make it wider / narrower">' + esc(C[j].name) + '<span class="cm" data-cm="' + j + '">&#9662;</span><span class="crz" data-crz="' + j + '"></span></th>'); h.push("<th></th></tr>");
   var nS = 0; for (var k = 0; k < T.items.length; k++) { var it = T.items[k]; if ((it.sent || []).length) nS++;
-    h.push('<tr data-i="' + esc(it.id) + '"' + (SELI == it.id ? ' class="on"' : "") + '><td class="no">' + it.no + sentText(it) + '</td><td class="sn"><div class="snap' + (it.img ? " has" : "") + '" data-snap="' + esc(it.id) + '" title="' + (it.img ? "Click: see it big - right-click: replace / remove" : "Click this row, then Ctrl+V") + '">' + (it.img ? '<img src="' + esc(picSrc(it)) + '">' : '<span class="muted">Click, then Ctrl+V<br>to put the snip here</span>') + "</div></td>");
+    h.push('<tr data-i="' + esc(it.id) + '"' + (SEL[it.id] ? ' class="on"' : "") + '><td class="no">' + it.no + sentText(it) + '</td><td class="sn"><div class="snap' + (it.img ? " has" : "") + '" data-snap="' + esc(it.id) + '" title="' + (it.img ? "Click: see it big - right-click: replace / remove" : "Click this row, then Ctrl+V") + '">' + (it.img ? '<img src="' + esc(picSrc(it)) + '">' : '<span class="muted">Click, then Ctrl+V<br>to put the snip here</span>') + "</div></td>");
     for (var q = 0; q < C.length; q++) h.push('<td><textarea data-c="' + esc(C[q].id) + '" placeholder="' + esc(C[q].name) + '">' + esc((it.v || {})[C[q].id] || "") + "</textarea></td>");
     h.push('<td style="padding:6px 4px;text-align:center"><span class="rx" data-rx="' + esc(it.id) + '" title="Delete this item">&#10005;</span></td></tr>'); }
   h.push("</table>"); $("list").innerHTML = h.join("");
-  $("sum").innerHTML = T.items.length + " item(s)" + (nS ? " &middot; " + nS + " sent" : "") + ((T.sent || []).length ? " &middot; last sent " + esc(LT.fmtDate(T.sent[T.sent.length - 1].at.substring(0, 10))) : ""); }
+  sumLine(); }
+function colW(c) { return c.w || (c.id == "desc" ? 360 : 180); }
+function nSel() { var n = 0; for (var k in SEL) if (SEL.hasOwnProperty(k) && SEL[k] && itemOf(k)) n++; return n; }
+function sumLine() { if (!T) { $("sum").innerHTML = ""; return; } var nS = 0; for (var i = 0; i < T.items.length; i++) if ((T.items[i].sent || []).length) nS++; var ns = nSel();
+  $("sum").innerHTML = T.items.length + " item(s)" + (nS ? " &middot; " + nS + " sent" : "") + ((T.sent || []).length ? " &middot; last sent " + esc(LT.fmtDate(T.sent[T.sent.length - 1].at.substring(0, 10))) : "") + (ns ? ' &middot; <b>' + ns + ' selected</b> <a href="#" id="selNone">clear</a>' : ' &middot; <span class="muted">click rows to pick what to send (Ctrl / Shift for more)</span>'); }
+function paintSel() { var rows = $("list").querySelectorAll("tr[data-i]"); for (var i = 0; i < rows.length; i++) rows[i].className = SEL[rows[i].getAttribute("data-i")] ? "on" : ""; sumLine(); }
 function itemOf(id) { for (var i = 0; i < T.items.length; i++) if (T.items[i].id == id) return T.items[i]; return null; }
 $("list").onchange = function (e) { e = e || window.event; var t = e.target || e.srcElement, c = t.getAttribute && t.getAttribute("data-c"); if (!c) return; var tr = LT.up(t, "data-i"), it = itemOf(tr.getAttribute("data-i")); if (!it) return; it.v = it.v || {}; it.v[c] = t.value; save(); };
 $("list").onclick = function (e) { e = e || window.event; var t = e.target || e.srcElement, rx = LT.up(t, "data-rx"), cm = LT.up(t, "data-cm"), sn = LT.up(t, "data-snap"), tr = LT.up(t, "data-i");
   if (rx) { var it = itemOf(rx.getAttribute("data-rx")); if (it && confirm("Delete item " + it.no + "?")) { T.items.splice(T.items.indexOf(it), 1); save(); draw(); } return; }
   if (cm) { colMenu(+cm.getAttribute("data-cm"), e.clientX, e.clientY); return; }
   if (sn) { var it2 = itemOf(sn.getAttribute("data-snap")); if (it2 && it2.img) { $("big").innerHTML = '<img src="' + esc(picSrc(it2)) + '">'; $("big").style.display = "block"; return; } }
-  if (tr) { SELI = tr.getAttribute("data-i"); var rows = $("list").querySelectorAll("tr[data-i]"); for (var i = 0; i < rows.length; i++) rows[i].className = rows[i].getAttribute("data-i") == SELI ? "on" : "";
+  if (tr) { var id = tr.getAttribute("data-i"), pos = -1; for (var p = 0; p < T.items.length; p++) if (T.items[p].id == id) pos = p; SELI = id;
+    if (!typing(t)) {   /* pick rows like My sets: click = this one, Ctrl+click = add / take off, Shift+click = all in between */
+      if (e.shiftKey && lastSel >= 0) { if (!e.ctrlKey) SEL = {}; for (var q = Math.min(lastSel, pos); q <= Math.max(lastSel, pos); q++) SEL[T.items[q].id] = 1; }
+      else if (e.ctrlKey) { if (SEL[id]) delete SEL[id]; else SEL[id] = 1; lastSel = pos; }
+      else { var only = nSel() == 1 && SEL[id]; SEL = {}; if (!only) SEL[id] = 1; lastSel = pos; }
+      paintSel(); }
     if (sn || !typing(t)) armCatch(); } };
+$("sum").onclick = function (e) { e = e || window.event; var t = e.target || e.srcElement; if (t.id == "selNone") { SEL = {}; paintSel(); if (e.preventDefault) e.preventDefault(); return false; } };
+(function (f) { if (document.attachEvent) document.attachEvent("onkeydown", f); else document.addEventListener("keydown", f, false); })(function (e) { e = e || window.event; var t = e.target || e.srcElement; if (!T || typing(t) || $("snd").style.display == "block") return;
+  if (e.ctrlKey && e.keyCode == 65) { SEL = {}; for (var i = 0; i < T.items.length; i++) SEL[T.items[i].id] = 1; paintSel(); if (e.preventDefault) e.preventDefault(); e.returnValue = false; return false; }
+  if (e.keyCode == 27 && nSel()) { SEL = {}; paintSel(); } });
+$("list").onmousedown = function (e) { e = e || window.event; var t = e.target || e.srcElement, rz = t.getAttribute && t.getAttribute("data-crz");
+  if (rz != null) { var c = T.cols[+rz], col = $("list").querySelector('col[data-cw="' + rz + '"]'), x0 = e.clientX, w0 = colW(c); document.body.className += " crzing";
+    var mv = function (ev) { ev = ev || window.event; var w = Math.max(80, Math.min(900, w0 + ev.clientX - x0)); col.style.width = w + "px"; c.w = w; };
+    var up = function () { document.body.className = document.body.className.replace(/ ?crzing/g, ""); if (document.detachEvent) { document.detachEvent("onmousemove", mv); document.detachEvent("onmouseup", up); } else { document.removeEventListener("mousemove", mv, false); document.removeEventListener("mouseup", up, false); } colsChanged(); };
+    if (document.attachEvent) { document.attachEvent("onmousemove", mv); document.attachEvent("onmouseup", up); } else { document.addEventListener("mousemove", mv, false); document.addEventListener("mouseup", up, false); }
+    if (e.preventDefault) e.preventDefault(); e.returnValue = false; return false; }
+  if ((e.shiftKey || e.ctrlKey) && LT.up(t, "data-i") && !typing(t)) { try { if (document.selection) document.selection.empty(); else window.getSelection().removeAllRanges(); } catch (x) { } if (e.preventDefault) e.preventDefault(); e.returnValue = false; return false; } };
 $("list").oncontextmenu = function (e) { e = e || window.event; var sn = LT.up(e.target || e.srcElement, "data-snap"), th = LT.up(e.target || e.srcElement, "data-cm"); if (!sn) return true; var it = itemOf(sn.getAttribute("data-snap"));
   LT.menu(e.clientX, e.clientY, [{ label: "&#128203; Replace with the clipboard picture (Ctrl+V next)", fn: function () { SELI = it.id; it.img = null; save(); draw(); SELI = it.id; armCatch(); LT.toast("Now Ctrl+V"); } },
     { label: "&#128193; A picture file...", fn: function () { picFile(it); } }, it.img ? { label: "Remove the picture", fn: function () { it.img = null; save(); draw(); } } : "-",
@@ -149,43 +184,49 @@ function picFile(into) { LT.pickFile(function (p) { if (!/\.(png|jpe?g|gif|bmp)$
 
 /* ---------- columns ---------- */
 function colMenu(i, x, y) { var c = T.cols[i];
-  LT.menu(x, y, [{ label: "Rename...", fn: function () { var n = prompt("Column name:", c.name); if (n && LT.trim(n)) { c.name = LT.trim(n); save(); draw(); } } },
-    { label: "&#8592; Move left", fn: function () { if (i > 0) { T.cols.splice(i, 1); T.cols.splice(i - 1, 0, c); save(); draw(); } } },
-    { label: "Move right &#8594;", fn: function () { if (i < T.cols.length - 1) { T.cols.splice(i, 1); T.cols.splice(i + 1, 0, c); save(); draw(); } } },
-    { label: "Wider", fn: function () { c.w = (c.w || 180) + 60; save(); draw(); } }, { label: "Narrower", fn: function () { c.w = Math.max(90, (c.w || 180) - 60); save(); draw(); } },
-    "-", { label: "Delete this column...", fn: function () { if (!confirm('Delete the column "' + c.name + '" (and what is typed in it)?')) return; T.cols.splice(i, 1); save(); draw(); } }]); }
-function addCol(n) { ensure(); if (!n || !LT.trim(n)) return; T.cols.push({ id: LT.uid("k"), name: LT.trim(n) }); save(); draw(); }
+  LT.menu(x, y, [{ label: "Rename...", fn: function () { var n = prompt("Column name:", c.name); if (n && LT.trim(n)) { c.name = LT.trim(n); colsChanged(); draw(); } } },
+    { label: "&#8592; Move left", fn: function () { if (i > 0) { T.cols.splice(i, 1); T.cols.splice(i - 1, 0, c); colsChanged(); draw(); } } },
+    { label: "Move right &#8594;", fn: function () { if (i < T.cols.length - 1) { T.cols.splice(i, 1); T.cols.splice(i + 1, 0, c); colsChanged(); draw(); } } },
+    { label: "Wider", fn: function () { c.w = colW(c) + 60; colsChanged(); draw(); } }, { label: "Narrower", fn: function () { c.w = Math.max(90, colW(c) - 60); colsChanged(); draw(); } },
+    "-", { label: "Delete this column...", fn: function () { if (!confirm('Delete the column "' + c.name + '" (and what is typed in it)?')) return; T.cols.splice(i, 1); colsChanged(); draw(); } }]); }
+function addCol(n) { ensure(); if (!n || !LT.trim(n)) return; T.cols.push({ id: LT.uid("k"), name: LT.trim(n) }); colsChanged(); draw(); }
 $("bCol").onclick = function (e) { var r = this.getBoundingClientRect(), m = [], have = {}; if (T) for (var i = 0; i < T.cols.length; i++) have[T.cols[i].name.toLowerCase()] = 1;
   for (var j = 0; j < SUGGEST.length; j++) if (!have[SUGGEST[j].toLowerCase()]) (function (n) { m.push({ label: esc(n), fn: function () { addCol(n); } }); })(SUGGEST[j]);
   m.push("-", { label: "Another column...", fn: function () { addCol(prompt("Column name:", "")); } }); LT.menu(r.left, r.bottom + 2, m); (e || window.event).cancelBubble = true; };
 
 /* ---------- trackers ---------- */
-$("trSel").onchange = function () { data.cur = this.value; save(); load(); SELI = null; draw(); };
+$("trSel").onchange = function () { data.cur = this.value; save(); load(); SELI = null; SEL = {}; lastSel = -1; draw(); };
 $("trProj").onchange = function () { ensure().project = LT.trim(this.value); save(); };
 $("bTr").onclick = function (e) { var r = this.getBoundingClientRect();
-  LT.menu(r.left, r.bottom + 2, [{ label: "&#10010; New tracker...", fn: function () { var n = prompt("Name (e.g. MEP clashes - T1 L05):", ""); if (n && LT.trim(n)) { newTracker(LT.trim(n)); draw(); } } },
+  var mk = function (ty) { var n = prompt("Name of the new " + (ty == "Other" ? "" : ty + " ") + "tracker (e.g. " + (ty == "ARC" ? "ARC comments - 1BR units" : "MEP clashes - T1 L05") + "):", ""); if (n && LT.trim(n)) { newTracker(LT.trim(n), ty); draw(); } };
+  var m = []; for (var i = 0; i < TYPES.length; i++) (function (ty) { m.push({ label: "&#10010; New <b>" + ty + "</b> tracker..." + ((data.typeCols || {})[ty] ? ' <span class="muted">' + esc(data.typeCols[ty].map(function (c) { return c.name; }).join(", ")) + "</span>" : ""), fn: function () { mk(ty); } }); })(TYPES[i]);
+  m.push({ label: "&#10010; New tracker of another type...", fn: function () { var ty = prompt("Type (e.g. Fire, Lighting):", ""); if (ty && LT.trim(ty)) mk(LT.trim(ty)); } }, "-");
+  if (T) m.push({ label: "Type of this tracker: <b>" + esc(T.type || "Other") + "</b> &ndash; change...", fn: function () { var ty = prompt("Type (" + TYPES.join(", ") + ", or your own):", T.type || ""); if (ty && LT.trim(ty)) { T.type = LT.trim(ty); colsChanged(); draw(); } } });
+  LT.menu(r.left, r.bottom + 2, m.concat([
     T ? { label: "Rename...", fn: function () { var n = prompt("Name:", T.name); if (n && LT.trim(n)) { T.name = LT.trim(n); save(); draw(); } } } : "-",
-    T ? { label: "Copy as a new tracker (same columns, no items)...", fn: function () { var n = prompt("Name:", T.name + " (2)"); if (!n || !LT.trim(n)) return; var cols = JSON.parse(JSON.stringify(T.cols)); newTracker(LT.trim(n)).cols = cols; save(); draw(); } } : "-",
-    T ? { label: "Delete this tracker...", fn: function () { if (!confirm('Delete the tracker "' + T.name + '" and its ' + T.items.length + " item(s)?")) return; data.trackers.splice(data.trackers.indexOf(T), 1); data.cur = ""; save(); load(); draw(); } } : "-"]); (e || window.event).cancelBubble = true; };
+    T ? { label: "Copy as a new tracker (same type and columns, no items)...", fn: function () { var n = prompt("Name:", T.name + " (2)"); if (!n || !LT.trim(n)) return; var cols = JSON.parse(JSON.stringify(T.cols)); newTracker(LT.trim(n), T.type).cols = cols; save(); draw(); } } : "-",
+    T ? { label: "Delete this tracker...", fn: function () { if (!confirm('Delete the tracker "' + T.name + '" and its ' + T.items.length + " item(s)?")) return; data.trackers.splice(data.trackers.indexOf(T), 1); data.cur = ""; save(); load(); draw(); } } : "-"])); (e || window.event).cancelBubble = true; };
 $("bAdd").onclick = function () { addItem("", null); };
 $("bPic").onclick = function () { picFile(null); };
 
 /* ---------- export: Excel (pictures in the cells) or an HTML page; then log it as sent ---------- */
-function baseName() { return "Coordination - " + LT.safeName(T.name) + " - " + LT.stamp(); }
-function rowsOf() { var C = T.cols, o = []; for (var i = 0; i < T.items.length; i++) { var it = T.items[i], r = [it.no]; for (var j = 0; j < C.length; j++) r.push((it.v || {})[C[j].id] || ""); o.push({ it: it, cells: r }); } return o; }
+function baseName(M) { return LT.safeName("Coordination - " + typeTag(T) + T.name + (M && M.to ? " - to " + M.to : "")).substring(0, 150) + " - " + LT.stamp(); }
+function metaLine(M, n) { return (T.project ? T.project + " - " : "") + LT.fmtDate(LT.today()) + " " + LT.today().substring(0, 4) + " - " + n + " item(s)"; }
+function rowsOf(list) { var C = T.cols, o = [], L = list || T.items; for (var i = 0; i < L.length; i++) { var it = L[i], r = [it.no]; for (var j = 0; j < C.length; j++) r.push((it.v || {})[C[j].id] || ""); o.push({ it: it, cells: r }); } return o; }
 /* the picture onto the clipboard (the page copies it, like Ctrl+C on a picture) and pasted into the sheet - no file needed */
 function clipPaste(ws, cell, dataUri) { var box = $("clipBox"), n0 = ws.Shapes.Count; box.innerHTML = '<img src="' + dataUri + '">'; var im = box.getElementsByTagName("img")[0];
   if (!document.body.createControlRange) throw new Error("this window can't copy a picture");
   var cr = document.body.createControlRange(); cr.add(im); if (!cr.execCommand("Copy")) throw new Error("copying the picture was refused");
   ws.Activate(); ws.Paste(cell); box.innerHTML = ""; if (ws.Shapes.Count <= n0) throw new Error("Excel didn't take the picture"); return ws.Shapes(ws.Shapes.Count); }
 var clipErr = "";
-function exportExcel() { toFiles(T); clipErr = ""; var C = T.cols, R = rowsOf(), out = LT.exportsDir() + "\\" + baseName() + ".xlsx", xl = null, wb = null, noPic = 0; LT.mkdirs(LT.exportsDir());
+function exportExcel(list, M) { M = M || {}; toFiles(T); clipErr = ""; var C = T.cols, R = rowsOf(list), out = LT.exportsDir() + "\\" + baseName(M) + ".xlsx", xl = null, wb = null, noPic = 0, H0 = M.to ? 6 : 4; LT.mkdirs(LT.exportsDir());
   try { xl = new ActiveXObject("Excel.Application"); xl.Visible = false; xl.DisplayAlerts = false; wb = xl.Workbooks.Add(); var ws = wb.Worksheets(1); ws.Name = "Coordination";
-    ws.Cells(1, 1).Value = T.name; ws.Cells(1, 1).Font.Bold = true; ws.Cells(1, 1).Font.Size = 14; ws.Cells(2, 1).Value = (T.project ? T.project + " - " : "") + LT.fmtDate(LT.today()) + " " + LT.today().substring(0, 4) + " - " + R.length + " item(s)";
-    var hd = ["No.", "Issue snap"]; for (var j = 0; j < C.length; j++) hd.push(C[j].name); for (var k = 0; k < hd.length; k++) ws.Cells(4, k + 1).Value = hd[k];
-    var hr = ws.Range(ws.Cells(4, 1), ws.Cells(4, hd.length)); hr.Font.Bold = true; hr.Interior.Color = 0x7E3E5B; hr.Font.Color = 0xFFFFFF;
-    ws.Columns(1).ColumnWidth = 6; ws.Columns(2).ColumnWidth = 44; for (var w = 0; w < C.length; w++) ws.Columns(w + 3).ColumnWidth = C[w].id == "desc" ? 50 : 24;
-    for (var i = 0; i < R.length; i++) { var row = 5 + i, it = R[i].it; ws.Rows(row).RowHeight = 165; ws.Cells(row, 1).Value = it.no;
+    ws.Cells(1, 1).Value = typeTag(T) + T.name; ws.Cells(1, 1).Font.Bold = true; ws.Cells(1, 1).Font.Size = 14; ws.Cells(2, 1).Value = metaLine(M, R.length);
+    if (M.to) { ws.Cells(3, 1).Value = "To: " + M.to; ws.Cells(4, 1).Value = "Purpose: " + M.purpose + (M.note ? "  -  " + M.note : ""); ws.Range(ws.Cells(3, 1), ws.Cells(4, 1)).Font.Bold = true; }
+    var hd = ["No.", "Issue snap"]; for (var j = 0; j < C.length; j++) hd.push(C[j].name); for (var k = 0; k < hd.length; k++) ws.Cells(H0, k + 1).Value = hd[k];
+    var hr = ws.Range(ws.Cells(H0, 1), ws.Cells(H0, hd.length)); hr.Font.Bold = true; hr.Interior.Color = 0x7E3E5B; hr.Font.Color = 0xFFFFFF;
+    ws.Columns(1).ColumnWidth = 6; ws.Columns(2).ColumnWidth = 44; for (var w = 0; w < C.length; w++) ws.Columns(w + 3).ColumnWidth = Math.max(10, Math.round(colW(C[w]) / 7.2));   /* the widths you set in the tab */
+    for (var i = 0; i < R.length; i++) { var row = H0 + 1 + i, it = R[i].it; ws.Rows(row).RowHeight = 165; ws.Cells(row, 1).Value = it.no;
       for (var q = 1; q < R[i].cells.length; q++) { var cl = ws.Cells(row, q + 2); cl.NumberFormat = "@"; cl.Value = R[i].cells[q]; cl.WrapText = true; }
       var pf = it.img && it.img.file && fso.FileExists(it.img.file) ? it.img.file : "";
       var cell = ws.Cells(row, 2), sh = null;
@@ -194,46 +235,59 @@ function exportExcel() { toFiles(T); clipErr = ""; var C = T.cols, R = rowsOf(),
       if (sh) { var pad = 6; sh.LockAspectRatio = -1; var k = Math.min((cell.Width - 2 * pad) / sh.Width, (cell.Height - 2 * pad) / sh.Height); sh.Width = sh.Width * k;   /* fits the cell (both ways), keeps its shape */
         sh.Left = cell.Left + (cell.Width - sh.Width) / 2; sh.Top = cell.Top + (cell.Height - sh.Height) / 2; sh.Placement = 1; }   /* centred in the cell; moves and sizes with it */
       else if (it.img) { cell.Value = "(picture in the Toolbox)"; noPic++; } }
-    var all = ws.Range(ws.Cells(4, 1), ws.Cells(4 + R.length, hd.length)); all.VerticalAlignment = -4160; all.Borders.LineStyle = 1; all.Borders.Color = 0xCCCCCC;
-    try { ws.Activate(); xl.ActiveWindow.FreezePanes = false; ws.Cells(5, 1).Select(); xl.ActiveWindow.FreezePanes = true; } catch (e0) { }
-    try { ws.PageSetup.Orientation = 2; ws.PageSetup.Zoom = false; ws.PageSetup.FitToPagesWide = 1; ws.PageSetup.FitToPagesTall = false; ws.PageSetup.PrintTitleRows = "$4:$4"; } catch (e1) { }
+    var all = ws.Range(ws.Cells(H0, 1), ws.Cells(H0 + R.length, hd.length)); all.VerticalAlignment = -4160; all.Borders.LineStyle = 1; all.Borders.Color = 0xCCCCCC;
+    try { ws.Activate(); xl.ActiveWindow.FreezePanes = false; ws.Cells(H0 + 1, 1).Select(); xl.ActiveWindow.FreezePanes = true; } catch (e0) { }
+    try { ws.PageSetup.Orientation = 2; ws.PageSetup.Zoom = false; ws.PageSetup.FitToPagesWide = 1; ws.PageSetup.FitToPagesTall = false; ws.PageSetup.PrintTitleRows = "$" + H0 + ":$" + H0; } catch (e1) { }
     wb.SaveAs(out, 51); }
-  catch (e) { out = ""; alert("Excel isn't available on this PC - use Export > HTML page instead.\n\n" + (e.message || e)); }
+  catch (e) { out = ""; alert("Excel isn't available on this PC - pick HTML page instead.\n\n" + (e.message || e)); }
   finally { try { if (wb) wb.Close(false); } catch (e2) { } try { if (xl) xl.Quit(); } catch (e3) { } }
-  if (!out) return; if (noPic) alert(noPic + " picture(s) couldn't be put in the Excel. The HTML page has them - or save the snip as a file (Snipping Tool > Save) and right-click the picture > A picture file...\n\nWhat this PC said (please send this to Lew's Toolbox support):\n" + (LT.lastBinErr || []).join("\n") + (clipErr ? "\nclipboard: " + clipErr : ""));
-  try { LT.open(out); } catch (e4) { } askSent(out, "Excel"); }
-function exportHtml() { var C = T.cols, R = rowsOf(), dir = LT.exportsDir() + "\\" + baseName(), out = dir + "\\" + LT.safeName(T.name) + ".html"; LT.mkdirs(dir + "\\pictures");
+  if (!out) return ""; if (noPic) alert(noPic + " picture(s) couldn't be put in the Excel. The HTML page has them - or save the snip as a file (Snipping Tool > Save) and right-click the picture > A picture file...\n\nWhat this PC said (please send this to Lew's Toolbox support):\n" + (LT.lastBinErr || []).join("\n") + (clipErr ? "\nclipboard: " + clipErr : ""));
+  try { LT.open(out); } catch (e4) { } return out; }
+function exportHtml(list, M) { M = M || {}; var C = T.cols, R = rowsOf(list), dir = LT.exportsDir() + "\\" + baseName(M), out = dir + "\\" + LT.safeName(T.name) + ".html"; LT.mkdirs(dir + "\\pictures");
   var h = ['<!DOCTYPE html><html><head><meta charset="utf-8"><title>' + esc(T.name) + "</title><style>body{font-family:Segoe UI,Arial,sans-serif;font-size:10.5pt;color:#1c1713;margin:26px 30px}h1{font-size:17pt;margin:0}.s{color:#777;margin:4px 0 16px}" +
     "table{border-collapse:collapse;width:100%}th{background:#5b3e7e;color:#fff;text-align:left;padding:7px 8px;font-size:9.5pt}td{border:1px solid #ddd;padding:7px 8px;vertical-align:top;white-space:pre-wrap}td.n{font-weight:bold;width:34px}td.p{width:300px}td.p img{max-width:300px;max-height:220px}" +
-    "@media print{body{margin:10mm}tr{page-break-inside:avoid}}</style></head><body><h1>" + esc(T.name) + '</h1><div class="s">' + esc((T.project ? T.project + " · " : "") + LT.fmtDate(LT.today()) + " " + LT.today().substring(0, 4) + " · " + R.length + " item(s)") + "</div><table><tr><th>No.</th><th>Issue snap</th>"];
+    ".to{margin:0 0 14px;padding:8px 12px;background:#f4f0f8;border-left:4px solid #5b3e7e}@media print{body{margin:10mm}tr{page-break-inside:avoid}}</style></head><body><h1>" + esc(typeTag(T) + T.name) + '</h1><div class="s">' + esc(metaLine(M, R.length)) + "</div>" +
+    (M.to ? '<div class="to"><b>To:</b> ' + esc(M.to) + " &nbsp; <b>Purpose:</b> " + esc(M.purpose) + (M.note ? " &nbsp; &middot; " + esc(M.note) : "") + "</div>" : "") + "<table><tr><th>No.</th><th>Issue snap</th>"];
   for (var j = 0; j < C.length; j++) h.push("<th>" + esc(C[j].name) + "</th>"); h.push("</tr>");
   for (var i = 0; i < R.length; i++) { var it = R[i].it, src = "";
     if (it.img && it.img.data) src = it.img.data; else if (it.img && it.img.file && fso.FileExists(it.img.file)) { var nm = "item-" + it.no + it.img.file.substring(it.img.file.lastIndexOf(".")); try { fso.CopyFile(it.img.file, dir + "\\pictures\\" + nm, true); src = "pictures/" + nm; } catch (e) { } }
     h.push('<tr><td class="n">' + it.no + '</td><td class="p">' + (src ? '<img src="' + esc(src) + '">' : "") + "</td>"); for (var q = 1; q < R[i].cells.length; q++) h.push("<td>" + esc(R[i].cells[q]) + "</td>"); h.push("</tr>"); }
-  h.push("</table></body></html>"); LT.writeText(out, h.join("")); try { LT.open(out); } catch (e2) { } askSent(out, "HTML"); }
-function askSent(file, kind) { lastExp = { file: file, kind: kind }; $("sndN").innerHTML = T.items.length; var o = {}, h = "";
+  h.push("</table></body></html>"); LT.writeText(out, h.join("")); try { LT.open(out); } catch (e2) { } return out; }
+/* Export and send: which items, to whom, why, which format - Export only when To and Purpose are filled in; then it's logged */
+function sendWhich() { var r = $("sndWhich").getElementsByTagName("input"); for (var i = 0; i < r.length; i++) if (r[i].checked) return r[i].value; return "all"; }
+function sendList(w) { var o = []; for (var i = 0; i < T.items.length; i++) { var it = T.items[i]; if (w == "all" || (w == "sel" && SEL[it.id]) || (w == "new" && !(it.sent || []).length)) o.push(it); } return o; }
+function sendCheck() { var pur = $("sndPur").value == "\u0001" ? LT.trim($("sndPurX").value) : $("sndPur").value, to = LT.trim($("sndTo").value), n = sendList(sendWhich()).length;
+  $("sndPurX").style.display = $("sndPur").value == "\u0001" ? "" : "none"; $("sndOk").disabled = !(to && pur && n);
+  $("sndHint").innerHTML = !n ? "No items in that choice" : !to ? "Who is it to?" : !pur ? "What is it for?" : n + " item(s) to " + esc(to); return { to: to, purpose: pur, n: n }; }
+function sendOpen() { if (!T || !T.items.length) { alert("Add an item first (Ctrl+V a snip)."); return; }
+  var ns = nSel(), nn = sendList("new").length, w = ns ? "sel" : nn ? "new" : "all", o = {}, h = "";
+  $("sndWhich").innerHTML = (ns ? '<label><input type="radio" name="sndW" value="sel"' + (w == "sel" ? " checked" : "") + "> The <b>" + ns + "</b> selected</label>" : '<label class="muted"><input type="radio" name="sndW" value="sel" disabled> The selected ones (none &ndash; click rows to pick them)</label>') +
+    '<label><input type="radio" name="sndW" value="new"' + (w == "new" ? " checked" : "") + (nn ? "" : " disabled") + "> Not sent yet (" + nn + ")</label>" + '<label><input type="radio" name="sndW" value="all"' + (w == "all" ? " checked" : "") + "> All (" + T.items.length + ")</label>";
   for (var i = 0; i < data.trackers.length; i++) for (var j = 0; j < (data.trackers[i].sent || []).length; j++) { var t = data.trackers[i].sent[j].to; if (t && !o[t]) { o[t] = 1; h += '<option value="' + esc(t) + '">'; } }
-  $("sndPpl").innerHTML = h; $("sndTo").value = ""; $("snd").style.display = "block"; try { $("sndTo").focus(); } catch (e) { } }
+  $("sndPpl").innerHTML = h; $("sndTo").value = ""; $("sndPur").value = ""; $("sndPurX").value = ""; $("sndNote").value = ""; if (data.lastFmt == "html") $("sndH").checked = true; else $("sndX").checked = true;
+  sendCheck(); $("snd").style.display = "block"; try { $("sndTo").focus(); } catch (e) { } }
+$("bExp").onclick = function () { sendOpen(); };
+$("sndTo").onkeyup = $("sndTo").onchange = $("sndPurX").onkeyup = $("sndPur").onchange = function () { sendCheck(); }; $("sndWhich").onclick = function () { sendCheck(); };
 $("sndNo").onclick = function () { $("snd").style.display = "none"; };
-$("sndOk").onclick = function () { var to = LT.trim($("sndTo").value), d = new Date(), at = LT.iso(d) + " " + LT.pad(d.getHours()) + ":" + LT.pad(d.getMinutes()), nos = [];
-  for (var i = 0; i < T.items.length; i++) { var it = T.items[i]; it.sent = it.sent || []; it.sent.push({ at: at, to: to }); nos.push(it.no); }
-  T.sent = T.sent || []; T.sent.push({ at: at, to: to, file: lastExp ? lastExp.file : "", kind: lastExp ? lastExp.kind : "", nos: nos }); save(); $("snd").style.display = "none"; draw();
-  var its = []; for (var k = 0; k < T.items.length; k++) its.push({ number: "#" + T.items[k].no, title: (T.items[k].v || {}).desc || "", rev: "" });
-  try { LT.logOut({ source: "Coordination tracker", file: lastExp ? lastExp.file : "", items: its, project: T.project || "", notes: T.name + (to ? " - to " + to : "") }); } catch (e) { }
-  LT.toast(nos.length + " item(s) logged as sent" + (to ? " to " + to : "")); };
-$("bExp").onclick = function (e) { var r = this.getBoundingClientRect(); if (!T || !T.items.length) { alert("Add an item first (Ctrl+V a snip)."); return; }
-  LT.menu(r.left, r.bottom + 2, [{ label: "&#128196; <b>Excel</b> &ndash; pictures in the cells, people can type their response", fn: exportExcel }, { label: "&#127760; <b>HTML page</b> &ndash; opens on any PC; print it to PDF", fn: exportHtml }]); (e || window.event).cancelBubble = true; };
-$("bLog").onclick = function () { var h = ['<table class="grid nofit nonum"><tr><th>When</th><th>Tracker</th><th>To</th><th>Items</th><th>File</th></tr>'], all = [];
+$("sndOk").onclick = function () { var c = sendCheck(); if (this.disabled) return; var L = sendList(sendWhich()), M = { to: c.to, purpose: c.purpose, note: LT.trim($("sndNote").value) }, html = $("sndH").checked;
+  data.lastFmt = html ? "html" : "xlsx"; $("snd").style.display = "none";
+  var file = html ? exportHtml(L, M) : exportExcel(L, M); if (!file) return;   /* nothing made (e.g. no Excel): nothing logged */
+  var d = new Date(), at = LT.iso(d) + " " + LT.pad(d.getHours()) + ":" + LT.pad(d.getMinutes()), nos = [], its = [];
+  for (var i = 0; i < L.length; i++) { var it = L[i]; it.sent = it.sent || []; it.sent.push({ at: at, to: M.to, purpose: M.purpose }); nos.push(it.no); its.push({ number: "#" + it.no, title: (it.v || {}).desc || "", rev: "" }); }
+  T.sent = T.sent || []; T.sent.push({ at: at, to: M.to, purpose: M.purpose, note: M.note, file: file, kind: html ? "HTML" : "Excel", nos: nos }); SEL = {}; save(); draw();
+  try { LT.logOut({ source: "Coordination tracker", file: file, items: its, project: T.project || "", notes: typeTag(T) + T.name + " - to " + M.to + " - " + M.purpose }); } catch (e) { }
+  LT.toast(nos.length + " item(s) sent to " + M.to + " (" + M.purpose + ") - logged"); };
+$("bLog").onclick = function () { var h = ['<table class="grid nofit nonum"><tr><th>When</th><th>Tracker</th><th>To</th><th>Purpose</th><th>Items</th><th>File</th></tr>'], all = [];
   for (var i = 0; i < data.trackers.length; i++) for (var j = 0; j < (data.trackers[i].sent || []).length; j++) all.push({ t: data.trackers[i], s: data.trackers[i].sent[j] });
   all.sort(function (a, b) { return a.s.at < b.s.at ? 1 : -1; });
-  for (var k = 0; k < all.length; k++) { var x = all[k]; h.push("<tr><td>" + esc(x.s.at) + "</td><td>" + esc(x.t.name) + "</td><td>" + esc(x.s.to || "") + "</td><td>" + x.s.nos.length + ' <span class="muted small">(' + esc(x.s.nos.join(", ")) + ")</span></td><td>" + (x.s.file ? '<a href="#" data-lf="' + esc(x.s.file) + '">' + esc(x.s.kind || "open") + "</a>" : "") + "</td></tr>"); }
-  $("logL").innerHTML = all.length ? h.join("") + "</table>" : '<div class="muted" style="padding:14px">Nothing sent yet: Export, then Log as sent.</div>'; $("log").style.display = "block"; };
+  for (var k = 0; k < all.length; k++) { var x = all[k]; h.push("<tr><td>" + esc(x.s.at) + "</td><td>" + esc(typeTag(x.t) + x.t.name) + "</td><td>" + esc(x.s.to || "") + "</td><td>" + esc(x.s.purpose || "") + (x.s.note ? '<div class="muted small">' + esc(x.s.note) + "</div>" : "") + "</td><td>" + x.s.nos.length + ' <span class="muted small">(' + esc(x.s.nos.join(", ")) + ")</span></td><td>" + (x.s.file ? '<a href="#" data-lf="' + esc(x.s.file) + '">' + esc(x.s.kind || "open") + "</a>" : "") + "</td></tr>"); }
+  $("logL").innerHTML = all.length ? h.join("") + "</table>" : '<div class="muted" style="padding:14px">Nothing sent yet: Export and send.</div>'; $("log").style.display = "block"; };
 $("logL").onclick = function (e) { e = e || window.event; var a = LT.up(e.target || e.srcElement, "data-lf"); if (!a) return; try { LT.open(a.getAttribute("data-lf")); } catch (x) { alert("Couldn't open:\n" + a.getAttribute("data-lf")); } if (e.preventDefault) e.preventDefault(); return false; };
 $("logOk").onclick = function () { $("log").style.display = "none"; };
 function look() { LT.applyLook(["#paste{border:2px dashed {line};border-radius:{r2}px;background:{panel}}#paste:hover{border-color:{accent}}#paste b{color:{accent}}#ct th{background:{bg};color:{muted}}#ct th,#ct td{border-color:{line}}#ct td textarea{color:{text}}",
   ".snap{border:1px dashed {line};border-radius:{r}px;background:{bg}}.snap.has{border-color:transparent;background:transparent}.snap:hover{border-color:{accent}}#ct tr.on td{background:{accSoft}}#ct td.no{color:{accent}}.rx{color:{muted}}.rx:hover{color:{bad}}#ct th .cm{color:{muted}}"]); }
 window.ltTheme = look; window.ltReload = function () { load(); draw(); };
-window.ltCoord = { addItem: addItem, catchDone: catchDone, exportHtml: exportHtml, exportExcel: exportExcel };   // (tests)
+window.ltCoord = { addItem: addItem, catchDone: catchDone, exportHtml: exportHtml, exportExcel: exportExcel, sendOpen: sendOpen };   // (tests)
 look(); load(); try { for (var ti = 0; ti < data.trackers.length; ti++) toFiles(data.trackers[ti]); } catch (e) { } draw(); LT.tabKeys();
 </script>
 </body>

@@ -341,13 +341,18 @@ One point per line; **Tab** = one level in, **Shift+Tab** = out (or paste a list
 
 ## Coordination (📸 tab)
 
-- **A tracker per round / package** (e.g. *MEP clashes – T1 L05*): **Tracker ▾** → New / Rename / Copy as a new tracker (same columns) / Delete; a project name on top
+- **A tracker per type and round** – **▾** next to Tracker → **New MEP / ARC / STR / ID / Civil / Landscape / Facade tracker…** (or *another type*). The drop-down groups them (*MEP coordination*, *ARC coordination*…) and shows *[MEP] MEP clashes – T1 L05*
+  - **Each type has its own columns:** a new MEP tracker starts with the columns your MEP trackers have (e.g. Clash ID, Responsible), an ARC one with your ARC columns (e.g. Room). Change a tracker's type, Rename, Copy as a new tracker (same type and columns), Delete from the same menu
 - **The flow:**
   1. **Win+Shift+S** – snip the issue
   2. **Ctrl+V** in the tab (anywhere but a text box) – a new row: **No. · Issue snap** (the picture) and the cursor in **Description**. Click a row first to put the picture into *that* row
   3. Type the **Description** and **Location**
   4. **+ Column ▾** – Responsible, Discipline, Status, Due date, Response, Drawing / sheet, Priority, Grid / level, or **Another column…** (your own). Click ▾ on a column title to rename, move left / right, make wider / narrower or delete it
-  5. **Export ▾** – **Excel** (each picture fitted and centred in its cell, the title row frozen, fits a landscape page – people type their response in it) or an **HTML page** (opens on any PC; print it to PDF). Then **Log as sent** (to whom): every item gets *✔ sent … to …*, it goes in **📜 Sent log** (when, which tracker, to whom, which items, the file) and in the Transmittal history
+  5. **Pick what to send:** click the rows (**Ctrl+click** add / take off, **Shift+click** all in between, **Ctrl+A** all, **Esc** none)
+  6. **📤 Export and send…** – *which items* (the selected · not sent yet · all), **To** (one or more, separated by ;) and **Purpose** (For coordination · For response / comment · For information · For approval · For action · your own) – **Export is off until both are filled in** – an optional **note**, and the format: **Excel** (each picture fitted and centred in its cell, your column widths, fits a landscape page – they type their response in it) or an **HTML page** (any PC; print it to PDF)
+     - The file is named *Coordination – [MEP] … – to MEP consultant – date* and its header says **To / Purpose / note**
+     - It's **logged straight away**: each item gets *✔ sent … to … (purpose)*, and it goes in **📜 Sent log** (when, tracker, to whom, purpose, which items, the file) and the Transmittal history. Next time *Not sent yet* is picked for you
+- **Column widths:** drag the right edge of a column title (all but No. and Issue snap); kept for the tracker and its type
 - **Pictures:** click one to see it big; right-click → replace with the clipboard picture, a picture file, remove, move the row up / down. **+ Picture file…** adds a saved snip (if pasting a picture doesn't work on a PC)
 - **The table:** every row the same height (the picture fits), no boxes – type straight into the cell, light lines between rows and columns, long text wraps inside its column
 - **Safe Edition:** no helper programs – the HTA's own engine takes the pasted picture. It's saved as a PNG in the data folder (`coord\…`); work PCs differ in what they allow, so three ways are tried: the usual one (ADODB), Windows' own image tool (WIA), then a plain byte-for-byte file (checked after saving). Only if all three are blocked is the picture kept inside the tracker's data (it's tried again each time you open the tab or export). The **Excel export then puts it in through the clipboard** (copied and pasted into its cell, fitted and centred) – no file needed. If even that is refused, the cell says *(picture in the Toolbox)* and the message lists what the PC refused; the HTML page always has the pictures

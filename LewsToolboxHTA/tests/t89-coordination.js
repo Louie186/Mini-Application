@@ -33,21 +33,52 @@ module.exports = async ({ page, out }) => {
   ok(await c.evaluate(() => T.cols.map(x => x.name).join() == 'Description,Location,Clash ID,Responsible'), 'a column moves left / right (and can be renamed / deleted)');
   await page.screenshot({ path: out + '/m_coord.png' });
   /* export HTML -> log as sent */
-  await c.evaluate(() => { T.name = 'MEP clashes - T1 L05'; T.project = 'Akala'; save(); });
-  await c.click('#bExp'); await c.evaluate(() => { [...document.querySelectorAll('#menu .mi')].find(m => /HTML page/.test(m.innerText)).click(); }); await page.waitForTimeout(150);
-  const html = await c.evaluate(() => { const f = Object.keys(top.__mockFs.files).find(k => /coordination - mep clashes.*\.html$/.test(k)); return f ? top.__mockFs.files[f].text : ''; });
-  ok(/<h1>MEP clashes - T1 L05/.test(html) && /<img src="pictures\/item-1\.png"/.test(html) && /Duct clashes with beam/.test(html) && /<th>Clash ID<\/th><th>Responsible<\/th>/.test(html), 'Export › HTML page: the title, the pictures, the descriptions and your columns');
-  ok(await c.evaluate(() => $('snd').style.display == 'block'), '... then: Log it as sent?');
-  await c.fill('#sndTo', 'MEP consultant'); await c.click('#sndOk');
-  ok(await c.evaluate(() => T.items.every(i => i.sent.length == 1 && i.sent[0].to == 'MEP consultant') && T.sent.length == 1 && /sent .* to MEP consultant/.test($('ct').innerText)), 'logged: every item marked "sent ... to MEP consultant"');
-  await c.click('#bLog'); ok(await c.evaluate(() => /MEP clashes - T1 L05/.test($('logL').innerText) && /MEP consultant/.test($('logL').innerText) && /1, 2/.test($('logL').innerText)), 'Sent log: when, which tracker, to whom, which items, the file');
+  await c.evaluate(() => { T.name = 'MEP clashes - T1 L05'; T.project = 'Akala'; T.type = 'MEP'; save(); draw(); });
+  /* pick what to send: click row 1 only */
+  await c.click('#ct tr[data-i]:nth-child(2) td.no'); await c.click('#ct tr[data-i]:nth-child(2) td.no'); await c.click('#ct tr[data-i]:nth-child(2) td.no');
+  ok(await c.evaluate(() => nSel() == 1 && /1 selected/.test($('sum').innerText) && document.querySelector('#ct tr.on')), 'click a row: picked for sending (1 selected)');
+  await c.click('#ct tr[data-i]:nth-child(3) td.no', { modifiers: ['Control'] }); ok(await c.evaluate(() => nSel() == 2), 'Ctrl+click: another one');
+  await c.click('#ct tr[data-i]:nth-child(3) td.no', { modifiers: ['Control'] }); ok(await c.evaluate(() => nSel() == 1), 'Ctrl+click again: taken off');
+  /* Export and send: To and Purpose first */
+  await c.click('#bExp');
+  ok(await c.evaluate(() => $('snd').style.display == 'block' && /The 1 selected/.test($('sndWhich').innerText) && document.querySelector('#sndWhich input[value=sel]').checked && $('sndOk').disabled && /Who is it to/.test($('sndHint').innerText)), 'Export and send: the 1 selected; Export is off until you say who and why');
+  await c.fill('#sndTo', 'MEP consultant'); await c.dispatchEvent('#sndTo', 'keyup');
+  ok(await c.evaluate(() => $('sndOk').disabled && /What is it for/.test($('sndHint').innerText)), '... a name but no purpose: still off');
+  await c.selectOption('#sndPur', 'For response / comment'); await c.fill('#sndNote', 'please reply by Thursday'); await c.check('#sndH');
+  ok(await c.evaluate(() => !$('sndOk').disabled && /1 item\(s\) to MEP consultant/.test($('sndHint').innerText)), '... to whom + what for: Export is on');
+  await page.screenshot({ path: out + '/m_coord_send.png' });
+  await c.click('#sndOk'); await page.waitForTimeout(150);
+  const html = await c.evaluate(() => { const f = Object.keys(top.__mockFs.files).find(k => /coordination - \[mep\] mep clashes - t1 l05 - to mep consultant.*\.html$/.test(k)); return f ? top.__mockFs.files[f].text : ''; });
+  ok(/<h1>\[MEP\] MEP clashes - T1 L05/.test(html) && /<b>To:<\/b> MEP consultant/.test(html) && /<b>Purpose:<\/b> For response \/ comment/.test(html) && /please reply by Thursday/.test(html), 'the file (named "... to MEP consultant") says To, Purpose and the note');
+  ok(/<img src="pictures\/item-1\.png"/.test(html) && /Duct clashes with beam/.test(html) && /<th>Clash ID<\/th><th>Responsible<\/th>/.test(html) && !/<td class="n">2</.test(html), '... only the item you picked (1), with its picture and your columns');
+  ok(await c.evaluate(() => T.items[0].sent.length == 1 && T.items[0].sent[0].purpose == 'For response / comment' && !(T.items[1].sent || []).length && T.sent[0].to == 'MEP consultant' && nSel() == 0), 'logged straight away: item 1 sent to MEP consultant for response; item 2 not sent');
+  /* the next export offers what's not sent yet */
+  await c.click('#bExp'); ok(await c.evaluate(() => document.querySelector('#sndWhich input[value=new]').checked && /Not sent yet \(1\)/.test($('sndWhich').innerText) && [...$('sndPpl').options].some(o => o.value == 'MEP consultant')), 'next time: "Not sent yet (1)" is picked; past names are offered');
+  await c.click('#sndNo');
+  await c.click('#bLog'); ok(await c.evaluate(() => /\[MEP\] MEP clashes - T1 L05/.test($('logL').innerText) && /MEP consultant/.test($('logL').innerText) && /For response \/ comment/.test($('logL').innerText) && /please reply by Thursday/.test($('logL').innerText)), 'Sent log: when, tracker, to whom, purpose, which items, the file');
   await c.click('#logOk');
-  /* Excel: the test PC has none -> says so */
-  await c.evaluate(() => { window.__al = ''; window.alert = (m) => { window.__al = m; }; ltCoord.exportExcel(); });
-  ok(await c.evaluate(() => /Excel isn't available/.test(window.__al)), 'Export › Excel without Excel on the PC: says to use the HTML page');
-  /* a second tracker keeps its own columns */
-  await c.evaluate(() => { window.prompt = () => 'Architectural RFIs'; }); await c.click('#bTr'); await c.evaluate(() => { [...document.querySelectorAll('#menu .mi')].find(m => /New tracker/.test(m.innerText)).click(); });
-  ok(await c.evaluate(() => data.trackers.length == 2 && T.name == 'Architectural RFIs' && T.cols.length == 2 && $('trSel').options.length == 2), 'New tracker: its own items and columns; the drop-down switches between them');
+  /* Excel: the test PC has none -> says so, nothing logged */
+  await c.evaluate(() => { window.__al = ''; window.alert = (m) => { window.__al = m; }; });
+  await c.click('#bExp'); await c.fill('#sndTo', 'Anna'); await c.dispatchEvent('#sndTo', 'keyup'); await c.selectOption('#sndPur', 'For information'); await c.check('#sndX'); await c.click('#sndOk');
+  ok(await c.evaluate(() => /Excel isn't available/.test(window.__al) && T.sent.length == 1), 'Excel without Excel on the PC: says so - and nothing is logged');
+  /* columns: drag to make wider; they're remembered for the type */
+  const w0 = await c.evaluate(() => colW(T.cols[1]));
+  const box = await c.evaluate(() => { const r = document.querySelector('.crz[data-crz="1"]').getBoundingClientRect(); return { x: r.left + 3, y: r.top + 5 }; });
+  await page.mouse.move(box.x + 0, box.y); /* frame offset */
+  const fr = await (await page.$('iframe[src*="coord"]')).boundingBox();
+  await page.mouse.move(fr.x + box.x, fr.y + box.y); await page.mouse.down(); await page.mouse.move(fr.x + box.x + 90, fr.y + box.y, { steps: 4 }); await page.mouse.up();
+  ok(await c.evaluate((w0) => colW(T.cols[1]) >= w0 + 80 && data.typeCols.MEP[1].w == colW(T.cols[1]), w0), 'drag a column edge: wider (and remembered)');
+  ok(await c.evaluate(() => !document.querySelector('#ct th:nth-child(1) .crz') && !document.querySelector('#ct th:nth-child(2) .crz')), 'No. and Issue snap: fixed width');
+  /* a tracker per type: a new MEP tracker starts with the MEP columns; an ARC one with its own */
+  await c.evaluate(() => { window.prompt = () => 'MEP clashes - T2 L03'; }); await c.click('#bTr'); await c.evaluate(() => { [...document.querySelectorAll('#menu .mi')].find(m => /New MEP tracker/.test(m.innerText)).click(); });
+  ok(await c.evaluate(() => T.type == 'MEP' && T.items.length == 0 && T.cols.map(x => x.name).join() == 'Description,Location,Clash ID,Responsible'), 'New MEP tracker: starts with the MEP columns (Clash ID, Responsible)');
+  await c.evaluate(() => { window.prompt = () => 'Architectural RFIs'; }); await c.click('#bTr'); await c.evaluate(() => { [...document.querySelectorAll('#menu .mi')].find(m => /New ARC tracker/.test(m.innerText)).click(); });
+  ok(await c.evaluate(() => T.type == 'ARC' && T.cols.length == 2), 'New ARC tracker: its own columns (Description, Location to start)');
+  await c.evaluate(() => { addCol('Room'); });
+  await c.evaluate(() => { window.prompt = () => 'ARC comments - 2BR'; }); await c.click('#bTr'); await c.evaluate(() => { [...document.querySelectorAll('#menu .mi')].find(m => /New ARC tracker/.test(m.innerText)).click(); });
+  ok(await c.evaluate(() => T.cols.map(x => x.name).join() == 'Description,Location,Room'), '... the next ARC tracker starts with the ARC columns (Room)');
+  ok(await c.evaluate(() => [...$('trSel').querySelectorAll('optgroup')].map(g => g.label).join() == 'MEP coordination,ARC coordination' && /\[MEP\]/.test($('trSel').innerText)), 'the drop-down groups them: MEP coordination / ARC coordination');
+  await c.evaluate(() => { data.cur = data.trackers.find(t => t.type == 'ARC' && t.name == 'Architectural RFIs').id; save(); load(); draw(); });
   /* a picture kept inside (an older version / a PC that blocked it then): saved as a file when the tab opens */
   await c.evaluate((png) => { T.items.push({ id: 'old1', no: 9, v: {}, img: { data: png }, sent: [] }); save(); }, PNG);
   await c.evaluate(() => window.ltReload && 0); await page.click('.nb[data-k="home"]'); await page.click('.nb[data-k="coord"]'); await page.waitForTimeout(300);

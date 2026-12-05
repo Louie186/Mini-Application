@@ -129,11 +129,15 @@ function selOf(s) { var o = [], L = P[s].files; for (var i = 0; i < L.length; i+
 /* ---------- preview (like Explorer's preview pane): pictures, PDF, text; details for the rest ---------- */
 function preview(f) { PREV = f; if (!cfg.preview) return; var b = $("prevB"); if (!f) { b.innerHTML = '<span class="muted">Click a file to see it here.</span>'; return; }
   var x = extOf(f.name), url = "file:///" + f.path.replace(/\\/g, "/").replace(/#/g, "%23"), h = ['<div style="word-wrap:break-word"><b>' + esc(f.name) + '</b></div><div class="muted small">' + size(f.size) + " &middot; " + when(f.t) + (f.rev ? " &middot; rev " + esc(f.rev) : "") + '</div><button class="btn small" id="pvOpen" style="margin-top:6px">Open</button>'];
-  if (/^(png|jpe?g|gif|bmp)$/.test(x)) h.push('<img src="' + esc(url) + '">');
-  else if (x == "pdf") h.push('<iframe src="' + esc(url) + '"></iframe>');
+  if (/^(png|jpe?g|gif|bmp)$/.test(x)) h.push('<img id="pvImg" src="' + esc(url) + '"><div class="muted small" id="pvDim"></div>');
+  else if (x == "pdf") h.push(pdfInline() ? '<iframe src="' + esc(url) + '"></iframe>' : '<div class="muted" style="margin-top:10px;line-height:1.6">A PDF can only be shown here when Adobe Reader is on this PC (this PC opens PDFs with another program). Nothing is opened by clicking &ndash; <b>Open</b> shows it in your PDF program.</div>');   /* never an iframe without an in-window PDF viewer: Windows would ask "open or save" on every click */
   else if (/^(txt|csv|log|json|md|xml|ini|bat|lsp|sql)$/.test(x) && f.size < 400000) { var t = ""; try { t = LT.readText(f.path); } catch (e) { } h.push("<pre>" + esc(t.substring(0, 20000)) + "</pre>"); }
   else h.push('<div class="muted" style="margin-top:10px">No preview for .' + esc(x) + " files &ndash; Open shows it in its program.</div>");
-  b.innerHTML = h.join(""); }
+  b.innerHTML = h.join("");
+  var im = $("pvImg"); if (im) { var dim = function () { if (im.naturalWidth) $("pvDim").innerHTML = im.naturalWidth + " &times; " + im.naturalHeight + " px &middot; " + x.toUpperCase(); }; im.onload = dim; dim(); } }
+/* a PDF is shown in the window only if Adobe's in-window viewer is on the PC (checked once) */
+var PDFIN = null;
+function pdfInline() { if (PDFIN !== null) return PDFIN; PDFIN = false; var ids = ["AcroPDF.PDF", "PDF.PdfCtrl"]; for (var i = 0; i < ids.length && !PDFIN; i++) { try { new ActiveXObject(ids[i]); PDFIN = true; } catch (e) { } } return PDFIN; }
 
 /* ---------- the plan: every file checked first ---------- */
 function plan(op, s, files) { if (!cfg[s] || !cfg[other(s)]) { alert("Pick both folders first."); return; } if (!files.length) { alert("Pick the files first (click, Ctrl / Shift for more)."); return; }

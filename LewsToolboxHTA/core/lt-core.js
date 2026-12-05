@@ -795,8 +795,10 @@ var LT = (function () {
     return o; };
 
   /* ---------- version + "What's new" (shown once after an update; newest first) ---------- */
-  L.VERSION = "2026.12.23";
+  L.VERSION = "2026.12.24";
   L.WHATS_NEW = [
+    { v: "2026.12.24", items: [
+      "Two folders > preview: clicking a file never opens it or asks 'open or save' any more. Pictures (with their size in pixels) and text files show in the pane; a PDF shows only when Adobe Reader is on the PC, otherwise its details. Open opens a file only when you click it"] },
     { v: "2026.12.23", items: [
       "Folder Check > \u21c4 Two folders: two folders side by side like Explorer. Pick files (click, Ctrl, Shift, Ctrl+A), then Copy / Move with the middle buttons or drag them across (it asks Copy or Move). Every file is checked first - ready / already there (newer or the same) / the same drawing with another revision / the same file under another name (spaces, dots, dashes) / open in another program / path too long / no space - and you pick replace, keep both, skip or move the old one to _Superseded. \u25b6 Run: what can't go is skipped, the rest goes. Undo, a CSV log, compare the two sides, a preview pane (pictures, PDF, text) and \u2605 folder pairs"] },
     { v: "2026.12.22", items: [

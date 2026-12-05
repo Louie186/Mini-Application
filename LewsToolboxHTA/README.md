@@ -512,7 +512,7 @@ Five views (pick the folder once – every view uses it), plus **🔧 Tools ▾*
     - **↻ Check again** (e.g. after closing the file) · **Clear**
   - **▶ Copy 5 · skip 1** runs it; both sides refresh; **↶ Undo last run** (moved files go back, copies go, replaced files come back); a CSV log in your exports folder
   - **compare the two sides:** each file is tagged *only here* · *newer here* · *older here* · *same* · *other rev there (T1)* · *same, other name there*
-  - **preview:** the picked file's details and a preview – pictures, PDF, text – like Explorer's preview pane; **Open** opens it
+  - **preview:** the picked file's details and a preview, like Explorer's preview pane – pictures (with their size in pixels) and text files; a PDF when Adobe Reader is on the PC. Clicking a file never opens it or asks *open or save*; **Open** opens it in its program
   - **★ Folder pairs ▾:** save the two folders (e.g. *WIP PDF ⇄ IFC PDF*), open them again in one click, **⇄ Swap the two sides**
 - **📂 Sort into folders** (Folder Check › View, or Bulk Files › *Sort into folders…*, or Check › Actions): files of a folder into new folders
   1. **Folder to sort…** (with subfolders or not)

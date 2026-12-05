@@ -57,6 +57,8 @@ module.exports = async ({ page, out }) => {
   /* preview */
   await t.check('#cPrev'); await t.click('#lL tr[data-f]:last-child td.n');
   ok(await t.evaluate(() => $('prev').style.display == 'flex' && /notes\.txt/.test($('prevB').innerText) && /T1 L05 corridor/.test($('prevB').innerText)), 'preview: the file\'s details and its text (pictures and PDFs show too)');
+  await t.click('#lL tr[data-f="1"] td.n');
+  ok(await t.evaluate(() => /\.pdf$/.test(PREV.name) && !$('prevB').querySelector('iframe') && /Adobe Reader/.test($('prevB').innerText) && /Open/.test($('prevB').innerText)), 'a PDF on a PC without Adobe Reader: details and a note - nothing is opened and no "open or save" question');
   /* folder pairs */
   await t.evaluate(() => { window.prompt = () => 'WIP PDF ⇄ IFC PDF'; }); await t.click('#bPairs'); await t.evaluate(() => { [...document.querySelectorAll('#menu .mi')].find(m => /Save these two/.test(m.innerText)).click(); });
   await t.evaluate(() => { cfg.L = ''; cfg.R = ''; save(); }); await t.click('#bPairs'); await t.evaluate(() => { [...document.querySelectorAll('#menu .mi')].find(m => /WIP PDF/.test(m.innerText)).click(); });

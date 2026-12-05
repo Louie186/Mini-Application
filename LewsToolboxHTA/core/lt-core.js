@@ -795,8 +795,10 @@ var LT = (function () {
     return o; };
 
   /* ---------- version + "What's new" (shown once after an update; newest first) ---------- */
-  L.VERSION = "2026.12.24";
+  L.VERSION = "2026.12.25";
   L.WHATS_NEW = [
+    { v: "2026.12.25", items: [
+      "Two folders: the preview pane is gone. Double-click a file to open it, or right-click it: Open, Show in its folder, Copy / Move to the other side"] },
     { v: "2026.12.24", items: [
       "Two folders > preview: clicking a file never opens it or asks 'open or save' any more. Pictures (with their size in pixels) and text files show in the pane; a PDF shows only when Adobe Reader is on the PC, otherwise its details. Open opens a file only when you click it"] },
     { v: "2026.12.23", items: [

@@ -4,12 +4,12 @@
 <meta http-equiv="x-ua-compatible" content="ie=edge">
 <meta charset="utf-8">
 <title>Two folders</title>
-<meta name="lt-desc" content="Two folders side by side: pick files, drag them across or use Copy / Move; each file is checked first (already there, same drawing with another revision, open in another program...), then Run. What can't go is skipped, the rest goes. Undo, folder pairs, compare, preview.">
+<meta name="lt-desc" content="Two folders side by side: pick files, drag them across or use Copy / Move; each file is checked first (already there, same drawing with another revision, open in another program...), then Run. What can't go is skipped, the rest goes. Undo, folder pairs, compare. Double-click (or right-click > Open) opens a file.">
 <!--
   Lew's Toolbox - (a view inside the Folder Check tab) Two folders: copy / move between two folders with a checked plan.
   Same file: names that differ only by revision, spaces, dots, dashes or a "copy" are the same drawing (sameKey).
   Safe: nothing is overwritten unless you pick "replace" for that file - the file replaced is kept for Undo (data\twin-undo).
-  Settings: twin.json { L, R, compare, preview, pairs: [{ name, L, R }], last: [{ op, from, to, old }] }
+  Settings: twin.json { L, R, compare, pairs: [{ name, L, R }], last: [{ op, from, to, old }] }
 -->
 <style>
 #app{display:flex;flex-direction:column;height:100%}
@@ -30,11 +30,6 @@
 .pf{flex:none;padding:4px 8px;font-size:.85em}
 #mid{flex:none;width:112px;display:flex;flex-direction:column;justify-content:center;padding:0 8px}
 #mid .btn{margin:4px 0;width:100%}
-#prev{flex:none;width:320px;margin-left:10px;display:none;flex-direction:column;min-height:0}
-#prevB{flex:1 1 auto;overflow:auto;min-height:0;padding:8px}
-#prevB img{max-width:100%;display:block;margin-top:8px}
-#prevB iframe{width:100%;height:420px;border:0;margin-top:8px}
-#prevB pre{white-space:pre-wrap;word-wrap:break-word;font-size:.82em;margin-top:8px;max-height:420px;overflow:auto}
 #plan{flex:none;margin:8px 12px 10px;max-height:38%;display:none;flex-direction:column}
 #planH{flex:none;display:flex;flex-wrap:wrap;align-items:center;padding:6px 10px}
 #planH .btn,#planH .tag{margin:2px 6px 2px 0}
@@ -56,7 +51,6 @@
   <div class="bar">
     <button class="btn small" id="bPairs">&#9733; Folder pairs &#9662;</button>
     <label class="lbl"><input type="checkbox" id="cCmp" style="height:auto"> compare the two sides</label>
-    <label class="lbl"><input type="checkbox" id="cPrev" style="height:auto"> preview</label>
     <button class="btn small" id="bUndo" style="display:none">&#8630; Undo last run</button>
     <span class="lbl muted small" id="hint">Pick files (click &middot; Ctrl &middot; Shift &middot; Ctrl+A), then a button in the middle &ndash; or drag them across. Each file is checked first; then &#9654; Run.</span>
   </div>
@@ -69,12 +63,11 @@
       <div class="muted small" style="text-align:center;margin-top:8px">or drag across<br>(asks Copy / Move)</div>
     </div>
     <div class="pane" id="pR" data-side="R"><div class="ph"><button class="btn" data-pick="R" title="Pick the folder">&#128194;</button><button class="btn" data-upd="R" title="One folder up">&#8593;</button><span class="path" id="pathR"></span><input type="text" data-flt="R" placeholder="filter..."></div><div class="pl" id="lR"></div><div class="pf muted" id="fR"></div></div>
-    <div id="prev"><div class="ph"><b>Preview</b></div><div id="prevB" class="muted">Click a file to see it here.</div></div>
   </div>
   <div id="plan"><div id="planH"></div><div id="planL"></div></div>
 </div>
 <script>
-var $ = LT.$, esc = LT.esc, fso = LT.fso, cfg, P = { L: { files: [], sel: {}, last: -1, flt: "" }, R: { files: [], sel: {}, last: -1, flt: "" } }, PLAN = null, PREV = null;
+var $ = LT.$, esc = LT.esc, fso = LT.fso, cfg, P = { L: { files: [], sel: {}, last: -1, flt: "" }, R: { files: [], sel: {}, last: -1, flt: "" } }, PLAN = null;
 function FILE() { return LT.dataPath("twin.json"); }
 function load() { cfg = LT.readJson(FILE(), null) || {}; cfg.pairs = cfg.pairs || []; if (cfg.compare == null) cfg.compare = true; }
 function save() { try { LT.saveJson(FILE(), cfg); } catch (e) { } }
@@ -118,26 +111,18 @@ function drawBoth() { draw("L"); draw("R"); }
 function go(s, dir) { cfg[s] = dir; P[s].sel = {}; P[s].last = -1; save(); read(s); if (cfg.compare) draw(other(s)); }
 
 /* selecting: click, Ctrl+click, Shift+click, Ctrl+A - like Explorer / My sets */
-function clickRow(s, i, e) { var p = P[s], L = shown(s), f = L[i]; if (!f) return; P[other(s)].sel = {}; draw(other(s));
+function clickRow(s, i, e) { var p = P[s], L = shown(s), f = L[i]; if (!f) return; if (keys(P[other(s)].sel)) { P[other(s)].sel = {}; paint(other(s)); }
   if (e.shiftKey && p.last >= 0) { if (!e.ctrlKey) p.sel = {}; for (var q = Math.min(p.last, i); q <= Math.max(p.last, i); q++) p.sel[L[q].name] = 1; }
   else if (e.ctrlKey) { if (p.sel[f.name]) delete p.sel[f.name]; else p.sel[f.name] = 1; p.last = i; }
   else { p.sel = {}; p.sel[f.name] = 1; p.last = i; }
-  ACT = s; draw(s); preview(f); }
+  ACT = s; paint(s); }
 var ACT = "L";
+function keys(o) { var n = 0; for (var k in o) if (o.hasOwnProperty(k)) n++; return n; }
+/* the picked rows shown without drawing the list again (so a double-click stays a double-click) */
+function paint(s) { var p = P[s], L = shown(s), rows = $("l" + s).getElementsByTagName("tr"), n = 0, b = 0;
+  for (var r = 0; r < rows.length; r++) { var i = rows[r].getAttribute("data-f"); if (i == null) continue; var on = !!p.sel[L[+i].name]; rows[r].className = on ? "on" : ""; if (on) { n++; b += L[+i].size; } }
+  $("f" + s).innerHTML = cfg[s] ? L.length + " file(s)" + (p.dirs.length ? " &middot; " + p.dirs.length + " folder(s)" : "") + (n ? " &middot; <b>" + n + " selected</b> &middot; " + size(b) : "") : ""; }
 function selOf(s) { var o = [], L = P[s].files; for (var i = 0; i < L.length; i++) if (P[s].sel[L[i].name]) o.push(L[i]); return o; }
-
-/* ---------- preview (like Explorer's preview pane): pictures, PDF, text; details for the rest ---------- */
-function preview(f) { PREV = f; if (!cfg.preview) return; var b = $("prevB"); if (!f) { b.innerHTML = '<span class="muted">Click a file to see it here.</span>'; return; }
-  var x = extOf(f.name), url = "file:///" + f.path.replace(/\\/g, "/").replace(/#/g, "%23"), h = ['<div style="word-wrap:break-word"><b>' + esc(f.name) + '</b></div><div class="muted small">' + size(f.size) + " &middot; " + when(f.t) + (f.rev ? " &middot; rev " + esc(f.rev) : "") + '</div><button class="btn small" id="pvOpen" style="margin-top:6px">Open</button>'];
-  if (/^(png|jpe?g|gif|bmp)$/.test(x)) h.push('<img id="pvImg" src="' + esc(url) + '"><div class="muted small" id="pvDim"></div>');
-  else if (x == "pdf") h.push(pdfInline() ? '<iframe src="' + esc(url) + '"></iframe>' : '<div class="muted" style="margin-top:10px;line-height:1.6">A PDF can only be shown here when Adobe Reader is on this PC (this PC opens PDFs with another program). Nothing is opened by clicking &ndash; <b>Open</b> shows it in your PDF program.</div>');   /* never an iframe without an in-window PDF viewer: Windows would ask "open or save" on every click */
-  else if (/^(txt|csv|log|json|md|xml|ini|bat|lsp|sql)$/.test(x) && f.size < 400000) { var t = ""; try { t = LT.readText(f.path); } catch (e) { } h.push("<pre>" + esc(t.substring(0, 20000)) + "</pre>"); }
-  else h.push('<div class="muted" style="margin-top:10px">No preview for .' + esc(x) + " files &ndash; Open shows it in its program.</div>");
-  b.innerHTML = h.join("");
-  var im = $("pvImg"); if (im) { var dim = function () { if (im.naturalWidth) $("pvDim").innerHTML = im.naturalWidth + " &times; " + im.naturalHeight + " px &middot; " + x.toUpperCase(); }; im.onload = dim; dim(); } }
-/* a PDF is shown in the window only if Adobe's in-window viewer is on the PC (checked once) */
-var PDFIN = null;
-function pdfInline() { if (PDFIN !== null) return PDFIN; PDFIN = false; var ids = ["AcroPDF.PDF", "PDF.PdfCtrl"]; for (var i = 0; i < ids.length && !PDFIN; i++) { try { new ActiveXObject(ids[i]); PDFIN = true; } catch (e) { } } return PDFIN; }
 
 /* ---------- the plan: every file checked first ---------- */
 function plan(op, s, files) { if (!cfg[s] || !cfg[other(s)]) { alert("Pick both folders first."); return; } if (!files.length) { alert("Pick the files first (click, Ctrl / Shift for more)."); return; }
@@ -226,9 +211,15 @@ $("main").onkeyup = function (e) { e = e || window.event; var t = e.target || e.
 (function (f) { if (document.attachEvent) document.attachEvent("onkeydown", f); else document.addEventListener("keydown", f, false); })(function (e) { e = e || window.event; var t = e.target || e.srcElement; if (/INPUT|SELECT|TEXTAREA/.test(t.tagName || "")) return;
   if (e.ctrlKey && e.keyCode == 65) { var L = shown(ACT); P[ACT].sel = {}; for (var i = 0; i < L.length; i++) P[ACT].sel[L[i].name] = 1; draw(ACT); if (e.preventDefault) e.preventDefault(); e.returnValue = false; return false; }
   if (e.keyCode == 27) { P.L.sel = {}; P.R.sel = {}; drawBoth(); } });
-$("prevB").onclick = function (e) { e = e || window.event; if ((e.target || e.srcElement).id == "pvOpen" && PREV) try { LT.open(PREV.path); } catch (x) { } };
 $("cCmp").onclick = function () { cfg.compare = this.checked; save(); drawBoth(); };
-$("cPrev").onclick = function () { cfg.preview = this.checked; save(); $("prev").style.display = cfg.preview ? "flex" : "none"; preview(PREV); };
+/* right-click a file: Open, Show in its folder, Copy / Move to the other side */
+$("main").oncontextmenu = function (e) { e = e || window.event; var t = e.target || e.srcElement, tr = LT.up(t, "data-f"), pane = LT.up(t, "data-side"); if (!tr || !pane) return true;
+  var s = pane.getAttribute("data-side"), f = shown(s)[+tr.getAttribute("data-f")]; if (!f) return true; if (!P[s].sel[f.name]) clickRow(s, +tr.getAttribute("data-f"), {});
+  var fs = selOf(s), n = fs.length, arr = s == "L" ? " &rarr;" : " &larr;";
+  LT.menu(e.clientX, e.clientY, [{ label: "<b>Open</b>" + (n > 1 ? ' <span class="muted">' + esc(f.name) + "</span>" : ""), fn: function () { try { LT.open(f.path); } catch (x) { alert("Couldn't open:\n" + f.path); } } },
+    { label: "Show in its folder", fn: function () { try { LT.showInFolder(f.path); } catch (x) { try { LT.open(cfg[s]); } catch (y) { } } } }, "-",
+    { label: "Copy " + n + " file(s) to the other side" + arr, fn: function () { plan("copy", s, fs); } }, { label: "Move " + n + " file(s) to the other side" + arr, fn: function () { plan("move", s, fs); } }]);
+  if (e.preventDefault) e.preventDefault(); e.returnValue = false; return false; };
 $("bUndo").onclick = undo;
 $("bPairs").onclick = function (e) { var r = this.getBoundingClientRect(), m = [];
   for (var i = 0; i < cfg.pairs.length; i++) (function (p) { m.push({ label: "&#9733; <b>" + esc(p.name) + '</b> <span class="muted">' + esc(fso.GetFileName(p.L) + " ⇄ " + fso.GetFileName(p.R)) + "</span>", fn: function () { cfg.L = p.L; cfg.R = p.R; P.L.sel = {}; P.R.sel = {}; save(); read("L"); read("R"); } }); })(cfg.pairs[i]);
@@ -240,12 +231,12 @@ $("bPairs").onclick = function (e) { var r = this.getBoundingClientRect(), m = [
   LT.menu(r.left, r.bottom + 2, m); (e || window.event).cancelBubble = true; };
 function look() { LT.applyLook([".pane{border:1px solid {line};border-radius:{r2}px;background:{panel};overflow:hidden}.ph{background:{bg};border-bottom:1px solid {line}}.pl th{background:{panel};color:{muted};border-bottom:1px solid {line}}.pl td{border-bottom:1px solid {line}}.pl tr.on td{background:{accSoft}}.pl tr[data-dir] td{color:{text}}.pf{border-top:1px solid {line}}.pane.drop{outline-color:{accent}}",
   ".cmp{border-radius:{rc}px}.c-ok{background:{okSoft};color:{ok}}.c-warn{background:{warnSoft};color:{warn}}.c-muted{background:{chip};color:{muted}}.c-acc{background:{accSoft};color:{accent}}.c-bad{background:{badSoft};color:{bad}}",
-  "#prev{border:1px solid {line};border-radius:{r2}px;background:{panel};overflow:hidden}#plan{border:1px solid {line};border-radius:{r2}px;background:{panel};overflow:hidden}#planH{background:{bg};border-bottom:1px solid {line}}#planL td{border-bottom:1px solid {line}}#planL th{color:{muted}}",
+  "#plan{border:1px solid {line};border-radius:{r2}px;background:{panel};overflow:hidden}#planH{background:{bg};border-bottom:1px solid {line}}#planL td{border-bottom:1px solid {line}}#planL th{color:{muted}}",
   ".tag{border-radius:{rc}px}.t-ok{background:{okSoft};color:{ok}}.t-warn{background:{warnSoft};color:{warn}}.t-bad{background:{badSoft};color:{bad}}#ghost{background:{panel};border:2px solid {accent};border-radius:{r}px;color:{accent};box-shadow:0 6px 18px rgba(0,0,0,.2)}"]); }
 window.ltTheme = look; window.ltReload = function () { load(); read("L"); read("R"); };
 window.ltReceive = function (what, value) { if (what == "open-folder" && value && fso.FolderExists(value) && !cfg.L) go("L", value); };
 window.ltTwin = { plan: plan, check: check, run: run, split: split };   // (tests)
-look(); load(); $("cCmp").checked = !!cfg.compare; $("cPrev").checked = !!cfg.preview; $("prev").style.display = cfg.preview ? "flex" : "none"; $("bUndo").style.display = (cfg.last || []).length ? "" : "none"; read("L"); read("R"); LT.tabKeys();
+look(); load(); $("cCmp").checked = !!cfg.compare; $("bUndo").style.display = (cfg.last || []).length ? "" : "none"; read("L"); read("R"); LT.tabKeys();
 </script>
 </body>
 </html>

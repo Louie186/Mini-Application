@@ -54,11 +54,14 @@ module.exports = async ({ page, out }) => {
   await page.mouse.up(); ok(await t.evaluate(() => /Copy<\/b> 1 file/.test($('menu').innerHTML) && /Move<\/b> 1 file/.test($('menu').innerHTML)), '... drop: asks Copy or Move');
   await t.evaluate(() => { [...document.querySelectorAll('#menu .mi')].find(m => /Copy/.test(m.innerText)).click(); }); ok(await t.evaluate(() => PLAN && PLAN.op == 'copy' && PLAN.items.length == 1), '... Copy: a plan for it');
   await t.click('#plClear');
-  /* preview */
-  await t.check('#cPrev'); await t.click('#lL tr[data-f]:last-child td.n');
-  ok(await t.evaluate(() => $('prev').style.display == 'flex' && /notes\.txt/.test($('prevB').innerText) && /T1 L05 corridor/.test($('prevB').innerText)), 'preview: the file\'s details and its text (pictures and PDFs show too)');
-  await t.click('#lL tr[data-f="1"] td.n');
-  ok(await t.evaluate(() => /\.pdf$/.test(PREV.name) && !$('prevB').querySelector('iframe') && /Adobe Reader/.test($('prevB').innerText) && /Open/.test($('prevB').innerText)), 'a PDF on a PC without Adobe Reader: details and a note - nothing is opened and no "open or save" question');
+  /* open: double-click, or right-click > Open (no preview pane) */
+  ok(await t.evaluate(() => !$('cPrev') && !$('prev')), 'no preview pane');
+  await t.evaluate(() => { window.__op = []; LT.open = p => window.__op.push(p); });
+  await t.dblclick('#lL tr[data-f]:last-child td.n'); ok(await t.evaluate(() => /notes\.txt$/.test(window.__op[0] || '')), 'double-click a file: opens it');
+  await t.click('#lL tr[data-f="1"] td.n', { button: 'right' });
+  ok(await t.evaluate(() => /Open/.test($('menu').innerText) && /Show in its folder/.test($('menu').innerText) && /Copy 1 file\(s\) to the other side/.test($('menu').innerText)), 'right-click a file: Open · Show in its folder · Copy / Move to the other side');
+  await t.evaluate(() => { [...document.querySelectorAll('#menu .mi')].find(m => /^\s*Open/.test(m.innerText)).click(); });
+  ok(await t.evaluate(() => window.__op.length == 2 && /\.pdf$/.test(window.__op[1])), '... Open: opens it in its program');
   /* folder pairs */
   await t.evaluate(() => { window.prompt = () => 'WIP PDF ⇄ IFC PDF'; }); await t.click('#bPairs'); await t.evaluate(() => { [...document.querySelectorAll('#menu .mi')].find(m => /Save these two/.test(m.innerText)).click(); });
   await t.evaluate(() => { cfg.L = ''; cfg.R = ''; save(); }); await t.click('#bPairs'); await t.evaluate(() => { [...document.querySelectorAll('#menu .mi')].find(m => /WIP PDF/.test(m.innerText)).click(); });

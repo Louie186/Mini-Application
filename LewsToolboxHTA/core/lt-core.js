@@ -795,8 +795,12 @@ var LT = (function () {
     return o; };
 
   /* ---------- version + "What's new" (shown once after an update; newest first) ---------- */
-  L.VERSION = "2026.12.27";
+  L.VERSION = "2026.12.28";
   L.WHATS_NEW = [
+    { v: "2026.12.28", items: [
+      "Checklist view: the list scrolls again (the panel was growing as tall as the list on some computers)",
+      "Checklist view: a filter ▾ on every column title, like Excel - tick the values to show (each with how many), (Blanks), search, Sort A-Z / Z-A. Above each checklist: \"Showing 12 of 60 · 3 done · 9 to do\"; Clear all filters",
+      "Checklist view: no tick boxes - pick rows like My Sets (click, Ctrl+click, Shift+click, Ctrl+A, Esc); drag the edge of a column title to make it wider / narrower (kept)"] },
     { v: "2026.12.27", items: [
       "Coordination: No. and Issue snap keep a fixed width (the table no longer stretches them to fill the window) and the picture sits in the middle of its cell; only Description, Location and your own columns change width"] },
     { v: "2026.12.26", items: [
@@ -1257,6 +1261,8 @@ var LT = (function () {
         var th = t; while (th && th.tagName != "TH") th = th.parentNode; if (!th || !this.__src) return;
         var real = this.__src.rows[0].cells[th.cellIndex]; if (!real) return;
         var target = real; if (t.tagName == "INPUT") { var ins = real.getElementsByTagName("input"); if (ins.length) target = ins[0]; }
+        /* a button inside the title (a sort / filter mark): click the same one in the real title */
+        for (var nd = t; nd && nd !== th && !(target !== real); nd = nd.parentNode) { var at = nd.attributes || []; for (var ai = 0; ai < at.length; ai++) { var an = at[ai].name; if (an.indexOf("data-") || an == "data-grz" || an == "data-rz") continue; var all0 = real.getElementsByTagName("*"); for (var q0 = 0; q0 < all0.length; q0++) if (all0[q0].getAttribute(an) == at[ai].value) { target = all0[q0]; break; } if (target !== real) break; } }
         if (e.preventDefault) e.preventDefault(); e.returnValue = false;
         var o = this; window.setTimeout(function () { target.click(); o.__w = -1; headBar(o.__box); }, 0); };
     }

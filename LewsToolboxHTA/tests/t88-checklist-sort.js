@@ -24,7 +24,7 @@ module.exports = async ({ page, out }) => {
   await t.click('.cksh[data-cksort="desc"]'); ok(await order() == 'TL-001.10,TL-001.2,TL-001.1', 'Description A-Z');
   await t.click('.cksh[data-cksort="who"]'); ok(await order() == 'TL-001.2,TL-001.1,TL-001.10', 'Who A-Z, nobody last');
   /* the ticks and edits still go to the right item */
-  await t.click('.ckt tr[data-ck="0"] input[data-cks]'); await t.click('.ckt tr[data-ck="0"] .ckst');
+  await t.click('.ckt tr[data-ck="0"] td.ckc'); await t.click('.ckt tr[data-ck="0"] .ckst');
   ok(await t.evaluate(() => byCode('TL-001').subs[1].status != 'To do' && byCode('TL-001').subs.map(s => s.code).join() == 'TL-001.1,TL-001.2,TL-001.10'), 'sorted, the row you change is still the right item; the items keep their numbers and order');
   await page.screenshot({ path: out + '/m_checklist_sort.png' });
   ok(await t.evaluate(() => { const s = data.ckSort; render(); return data.ckSort && data.ckSort.c == s.c && /Who ▲/.test(document.querySelector('.cksh.on').innerText); }), 'the sort is remembered');

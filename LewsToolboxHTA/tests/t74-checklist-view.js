@@ -22,7 +22,7 @@ module.exports = async ({ page, out }) => {
   ok(await t.evaluate(() => { const s = byId(window.__b).subs; return s.length == 5 && s[3].title == 'Elevation A' && s[4].code == byId(window.__b).code + '.5'; }), 'add items: paste 2 lines + Enter = 2 new items, numbered');
   // tick rows and change together
   await t.click(row(3) + ' td.ckc'); await t.click(row(5) + ' td.ckc', { modifiers: ['Shift'] });
-  ok(await t.evaluate(() => ckSel().length == 3 && $('ckAct').style.display != 'none' && /With the 3 ticked/.test($('ckAct').innerText)), 'click a row, shift-click another: 3 ticked; a "With the 3 ticked…" drop-down appears');
+  ok(await t.evaluate(() => ckSel().length == 3 && $('ckAct').style.display != 'none' && /With the 3 selected/.test($('ckAct').innerText)), 'click a row, shift-click another: 3 selected; a "With the 3 selected…" drop-down appears');
   await page.screenshot({ path: out + '/checklist_view.png' });
   await t.evaluate(() => { window.prompt = () => 'North Egypt'; }); await t.selectOption('#ckAct', 'who'); await page.waitForTimeout(100);
   ok(await t.evaluate(() => byId(window.__a).subs.concat(byId(window.__b).subs).filter(s => s.who == 'North Egypt').length == 3 && !ckSel().length), 'With the ticked > Who: all 3 get "North Egypt"');

@@ -795,8 +795,10 @@ var LT = (function () {
     return o; };
 
   /* ---------- version + "What's new" (shown once after an update; newest first) ---------- */
-  L.VERSION = "2026.12.25";
+  L.VERSION = "2026.12.26";
   L.WHATS_NEW = [
+    { v: "2026.12.26", items: [
+      "Coordination: click a picture - scroll the mouse wheel to zoom in / out right where the mouse is (up to 10x its real size), drag to move around, double-click to fit. The bar on top: - / zoom % / + / Fit / 100% / close; keys + - 0 and Esc"] },
     { v: "2026.12.25", items: [
       "Two folders: the preview pane is gone. Double-click a file to open it, or right-click it: Open, Show in its folder, Copy / Move to the other side"] },
     { v: "2026.12.24", items: [

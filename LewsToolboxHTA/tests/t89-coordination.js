@@ -94,4 +94,24 @@ module.exports = async ({ page, out }) => {
   /* pictures kept inside: loaded first, then the Excel copy / paste runs (a picture still loading gave Excel nothing) */
   const prep = await c.evaluate((png) => new Promise(res => { const L = [{ id: 'p1', img: { data: png } }, { id: 'p2', img: { data: png } }]; const t0 = Date.now(); prepPics(L, () => { const im = [...$('clipBox').querySelectorAll('img')]; res({ n: im.length, ready: im.every(i => i.complete && i.naturalWidth > 0), ms: Date.now() - t0 }); }); }), PNG);
   ok(prep.n == 2 && prep.ready, 'Excel export: every picture is loaded before it is copied in (' + prep.ms + ' ms)');
+  /* the picture big: scroll zooms where the mouse is, drag moves, double-click fits */
+  await c.click('#ct tr[data-i]:nth-child(2) .snap'); await page.waitForTimeout(200);
+  const fz = await (await page.$('iframe[src*="coord"]')).boundingBox();
+  const z0 = await c.evaluate(() => ({ on: $('big').style.display == 'block', s: BZ.s, x: BZ.x, y: BZ.y, w: BZ.w }));
+  ok(z0.on && z0.w == 360 && z0.s > 0, 'click a picture: big, fitted to the window (' + Math.round(z0.s * 100) + '%)');
+  const px = 500, py = 400, before = await c.evaluate(([px, py]) => ({ ix: (px - BZ.x) / BZ.s, iy: (py - BZ.y) / BZ.s }), [px, py]);
+  await page.mouse.move(fz.x + px, fz.y + py); for (let i = 0; i < 6; i++) { await page.mouse.wheel(0, -120); await page.waitForTimeout(30); }
+  const z1 = await c.evaluate(([px, py]) => ({ s: BZ.s, ix: (px - BZ.x) / BZ.s, iy: (py - BZ.y) / BZ.s, pc: $('bigPc').innerText }), [px, py]);
+  ok(z1.s > z0.s * 2.5 && Math.abs(z1.ix - before.ix) < 1 && Math.abs(z1.iy - before.iy) < 1, 'scroll up: zooms in at the mouse - the spot under the mouse stays put (' + z1.pc + ')');
+  for (let i = 0; i < 40; i++) await page.mouse.wheel(0, -120); await page.waitForTimeout(100);
+  ok(await c.evaluate(() => Math.abs(BZ.s - 10) < 0.001 && /1000%/.test($('bigPc').innerText)), 'zooms up to 10x the real size');
+  const x0 = await c.evaluate(() => BZ.x); await page.mouse.down(); await page.mouse.move(fz.x + px - 150, fz.y + py - 80, { steps: 5 }); await page.mouse.up();
+  ok(await c.evaluate((x0) => Math.abs(BZ.x - (x0 - 150)) < 2 && $('big').style.display == 'block', x0), 'drag: moves the picture (and does not close it)');
+  await page.screenshot({ path: out + '/m_coord_zoom.png' });
+  await c.dblclick('#bigI'); ok(await c.evaluate((s0) => Math.abs(BZ.s - s0) < 0.001, z0.s), 'double-click: fits again');
+  await c.click('#bigBar [data-bz="one"]'); ok(await c.evaluate(() => Math.abs(BZ.s - 1) < 0.001 && /100%/.test($('bigPc').innerText)), '100%: real size');
+  await c.click('#bigBar [data-bz="in"]'); ok(await c.evaluate(() => BZ.s > 1.3), '+ zooms in');
+  await c.press('body', 'Escape'); ok(await c.evaluate(() => $('big').style.display == 'none'), 'Esc closes');
+  await c.click('#ct tr[data-i]:nth-child(2) .snap'); await page.waitForTimeout(150); await page.mouse.click(fz.x + 20, fz.y + 300);
+  ok(await c.evaluate(() => $('big').style.display == 'none'), 'a click on the dark area closes it');
 };

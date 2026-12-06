@@ -37,8 +37,12 @@
 .rx{cursor:pointer;padding:0 4px}
 .sentc{font-size:.78em;margin-top:6px;font-family:"Segoe UI",Arial,sans-serif;font-weight:normal;line-height:1.3;word-wrap:normal}
 #catch{position:fixed;left:-9999px;top:0;width:10px;height:10px;overflow:hidden;opacity:0}
-#big{display:none;position:fixed;left:0;top:0;right:0;bottom:0;z-index:60;background:rgba(0,0,0,.72);cursor:zoom-out;text-align:center}
-#big img{max-width:94%;max-height:90%;margin-top:3%;box-shadow:0 10px 40px rgba(0,0,0,.5)}
+#big{display:none;position:fixed;left:0;top:0;right:0;bottom:0;z-index:60;background:rgba(0,0,0,.78);overflow:hidden;-ms-user-select:none;user-select:none}
+#bigI{position:absolute;max-width:none;max-height:none;cursor:grab;box-shadow:0 10px 40px rgba(0,0,0,.5);background:#fff;-ms-interpolation-mode:bicubic}
+#bigI.drag{cursor:grabbing}
+#bigBar{position:absolute;left:50%;top:12px;margin-left:-190px;width:380px;z-index:2;text-align:center;white-space:nowrap;background:rgba(20,20,20,.72);border-radius:20px;padding:6px 0}
+#bigBar .btn{margin:0 3px;padding:3px 10px}#bigBar .pc{display:inline-block;width:62px;color:#fff;font-weight:600}
+#bigHint{position:absolute;left:50%;bottom:12px;margin-left:-300px;width:600px;z-index:2;text-align:center;color:#eee;font-size:.85em;background:rgba(20,20,20,.72);border-radius:14px;padding:4px 0}
 #log .card{width:900px}#logL{max-height:420px;overflow:auto}
 #logL td{padding:4px 8px;vertical-align:top}
 #snd .card{width:520px}.sdl{font-weight:600;font-size:.9em;margin:10px 0 4px}#sndWhich label{display:block;padding:2px 0}#sndWhich input{height:auto}
@@ -49,7 +53,7 @@
 </head>
 <body>
 <div id="catch" contenteditable="true"></div>
-<div id="big"></div>
+<div id="big"><div id="bigBar"><button class="btn small" data-bz="out" title="Zoom out (-)">&minus;</button><span class="pc" id="bigPc"></span><button class="btn small" data-bz="in" title="Zoom in (+)">+</button><button class="btn small" data-bz="fit" title="The whole picture (0)">Fit</button><button class="btn small" data-bz="one" title="Real size">100%</button><button class="btn small" data-bz="x" title="Close (Esc)">&#10005;</button></div><img id="bigI" alt=""><div id="bigHint">Scroll to zoom at the mouse &middot; drag to move &middot; double-click = fit &middot; Esc or a click outside = close</div></div>
 <div id="clipBox" contenteditable="true" style="position:fixed;left:-9999px;top:0;width:800px;height:600px;overflow:hidden"></div>
 <div id="app">
   <div class="step bar">
@@ -152,7 +156,7 @@ $("list").onchange = function (e) { e = e || window.event; var t = e.target || e
 $("list").onclick = function (e) { e = e || window.event; var t = e.target || e.srcElement, rx = LT.up(t, "data-rx"), cm = LT.up(t, "data-cm"), sn = LT.up(t, "data-snap"), tr = LT.up(t, "data-i");
   if (rx) { var it = itemOf(rx.getAttribute("data-rx")); if (it && confirm("Delete item " + it.no + "?")) { T.items.splice(T.items.indexOf(it), 1); save(); draw(); } return; }
   if (cm) { colMenu(+cm.getAttribute("data-cm"), e.clientX, e.clientY); return; }
-  if (sn) { var it2 = itemOf(sn.getAttribute("data-snap")); if (it2 && it2.img) { $("big").innerHTML = '<img src="' + esc(picSrc(it2)) + '">'; $("big").style.display = "block"; return; } }
+  if (sn) { var it2 = itemOf(sn.getAttribute("data-snap")); if (it2 && it2.img) { bigOpen(picSrc(it2)); return; } }
   if (tr) { var id = tr.getAttribute("data-i"), pos = -1; for (var p = 0; p < T.items.length; p++) if (T.items[p].id == id) pos = p; SELI = id;
     if (!typing(t)) {   /* pick rows like My sets: click = this one, Ctrl+click = add / take off, Shift+click = all in between */
       if (e.shiftKey && lastSel >= 0) { if (!e.ctrlKey) SEL = {}; for (var q = Math.min(lastSel, pos); q <= Math.max(lastSel, pos); q++) SEL[T.items[q].id] = 1; }
@@ -176,7 +180,32 @@ $("list").oncontextmenu = function (e) { e = e || window.event; var sn = LT.up(e
     { label: "&#128193; A picture file...", fn: function () { picFile(it); } }, it.img ? { label: "Remove the picture", fn: function () { it.img = null; save(); draw(); } } : "-",
     { label: "&#8593; Move up", fn: function () { var i = T.items.indexOf(it); if (i > 0) { T.items.splice(i, 1); T.items.splice(i - 1, 0, it); save(); draw(); } } },
     { label: "&#8595; Move down", fn: function () { var i = T.items.indexOf(it); if (i < T.items.length - 1) { T.items.splice(i, 1); T.items.splice(i + 1, 0, it); save(); draw(); } } }]); return false; };
-$("big").onclick = function () { this.style.display = "none"; };
+/* ---------- the picture big: scroll = zoom where the mouse is (up to 10x its real size), drag = move, double-click = fit ---------- */
+var BZ = { s: 1, x: 0, y: 0, w: 0, h: 0, on: false, drag: null };
+function bigOpen(src) { var im = $("bigI"); $("big").style.display = "block"; BZ.on = true; im.style.visibility = "hidden";
+  var go = function () { BZ.w = im.naturalWidth || im.width; BZ.h = im.naturalHeight || im.height; bigFit(); im.style.visibility = "visible"; };
+  im.onload = go; im.src = src; if (im.complete && (im.naturalWidth || im.width)) go(); }
+function bigClose() { $("big").style.display = "none"; BZ.on = false; BZ.drag = null; }
+function bigView() { var W = $("big").clientWidth || document.documentElement.clientWidth, H = $("big").clientHeight || document.documentElement.clientHeight; return { W: W, H: H }; }
+function bigShow() { var im = $("bigI"); im.style.width = Math.round(BZ.w * BZ.s) + "px"; im.style.height = Math.round(BZ.h * BZ.s) + "px"; im.style.left = Math.round(BZ.x) + "px"; im.style.top = Math.round(BZ.y) + "px"; $("bigPc").innerHTML = Math.round(BZ.s * 100) + "%"; }
+function bigFit() { if (!BZ.w) return; var v = bigView(); BZ.s = Math.min((v.W - 60) / BZ.w, (v.H - 110) / BZ.h); if (!(BZ.s > 0)) BZ.s = 1; BZ.x = (v.W - BZ.w * BZ.s) / 2; BZ.y = (v.H - BZ.h * BZ.s) / 2 + 10; bigShow(); }
+/* zoom keeping the point (px, py) of the screen on the same spot of the picture */
+function bigZoom(f, px, py) { if (!BZ.w) return; var v = bigView(); if (px == null) { px = v.W / 2; py = v.H / 2; }
+  var ns = Math.max(Math.min((v.W - 60) / BZ.w, (v.H - 110) / BZ.h, 1) * 0.5, Math.min(10, BZ.s * f)); BZ.x = px - (px - BZ.x) * ns / BZ.s; BZ.y = py - (py - BZ.y) * ns / BZ.s; BZ.s = ns; bigShow(); }
+function bigOne() { var v = bigView(); bigZoom(1 / BZ.s, v.W / 2, v.H / 2); }
+function bigWheel(e) { e = e || window.event; if (!BZ.on) return; var d = e.wheelDelta ? e.wheelDelta : -(e.deltaY || 0) * (e.deltaMode == 1 ? 40 : 1), r = $("big").getBoundingClientRect();
+  bigZoom(d > 0 ? 1.2 : 1 / 1.2, e.clientX - r.left, e.clientY - r.top); if (e.preventDefault) e.preventDefault(); e.returnValue = false; return false; }
+(function (b) { if (b.addEventListener) b.addEventListener("wheel", bigWheel, { passive: false }); b.onmousewheel = function (e) { if (!window.WheelEvent || !b.addEventListener) return bigWheel(e); }; })($("big"));
+$("bigI").onmousedown = function (e) { e = e || window.event; if (e.button == 2) return; BZ.drag = { x: e.clientX, y: e.clientY, ox: BZ.x, oy: BZ.y, moved: false }; this.className = "drag"; if (e.preventDefault) e.preventDefault(); e.returnValue = false; return false; };
+(function (f) { if (document.addEventListener) document.addEventListener("mousemove", f, false); else document.attachEvent("onmousemove", f); })(function (e) { if (!BZ.drag) return; e = e || window.event; var dx = e.clientX - BZ.drag.x, dy = e.clientY - BZ.drag.y; if (Math.abs(dx) + Math.abs(dy) > 3) BZ.drag.moved = true; BZ.x = BZ.drag.ox + dx; BZ.y = BZ.drag.oy + dy; bigShow(); });
+(function (f) { if (document.addEventListener) document.addEventListener("mouseup", f, false); else document.attachEvent("onmouseup", f); })(function () { if (BZ.drag) { BZ.lastMoved = BZ.drag.moved; BZ.drag = null; $("bigI").className = ""; } });
+$("bigI").ondblclick = function () { bigFit(); };
+$("big").onclick = function (e) { e = e || window.event; var t = e.target || e.srcElement, b = LT.up(t, "data-bz");
+  if (b) { var k = b.getAttribute("data-bz"); if (k == "in") bigZoom(1.4); else if (k == "out") bigZoom(1 / 1.4); else if (k == "fit") bigFit(); else if (k == "one") bigOne(); else bigClose(); return; }
+  if (t.id == "big" && !BZ.lastMoved) bigClose(); BZ.lastMoved = false; };
+(function (f) { if (document.attachEvent) document.attachEvent("onkeydown", f); else document.addEventListener("keydown", f, false); })(function (e) { if (!BZ.on) return; e = e || window.event; var k = e.keyCode;
+  if (k == 27) bigClose(); else if (k == 187 || k == 107 || k == 61) bigZoom(1.4); else if (k == 189 || k == 109 || k == 173) bigZoom(1 / 1.4); else if (k == 48 || k == 96) bigFit(); else return; if (e.preventDefault) e.preventDefault(); e.returnValue = false; return false; });
+window.onresize = function () { if (BZ.on) bigFit(); };
 function picFile(into) { LT.pickFile(function (p) { if (!/\.(png|jpe?g|gif|bmp)$/i.test(p)) { alert("Pick a picture (PNG, JPG, GIF or BMP)."); return; } ensure(); var it = into;
     if (!it) { it = { id: LT.uid("i"), no: T.next || (T.items.length + 1), v: {}, at: LT.today(), sent: [] }; T.next = it.no + 1; T.items.push(it); }
     var to = DIR(T) + "\\" + it.id + "-" + LT.now() + p.substring(p.lastIndexOf(".")).toLowerCase(); try { LT.mkdirs(DIR(T)); fso.CopyFile(p, to, true); it.img = { file: to }; } catch (e) { it.img = { file: p }; }

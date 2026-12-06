@@ -23,7 +23,7 @@ module.exports = async ({ page, out }) => {
   // the set changes in the Drawing Register: A-104 added, A-101 taken out
   await page.click('.nb[data-k="register"]'); await page.waitForTimeout(300);
   await r.evaluate(() => { view = 'sets'; curSet = 's1'; render(); setAdd(['A-104']); setRemove(['A-101']); }); await page.waitForTimeout(200);
-  ok(/Used in: Tasks TL-\d+ Units · Delegate T001 Units/.test(await r.evaluate(() => document.querySelector('.pane[data-pane="R"] .ph').innerText)), 'My sets shows where the set is used');
+  ok(/Used in: Tasks TL-\d+ Units · Delegate TL-\d+ Units/.test(await r.evaluate(() => document.querySelector('.pane[data-pane="R"] .ph').innerText)), 'My sets shows where the set is used');
   await page.click('.nb[data-k="tracker"]'); await page.waitForTimeout(400);
   t1 = await T();
   ok(t1.subs.slice().sort().join() == 'A-101-,A-102,A-104+', 'Tasks: the new drawing comes in (NEW), the removed one is flagged (not deleted)');

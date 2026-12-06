@@ -11,7 +11,7 @@ module.exports = async ({ page, out }) => {
       { id: 'b', code: 'T007', title: 'Other', who: 'Ana', due: '', status: 'Not started', subs: [{ code: 'T007.1', title: 'X', who: '', due: '', status: 'Not started', notes: '' }], history: [] }] }); });
   await page.click('.nb[data-k="delegate"]'); await page.waitForTimeout(700);
   const d = page.frame({ url: /delegate\.html/ }); await d.evaluate(() => { load(); view = 'list'; render(); });
-  ok(await d.evaluate(() => { const r = [...document.querySelectorAll('#main tr.task')]; return /on hold/.test(r.find(x => /T006/.test(x.innerText)).innerText) && !/on hold/.test(r.find(x => /T007/.test(x.innerText)).innerText); }), 'Delegate list: T006 (from TL-001) tagged on hold; T007 not');
+  ok(await d.evaluate(() => { const r = [...document.querySelectorAll('#main tr.task')]; return /on hold/.test(r.find(x => /TL-001/.test(x.innerText)).innerText) && !/on hold/.test(r.find(x => /T007/.test(x.innerText)).innerText); }), 'Delegate list: T006 (from TL-001, now shown as TL-001) tagged on hold; T007 not');
   ok(await d.evaluate(() => holdText(findTask('T006')) == 'ON HOLD - waits for TL-002 MEP coordination for lobby (due 05 Dec). Why: MEP clashes in the ceiling void' || /ON HOLD - waits for TL-002 MEP coordination for lobby \(due .*\)\. Why: MEP clashes in the ceiling void/.test(holdText(findTask('T006')))), 'the hold text: what it waits for, its date, and why');
   // the task pack
   await d.evaluate(() => { LT.mkdirs('C:\\Out'); buildPack('C:\\Out\\H.html', [findTask('T006'), findTask('T007')], 'Akala', 'Lew', 'Ana', 'Ana', 'X', [], {}); });
@@ -24,7 +24,7 @@ module.exports = async ({ page, out }) => {
   await page.evaluate(() => { top.__excel = 1; });
   await d.evaluate(() => { buildPlan('C:\\Out\\HPlan.xlsx', [findTask('T006'), findTask('T007')], 'Akala', 'Lew', 'Ana', 'X', []); });
   const xl = await page.evaluate(() => { var k = Object.keys(window.__mockFs.files).filter(p => /hplan\.xlsx$/i.test(p))[0]; return k ? window.__mockFs.files[k].text : 'NOFILE'; });
-  ok(/ON HOLD - wait before starting/.test(xl) && /T006  Lobby ceiling details/.test(xl) && /waits for TL-002 MEP coordination for lobby/.test(xl) && /Some tasks are ON HOLD: see the Guide sheet/.test(xl) && !/T007  Other/.test(xl), 'Excel task sheet: an ON HOLD section on the Guide sheet (the Tasks sheet says so)');
+  ok(/ON HOLD - wait before starting/.test(xl) && /TL-001  Lobby ceiling details/.test(xl) && /waits for TL-002 MEP coordination for lobby/.test(xl) && /Some tasks are ON HOLD: see the Guide sheet/.test(xl) && !/T007  Other/.test(xl), 'Excel task sheet: an ON HOLD section on the Guide sheet (the Tasks sheet says so)');
   // when TL-002 is done, the next files don't say on hold
   await page.evaluate(() => { const j = LT.readJson(LT.dataPath('tracker.json')); j.tasks[1].status = 'Done'; LT.saveJson(LT.dataPath('tracker.json'), j); });
   await d.evaluate(() => { HOLDS = null; });

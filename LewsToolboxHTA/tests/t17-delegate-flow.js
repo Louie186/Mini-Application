@@ -23,7 +23,7 @@ module.exports = async ({ page, out }) => {
   ok(await d.evaluate(() => /TL-001/.test($('menu').innerText) && /MEP Team/.test($('menu').innerText)), 'From Tasks lists TL-001 (for MEP Team)');
   await d.click('#menu .mi'); await page.waitForTimeout(200);
   const t = await d.evaluate(() => { var t = data.tasks[0]; return [t.code, t.log, t.who, t.group, t.subs.map(s => s.code + ':' + s.refs.length).join(' '), t.refs.length].join(' | '); });
-  ok(t == 'T001 | TL-001 | MEP Team | MEP Team | T001.1:1 T001.2:1 | 3', 'became T001 with its checklist and references: ' + t);
+  ok(t == 'TL-001 | TL-001 | MEP Team | MEP Team | TL-001.1:1 TL-001.2:1 | 3', 'became TL-001 with its checklist and references: ' + t);
   ok(await d.evaluate(() => $('send').style.display == 'block' && /Sam/.test($('whoList').innerText) && /lead of MEP Team/.test($('whoList').innerText) && !/Ana|Ben/.test($('whoList').innerText)), 'Send opens: only the lead Sam (lead of MEP Team)');
   await page.screenshot({ path: out + '/p_send.png' });
   await d.click('#sOk'); await page.waitForTimeout(300);
@@ -35,10 +35,10 @@ module.exports = async ({ page, out }) => {
   console.log('   transmittal:', trFiles.map(p => p.split('\\Transmittals\\')[1]).join(', '));
   ok(trFiles.some(p => /TR-001\\TR-001_Sam_.*\.xlsx$/.test(p)) && trFiles.some(p => /TR-001\\Tasks_Sam_.*\.html$/.test(p)) && trFiles.some(p => /TR-001\\References\\Markup \(2\)\.pdf$/.test(p)), 'TR-001 folder: transmittal sheet, Sam\'s task pack, References\\ copies');
   const trLog = await d.evaluate(() => LT.trLoad().log[0]);
-  ok(trLog && trLog.to == 'Sam' && trLog.purpose == 'For action' && /T001/.test(trLog.notes) && /TL-001/.test(trLog.notes) && trLog.items.some(i => i.title == 'Task pack'), 'logged in Transmittal: to Sam, For action, notes name T001 / TL-001');
+  ok(trLog && trLog.to == 'Sam' && trLog.purpose == 'For action' && /TL-001/.test(trLog.notes) && /TL-001/.test(trLog.notes) && trLog.items.some(i => i.title == 'Task pack'), 'logged in Transmittal: to Sam, For action, notes name TL-001 / TL-001');
   ok(await d.evaluate(() => data.tasks[0].tr == 'TR-001' && /Transmittal TR-001 to Sam/.test(data.tasks[0].history.join())), 'Delegate task remembers TR-001');
   // Tasks hears about it
-  ok(await tk.evaluate(() => { var t = byCode('TL-001'); return t.delegated && t.delegated.code == 'T001' && /Sam/.test(t.delegated.to) && t.delegated.tr == 'TR-001'; }), 'Tasks: TL-001 delegated (T001, Sam, TR-001)');
+  ok(await tk.evaluate(() => { var t = byCode('TL-001'); return t.delegated && t.delegated.code == 'TL-001' && /Sam/.test(t.delegated.to) && t.delegated.tr == 'TR-001'; }), 'Tasks: TL-001 delegated (TL-001, Sam, TR-001)');
   // the lead's pack
   const pk = files.find(p => /Tasks_Sam_.*\.html$/.test(p));
   fs.writeFileSync('/tmp/claude-0/pack-lead.html', await page.evaluate(p => window.__mockFs.files[p.toLowerCase()].text, pk));
@@ -48,13 +48,13 @@ module.exports = async ({ page, out }) => {
   const links = await pg.evaluate(() => [].map.call(document.querySelectorAll('.refs a'), a => a.getAttribute('href')).join(' '));
   ok(/https:\/\/acc\.example\.com\/p\/1/.test(links) && /References\/Markup\.pdf/.test(links) && /References\/Markup%20\(2\)\.pdf/.test(links) && /file:\/\/\/C:\/Refs\/Brief\.docx/.test(links), 'references link to the web, the copies, and the original (link only): ' + links);
   ok(await pg.evaluate(() => /Use the markup on page 3/.test(document.body.innerText)), 'note shows under its item');
-  await pg.selectOption('select[data-who="T001.1"]', 'Ana'); await pg.selectOption('select[data-who="T001.2"]', 'Ben');
-  await pg.click('[data-st="c:T001.1"][data-v="In progress"]');
+  await pg.selectOption('select[data-who="TL-001.1"]', 'Ana'); await pg.selectOption('select[data-who="TL-001.2"]', 'Ben');
+  await pg.click('[data-st="c:TL-001.1"][data-v="In progress"]');
   await pg.screenshot({ path: out + '/p_lead_pack.png' });
   const [dl] = await Promise.all([pg.waitForEvent('download'), pg.click('[data-act="reply"]')]);
   const reply = fs.readFileSync(await dl.path(), 'utf8'); await pg.close();
   const n = await d.evaluate(r => applyReplies([parseReply(r)]), reply);
-  ok(n == 3 && await d.evaluate(() => { var t = data.tasks[0]; return t.subs[0].who == 'Ana' && t.subs[1].who == 'Ben' && t.subs[0].status == 'In progress' && /Sam assigned T001.2 to Ben/.test(t.history.join('\n')); }), "lead's reply: Doors → Ana, Windows → Ben, Doors in progress (history: Sam assigned …)");
+  ok(n == 3 && await d.evaluate(() => { var t = data.tasks[0]; return t.subs[0].who == 'Ana' && t.subs[1].who == 'Ben' && t.subs[0].status == 'In progress' && /Sam assigned TL-001.2 to Ben/.test(t.history.join('\n')); }), "lead's reply: Doors → Ana, Windows → Ben, Doors in progress (history: Sam assigned …)");
   // Excel sheet for the lead: References column + yellow Assignee with the team list
   const xl = files.find(p => /Tasks_Sam_.*\d\.xlsx$/.test(p));
   const wb = await page.evaluate(p => JSON.parse(window.__mockFs.files[p.toLowerCase()].text.substring(6)), xl);

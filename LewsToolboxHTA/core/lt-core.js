@@ -770,6 +770,65 @@ var LT = (function () {
      L.listSync(task, setId, make) - drawings added to the set become new items (x.listNew = date), items whose drawing left the set
      are flagged (x.listGone = date, never deleted), and come back if it returns. make(d) builds a new item from { number, title }.
      Returns null (no register / no set) or { name, added, gone }. L.listShow() = Settings / "Show list changes" (on by default). */
+  /* ---------- Tasks <-> Delegate: a delegated task keeps ONE checklist ----------
+     T = Tasks data (tracker.json), D = Delegate data (delegate.json); changed in place. A Delegate task made from a Tasks task (d.log = its code) takes the same code
+     (the old one stays in d.aka so replies still find it); its items take the Tasks item codes. Each linked pair of items keeps .syn (the last agreed Item, Who, Due, Status + a counter):
+     what changed on one side since then goes to the other; new items go across; an item deleted on one side (it had been linked) goes on the other too.
+     -> { t: Tasks changed, d: Delegate changed } */
+  L.ST_T2D = { "Done": "Completed", "Doing": "In progress" };
+  L.ST_D2T = { "Completed": "Done", "In progress": "Doing" };
+  L.linkSync = function (T, D) {
+    var r = { t: false, d: false }, i, j, k; if (!T || !D || !T.tasks || !D.tasks) return r;
+    var byC = {}; for (i = 0; i < T.tasks.length; i++) if (T.tasks[i].code) byC[T.tasks[i].code.toLowerCase()] = T.tasks[i];
+    var dC = {}; for (i = 0; i < D.tasks.length; i++) dC[(D.tasks[i].code || "").toLowerCase()] = D.tasks[i];
+    var lo = function (s) { return L.trim("" + (s || "")).toLowerCase(); };
+    var fT = function (s) { return { title: s.title || "", who: L.trim(s.who || ""), due: s.due || "", st: s.status == "Done" || s.status == "Doing" ? s.status : "To do" }; };
+    var fD = function (s) { return { title: s.title || "", who: L.trim(s.who || ""), due: s.due || "", st: L.ST_D2T[s.status] || "To do" }; };
+    var putT = function (s, v) { s.title = v.title; s.who = v.who; s.due = v.due; s.status = v.st; };
+    var putD = function (s, v) { var ns = L.ST_T2D[v.st] || "Not started"; s.title = v.title; s.who = v.who; s.due = v.due; if (s.status != ns) { s.status = ns; s.doneOn = ns == "Completed" ? L.today() : ""; } };
+    var eq = function (a, b) { return a.title == b.title && a.who == b.who && a.due == b.due && a.st == b.st; };
+    var rank = { "To do": 0, "Doing": 1, "Done": 2 };
+    for (i = 0; i < D.tasks.length; i++) { var d = D.tasks[i], tt = d.log ? byC[lo(d.log)] : null; if (!tt) continue;
+      tt.subs = tt.subs || []; d.subs = d.subs || [];
+      /* the same code as in Tasks (if no other Delegate task has it) */
+      if (d.code != tt.code && !(dC[tt.code.toLowerCase()] && dC[tt.code.toLowerCase()] !== d)) { d.aka = (d.aka || []).concat([d.code]); delete dC[(d.code || "").toLowerCase()]; d.code = tt.code; dC[tt.code.toLowerCase()] = d; r.d = true; }
+      /* pair the items: same code (or an old one), then the same drawing / text */
+      var pair = [], usedT = {}, usedD = {}, tBy = {};
+      for (j = 0; j < tt.subs.length; j++) if (tt.subs[j].code) tBy[tt.subs[j].code.toLowerCase()] = j;
+      for (k = 0; k < d.subs.length; k++) { var ds = d.subs[k], cs = [ds.code].concat(ds.aka || []), hit = -1; for (var c = 0; c < cs.length && hit < 0; c++) if (cs[c] && tBy.hasOwnProperty(cs[c].toLowerCase()) && !usedT[tBy[cs[c].toLowerCase()]]) hit = tBy[cs[c].toLowerCase()];
+        if (hit >= 0 && (ds.syn || lo(ds.title) == lo(tt.subs[hit].title) || ds.dwg && ds.dwg == tt.subs[hit].dwg || ds.code == tt.subs[hit].code)) { pair.push([hit, k]); usedT[hit] = 1; usedD[k] = 1; } }
+      for (k = 0; k < d.subs.length; k++) { if (usedD[k]) continue; var d2 = d.subs[k];
+        for (j = 0; j < tt.subs.length; j++) { if (usedT[j]) continue; var t2 = tt.subs[j]; if (d2.dwg && d2.dwg == t2.dwg || lo(d2.title) && lo(d2.title) == lo(t2.title)) { pair.push([j, k]); usedT[j] = 1; usedD[k] = 1; break; } } }
+      var delT = [], delD = [], dLen = d.subs.length, tLen = tt.subs.length;   /* only the items there before (not the ones added across just now) */
+      for (var p = 0; p < pair.length; p++) { var ts = tt.subs[pair[p][0]], ds2 = d.subs[pair[p][1]];
+        if (ts.code && ds2.code != ts.code) { ds2.aka = (ds2.aka || []).concat(ds2.code ? [ds2.code] : []); ds2.code = ts.code; r.d = true; }
+        var tv = fT(ts), dv = fD(ds2), tb = ts.syn, db = ds2.syn, v;
+        if (!tb && !db) { v = { title: tv.title || dv.title, who: tv.who || dv.who, due: tv.due || dv.due, st: rank[tv.st] >= rank[dv.st] ? tv.st : dv.st }; }   /* first time: Tasks' text, the furthest status */
+        else { var tc = !tb || !eq(tv, tb), dc = !db || !eq(dv, db);
+          if (tc && !dc) v = tv; else if (dc && !tc) v = dv;
+          else if (tc && dc) { v = { title: tv.title, who: tv.who, due: tv.due, st: dv.st != (db || {}).st ? dv.st : tv.st }; }   /* both changed: Tasks' text, the status from where it changed */
+          else v = eq(tv, dv) ? tv : ((tb.n || 0) >= (db.n || 0) ? tv : dv); }
+        if (!eq(tv, v)) { putT(ts, v); r.t = true; } if (!eq(dv, v)) { putD(ds2, v); ds2.updated = ds2.updated || ""; r.d = true; }
+        var n = Math.max((tb || {}).n || 0, (db || {}).n || 0) + (eq(tv, v) && eq(dv, v) && tb && db ? 0 : 1), syn = { title: v.title, who: v.who, due: v.due, st: v.st, n: n };
+        if (!tb || !eq(tb, syn) || tb.n != n) { ts.syn = syn; r.t = true; } if (!db || !eq(db, syn) || db.n != n) { ds2.syn = { title: v.title, who: v.who, due: v.due, st: v.st, n: n }; r.d = true; } }
+      /* items only on one side: new -> across; linked before (has .syn) -> it was deleted on the other side */
+      for (j = 0; j < tLen; j++) { if (usedT[j]) continue; var x = tt.subs[j]; if (x.syn) { delT.push(j); continue; }
+        var nv = fT(x), ns = { id: L.uid ? L.uid("s") : "s" + new Date().getTime() + j, code: x.code || "", title: nv.title, who: nv.who, due: nv.due, status: L.ST_T2D[nv.st] || "Not started", notes: "", refs: JSON.parse(JSON.stringify(x.refs || [])), updated: "", dwg: x.dwg || "" };
+        if (x.listGone) ns.listGone = x.listGone; var sy = { title: nv.title, who: nv.who, due: nv.due, st: nv.st, n: 1 }; ns.syn = sy; x.syn = { title: nv.title, who: nv.who, due: nv.due, st: nv.st, n: 1 }; d.subs.push(ns); r.d = true; r.t = true; }
+      for (k = 0; k < dLen; k++) { if (usedD[k]) continue; var y = d.subs[k]; if (y.syn) { delD.push(k); continue; } if (y.log && y.log != tt.code) continue;
+        var yv = fD(y), mx = 0; for (var q = 0; q < tt.subs.length; q++) { var nn = +(("" + (tt.subs[q].code || "")).split(".").pop()); if (nn > mx) mx = nn; }
+        var code = y.code && y.code.toLowerCase().indexOf(tt.code.toLowerCase() + ".") == 0 && !tBy.hasOwnProperty(y.code.toLowerCase()) ? y.code : tt.code + "." + (mx + 1);
+        if (y.code != code) { y.aka = (y.aka || []).concat(y.code ? [y.code] : []); y.code = code; } tBy[code.toLowerCase()] = tt.subs.length;
+        tt.subs.push({ code: code, title: yv.title, who: yv.who, due: yv.due, status: yv.st, refs: JSON.parse(JSON.stringify(y.refs || [])), dwg: y.dwg || "", syn: { title: yv.title, who: yv.who, due: yv.due, st: yv.st, n: 1 } });
+        y.syn = { title: yv.title, who: yv.who, due: yv.due, st: yv.st, n: 1 }; r.t = true; r.d = true; }
+      for (j = delT.length - 1; j >= 0; j--) { tt.subs.splice(delT[j], 1); r.t = true; }
+      for (k = delD.length - 1; k >= 0; k--) { d.subs.splice(delD[k], 1); r.d = true; } }
+    return r; };
+  /* one numbering for both tabs: is this code used by a task in Tasks or Delegate? (skip = the task it belongs to) */
+  L.codeUsed = function (code, where) { var c = ("" + code).toLowerCase(), f, i, a;
+    if (where != "tracker") { f = L.readJson(L.dataPath("tracker.json"), null); a = f && f.tasks || []; for (i = 0; i < a.length; i++) if ((a[i].code || "").toLowerCase() == c) return "Tasks"; }
+    if (where != "delegate") { f = L.readJson(L.dataPath("delegate.json"), null); a = f && f.tasks || []; for (i = 0; i < a.length; i++) if ((a[i].code || "").toLowerCase() == c && !a[i].log) return "Delegate"; }
+    return ""; };
   /* ---------- People & skills + Auto-assign: who gets which checklist item ----------
      people-skills.json: { people: [{ name, sk: { PLN: 0-5, SEC.., ELE.., DET.., OTH.. }, max: open items at most }] }
      0 = never give them this kind; empty = 3 (average). */
@@ -826,8 +885,13 @@ var LT = (function () {
     return o; };
 
   /* ---------- version + "What's new" (shown once after an update; newest first) ---------- */
-  L.VERSION = "2026.12.30";
+  L.VERSION = "2026.12.31";
   L.WHATS_NEW = [
+    { v: "2026.12.31", items: [
+      "Tasks and Delegate share ONE checklist: tick, re-assign, re-date, add or delete an item in either tab and the other shows it straight away - the same progress in both",
+      "One code for both: a delegated task keeps its Tasks code (TL-028, items TL-028.1...). Older delegated tasks take their Tasks code too - replies to older packs (T004...) still find them. A code used by a different task in the other tab is flagged (\u26a0)",
+      "Delegate: one card per task (its items under it), or \u2630 One table. No tick boxes - click rows like My Sets (Ctrl / Shift, Ctrl+A, Esc)",
+      "Drawing Register > Model list: no tick boxes - click the space at the left of a row to pick it"] },
     { v: "2026.12.30", items: [
       "Auto-assign: ⚡ Auto-assign... in the task window (and Checklist view > With the n selected) gives each item to the best person - skill for the kind of drawing (Plans / Sections / Elevations / Details, 1-5 ★), who already has that tower / typology, how busy they are and how often they finish on time. You see the plan first and can change any name",
       "People & skills: rate your team once (0 = never give them this kind, 1-5, max open items)",

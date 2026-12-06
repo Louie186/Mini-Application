@@ -238,7 +238,7 @@ function load() {
     t.subs = t.subs || []; t.refs = t.refs || []; t.who = t.who || ""; if (!t.code) t.code = nextCode(); }
   loadFeed();
 }
-function nextCode() { var c; do { data.seq++; c = "TL-" + (data.seq < 10 ? "00" : data.seq < 100 ? "0" : "") + data.seq; } while (byCode(c)); return c; }
+function nextCode() { var c; do { data.seq++; c = "TL-" + (data.seq < 10 ? "00" : data.seq < 100 ? "0" : "") + data.seq; } while (byCode(c) || LT.codeUsed(c, "tracker")); return c; }   /* one numbering with Delegate */
 /* every new task (quick add, form, duplicate, repeat) gets its own TL- number; copies get new item numbers too */
 function addTask(t) {
   if (!t.code || byCode(t.code)) { t.code = nextCode(); for (var i = 0; i < (t.subs || []).length; i++) t.subs[i].code = t.code + "." + (i + 1); }
@@ -261,7 +261,13 @@ function loadFeed() {
   } catch (e) { }
   if (changed) save();
 }
-function save() { try { LT.saveJson(FILE(), data); } catch (e) { alert("Your tasks couldn't be saved to:\n" + FILE()); } }
+function save() { try { LT.saveJson(FILE(), data); } catch (e) { alert("Your tasks couldn't be saved to:\n" + FILE()); return; } linkNow(); }
+/* a delegated task keeps one checklist: what changed here goes to Delegate (and what changed there comes here) */
+function linkNow() { var DP = LT.dataPath("delegate.json"), Df = LT.readJson(DP, null); if (!Df || !Df.tasks || !Df.tasks.length) return false;
+  var r = LT.linkSync(data, Df); try { if (r.t) LT.saveJson(FILE(), data); if (r.d) { LT.saveJson(DP, Df); if (LT.main() && LT.main().post) LT.main().post("delegate", "linked", ""); } } catch (e) { } return r.t; }
+/* codes also used by a different task in Delegate (made there, not from Tasks) */
+var DCLASH = {};
+function clashCodes() { DCLASH = {}; var Df = LT.readJson(LT.dataPath("delegate.json"), null); if (!Df || !Df.tasks) return; for (var i = 0; i < Df.tasks.length; i++) { var d = Df.tasks[i]; if (d.code && (!d.log || d.log.toLowerCase() != d.code.toLowerCase())) DCLASH[d.code.toLowerCase()] = d.title || ""; } }
 /* every task the list draws has all its fields (also ones another tab or an older file put in) */
 function fix(t) { t.subs = t.subs || []; t.refs = t.refs || []; t.who = t.who || ""; t.log = t.log || []; t.notes = t.notes || ""; t.project = t.project || ""; t.waitingOn = t.waitingOn || ""; if (!t.code && !t.fromDelegate) t.code = nextCode(); return t; }
 function all() { for (var i = 0; i < data.tasks.length; i++) fix(data.tasks[i]); return data.tasks.concat(feed); }
@@ -347,6 +353,7 @@ function pick(view) {
 }
 
 function render() {
+  clashCodes();
   // project list
   var keep = $("proj").value, seen = {}, ps = [], a = all();
   for (var i = 0; i < a.length; i++) if (a[i].project && !seen[a[i].project]) { seen[a[i].project] = 1; ps.push(a[i].project); }
@@ -1191,6 +1198,7 @@ if (document.addEventListener) document.addEventListener("keydown", function (e)
 function ckMark() { var trs = $("ckWrap").querySelectorAll("tr[data-ck]"); for (var i = 0; i < trs.length; i++) { var R = CKR[+trs[i].getAttribute("data-ck")], on = !!CKS[R.t.id + "|" + R.t.subs.indexOf(R.s)], cb = trs[i].querySelector("input[data-cks]"); if (cb) cb.checked = on; trs[i].className = trs[i].className.replace(/\s*ckon/g, "") + (on ? " ckon" : ""); } ckActs(); }
 /* the small tags under a task in the list */
 function linkChips(t) { if (t.fromDelegate) return ""; var h = "", i, w = holdOf(t), hd = holding(t), c = clashOf(t), d = DUPS && DUPS[t.id];
+  if (t.code && DCLASH.hasOwnProperty(t.code.toLowerCase())) h += '<span class="tchip tb" title="' + esc("Delegate has a different task with this code: " + DCLASH[t.code.toLowerCase()]) + '">&#9888; ' + esc(t.code) + " is also used in Delegate</span>";
   for (i = 0; i < (t.groups || []).length; i++) { var g = grpById(t.groups[i]); if (g) h += '<span class="tchip tg">&#9638; ' + esc(g.name) + "</span>"; }
   if (w.length && t.status != "Done") h += '<span class="tchip th" title="' + esc("Waits for " + w.map(function (x) { return x.code + " " + x.title; }).join(", ") + (t.holdWhy ? "\n" + t.holdWhy : "")) + '">&#10074;&#10074; on hold &ndash; waits for ' + esc(w.map(function (x) { return x.code; }).join(", ")) + (t.holdWhy ? ": " + esc(t.holdWhy.length > 40 ? t.holdWhy.substring(0, 39) + "…" : t.holdWhy) : "") + "</span>";
   if (hd.length && t.status != "Done") h += '<span class="tchip tk" title="' + esc(hd.map(function (x) { return x.code + " " + x.title; }).join("\n")) + '">&#9939; holds up ' + esc(hd.map(function (x) { return x.code; }).join(", ")) + "</span>";
@@ -1539,7 +1547,7 @@ function drawSubs() {
   var show = LT.listShow();
   for (var i = 0; i < work.subs.length; i++) { var x = work.subs[i]; if (x.listGone && !show) continue;
     h.push('<tr data-si="' + i + '"' + (i == subRef ? ' class="sel"' : subSel[i] ? ' class="ssel"' : x.listGone ? ' class="lgone"' : "") + ">" + (work.hideNums ? "" : '<td class="tid">' + esc(x.code || "(new)") + "</td>") + '<td>' + (show && x.listNew ? '<span class="lnew">NEW</span>' : "") + (show && x.listGone ? '<span class="lgn" title="This drawing was taken out of the set">removed</span>' : "") + '' + (dn ? jSubCells(x) : '<input type="text" class="sT" value="' + esc(x.title) + '" title="' + esc(x.title) + '"></td>') + (dw ? '<td class="sinfo">' + subInfo(x) + "</td>" : "") + '<td><input type="text" class="sW" list="pplList" value="' + esc(x.who || "") + '" placeholder="' + (work.who ? "(" + esc(work.who) + ")" : "") + '"></td>' +
-      '<td><input type="text" class="sD" value="' + esc(x.dueText != null ? x.dueText : dmyOf(x.due)) + '"></td><td><select class="sS"><option' + (x.status != "Done" ? " selected" : "") + '>To do</option><option' + (x.status == "Done" ? " selected" : "") + '>Done</option></select></td>' +
+      '<td><input type="text" class="sD" value="' + esc(x.dueText != null ? x.dueText : dmyOf(x.due)) + '"></td><td><select class="sS"><option' + (x.status != "Done" && x.status != "Doing" ? " selected" : "") + '>To do</option><option' + (x.status == "Doing" ? " selected" : "") + '>Doing</option><option' + (x.status == "Done" ? " selected" : "") + '>Done</option></select></td>' +
       '<td class="sr" data-sref="' + i + '" title="References for this item">&#128206; ' + (x.refs.length || "+") + '</td><td><span class="sx" data-sdel="' + i + '" style="cursor:pointer" title="Remove">&#10005;</span></td></tr>'); }
   $("subs").innerHTML = work.subs.length ? h.join("") : '<tr><td class="muted">No checklist items.</td></tr>';
   subPaint(); listBar();
@@ -1938,6 +1946,8 @@ function takeNotes() { var f = LT.dataPath("task-notes.json"), q = LT.readJson(f
   try { LT.saveJson(f, { notes: [] }); } catch (e) { } if (n) { save(); render(); } return n; }
 window.ltReceive = function (what, value) {
   if (what == "task-notes") { takeNotes(); return; }
+  /* Delegate changed a linked checklist: read it again (the open task window keeps going) */
+  if (what == "linked") { var eid = editing && editing.id; load(); if (eid) editing = byId(eid) || editing; render(); return; }
   if (what == "add-task" && value) { var v = data.view; data.view = "today"; $("quick").value = value; quickAdd(); data.view = v; save(); render(); }
   else if (what == "view") { data.view = value; save(); render(); }
   /* from the top bar's + New */
@@ -1952,7 +1962,7 @@ window.ltReceive = function (what, value) {
   /* from Delegate: the task is handed out  { log: "TL-001", code: "T004", to: "Sam", tr: "TR-005" } */
   else if (what == "delegated") { var v = JSON.parse(value), t = byCode(v.log); if (t) { t.delegated = { code: v.code, to: v.to, on: LT.today(), tr: v.tr || "" }; LT.taskEvent(t, "Delegated to " + v.to + " as " + v.code + (v.tr ? " (" + v.tr + ")" : "")); if (t.status == "To do") t.status = "Waiting"; save(); render(); } }
 };
-look(); load(); syncLists(); takeNotes(); render(); LT.tabKeys(); LT.datePicker(function (i) { return i.id == "eDue" || /(^| )sD( |$)/.test(i.className); });
+look(); load(); syncLists(); takeNotes(); linkNow(); render(); LT.tabKeys(); LT.datePicker(function (i) { return i.id == "eDue" || /(^| )sD( |$)/.test(i.className); });
 </script>
 </body>
 </html>

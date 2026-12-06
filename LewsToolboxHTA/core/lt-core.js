@@ -770,6 +770,37 @@ var LT = (function () {
      L.listSync(task, setId, make) - drawings added to the set become new items (x.listNew = date), items whose drawing left the set
      are flagged (x.listGone = date, never deleted), and come back if it returns. make(d) builds a new item from { number, title }.
      Returns null (no register / no set) or { name, added, gone }. L.listShow() = Settings / "Show list changes" (on by default). */
+  /* ---------- People & skills + Auto-assign: who gets which checklist item ----------
+     people-skills.json: { people: [{ name, sk: { PLN: 0-5, SEC.., ELE.., DET.., OTH.. }, max: open items at most }] }
+     0 = never give them this kind; empty = 3 (average). */
+  L.SKILL_TYPES = [["PLN", "Plans"], ["SEC", "Sections"], ["ELE", "Elevations"], ["DET", "Details"], ["OTH", "Other"]];
+  L.skills = function () { var o = L.readJson(L.dataPath("people-skills.json"), null) || {}; o.people = o.people || []; return o; };
+  L.saveSkills = function (o) { L.saveJson(L.dataPath("people-skills.json"), o); };
+  /* the kind of drawing from its number: 5013-KEO-T1-ZZ-SEC-INT-30110 -> SEC (anything else -> OTH) */
+  L.dwgType = function (no) { var p = ("" + (no || "")).toUpperCase().split(/[-_. ]+/), k = { PLN: 1, SEC: 1, ELE: 1, DET: 1 }, i;
+    for (i = 0; i < p.length; i++) if (k[p[i]]) return p[i]; if (/PLAN|LAYOUT/.test(no)) return "PLN"; return "OTH"; };
+  /* items: [{ no, tower, typo }]; ctx: { people: [names], load: { name: open items }, has: { name: { "T1|1BRA": 1, "T1": 1 } }, ontime: { name: 0..1 } }
+     -> [{ who, score, why }] one per item (who "" = nobody fits). Greedy: items of the same tower / typology go next to each other. */
+  L.autoAssign = function (items, ctx) {
+    var S = L.skills(), byName = {}, i, j, out = [], ord = [], ppl = [], TN = {};
+    for (i = 0; i < L.SKILL_TYPES.length; i++) TN[L.SKILL_TYPES[i][0]] = L.SKILL_TYPES[i][1];
+    for (i = 0; i < S.people.length; i++) byName[S.people[i].name.toLowerCase()] = S.people[i];
+    var names = S.people.length ? S.people.map(function (p) { return p.name; }) : (ctx.people || []);
+    for (i = 0; i < names.length; i++) if (L.trim(names[i])) ppl.push(names[i]);
+    var load = {}, has = {}; for (i = 0; i < ppl.length; i++) { var nm = ppl[i]; load[nm] = (ctx.load || {})[nm] || 0; has[nm] = {}; var h0 = (ctx.has || {})[nm] || {}; for (var k in h0) if (h0.hasOwnProperty(k)) has[nm][k] = 1; }
+    for (i = 0; i < items.length; i++) ord.push(i);
+    ord.sort(function (a, b) { var x = items[a], y = items[b], ka = (x.tower || "~") + "|" + (x.typo || "~"), kb = (y.tower || "~") + "|" + (y.typo || "~"); return ka < kb ? -1 : ka > kb ? 1 : a - b; });
+    for (j = 0; j < ord.length; j++) { var it = items[ord[j]], ty = L.dwgType(it.no), best = null, area = (it.tower || "") + "|" + (it.typo || "");
+      for (i = 0; i < ppl.length; i++) { var n = ppl[i], P = byName[n.toLowerCase()] || {}, sk = P.sk && P.sk[ty] !== "" && P.sk[ty] != null ? +P.sk[ty] : 3, mx = +P.max || 0;
+        if (!sk || (mx && load[n] >= mx)) continue;
+        var sc = sk * 10, why = [TN[ty] + " " + sk + "★"];
+        if (it.typo && has[n][area]) { sc += 6; why.push("has " + (it.tower ? it.tower + " " : "") + it.typo); } else if (it.tower && has[n][it.tower]) { sc += 3; why.push("has " + it.tower); }
+        sc -= load[n] * 1.5; why.push(load[n] + " open");
+        var ot = (ctx.ontime || {})[n]; if (ot != null) { sc += (ot - 0.5) * 10; why.push("on time " + Math.round(ot * 100) + "%"); }
+        if (!best || sc > best.score) best = { who: n, score: Math.round(sc * 10) / 10, why: why.join(" · ") }; }
+      if (best) { load[best.who]++; if (it.typo) has[best.who][area] = 1; if (it.tower) has[best.who][it.tower] = 1; }
+      out[ord[j]] = best || { who: "", score: 0, why: ppl.length ? "nobody free with this skill" : "no people yet - set them up in People & skills" }; }
+    return out; };
   L.listShow = function () { return L.settings().showListChanges !== false; };
   L.listSet = function (setId) { try { var R = L.register(); if (!R || !setId) return null; var a = R.sets(); for (var i = 0; i < a.length; i++) if (a[i].id == setId) return { R: R, S: a[i] }; } catch (e) { } return null; };
   L.listSync = function (t, setId, make) {
@@ -795,8 +826,12 @@ var LT = (function () {
     return o; };
 
   /* ---------- version + "What's new" (shown once after an update; newest first) ---------- */
-  L.VERSION = "2026.12.29";
+  L.VERSION = "2026.12.30";
   L.WHATS_NEW = [
+    { v: "2026.12.30", items: [
+      "Auto-assign: ⚡ Auto-assign... in the task window (and Checklist view > With the n selected) gives each item to the best person - skill for the kind of drawing (Plans / Sections / Elevations / Details, 1-5 ★), who already has that tower / typology, how busy they are and how often they finish on time. You see the plan first and can change any name",
+      "People & skills: rate your team once (0 = never give them this kind, 1-5, max open items)",
+      "Task window checklist: no tick boxes - pick rows like My Sets (click, Ctrl, Shift, Ctrl+A, Esc)"] },
     { v: "2026.12.29", items: [
       "Task window: the \"Show list changes\" tick sits on the same line as \"Follows My set\" again (it was centred on its own line, in capitals)",
       "Checked with a big project (3,000 drawings, 60 tasks, a 400-item checklist): every tab opens without errors at laptop and large screen sizes, light and dark"] },

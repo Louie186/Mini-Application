@@ -168,6 +168,13 @@ Three steps on screen. Nothing changes on disk until you click **▶ Preview and
     - **Folder Check** – a Check of a **My set** adds a note to the open tasks that follow that set (*Folder Check: 11 of 12 OK in Prints*)
   - **✎ Plan the route** – tick the stops the task should pass (Checklist, Task folder, Delegate, Transmittal, Reply, Folder Check); the ones not reached yet show **grey**. **Save as template** keeps the plan – or, with no plan, the route the task actually took – so the next task starts with it
   - **Close-out pack** – gets a **Journey.html** page: the line and each stop's history (a plain page, no scripts)
+- **⚡ Auto-assign** (task window button, or Checklist view › With the n selected): gives the selected items – or, with none selected, every item with no person – to the best person. You see the plan first, with the reason for each (e.g. *Sections 5★ · has T1 1BRB · 2 open*), and can change any name before **Assign**. How it scores:
+  - **Skill** for the kind of drawing, from the number (…-**SEC**-INT-30110 = Sections): 1–5 ★ × 10 points; **0 = never**; not set = 3
+  - **Already has** that tower + typology: +6 (same tower only: +3) – so a typology stays with one person
+  - **Busy:** −1.5 per open item; never more than their **Max open**
+  - **On time** (3+ finished tasks in Delegate): up to ±5
+- **👤 People & skills** (button in the Auto-assign window): one row per person – Plans, Sections, Elevations, Details, Other (0–5) and Max open. Starts with the people from Delegate
+- **Task window checklist:** no tick boxes – click a row (the ID or drawing number) to pick it, Ctrl / Shift for more, Ctrl+A all, Esc none
 - **Task window:** the "Show list changes" tick is back on the "Follows My set" line
 - **Filter the Checklist view like Excel:** the **▾** next to each column title opens a box – **Sort A → Z / Z → A**, a search, **(Select all)**, every value with **how many**, **(Blanks)**. Untick what you don't want → **OK**. A lit ▾ = that column is filtered; filters add up. Above each checklist: **"Showing 12 of 60 · 3 done · 9 to do"**; **Clear all filters** on top
 - **Pick rows in the Checklist view** like My Sets (no tick boxes): **click** = only that row · **Ctrl+click** = add / take off · **Shift+click** = all between · **Ctrl+A** = all shown · **Esc** = none. Clicking into a box to type doesn't change the pick. Then use **With the n selected…**

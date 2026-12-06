@@ -795,8 +795,10 @@ var LT = (function () {
     return o; };
 
   /* ---------- version + "What's new" (shown once after an update; newest first) ---------- */
-  L.VERSION = "2026.12.26";
+  L.VERSION = "2026.12.27";
   L.WHATS_NEW = [
+    { v: "2026.12.27", items: [
+      "Coordination: No. and Issue snap keep a fixed width (the table no longer stretches them to fill the window) and the picture sits in the middle of its cell; only Description, Location and your own columns change width"] },
     { v: "2026.12.26", items: [
       "Coordination: click a picture - scroll the mouse wheel to zoom in / out right where the mouse is (up to 10x its real size), drag to move around, double-click to fit. The bar on top: - / zoom % / + / Fit / 100% / close; keys + - 0 and Esc"] },
     { v: "2026.12.25", items: [

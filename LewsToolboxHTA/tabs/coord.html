@@ -31,7 +31,8 @@
 #ct td textarea{display:block;width:100%;height:162px;box-sizing:border-box;resize:none;overflow:auto;word-wrap:break-word;white-space:pre-wrap;font-family:inherit;font-size:inherit;line-height:1.45;padding:8px 10px;margin:0;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;outline:none}
 #ct td textarea:focus{box-shadow:inset 0 0 0 2px rgba(127,127,127,.35)!important}
 #ct td.sn{padding:6px}
-.snap{width:240px;height:150px;display:flex;align-items:center;justify-content:center;cursor:pointer;overflow:hidden;text-align:center;font-size:.85em;padding:4px;box-sizing:border-box}
+#ct{width:auto;max-width:none}#ct td.sn{text-align:center}
+.snap{width:240px;height:150px;margin:0 auto;display:flex;align-items:center;justify-content:center;cursor:pointer;overflow:hidden;text-align:center;font-size:.85em;padding:4px;box-sizing:border-box}
 .snap img{max-width:100%;max-height:100%;display:block}
 #ct tr.on td{box-shadow:inset 0 0 0 999px rgba(127,127,127,.06)}
 .rx{cursor:pointer;padding:0 4px}
@@ -137,8 +138,8 @@ function trOpts() { var h = "", ty = TYPES.concat(["Other"]), seen = {};
 function sentText(it) { var s = it.sent || []; if (!s.length) return ""; var l = s[s.length - 1]; return '<div class="sentc ok" title="' + esc(s.map(function (x) { return x.at + "  to " + (x.to || "?") + (x.purpose ? " - " + x.purpose : ""); }).join("\n")) + '">&#10004; sent ' + esc(LT.fmtDate(l.at.substring(0, 10))) + (l.to ? " to " + esc(l.to) : "") + (l.purpose ? '<br><span class="muted">' + esc(l.purpose) + "</span>" : "") + (s.length > 1 ? " (" + s.length + "&times;)" : "") + "</div>"; }
 function draw() { $("trSel").innerHTML = trOpts(); $("trProj").value = T ? T.project || "" : "";
   if (!T || !T.items.length) { $("list").innerHTML = '<div class="muted" style="padding:20px;line-height:1.9"><b>How it works</b><br>1. <b>Win+Shift+S</b> &ndash; snip the issue (a clash, a missing tag...)<br>2. <b>Ctrl+V</b> here &ndash; a row with the picture<br>3. Type the <b>Description</b> and <b>Location</b>; <b>+ Column</b> for more (Responsible, Status...)<br>4. Click the rows to send (Ctrl / Shift for more) &rarr; <b>Export and send</b>: to whom, what for, Excel or HTML &ndash; it&rsquo;s logged</div>'; $("sum").innerHTML = ""; return; }
-  var C = T.cols, h = ['<table class="grid nofit nonum" id="ct"><colgroup><col style="width:92px"><col style="width:254px">'];
-  for (var i = 0; i < C.length; i++) h.push('<col data-cw="' + i + '" style="width:' + colW(C[i]) + 'px">'); h.push('<col style="width:30px"></colgroup><tr><th>No.</th><th>Issue snap</th>');
+  var C = T.cols, h = ['<table class="grid nofit nonum" id="ct" style="width:' + tableW() + 'px"><colgroup><col style="width:' + NO_W + 'px"><col style="width:' + SNAP_W + 'px">'];
+  for (var i = 0; i < C.length; i++) h.push('<col data-cw="' + i + '" style="width:' + colW(C[i]) + 'px">'); h.push('<col style="width:' + X_W + 'px"></colgroup><tr><th>No.</th><th>Issue snap</th>');
   for (var j = 0; j < C.length; j++) h.push('<th title="&#9662;: rename, move, delete - drag the right edge to make it wider / narrower">' + esc(C[j].name) + '<span class="cm" data-cm="' + j + '">&#9662;</span><span class="crz" data-crz="' + j + '"></span></th>'); h.push("<th></th></tr>");
   var nS = 0; for (var k = 0; k < T.items.length; k++) { var it = T.items[k]; if ((it.sent || []).length) nS++;
     h.push('<tr data-i="' + esc(it.id) + '"' + (SEL[it.id] ? ' class="on"' : "") + '><td class="no">' + it.no + sentText(it) + '</td><td class="sn"><div class="snap' + (it.img ? " has" : "") + '" data-snap="' + esc(it.id) + '" title="' + (it.img ? "Click: see it big - right-click: replace / remove" : "Click this row, then Ctrl+V") + '">' + (it.img ? '<img src="' + esc(picSrc(it)) + '">' : '<span class="muted">Click, then Ctrl+V<br>to put the snip here</span>') + "</div></td>");
@@ -146,6 +147,9 @@ function draw() { $("trSel").innerHTML = trOpts(); $("trProj").value = T ? T.pro
     h.push('<td style="padding:6px 4px;text-align:center"><span class="rx" data-rx="' + esc(it.id) + '" title="Delete this item">&#10005;</span></td></tr>'); }
   h.push("</table>"); $("list").innerHTML = h.join("");
   sumLine(); }
+/* No. and Issue snap never change width; the table is exactly as wide as its columns (nothing stretches) */
+var NO_W = 92, SNAP_W = 254, X_W = 30;
+function tableW() { var w = NO_W + SNAP_W + X_W; for (var i = 0; i < T.cols.length; i++) w += colW(T.cols[i]); return w; }
 function colW(c) { return c.w || (c.id == "desc" ? 360 : 180); }
 function nSel() { var n = 0; for (var k in SEL) if (SEL.hasOwnProperty(k) && SEL[k] && itemOf(k)) n++; return n; }
 function sumLine() { if (!T) { $("sum").innerHTML = ""; return; } var nS = 0; for (var i = 0; i < T.items.length; i++) if ((T.items[i].sent || []).length) nS++; var ns = nSel();
@@ -170,7 +174,7 @@ $("sum").onclick = function (e) { e = e || window.event; var t = e.target || e.s
   if (e.keyCode == 27 && nSel()) { SEL = {}; paintSel(); } });
 $("list").onmousedown = function (e) { e = e || window.event; var t = e.target || e.srcElement, rz = t.getAttribute && t.getAttribute("data-crz");
   if (rz != null) { var c = T.cols[+rz], col = $("list").querySelector('col[data-cw="' + rz + '"]'), x0 = e.clientX, w0 = colW(c); document.body.className += " crzing";
-    var mv = function (ev) { ev = ev || window.event; var w = Math.max(80, Math.min(900, w0 + ev.clientX - x0)); col.style.width = w + "px"; c.w = w; };
+    var mv = function (ev) { ev = ev || window.event; var w = Math.max(80, Math.min(900, w0 + ev.clientX - x0)); col.style.width = w + "px"; c.w = w; if ($("ct")) $("ct").style.width = tableW() + "px"; };
     var up = function () { document.body.className = document.body.className.replace(/ ?crzing/g, ""); if (document.detachEvent) { document.detachEvent("onmousemove", mv); document.detachEvent("onmouseup", up); } else { document.removeEventListener("mousemove", mv, false); document.removeEventListener("mouseup", up, false); } colsChanged(); };
     if (document.attachEvent) { document.attachEvent("onmousemove", mv); document.attachEvent("onmouseup", up); } else { document.addEventListener("mousemove", mv, false); document.addEventListener("mouseup", up, false); }
     if (e.preventDefault) e.preventDefault(); e.returnValue = false; return false; }

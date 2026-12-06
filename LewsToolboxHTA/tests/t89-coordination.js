@@ -114,4 +114,11 @@ module.exports = async ({ page, out }) => {
   await c.press('body', 'Escape'); ok(await c.evaluate(() => $('big').style.display == 'none'), 'Esc closes');
   await c.click('#ct tr[data-i]:nth-child(2) .snap'); await page.waitForTimeout(150); await page.mouse.click(fz.x + 20, fz.y + 300);
   ok(await c.evaluate(() => $('big').style.display == 'none'), 'a click on the dark area closes it');
+  /* No. and Issue snap: fixed widths, the picture in the middle; only the other columns change */
+  const g = () => c.evaluate(() => { const th = [...document.querySelectorAll('#ct tr:first-child th')].map(x => Math.round(x.getBoundingClientRect().width)); const td = document.querySelector('#ct td.sn').getBoundingClientRect(), sn = document.querySelector('#ct td.sn .snap').getBoundingClientRect(); return { th, mid: Math.abs((td.left + td.right) / 2 - (sn.left + sn.right) / 2) }; });
+  const g1 = await g();
+  ok(g1.th[0] == 92 && g1.th[1] == 254 && g1.mid < 2, 'No. and Issue snap keep their width (92 / 254 px) in a wide window; the picture is in the middle of its cell: ' + g1.th.join('/'));
+  await c.evaluate(() => { T.cols[0].w = colW(T.cols[0]) + 200; draw(); });
+  const g2 = await g(); ok(g2.th[0] == 92 && g2.th[1] == 254 && g2.th[2] == g1.th[2] + 200, 'a wider Description: No. and Issue snap don\'t move');
+  await page.screenshot({ path: out + '/m_coord_cols.png' });
 };

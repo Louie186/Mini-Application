@@ -795,8 +795,11 @@ var LT = (function () {
     return o; };
 
   /* ---------- version + "What's new" (shown once after an update; newest first) ---------- */
-  L.VERSION = "2026.12.28";
+  L.VERSION = "2026.12.29";
   L.WHATS_NEW = [
+    { v: "2026.12.29", items: [
+      "Task window: the \"Show list changes\" tick sits on the same line as \"Follows My set\" again (it was centred on its own line, in capitals)",
+      "Checked with a big project (3,000 drawings, 60 tasks, a 400-item checklist): every tab opens without errors at laptop and large screen sizes, light and dark"] },
     { v: "2026.12.28", items: [
       "Checklist view: the list scrolls again (the panel was growing as tall as the list on some computers)",
       "Checklist view: a filter ▾ on every column title, like Excel - tick the values to show (each with how many), (Blanks), search, Sort A-Z / Z-A. Above each checklist: \"Showing 12 of 60 · 3 done · 9 to do\"; Clear all filters",

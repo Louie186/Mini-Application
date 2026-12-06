@@ -15,7 +15,7 @@ module.exports = async ({ page, out }) => {
       { code: 'TL-001.3', title: 'Check the legend', status: 'To do', refs: [] }];
     data.view = 'ck'; data.ckTask = a.id; save(); render(); });
   await page.waitForTimeout(200);
-  const head = await t.evaluate(() => [...document.querySelectorAll('.ckt tr:first-child th')].map(x => x.innerText.trim()).join('|'));
+  const head = await t.evaluate(() => [...document.querySelectorAll('.ckt tr:first-child th')].map(x => x.innerText.replace(/[▾▼▲•]/g, '').trim()).join('|'));
   ok(/Description\|Tower\|Typology\|Model\|Who/.test(head), 'Checklist view: Tower, Typology, Model columns after the description: ' + head);
   const rows = await t.evaluate(() => [...document.querySelectorAll('.ckt tr[data-ck]')].map(tr => [...tr.querySelectorAll('.ckinf')].map(c => c.innerText.trim()).join(' / ')));
   ok(/^T1 \/ 1BRA \/ .*INT-1BRA$/.test(rows[0]) && rows[1] == 'T2 / SV1BRA / INT-SV1BRA' && await t.evaluate(() => document.querySelector('.ckt tr[data-ck="1"] .ckmod').title == '5013-KEO-T2-ZZ-M3-INT-SV1BRA'), 'filled from the Drawing Register (model short, full name on hover): ' + rows.slice(0, 2).join(' | '));

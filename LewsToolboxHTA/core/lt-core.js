@@ -814,12 +814,12 @@ var LT = (function () {
       /* items only on one side: new -> across; linked before (has .syn) -> it was deleted on the other side */
       for (j = 0; j < tLen; j++) { if (usedT[j]) continue; var x = tt.subs[j]; if (x.syn) { delT.push(j); continue; }
         var nv = fT(x), ns = { id: L.uid ? L.uid("s") : "s" + new Date().getTime() + j, code: x.code || "", title: nv.title, who: nv.who, due: nv.due, status: L.ST_T2D[nv.st] || "Not started", notes: "", refs: JSON.parse(JSON.stringify(x.refs || [])), updated: "", dwg: x.dwg || "" };
-        if (x.listGone) ns.listGone = x.listGone; var sy = { title: nv.title, who: nv.who, due: nv.due, st: nv.st, n: 1 }; ns.syn = sy; x.syn = { title: nv.title, who: nv.who, due: nv.due, st: nv.st, n: 1 }; d.subs.push(ns); r.d = true; r.t = true; }
+        if (x.listGone) ns.listGone = x.listGone; if (x.listNew) ns.listNew = x.listNew; var sy = { title: nv.title, who: nv.who, due: nv.due, st: nv.st, n: 1 }; ns.syn = sy; x.syn = { title: nv.title, who: nv.who, due: nv.due, st: nv.st, n: 1 }; d.subs.push(ns); r.d = true; r.t = true; }
       for (k = 0; k < dLen; k++) { if (usedD[k]) continue; var y = d.subs[k]; if (y.syn) { delD.push(k); continue; } if (y.log && y.log != tt.code) continue;
         var yv = fD(y), mx = 0; for (var q = 0; q < tt.subs.length; q++) { var nn = +(("" + (tt.subs[q].code || "")).split(".").pop()); if (nn > mx) mx = nn; }
         var code = y.code && y.code.toLowerCase().indexOf(tt.code.toLowerCase() + ".") == 0 && !tBy.hasOwnProperty(y.code.toLowerCase()) ? y.code : tt.code + "." + (mx + 1);
         if (y.code != code) { y.aka = (y.aka || []).concat(y.code ? [y.code] : []); y.code = code; } tBy[code.toLowerCase()] = tt.subs.length;
-        tt.subs.push({ code: code, title: yv.title, who: yv.who, due: yv.due, status: yv.st, refs: JSON.parse(JSON.stringify(y.refs || [])), dwg: y.dwg || "", syn: { title: yv.title, who: yv.who, due: yv.due, st: yv.st, n: 1 } });
+        tt.subs.push({ code: code, title: yv.title, who: yv.who, due: yv.due, status: yv.st, refs: JSON.parse(JSON.stringify(y.refs || [])), dwg: y.dwg || "", listNew: y.listNew || undefined, listGone: y.listGone || undefined, syn: { title: yv.title, who: yv.who, due: yv.due, st: yv.st, n: 1 } });
         y.syn = { title: yv.title, who: yv.who, due: yv.due, st: yv.st, n: 1 }; r.t = true; r.d = true; }
       for (j = delT.length - 1; j >= 0; j--) { tt.subs.splice(delT[j], 1); r.t = true; }
       for (k = delD.length - 1; k >= 0; k--) { d.subs.splice(delD[k], 1); r.d = true; } }

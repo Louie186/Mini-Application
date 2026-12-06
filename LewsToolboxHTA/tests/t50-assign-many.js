@@ -10,20 +10,20 @@ module.exports = async ({ page, out }) => {
     LT.saveJson(LT.dataPath('delegate.json'), { seq: 6, groups: [{ name: 'External team', lead: 'Sam', members: ['North Egypt', 'Ana'] }], tasks: [{ id: 'x', code: 'T006', title: 'PSPC FF&E + RCP', group: 'External team', who: 'External team', due: '', status: 'Not started', subs: subs, history: [] }] }); });
   await page.click('.nb[data-k="delegate"]'); await page.waitForTimeout(800);
   const d = page.frame({ url: /delegate\.html/ }); await d.evaluate(() => { load(); view = 'list'; render(); window.alert = m => { window.__al = m; }; });
-  ok(await d.evaluate(() => document.querySelectorAll('#main input[data-cks]').length == 4 && !!document.querySelector('#main input[data-ckt="T006"]')), 'Delegate list: a tick box on every item (and one on the task = all its items)');
+  ok(await d.evaluate(() => !document.querySelector('#main input[type=checkbox]') && document.querySelectorAll('#main tr[data-of="T006"][data-r]').length == 4 && !!document.querySelector('#main .dcard tr.task')), 'Delegate list: one card per task, no tick boxes (click rows like My Sets)');
   const info = await d.evaluate(() => [...document.querySelectorAll('#main td.dwi')].map(c => c.innerText));
   ok(info[0] == 'T1 · 1BR-A · M-1BRA' && info[1] == 'T1 · 1BR-B · M-1BRB' && info[2] == 'T1 · 1BR-C', 'items show Tower · Typology · Model in their own column');
   ok(await d.evaluate(() => { var c = document.querySelector('#main td.it'); return getComputedStyle(c.querySelector('.one')).whiteSpace == 'nowrap' && c.offsetHeight < 46; }), 'one line per item (the full title on hover)');
-  await d.click('#main input[data-cks="T006.1"]'); await d.click('#main input[data-cks="T006.3"]'); await page.waitForTimeout(100);
-  ok(/2 selected/.test(await d.evaluate(() => $('selBar').innerText)) && await d.evaluate(() => $('selBar').style.display != 'none'), 'tick two: the bar shows "2 selected · Assign to …"');
+  await d.click('#main tr[data-of="T006"][data-r] td.it >> nth=0'); await d.click('#main tr[data-of="T006"][data-r] td.it >> nth=2', { modifiers: ['Control'] }); await page.waitForTimeout(100);
+  ok(/2 selected/.test(await d.evaluate(() => $('selBar').innerText)) && await d.evaluate(() => $('selBar').style.display != 'none'), 'pick two (click, Ctrl+click): the bar shows "2 selected · Assign to …"');
   ok(/North Egypt/.test(await d.evaluate(() => $('sbWho').innerText)), '"Assign to" lists the people of your groups');
   await page.screenshot({ path: out + '/delegate_assign_many.png' });
   await d.evaluate(() => { $('sbWho').value = 'North Egypt'; }); await d.click('#sbAssign'); await page.waitForTimeout(150);
   const w = await d.evaluate(() => findTask('T006').subs.map(s => s.who));
   ok(w[0] == 'North Egypt' && w[2] == 'North Egypt' && w[1] == '' && /T006.1, T006.3 assigned to North Egypt \(2 at once\)/.test(findTaskHist = await d.evaluate(() => findTask('T006').history.join('|'))), 'Assign: both items go to that person (one line in the history)');
   ok(await d.evaluate(() => /^0 selected/.test($('sbN').innerText) && $('selBar').style.display != 'none'), 'the selection clears after (the bar stays where it is)');
-  await d.click('#main input[data-ckt="T006"]'); await page.waitForTimeout(100);
-  ok(/4 selected/.test(await d.evaluate(() => $('selBar').innerText)), 'tick the task: all its open items are ticked');
+  await d.click('#main tr.task td.dcode'); await page.waitForTimeout(100);
+  ok(/4 selected/.test(await d.evaluate(() => $('selBar').innerText)), 'click the task row: all its open items are picked');
   await d.evaluate(() => { $('sbSt').value = 'In progress'; $('sbDue').value = '20/11/2026'; }); await d.click('#sbSet'); await page.waitForTimeout(100);
   ok(await d.evaluate(() => findTask('T006').subs.every(s => s.status == 'In progress' && s.due == '2026-11-20')), 'Status and Due for all ticked at once');
   await d.click('#main [data-nums="T006"]'); await page.waitForTimeout(100);
@@ -36,7 +36,7 @@ module.exports = async ({ page, out }) => {
   await d.evaluate(() => { document.querySelector('#main table').__mark = 1; $('main').scrollTop = 30; window.__top = $('main').scrollTop; window.__barH = $('selBar').offsetHeight; });
   await d.evaluate(() => { var c = document.querySelectorAll('#main td.it')[1], e = document.createEvent('MouseEvents'); e.initMouseEvent('click', true, true, window, 1, 0, 0, 0, 0, false, false, false, false, 0, null); c.dispatchEvent(e); }); await page.waitForTimeout(100);   // a click without the test tool scrolling first
   ok(await d.evaluate(() => document.querySelector('#main table').__mark === 1 && $('main').scrollTop == window.__top && $('selBar').offsetHeight == window.__barH), 'click a row: the list is not drawn again, it does not move');
-  ok(await d.evaluate(() => document.querySelectorAll('#main tr.sel').length == 1 && /1 selected/.test($('sbN').innerText) && document.querySelector('#main tr.sel input').checked), '... the row is highlighted (its tick box follows), the bar counts 1');
+  ok(await d.evaluate(() => document.querySelectorAll('#main tr.sel').length == 1 && /1 selected/.test($('sbN').innerText) ), '... the row is highlighted, the bar counts 1');
   await d.click('#main td.it >> nth=3', { modifiers: ['Control'] }); await page.waitForTimeout(80);
   ok(await d.evaluate(() => document.querySelectorAll('#main tr.sel').length == 2 && document.querySelector('#main table').__mark === 1), 'Ctrl + click: one more, still no redraw');
   await d.click('#main td.it >> nth=0'); await page.waitForTimeout(80);

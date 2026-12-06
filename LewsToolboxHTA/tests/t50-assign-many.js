@@ -101,10 +101,10 @@ module.exports = async ({ page, out }) => {
   await page.waitForTimeout(200);
   const si = await t.evaluate(() => [...document.querySelectorAll('#subs td.sinfo')].map(c => c.innerText));
   ok(si[0] == 'T1 · 1BR-A · M-1BRA' && si[2] == '', 'Tasks checklist: Tower · Typology · Model in its own column (one line per item)');
-  await t.click('#subs tr[data-si="0"] .sC'); await t.click('#subs tr[data-si="2"] .sC', { modifiers: ['Shift'] }); await page.waitForTimeout(100);
-  ok(/3 ticked/.test(await t.evaluate(() => $('sbN').innerText)), 'tick one, Shift+tick another: the range is ticked');
+  await t.click('#subs tr[data-si="0"] td.tid'); await t.click('#subs tr[data-si="2"] td.tid', { modifiers: ['Shift'] }); await page.waitForTimeout(100);
+  ok(/3 selected/.test(await t.evaluate(() => $('sbN').innerText)), 'click one, Shift+click another: the range is selected');
   await t.fill('#sbWho', 'Ana'); await t.click('#sbWhoB'); await page.waitForTimeout(100);
-  ok(await t.evaluate(() => work.subs.every(s => s.who == 'Ana')), 'Who for all ticked at once');
+  ok(await t.evaluate(() => work.subs.every(s => s.who == 'Ana')), 'Who for all selected at once');
   await t.click('#eNums'); await page.waitForTimeout(100);
   ok(await t.evaluate(() => work.hideNums && !document.querySelector('#subs td.tid')), 'Hide item numbers (button under the checklist)');
   await page.screenshot({ path: out + '/tasks_checklist_bulk.png' });

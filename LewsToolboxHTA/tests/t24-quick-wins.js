@@ -44,7 +44,9 @@ module.exports = async ({ page, out }) => {
   // nothing on the clipboard
   await page.evaluate(() => { top.__clip = 0; }); let msg = '';
   await t.evaluate(() => { window.__al = ''; window.alert = m => { window.__al = m; }; }); await page.keyboard.press('Control+v'); msg = await t.evaluate(() => window.__al);
-  ok(/Nothing to paste/.test(msg), 'empty clipboard: says how to copy first');
+  ok(await t.evaluate(() => SNIP && SNIP.to == 'task' && document.activeElement.id == 'snipCatch'), 'no file paths on the clipboard: Ctrl+V waits for a snip for the clicked task');
+  await t.evaluate(() => { window.__toast = ''; const o = LT.toast; LT.toast = m => { window.__toast = m; }; snipDone(); LT.toast = o; });
+  ok(/No picture on the clipboard/.test(await t.evaluate(() => window.__toast)), 'nothing on the clipboard at all: says how (Win+Shift+S, then Ctrl+V)');
   // typing in a box: Ctrl+V is the normal paste (not grabbed)
   await page.evaluate(() => { top.__clip = 'img'; }); const n0 = (await F()).length;
   await t.click('#search'); await page.keyboard.press('Control+v'); await page.waitForTimeout(100);

@@ -885,8 +885,12 @@ var LT = (function () {
     return o; };
 
   /* ---------- version + "What's new" (shown once after an update; newest first) ---------- */
-  L.VERSION = "2026.12.32";
+  L.VERSION = "2026.12.33";
   L.WHATS_NEW = [
+    { v: "2026.12.33", items: [
+      "Tasks: snips - keep a screenshot with a task, no task folder needed. Win+Shift+S, then Ctrl+V: in the task window, on a clicked task, or with nothing clicked = a new task from the snip (a message from Teams or an email). \ud83d\udcf7 on the task - click to see it big, add a note, previous / next",
+      "Tasks: \ud83d\udcc5 Plan by day (task window, or right-click a task) - how many items a day (or finish by a date), which items each day, when the last one is done, a day per person, your work days. Keep the plan: the list shows \ud83d\udcc5 4 behind / 2 ahead. Copy as text for an email",
+      "Delegate: opening a long task no longer squashes the selection bar, and the columns stay put when a task is opened or folded"] },
     { v: "2026.12.32", items: [
       "Folder Check > Two folders: the plan is a short summary for any number of files - one line per group (\u2714 new here \u00b7 \u21bb newer revision \u00b7 \u21e7 yours is newer \u00b7 = already there \u00b7 \u26a0 need a look \u00b7 \u2716 can't go). Click a line to see its files; one choice changes the whole group",
       "Two folders: a newer revision coming in now moves ALL the older ones there to _Superseded by itself (T0 and the one with no revision in its name) - \"T1 replaces T0 + no rev\". Keep both / skip are still there",

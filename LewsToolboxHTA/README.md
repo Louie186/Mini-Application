@@ -156,6 +156,18 @@ Three steps on screen. Nothing changes on disk until you click **▶ Preview and
 - **Repeat** daily / weekdays / weekly / monthly: tick it done and the next one is made
 - **Time:** right-click → Start timer (shown at the top), or Add time (`1.5` or `0:45`)
 - **Export ▾:** copy this week's summary for email / Teams, or CSV for Excel (with checklist and references)
+- **📷 Snips (no task folder needed):** a task that came by Teams or email – **Win+Shift+S**, then **Ctrl+V**:
+  - in the task window (or **📋 Paste snip**) → kept with the task; **+ Picture file…** for a saved picture
+  - on a clicked task in the list → kept with that task
+  - nothing clicked → **a new task from the snip** (type what it is, Save)
+  - **📷 2** on the task – click it to see the snips big, add a note (e.g. *Akram, Teams 9:59*), ◀ ▶, Delete, Open
+  - Saved as PNG files in the Toolbox data folder (`snips`), not in a task folder
+- **📅 Plan by day** (task window → *Plan by day…*, or right-click a task) – for a long checklist:
+  - Type **items a day** → when the last one is done; or **finish by** a date → how many a day it takes
+  - Each day: how many, which items, done by then (%); **a day per person** (each person their own items); pick the **work days** (Mon–Fri by default)
+  - Says if it ends after the due date, and what a day it would take to make it
+  - **Keep this plan** → each item gets its day (tick *also set each item's Due* to put it in Calendar / Week plan / Delegate); the list shows **📅 4 behind** / **2 ahead** / **on plan**
+  - **Copy as text** – the plan for an email or Teams
 - **🚆 Journey** – what one task went through, drawn like a train line to the finish flag (task window → **🚆 Journey**, right-click a task, or the Workflow side panel):
   - Each **stop** is a tab the task passed through: Created (Tasks) → Checklist (Register / From the MIDP) → Task folder → Delegated → Transmittal sent → Sent back / Work came back (Delegate) → Folder checked → Milestone → **Finish**
   - **Blue** = done · **red** = a problem (sent back, on hold) · **filled** = where it is now · **grey** = still to come (its milestone, then Finish with the due date)

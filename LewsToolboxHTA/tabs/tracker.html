@@ -22,6 +22,9 @@
 .jtab{font-size:10px;text-transform:uppercase;letter-spacing:.05em;margin-top:7px}.jt{font-weight:600;font-size:.92em;margin-top:2px}.jd{font-size:.8em;line-height:1.35;margin-top:3px}.jn{font-weight:bold}
 .jrc{display:inline-block;margin:0 16px 6px 0;white-space:nowrap}#jyDet{display:flex;margin-top:16px;padding-top:12px}.jcol{flex:1 1 50%;padding-right:22px;font-size:.92em}.jcol b{display:block;margin-bottom:6px}.jev{margin:3px 0}.jev i{font-style:normal;margin-right:8px}
 #app{display:flex;flex-direction:column;height:100%}
+#snipCatch{position:fixed;left:-3000px;top:0;width:40px;height:40px;overflow:hidden;opacity:0}
+#eSnips{display:flex;flex-wrap:wrap;margin-bottom:4px}#eSnips .snp{position:relative;width:132px;height:84px;margin:0 8px 8px 0;cursor:zoom-in;overflow:hidden;text-align:center}#eSnips .snp img{max-width:130px;max-height:82px}#eSnips .snx{position:absolute;right:2px;top:0;padding:0 5px;cursor:pointer;font-weight:bold}
+.snc{cursor:zoom-in}
 #top,#vrow{flex:none}#vrow{display:flex;flex-wrap:wrap;align-items:center}#views,#filters{display:flex;flex-wrap:wrap;align-items:center}#views .btn{margin:0 6px 6px 0}#vSel{height:28px;margin:0 14px 6px 0;width:200px}#hint{display:none}
 #mid{flex:1 1 0%;display:flex;min-height:0;overflow:hidden}   /* 0% (not auto): IE11 otherwise lets it grow as tall as the list, and nothing scrolls */
 #main{flex:1 1 0%;overflow:auto;min-height:0;min-width:0}
@@ -158,6 +161,8 @@ table.cal td.busy .ev{display:inline-block;margin-right:3px;max-width:100%}.evc{
     <div class="fld" style="flex:0 0 150px"><label>Repeat</label><select id="eRep"><option value="">(no repeat)</option><option>Daily</option><option>Weekdays</option><option>Weekly</option><option>Monthly</option></select></div>
   </div>
   <div class="fld"><label>Description / notes</label><textarea id="eNotes" style="width:100%"></textarea></div>
+  <div class="fld"><label>Snips &ndash; screenshots kept with the task <span class="muted small">(a message from Teams, an email... Win+Shift+S, then Ctrl+V here &ndash; no task folder needed)</span></label>
+    <div id="eSnips"></div><button class="btn small" id="eSnipP">&#128203; Paste snip (Ctrl+V)</button><button class="btn small" id="eSnipF">+ Picture file...</button></div>
   <div class="fld"><label>Work outline &ndash; what to adjust (goes with the task when you delegate it)</label>
     <div class="row2"><div class="fld"><textarea id="eOutline" spellcheck="false" style="height:110px;font-family:Consolas,monospace" placeholder="One point per line - Tab = one level in"></textarea></div><div class="fld"><div id="eOutPrev" class="olprev"></div></div></div></div>
   <div class="fld" id="eLinksF"><label>Linked tasks <span class="muted small">(&#10074;&#10074; on hold = waits for another task to finish first)</span></label><div id="eLinks"></div></div>
@@ -166,7 +171,7 @@ table.cal td.busy .ev{display:inline-block;margin-right:3px;max-width:100%}.evc{
     <div id="eLink" style="display:none"></div>
     <div id="subBulk" style="display:none"><b id="sbN"></b> &middot; Who <input type="text" id="sbWho" list="pplList" style="width:150px"><button class="btn small" id="sbWhoB">Set</button> Due <input type="text" id="sbDue" placeholder="dd/mm/yyyy" style="width:100px"><button class="btn small" id="sbDueB">Set</button> Status <select id="sbSt" style="width:90px"><option>To do</option><option>Done</option></select><button class="btn small" id="sbStB">Set</button><button class="btn small" id="sbAuto" title="Give the selected items to the best person: skill for the kind of drawing, who already has that tower / typology, how busy they are">&#9889; Auto-assign...</button><span class="sbx" id="sbNone">clear the selection</span></div>
     <div id="subsBox"><table class="grid" id="subs"></table></div>
-    <button class="btn small" id="eAddSub" style="margin-top:6px">+ Item</button><button class="btn small" id="eNums" style="margin-top:6px;display:none" title="The numbers like TL-003.1 in front of each item"></button><button class="btn small" id="eMidp" style="margin-top:6px" title="Pick drawings from the current MIDP (Drawing Register): by section, tower, typology or words - each becomes a checklist item">&#128216; From the MIDP...</button><button class="btn small" id="eMpUp" style="margin-top:6px;display:none" title="Run the same pick again on the current MIDP: adds drawings that are new, flags ones that were removed">&#8635; Update from the MIDP</button><button class="btn small" id="eChk" style="margin-top:6px;display:none" title="Pick a folder: the drawings found in it are ticked">&#128270; Check a folder...</button><button class="btn small" id="ePasteSub" style="margin-top:6px" title="Several items at once: one per line">+ Paste items...</button><button class="btn small" id="eAuto" style="margin-top:6px" title="Give the items to people automatically (the selected ones, or all without a person) - you see the plan first">&#9889; Auto-assign...</button>
+    <button class="btn small" id="eAddSub" style="margin-top:6px">+ Item</button><button class="btn small" id="eNums" style="margin-top:6px;display:none" title="The numbers like TL-003.1 in front of each item"></button><button class="btn small" id="eMidp" style="margin-top:6px" title="Pick drawings from the current MIDP (Drawing Register): by section, tower, typology or words - each becomes a checklist item">&#128216; From the MIDP...</button><button class="btn small" id="eMpUp" style="margin-top:6px;display:none" title="Run the same pick again on the current MIDP: adds drawings that are new, flags ones that were removed">&#8635; Update from the MIDP</button><button class="btn small" id="eChk" style="margin-top:6px;display:none" title="Pick a folder: the drawings found in it are ticked">&#128270; Check a folder...</button><button class="btn small" id="ePasteSub" style="margin-top:6px" title="Several items at once: one per line">+ Paste items...</button><button class="btn small" id="eAuto" style="margin-top:6px" title="Give the items to people automatically (the selected ones, or all without a person) - you see the plan first">&#9889; Auto-assign...</button><button class="btn small" id="ePlan" style="margin-top:6px" title="How many items a day, and when the last one is done - a plan day by day">&#128197; Plan by day...</button>
     <div id="subRefs"><div class="muted" id="subRefsT" style="margin-bottom:4px"></div><div id="subRefsE"></div></div>
   </div>
   <div class="fld"><label>Time</label><span id="eTime"></span> &nbsp; Add: <input type="text" id="eAddH" style="width:70px" placeholder="1.5 or 0:45"> <button class="btn small" id="eAddB">+ h</button></div>
@@ -191,6 +196,29 @@ table.cal td.busy .ev{display:inline-block;margin-right:3px;max-width:100%}.evc{
   <div id="mpList" style="max-height:340px;overflow-y:auto"></div>
   <div class="acts"><button class="btn small" id="mpAll">Tick all</button><button class="btn small" id="mpNone">Untick all</button><span class="sp"></span><button class="btn" id="mpCancel">Cancel</button><button class="btn primary" id="mpOk">Add as checklist items</button></div>
 </div></div>
+<!-- plan the checklist by day -->
+<div class="ov" id="pl"><div class="card" style="width:1080px;max-width:96%">
+  <h3 id="plH"></h3><div id="plState" style="margin:-4px 0 10px"></div>
+  <div class="bar2" style="padding:0;align-items:center">
+    <span class="lbl">Start</span><input type="text" id="plStart" style="width:100px;margin:0 12px 6px 0">
+    <span class="lbl">Items a day</span><input type="text" id="plPer" style="width:56px;margin:0 4px 6px 0"><span class="lbl muted">or</span>
+    <span class="lbl">finish by</span><input type="text" id="plEnd" style="width:100px;margin:0 12px 6px 0" placeholder="dd/mm/yyyy">
+    <label class="lbl" title="Each person does that many a day (their own items)"><input type="checkbox" id="plByP" style="height:auto"> a day <b>per person</b></label>
+    <span class="lbl" style="margin-left:10px">Work days</span><span id="plDays" class="lbl"></span>
+  </div>
+  <div id="plSum" style="margin:6px 0 10px;font-size:1.05em"></div>
+  <div id="plTbl" style="max-height:46vh;overflow:auto"></div>
+  <div class="acts"><label class="lbl" title="Each item's Due becomes its planned day (shows in Calendar, Week plan and Delegate)"><input type="checkbox" id="plDue" style="height:auto"> also set each item's <b>Due</b> to its day</label><span class="sp"></span>
+    <button class="btn" id="plCopy" title="The plan as text - for an email or Teams">Copy as text</button><button class="btn" id="plClear">Remove the plan</button><button class="btn" id="plCancel">Cancel</button><button class="btn primary" id="plOk">Keep this plan</button></div>
+</div></div>
+<!-- a snip, big -->
+<div class="ov" id="sv"><div class="card" style="width:1100px;max-width:96%">
+  <h3 id="svH"></h3>
+  <div id="svBox" style="text-align:center;max-height:68vh;overflow:auto"><img id="svImg" alt="" style="max-width:100%"></div>
+  <div class="fld" style="margin-top:8px"><input type="text" id="svNote" placeholder="A note for this snip (optional) - e.g. from Akram, Teams 9:59" style="width:100%"></div>
+  <div class="acts"><button class="btn" id="svPrev">&#9664;</button><button class="btn" id="svNext">&#9654;</button><button class="btn" id="svDel">Delete</button><button class="btn" id="svOpen" title="Open the picture in its own program (to zoom, print or copy it)">Open</button><span class="sp"></span><button class="btn primary" id="svClose">Close</button></div>
+</div></div>
+<div id="snipCatch" contenteditable="true"></div>
 <datalist id="projList"></datalist><datalist id="pplList"></datalist>
 
 <!-- the task folder: make it, fill it, review it -->
@@ -261,7 +289,8 @@ function loadFeed() {
   } catch (e) { }
   if (changed) save();
 }
-function save() { try { LT.saveJson(FILE(), data); } catch (e) { alert("Your tasks couldn't be saved to:\n" + FILE()); return; } linkNow(); }
+function stampDone() { for (var i = 0; i < data.tasks.length; i++) { var s = data.tasks[i].subs || []; for (var j = 0; j < s.length; j++) { if (s[j].status == "Done") { if (!s[j].doneOn) s[j].doneOn = LT.today(); } else if (s[j].doneOn) delete s[j].doneOn; } } }
+function save() { stampDone(); try { LT.saveJson(FILE(), data); } catch (e) { alert("Your tasks couldn't be saved to:\n" + FILE()); return; } linkNow(); }
 /* a delegated task keeps one checklist: what changed here goes to Delegate (and what changed there comes here) */
 function linkNow() { var DP = LT.dataPath("delegate.json"), Df = LT.readJson(DP, null); if (!Df || !Df.tasks || !Df.tasks.length) return false;
   var r = LT.linkSync(data, Df); try { if (r.t) LT.saveJson(FILE(), data); if (r.d) { LT.saveJson(DP, Df); if (LT.main() && LT.main().post) LT.main().post("delegate", "linked", ""); } } catch (e) { } return r.t; }
@@ -380,7 +409,7 @@ function list() {
   var h = ['<table class="grid"><tr><th></th><th>ID</th><th>Task</th><th>Who</th><th>Project</th><th>Due</th><th>Priority</th><th>Status</th><th>Hours</th><th>Notes</th></tr>'];
   for (var i = 0; i < shown.length; i++) {
     var t = shown[i], st = statusText(t), hr = hours(t), nd = 0; for (var q = 0; q < t.subs.length; q++) if (t.subs[q].status == "Done") nd++;
-    var extra = linkChips(t) + (t.folder ? '<span class="rfc tfc" data-tf="' + i + '" title="' + esc(t.folder) + ' - click to open the task folder">&#128193; folder</span> ' : "") + (t.subs.length ? '<span class="muted">&#9745; ' + nd + "/" + t.subs.length + "</span> " : "") + LT.refChips(t.refs);
+    var extra = linkChips(t) + (t.folder ? '<span class="rfc tfc" data-tf="' + i + '" title="' + esc(t.folder) + ' - click to open the task folder">&#128193; folder</span> ' : "") + (t.subs.length ? '<span class="muted">&#9745; ' + nd + "/" + t.subs.length + "</span> " : "") + (t.plan && t.status != "Done" ? planChip(t) : "") + ((t.snips || []).length ? '<span class="rfc snc" data-snip="' + i + '" title="Snips kept with this task - click to see them">&#128247; ' + t.snips.length + "</span> " : "") + LT.refChips(t.refs);
     var dueCls = overdue(t) ? "bad" : (t.due == LT.today() && t.status != "Done" ? "today" : "");
     h.push('<tr data-i="' + i + '" draggable="' + (t.fromDelegate ? "false" : "true") + '" class="' + (t.status == "Done" ? "done" : "") + (picked && t === picked ? " pick" : "") + '"><td class="cb"><input type="checkbox" data-done="' + i + '" style="height:auto"' + (t.status == "Done" ? " checked" : "") + (t.fromDelegate ? " disabled" : "") + '></td>' +
       '<td class="tid">' + esc(t.code || "") + '</td><td class="t">' + (t.fromDelegate ? "&#128203; " : "") + (t.timer ? "&#9201; " : "") + esc(t.title) + (t.repeat ? " &#8635;" : "") + (extra ? '<div class="sub">' + extra + "</div>" : "") + "</td><td>" + esc(t.who || (t.fromDelegate ? t.waitingOn : "")) + "</td><td>" + esc(t.project) + '</td><td class="' + dueCls + '">' + (t.status == "Done" ? "done " + esc(nice(t.doneOn)) : esc(nice(t.due))) +
@@ -389,7 +418,7 @@ function list() {
   }
   h.push("</table>");
   $("main").innerHTML = shown.length ? h.join("") : '<div class="muted" style="padding:30px">' + (data.view == "today" ? "Nothing due today &ndash; nice. Type a task above and press Enter." : "Nothing here.") + "</div>";
-  $("hint").innerHTML = shown.length ? "Drag a task onto a <b>group</b> (right) or onto <b>another task</b> (link / merge) &middot; Click a task + <b>Ctrl+V</b> = paste a snip or copied files into its folder &middot; double-click = edit &middot; right-click = more" + (data.view == "todel" ? " &middot; <b>right-click &gt; Delegate this task</b> to hand it out" : "") : "";
+  $("hint").innerHTML = shown.length ? "Drag a task onto a <b>group</b> (right) or onto <b>another task</b> (link / merge) &middot; <b>Ctrl+V</b> a snip (Win+Shift+S): kept with the clicked task &ndash; nothing clicked = a new task from it &middot; double-click = edit &middot; right-click = more" + (data.view == "todel" ? " &middot; <b>right-click &gt; Delegate this task</b> to hand it out" : "") : "";
 }
 /* what the Status column says: delegated work shows who has it and how far it is */
 function statusText(t) {
@@ -527,6 +556,7 @@ function taskMenu(t, x, y) {
   var m = [{ label: "<b>Edit...</b>", fn: function () { edit(t); } }, { label: "&#128646; Journey (what this task went through)", fn: function () { journey(t); } },
     t.delegated ? { label: "&#128203; Delegated (" + esc(t.delegated.code) + ") &ndash; open in Delegate", fn: function () { if (LT.main()) LT.main().send("delegate", "show-task", t.delegated.code); } }
                 : { label: "&#128203; <b>Delegate this task...</b>", fn: function () { delegate(t); } },
+    { label: "&#128197; Plan the checklist by day...", fn: function () { if (!t.subs.length) { alert("This task has no checklist items to plan."); return; } plOpen(t, false); } },
     { label: "&#128193; " + (t.folder ? "Task folder (review, add files, notes)..." : "Make a task folder..."), fn: function () { openTF(t); } },
     { label: "&#128203; Paste files (copied with Copy as path) (Ctrl+V)", fn: function () { pasteTo(t); } },
     { label: "&#128230; Close-out pack (zip Output + summary)", fn: function () { closeOut(t); } },
@@ -1262,7 +1292,7 @@ function edit(t, preset) {
   var pp = people(), dl = ""; for (var p = 0; p < pp.length; p++) dl += '<option value="' + esc(pp[p]) + '">'; $("pplList").innerHTML = dl;
   $("eOutline").value = work.outline || ""; outPrev(); LT.refEditor($("eRefs"), work.refs); subRef = -1; $("subRefs").style.display = "none"; drawSubs();
   $("eDeleg").style.display = work.delegated ? "none" : ""; mpButtons();
-  $("eTitle").value = work.title; $("eProj").value = work.project; $("eDue").value = work.due ? (function (d) { return LT.pad(d.getDate()) + "/" + LT.pad(d.getMonth() + 1) + "/" + d.getFullYear(); })(D(work.due)) : "";
+  drawSnips(); $("eTitle").value = work.title; $("eProj").value = work.project; $("eDue").value = work.due ? (function (d) { return LT.pad(d.getDate()) + "/" + LT.pad(d.getMonth() + 1) + "/" + d.getFullYear(); })(D(work.due)) : "";
   setSel($("ePrio"), work.priority, "Normal"); setSel($("eStat"), work.status, "To do"); $("eWho").value = work.waitingOn; $("eRep").value = work.repeat || ""; $("eNotes").value = work.notes || ""; $("eAddH").value = "";
   showTime(); $("eDel").style.display = $("eJy").style.display = t ? "" : "none"; if (t && t.released) { delete t.released; save(); } eLinks();
   $("dlg").style.display = "block"; $("eTitle").focus();
@@ -1809,7 +1839,7 @@ $("jyPlan").onclick = function () { var t = JY.t, cur = t.route || [], h = ['<di
 $("jyCopy").onclick = function () { var t = JY.t, L = [t.code + " " + t.title + " - journey"]; for (var i = 0; i < JY.S.length; i++) { var s = JY.S[i], D = JST[s.k]; L.push((i + 1) + ". " + D.tab + " - " + D.t + (s.st == "todo" ? " (still to come)" : "")); for (var j = 0; j < s.ev.length; j++) L.push("     " + (s.ev[j].at || "").replace(/ 23:5[89]$/, "") + "  " + s.ev[j].text); } LT.copyText(L.join("\r\n")); LT.toast("Journey copied - paste it into an email or a note"); };
 
 /* ---------- events ---------- */
-function look() { LT.applyLook([".fn{background:{panel};border:2px solid {line};border-radius:14px;box-shadow:0 2px 6px rgba(0,0,0,.07)}.fn:hover{border-color:{accent}}.fn.sel{border-color:{accent};box-shadow:0 0 0 4px {accSoft},0 4px 14px rgba(0,0,0,.12)}.fn .fc{color:{accent}}.fn .fs{border-radius:{rc}px;background:{chip}}.fn.f-done{border-color:{ok}}.fn.f-done .fs{background:{okSoft};color:{ok}}.fn.f-hold .fs{background:{warnSoft};color:{warn}}.fn.f-hold{border-style:dashed;border-color:{warn}}.fn.f-late .fs{background:{badSoft};color:{bad}}.fn.f-doing .fs{background:{accSoft};color:{accent}}.fn .fw{color:{muted}}.fn .fdo{color:{ok}}.fn .fdn{color:{warn}}.fbar,.fbig{background:{chip}}.fbar i,.fbig i{background:{ok}}",
+function look() { LT.applyLook([".plbar{display:inline-block;width:80px;height:7px;border-radius:4px;background:{line};vertical-align:middle;overflow:hidden}.plbar i{display:block;height:100%;background:{ok}}#plTbl tr.pltoday td{background:{accSoft}}.plc.bad{color:{bad}}.plc.ok{color:{ok}}#eSnips .snp{border:1px solid {line};border-radius:{r}px;background:{bg}}#eSnips .snx{color:{muted};background:{panel};border-radius:{rc}px}#eSnips .snx:hover{color:{bad}}#svBox{background:{bg};border:1px solid {line};border-radius:{r}px;padding:6px}", ".fn{background:{panel};border:2px solid {line};border-radius:14px;box-shadow:0 2px 6px rgba(0,0,0,.07)}.fn:hover{border-color:{accent}}.fn.sel{border-color:{accent};box-shadow:0 0 0 4px {accSoft},0 4px 14px rgba(0,0,0,.12)}.fn .fc{color:{accent}}.fn .fs{border-radius:{rc}px;background:{chip}}.fn.f-done{border-color:{ok}}.fn.f-done .fs{background:{okSoft};color:{ok}}.fn.f-hold .fs{background:{warnSoft};color:{warn}}.fn.f-hold{border-style:dashed;border-color:{warn}}.fn.f-late .fs{background:{badSoft};color:{bad}}.fn.f-doing .fs{background:{accSoft};color:{accent}}.fn .fw{color:{muted}}.fn .fdo{color:{ok}}.fn .fdn{color:{warn}}.fbar,.fbig{background:{chip}}.fbar i,.fbig i{background:{ok}}",
 ".fgrp{border:1.5px dashed {line};background:{panel}}.fgrp span{color:{muted}}.fdot{background:{panel};border:3px solid {accent}}.fdot:hover{background:{accent}}.fms.over,.fn.over,.fu.over{box-shadow:0 0 0 4px {accent}}.fn.dup{border-color:{bad}}.fn.clash{border-style:dashed}.fn .fwarn,.fn .fwi{color:{bad}}#mpList tr.mpon td{background:{accSoft}}.ckbarp{background:{chip}}.ckfb{color:{muted}}.ckfb:hover,.ckfb.on{color:{accent}}.cksub{color:{accent}}#ckFp{background:{panel};border:1px solid {line};border-radius:{r}px;box-shadow:0 8px 24px rgba(0,0,0,.18)}.ckfs:hover{color:{accent}}#ckFl label:hover{background:{hover}}.ckfltbar{color:{accent}}.ckbarp i{background:{ok}}.ckin:focus{border-color:{accent};background:{panel};outline:0}tr.ckon td{background:{accSoft}}tr.ckdone td{color:{muted}}.ckst.st-todo{background:{chip};color:{text}}.ckst.st-doing{background:{accSoft};color:{accent}}.ckst.st-done{background:{okSoft};color:{ok}}.ckx{color:{muted}}.ckx:hover{color:{bad}}.cksec{border:1px solid {line};border-radius:{r2}px;background:{panel};padding:0 6px 6px}.ckh a{color:{accent}}.fdis{color:{muted}}.fzoom{background:{panel};border:1px solid {line};box-shadow:0 2px 8px rgba(0,0,0,.12)}.h-ok{color:{ok}}.h-warn{color:{warn}}.h-bad{color:{bad}}.h-none{color:{muted}}.fstr.h-ok{background:{ok}}.fstr.h-warn{background:{warn}}.fstr.h-bad{background:{bad}}.fstr.h-none{background:{line}}.ring .rb{stroke:{chip}}.ring .rf.h-ok,.ring .rf.h-none{stroke:{ok}}.ring .rf.h-warn{stroke:{warn}}.ring .rf.h-bad{stroke:{bad}}.ring text{fill:{text}}.av{border-color:{panel}}.fpp{background:{panel};border:1.5px solid {line};color:{text}}.fpp:hover{border-color:{accent}}.fpp i{background:{accSoft}}.fpl{stroke:{accent};stroke-width:1.6;fill:none}.fil{stroke:{line};stroke-width:1.6;fill:none}.fms{background:{panel};border:2px solid {line};color:{text};box-shadow:0 2px 6px rgba(0,0,0,.07)}.fms i{background:{chip}}.fms.r-bad{border-color:{bad}}.fms.r-bad i{background:{badSoft}}.fms.r-warn{border-color:{warn}}.fms.r-warn i{background:{warnSoft}}.fms.r-ok{border-color:{ok}}.fms.r-ok i{background:{okSoft}}.fms.sel{box-shadow:0 0 0 4px {accSoft}}.r-ok{color:{ok}}.r-warn{color:{warn}}.r-bad{color:{bad}}.fe-ms{stroke-width:2}.fe-ms.r-bad{stroke:{bad}}.fe-ms.r-warn{stroke:{warn}}.fe-ms.r-ok{stroke:{ok}}.fm-ms{fill:{muted}}.fip{background:{panel};border:1.5px solid {line};color:{text}}.fip:hover{border-color:{accent}}.fip small{color:{muted}}.ip-set i{background:{okSoft}}.ip-inc i{background:{accSoft}}.ip-inc.new{border-color:{accent}}.ip-wait{border-color:{accSoft}}.ip-wait i{background:{badSoft}}.pulse{background:{accent};box-shadow:0 0 0 4px {accSoft}}.fpop{background:{panel};border:1px solid {line};box-shadow:0 8px 24px rgba(0,0,0,.16)}#coBox{background:{panel};border:1px solid {line};box-shadow:0 10px 30px rgba(0,0,0,.18)}.fcl{color:{ok}}.fbk{color:{accent}}.fdis:hover{background:{badSoft};color:{bad}}#vSel.on{border-color:{accent};font-weight:bold}#flTrayL{background:{panel};border-right:1px solid {line}}.fu{background:{bg};border:1px solid {line}}.fu:hover{border-color:{accent}}.fu.sel{border-color:{accent};box-shadow:0 0 0 3px {accSoft}}#flLine line{stroke:{accent}}#flLine circle{fill:{accent}}.flTog.on{background:{accent};color:{accText}}.fe.crit{stroke-width:4}",
 ".fe{fill:none;stroke-width:2}.fe-from{stroke:{accent};stroke-dasharray:7 5}.fe-after{stroke:{warn}}.fe-after.okd,.fe-both.okd{stroke:{ok}}.fe-both{stroke:{warn};stroke-dasharray:7 5}.fe-cont{stroke:{muted};stroke-dasharray:2 5}.fm-from{fill:{accent}}.fm-after{fill:{warn}}.fm-cont{fill:{muted}}.flab{fill:{muted}}.lg-from{border-top:2px dashed {accent}}.lg-after{border-top:2px solid {warn}}.lg-both{border-top:2px dashed {warn}}.lg-cont{border-top:2px dotted {muted}}",
 "#flCan{background:{bg}}#flSide{background:{panel};border-left:1px solid {line}}#flSide .fh{color:{muted};border-top:1px solid {line};padding-top:10px}#flSide .fref{color:{accent}}#flSide .fref:hover{text-decoration:underline}.fs2{display:inline-block;padding:1px 8px;border-radius:{rc}px;font-weight:bold;font-size:.85em;background:{chip}}.fs2.f-done{background:{okSoft};color:{ok}}.fs2.f-hold{background:{warnSoft};color:{warn}}.fs2.f-late{background:{badSoft};color:{bad}}.fs2.f-doing{background:{accSoft};color:{accent}}", ".olprev{height:110px;overflow:auto;padding:6px 10px;border:1px dashed {line};border-radius:{r}px;font-size:.92em;line-height:1.5}.olb{color:{accent};font-weight:bold;display:inline-block;min-width:18px}", "#eLink{padding:6px 8px;margin-bottom:6px;border:1px dashed {line};border-radius:{r}px}#eLink .lk{cursor:pointer;text-decoration:underline;color:{accent};margin-left:10px}#subs .lnew,#subs .lgn{display:inline-block;font-size:.72em;font-weight:bold;padding:0 5px;margin-right:4px;border-radius:{rc}px;background:{okSoft};color:{ok}}#subs .lgn{background:{badSoft};color:{bad}}#subs tr.lgone input.sT{text-decoration:line-through;opacity:.6}#subs .lnew+input,#subs .lgn+input{width:calc(100% - 60px)}", "#subs td.sinfo{font-size:.84em;color:{muted};white-space:nowrap}#subs td.sinfo .mlk{color:{accent};cursor:pointer;text-decoration:underline}#subs .sck{width:24px;padding-right:0}.aawarn{background:{warnSoft};color:{warn}}#subs tr.ssel td{background:{accSoft}}#subBulk{padding:6px 8px;margin-bottom:6px;border-radius:{r}px;background:{accSoft}}#subBulk input,#subBulk select{height:26px;margin:0 4px}#subBulk .btn{margin:0 8px 0 0}#subBulk .sbx{cursor:pointer;text-decoration:underline;color:{muted};margin-left:6px}", "#nd{position:fixed;right:16px;top:120px;width:330px;max-height:60%;overflow:auto;z-index:5;background:{panel};border:1px solid {line};border-radius:16px;box-shadow:{big}}#nd.fold{position:static;float:right;width:auto;max-height:none;overflow:visible;margin:0 6px 6px 0;box-shadow:none;border-radius:99px}#nd.fold #ndH{border-bottom:0;border-radius:99px}#nd.fold .ndt{margin-left:10px}#ndH{position:sticky;top:0;padding:10px 14px;cursor:pointer;background:{panel};border-bottom:1px solid {line};display:flex;align-items:center}#ndH .ndn{background:{accent};color:{accText};border-radius:99px;padding:0 8px;font-size:.8em;font-weight:700;margin-left:8px}#ndH .ndt{margin-left:auto;color:{muted};font-weight:700}",
@@ -1833,7 +1863,7 @@ $("bStop").onclick = function () { for (var i = 0; i < data.tasks.length; i++) s
 $("main").onclick = function (e) { var t = e.target || e.srcElement, d = t.getAttribute && t.getAttribute("data-done"), tf = LT.up(t, "data-tf"), row = LT.up(t, "data-i"), mon = LT.up(t, "data-mon"), mo = LT.up(t, "data-open");
   if (mon) { var v = +mon.getAttribute("data-mon"), n0 = todayD(); calMonth = v ? new Date(calMonth.getFullYear(), calMonth.getMonth() + v, 1) : new Date(n0.getFullYear(), n0.getMonth(), 1); render(); return; }
   if (mo) { calOpen = calOpen == mo.getAttribute("data-open") ? "" : mo.getAttribute("data-open"); render(); return; }
-  if (row && row.tagName == "TR") { picked = shown[+row.getAttribute("data-i")] || null; var trs = $("main").getElementsByTagName("tr"); for (var q = 0; q < trs.length; q++) trs[q].className = trs[q].className.replace(/ ?pick/g, ""); row.className += " pick"; } if (tf) { openTF(shown[+tf.getAttribute("data-tf")]); return; } if (d != null) { var task = shown[+d]; setStatus(task, t.checked ? "Done" : "To do"); } };
+  if (row && row.tagName == "TR") { picked = shown[+row.getAttribute("data-i")] || null; var trs = $("main").getElementsByTagName("tr"); for (var q = 0; q < trs.length; q++) trs[q].className = trs[q].className.replace(/ ?pick/g, ""); row.className += " pick"; } if (tf) { openTF(shown[+tf.getAttribute("data-tf")]); return; } var pc = LT.up(t, "data-plan"); if (pc) { plOpen(shown[+pc.getAttribute("data-plan")], false); return; } var sn = LT.up(t, "data-snip"); if (sn) { var st0 = shown[+sn.getAttribute("data-snip")]; svOpen(st0, st0.snips, 0); return; } if (d != null) { var task = shown[+d]; setStatus(task, t.checked ? "Done" : "To do"); } };
 $("main").ondblclick = function (e) { var r = LT.up(e.target || e.srcElement, "data-i"); if (r) edit(shown[+r.getAttribute("data-i")]); };
 $("eLinks").onclick = function (e) { e = e || window.event; var t = e.target || e.srcElement, o = LT.up(t, "data-eo"), u = LT.up(t, "data-eu");
   if (u && editing) { var f = byId(u.getAttribute("data-eu")); if (f) { unlink(editing, f); work.after = copy(editing.after || []); eLinks(); } return; }
@@ -1890,8 +1920,10 @@ function ctrlV(e) {
   e = e || window.event; if (!e.ctrlKey || e.keyCode != 86) return;
   var tg = (e.target || e.srcElement).tagName; if (tg == "INPUT" || tg == "TEXTAREA" || tg == "SELECT") return;   // normal paste while typing
   if ($("tf").style.display == "block") { if (tfTask && tfTask.folder && $("tfBody").style.display != "none") tfPasteHere(); }
-  else if ($("dlg").style.display != "block" && picked) pasteTo(picked);
-  else return;
+  else if ($("dlg").style.display == "block") { snipArm({ to: "dlg" }); return; }   // the picture lands in the catcher (no preventDefault)
+  else if (anyOv()) return;
+  else if (picked && LT.clipPaths().length) pasteTo(picked);   // file paths copied in Explorer: into its folder, as before
+  else { snipArm(picked ? { to: "task", t: picked } : { to: "new" }); return; }   // a snip: kept with the clicked task - or a new task from it
   if (e.preventDefault) e.preventDefault(); e.returnValue = false; return false;
 }
 $("tfAddN").onclick = function () { var v = LT.trim($("tfNote").value); if (!v) { $("tfNote").focus(); return; } var d = new Date(); tfTask.fnotes = tfTask.fnotes || []; tfTask.fnotes.push({ at: LT.today() + " " + LT.pad(d.getHours()) + ":" + LT.pad(d.getMinutes()), text: v }); $("tfNote").value = ""; save(); tfAfter({}, "Note added"); tfNotes(); };
@@ -1934,6 +1966,132 @@ $("dlg").onkeydown = function (e) { e = e || window.event; var tg = (e.target ||
   if (e.keyCode == 27 && subN()) { subSel = {}; subPaint(); e.cancelBubble = true; return false; }
   if (e.keyCode == 27) $("dlg").style.display = "none"; if (e.keyCode == 13 && tg == "INPUT" && (e.target || e.srcElement).id != "eAddH") saveEdit(); };
 window.setInterval(timer, 1000);
+
+/* ---------- plan by day: how many items a day, and when the last one is done ----------
+   t.plan = { start, per, byP, days: [Sun..Sat as 0/1], finish, pre, at }; each open item gets x.plan = its day (YYYY-MM-DD).
+   Done items keep x.doneOn (stamped on save). Ahead / behind = done so far against planned up to today. */
+var PL = null;
+function plDaysOn() { var s = LT.settings().planDays; return s && s.length == 7 ? s : [0, 1, 1, 1, 1, 1, 0]; }
+function isoAdd(iso, n) { var d = D(iso); d.setDate(d.getDate() + n); return LT.iso(d); }
+function nextWork(iso, days, incl) { var d = incl ? iso : isoAdd(iso, 1), k = 0; while (!days[D(d).getDay()] && k++ < 14) d = isoAdd(d, 1); return d; }
+function workBetween(a, b, days) { var n = 0, d = a, k = 0; while (d <= b && k++ < 3000) { if (days[D(d).getDay()]) n++; d = isoAdd(d, 1); } return n; }
+function plOpenItems(t) { var o = []; for (var i = 0; i < t.subs.length; i++) { var x = t.subs[i]; if (x.status != "Done" && !x.listGone && LT.trim(x.title || "")) o.push(i); } return o; }
+function plLane(t, i, byP) { return byP ? (LT.trim(t.subs[i].who || "") || "(no one)") : "all"; }
+/* the schedule: open items in list order, so many a day (each person on their own with "per person") */
+function plCalc(t, start, per, byP, days) { var open = plOpenItems(t), lanes = {}, order = [], i, out = { day: {}, dates: [], finish: "", who: {}, open: open.length };
+  for (i = 0; i < open.length; i++) { var w = plLane(t, open[i], byP); if (!lanes[w]) { lanes[w] = []; order.push(w); } lanes[w].push(open[i]); }
+  for (var k = 0; k < order.length; k++) { var L = lanes[order[k]], d = nextWork(start, days, true), c = 0;
+    for (i = 0; i < L.length; i++) { if (c >= per) { d = nextWork(d, days, false); c = 0; } (out.day[d] = out.day[d] || []).push(L[i]); c++; }
+    out.who[order[k]] = { n: L.length, end: d }; if (d > out.finish) out.finish = d; }
+  for (var dd in out.day) if (out.day.hasOwnProperty(dd)) out.dates.push(dd); out.dates.sort(); return out; }
+/* how many a day to finish by a date */
+function plNeed(t, start, end, byP, days) { var wd = workBetween(start, end, days); if (!wd) return 0; var open = plOpenItems(t), c = {}, mx = 0;
+  for (var i = 0; i < open.length; i++) { var w = plLane(t, open[i], byP); c[w] = (c[w] || 0) + 1; if (c[w] > mx) mx = c[w]; } return Math.ceil(mx / wd); }
+/* where a task stands against its kept plan: planned by today (done before the plan + planned up to today) vs done */
+function planState(t) { if (!t.plan) return null; var td = LT.today(), done = 0, all = 0, upto = 0;
+  for (var i = 0; i < t.subs.length; i++) { var x = t.subs[i]; if (x.listGone) continue; all++; if (x.status == "Done") done++; if (x.plan && x.plan <= td) upto++; }
+  var planned = Math.min(all, (t.plan.pre || 0) + upto); return { planned: planned, done: done, all: all, diff: done - planned, finish: t.plan.finish || "" }; }
+function planChip(t) { var s = planState(t); if (!s) return ""; var idx = shown.indexOf(t);
+  return '<span class="rfc plc ' + (s.diff < 0 ? "bad" : "ok") + '" data-plan="' + idx + '" title="Plan by day: ' + s.planned + " planned by today, " + s.done + " done - the last one " + esc(LT.fmtDate(s.finish)) + ' - click to see the plan">&#128197; ' + (s.diff < 0 ? -s.diff + " behind" : s.diff > 0 ? s.diff + " ahead" : "on plan") + "</span> "; }
+function plOpen(t, fromDlg) { var p = t.plan || {}, days = p.days || plDaysOn();
+  PL = { t: t, dlg: fromDlg, days: days.slice(0), byP: !!p.byP, last: "per" };
+  var st = LT.today(); if (p.start && p.start > st) st = p.start; st = nextWork(st, PL.days, true);
+  $("plStart").value = dmyOf(st); $("plByP").checked = PL.byP;
+  if (p.per) { $("plPer").value = p.per; $("plEnd").value = ""; PL.last = "per"; }
+  else if (t.due && t.due >= st) { $("plEnd").value = dmyOf(t.due); PL.last = "end"; $("plPer").value = ""; }
+  else { $("plPer").value = 10; $("plEnd").value = ""; PL.last = "per"; }
+  $("plDue").checked = !!p.setDue;
+  var h = ""; for (var k = 1; k <= 7; k++) { var dn = k % 7; h += '<label style="margin-right:6px"><input type="checkbox" data-pd="' + dn + '" style="height:auto"' + (PL.days[dn] ? " checked" : "") + "> " + LT.DAYS[dn] + "</label>"; } $("plDays").innerHTML = h;
+  $("plH").innerHTML = "&#128197; Plan by day &ndash; " + esc((t.code ? t.code + " " : "") + t.title); $("plClear").style.display = t.plan ? "" : "none";
+  var s = planState(t); $("plState").innerHTML = s ? '<span class="' + (s.diff < 0 ? "bad" : "ok") + '"><b>The kept plan:</b> ' + s.planned + " planned by today &middot; " + s.done + " done &rarr; " + (s.diff < 0 ? "<b>" + -s.diff + " behind</b>" : s.diff > 0 ? s.diff + " ahead" : "on plan") + "</span>" : '<span class="muted">Type how many items a day (or the date to finish by): you see which items get done each day, and when the last one is done.</span>';
+  $("pl").style.display = "block"; plDraw(); }
+function plRead() { var st = parseDate($("plStart").value) || LT.today(); PL.byP = $("plByP").checked; var anyDay = false; for (var i = 0; i < 7; i++) if (PL.days[i]) anyDay = true; if (!anyDay) PL.days = [0, 1, 1, 1, 1, 1, 0];
+  st = nextWork(st, PL.days, true); var per = Math.floor(+$("plPer").value) || 0, end = parseDate($("plEnd").value);
+  if (PL.last == "end" && end) { per = Math.max(1, plNeed(PL.t, st, end, PL.byP, PL.days) || 1); $("plPer").value = per; }
+  if (per < 1) per = 1; return { start: st, per: per }; }
+function shortItem(x) { var s = x.dwg || x.title || x.code || "", m = /-(\d{4,6})(?:[-\s]|$)/.exec(s); return m ? m[1] : (x.code || s).substring(0, 24); }
+function plDraw() { var r = plRead(), t = PL.t, c = plCalc(t, r.start, r.per, PL.byP, PL.days), td = LT.today(), done = 0, all = 0, i;
+  for (i = 0; i < t.subs.length; i++) { if (t.subs[i].listGone) continue; all++; if (t.subs[i].status == "Done") done++; }
+  PL.calc = c; PL.r = r;
+  if (!c.open) { $("plSum").innerHTML = '<span class="ok">&#10004; Every item is done &ndash; nothing to plan.</span>'; $("plTbl").innerHTML = ""; return; }
+  var wd = workBetween(r.start, c.finish, PL.days), late = t.due && c.finish > t.due, need = t.due && t.due >= r.start ? plNeed(t, r.start, t.due, PL.byP, PL.days) : 0;
+  var h = "<b>" + c.open + "</b> to go" + (done ? " (" + done + " of " + all + " done)" : "") + " &middot; <b>" + r.per + "</b> a day" + (PL.byP ? " per person" : "") + " &middot; " + wd + " work day" + (wd == 1 ? "" : "s") + " &rarr; the last one <b>" + esc(LT.fmtDate(c.finish)) + "</b>";
+  if (t.due) h += late ? ' &nbsp;<span class="bad">&#9888; ' + workBetween(isoAdd(t.due, 1), c.finish, PL.days) + " work day(s) after the due date (" + esc(LT.fmtDate(t.due)) + ")</span>" : ' &nbsp;<span class="ok">&#10004; by the due date (' + esc(LT.fmtDate(t.due)) + ")</span>";
+  if (t.due && late) h += '<br><span class="muted">' + (need ? "To finish by the due date: <b>" + need + " a day</b>" + (PL.byP ? " per person" : "") : "The due date has passed &ndash; type a new date in <b>finish by</b> to see what it takes") + "</span>";
+  if (PL.byP) { var wl = []; for (var w in c.who) if (c.who.hasOwnProperty(w)) wl.push(esc(w) + " " + c.who[w].n + " &rarr; " + esc(LT.fmtDate(c.who[w].end))); h += '<br><span class="muted">' + wl.join(" &middot; ") + "</span>"; }
+  $("plSum").innerHTML = h;
+  var cum = done, T = ['<table class="grid"><tr><th>Day</th><th>Items</th><th>Done by then</th><th style="width:130px"></th><th>Which</th></tr>'];
+  for (i = 0; i < c.dates.length; i++) { var d = c.dates[i], L = c.day[d]; cum += L.length; var pc = Math.round(cum * 100 / all), names = [], byw = {}, bw = [];
+    for (var j = 0; j < L.length; j++) { var x = t.subs[L[j]]; names.push(esc(shortItem(x))); if (PL.byP) { var wk = x.who || "(no one)"; byw[wk] = (byw[wk] || 0) + 1; } }
+    for (var q in byw) if (byw.hasOwnProperty(q)) bw.push(esc(q) + " " + byw[q]);
+    T.push('<tr' + (d == td ? ' class="pltoday"' : "") + '><td style="white-space:nowrap"><b>' + esc(LT.fmtDate(d)) + "</b>" + (d == td ? ' <span class="muted small">today</span>' : "") + "</td><td>" + L.length + (bw.length ? ' <span class="muted small">' + bw.join(" &middot; ") + "</span>" : "") + "</td><td>" + cum + " / " + all + '</td><td style="white-space:nowrap"><span class="plbar"><i style="width:' + pc + '%"></i></span> ' + pc + '%</td><td class="muted small" style="white-space:normal">' + names.join(", ") + "</td></tr>"); }
+  $("plTbl").innerHTML = T.join("") + "</table>"; }
+function plText() { var t = PL.t, c = PL.calc, r = PL.r, o = ["Plan: " + (t.code ? t.code + " " : "") + t.title, c.open + " items to go - " + r.per + " a day" + (PL.byP ? " per person" : "") + " - the last one " + LT.fmtDate(c.finish), ""];
+  for (var i = 0; i < c.dates.length; i++) { var L = c.day[c.dates[i]], n = []; for (var j = 0; j < L.length; j++) n.push(shortItem(t.subs[L[j]])); o.push(LT.fmtDate(c.dates[i]) + ": " + L.length + " - " + n.join(", ")); } return o.join("\r\n"); }
+function plApply() { var t = PL.t, c = PL.calc, r = PL.r, i, pre = 0; if (!c || !c.open) { $("pl").style.display = "none"; return; }
+  for (i = 0; i < t.subs.length; i++) { delete t.subs[i].plan; if (t.subs[i].status == "Done" && !t.subs[i].listGone) pre++; }
+  for (var d in c.day) if (c.day.hasOwnProperty(d)) for (var j = 0; j < c.day[d].length; j++) { var x = t.subs[c.day[d][j]]; x.plan = d; if ($("plDue").checked) { x.due = d; delete x.dueText; } }
+  t.plan = { start: r.start, per: r.per, byP: PL.byP, days: PL.days, finish: c.finish, pre: pre, at: LT.today(), setDue: $("plDue").checked };
+  var s = LT.settings(); s.planDays = PL.days; LT.saveSettings(s);
+  $("pl").style.display = "none";
+  if (PL.dlg) { drawSubs(); LT.toast("Plan kept - Save the task to keep it"); } else { LT.taskEvent(t, "Planned: " + r.per + " a day, the last one " + LT.fmtDate(c.finish)); save(); render(); LT.toast("Plan kept: the last one " + LT.fmtDate(c.finish)); } }
+$("ePlan").onclick = function () { readSubs(); if (!work.subs.length) { alert("Add checklist items first (+ Item, From the MIDP or Paste items)."); return; } plOpen(work, true); };
+$("plPer").onkeyup = function () { PL.last = "per"; $("plEnd").value = ""; plDraw(); };
+$("plEnd").onkeyup = function () { PL.last = "end"; if (parseDate($("plEnd").value)) plDraw(); };
+$("plEnd").onchange = function () { PL.last = "end"; plDraw(); };
+$("plStart").onchange = $("plStart").onkeyup = function () { if (parseDate($("plStart").value)) plDraw(); };
+$("plByP").onclick = function () { plDraw(); };
+$("plDays").onclick = function (e) { e = e || window.event; var c = e.target || e.srcElement, d = c.getAttribute && c.getAttribute("data-pd"); if (d == null) return; PL.days[+d] = c.checked ? 1 : 0; plDraw(); };
+$("plCancel").onclick = function () { $("pl").style.display = "none"; };
+$("plOk").onclick = plApply;
+$("plCopy").onclick = function () { if (PL.calc && PL.calc.open) { LT.copyText(plText()); LT.toast("Plan copied - paste it into an email or Teams"); } };
+$("plClear").onclick = function () { var t = PL.t; delete t.plan; for (var i = 0; i < t.subs.length; i++) delete t.subs[i].plan; $("pl").style.display = "none"; if (PL.dlg) drawSubs(); else { save(); render(); } LT.toast("Plan removed"); };
+$("pl").onkeydown = function (e) { e = e || window.event; if (e.keyCode == 27) { $("pl").style.display = "none"; e.cancelBubble = true; return false; } if (e.keyCode == 13) { e.cancelBubble = true; return false; } };
+
+/* ---------- snips: screenshots kept with a task (no task folder needed) ----------
+   Win+Shift+S, then Ctrl+V: the HTA's engine (IE11) puts the picture into an editable box as data:image/png;base64 -
+   it is saved as a PNG in data\snips\<task> (or kept in the data if this PC blocks writing pictures). t.snips = [{ id, file | data, at, note }] */
+var SNIP = null;
+function anyOv() { var o = document.querySelectorAll(".ov"); for (var i = 0; i < o.length; i++) if (o[i].style.display == "block") return true; return false; }
+function snipArm(target) { SNIP = target; var c = $("snipCatch"); c.innerHTML = ""; try { c.focus(); } catch (e) { } }
+function snipMake(task, dataUri) { var nw = new Date(), at = LT.today() + " " + LT.pad(nw.getHours()) + ":" + LT.pad(nw.getMinutes()), s = { id: LT.uid("s"), at: at, note: "" },
+    p = LT.dataPath("snips\\" + (task.id || "x") + "\\" + s.id + ".png");
+  try { LT.writeBinary(p, dataUri); s.file = p; } catch (e) { s.data = dataUri; } return s; }
+function snipSrc(s) { return s.data ? s.data : "file:///" + s.file.replace(/\\/g, "/").replace(/#/g, "%23"); }
+function snipDone() { var c = $("snipCatch"), im = c.getElementsByTagName("img"), src = im.length ? im[0].src : "", tg = SNIP || {}; c.innerHTML = ""; SNIP = null;
+  if (!src || !/^data:image\//.test(src)) { if (tg.to) LT.toast("No picture on the clipboard - snip with Win+Shift+S, then Ctrl+V (or + Picture file...)"); return false; }
+  snipAdd(tg, src); return true; }
+function snipAdd(tg, src) {
+  if (tg.to == "dlg" && work) { work.snips = work.snips || []; work.snips.push(snipMake(work, src)); drawSnips(); LT.toast("Snip added - it is kept when you Save"); return; }
+  if (tg.to == "task" && tg.t && !tg.t.fromDelegate) { var t = tg.t; t.snips = t.snips || []; t.snips.push(snipMake(t, src)); LT.taskEvent(t, "Snip added"); save(); render(); LT.toast("Snip kept with " + (t.code || t.title) + " - " + t.snips.length + " snip(s)"); return; }
+  edit(null); work.snips = [snipMake(work, src)]; drawSnips(); LT.toast("A new task from your snip - type what it is, then Save");
+  try { $("eTitle").focus(); } catch (e) { } }
+$("snipCatch").onpaste = function (e) { e = e || window.event; var cd = e.clipboardData, items = cd && cd.items;   /* other browsers: the picture comes with the paste event */
+  if (items) for (var i = 0; i < items.length; i++) if (/^image\//.test(items[i].type) && window.FileReader) { var f = items[i].getAsFile(), r = new FileReader(), tg = SNIP; SNIP = null; r.onload = function () { $("snipCatch").innerHTML = ""; snipAdd(tg || {}, r.result); }; r.readAsDataURL(f); if (e.preventDefault) e.preventDefault(); return false; }
+  window.setTimeout(snipDone, 60); };   /* IE11 (the HTA): the picture lands in the box */
+function drawSnips() { var L = (work && work.snips) || [], h = [];
+  for (var i = 0; i < L.length; i++) h.push('<div class="snp" data-sv="' + i + '" title="' + esc((L[i].note ? L[i].note + " - " : "") + L[i].at + " - click to see it big") + '"><img src="' + esc(snipSrc(L[i])) + '" alt=""><span class="snx" data-sx="' + i + '" title="Remove this snip">&times;</span></div>');
+  $("eSnips").innerHTML = h.join("") || '<span class="muted small">No snips yet.</span>'; }
+$("eSnips").onclick = function (e) { e = e || window.event; var t = e.target || e.srcElement, x = LT.up(t, "data-sx"), v = LT.up(t, "data-sv");
+  if (x) { if (confirm("Remove this snip from the task?")) { work.snips.splice(+x.getAttribute("data-sx"), 1); drawSnips(); } return; }
+  if (v) svOpen(null, work.snips, +v.getAttribute("data-sv")); };
+$("eSnipP").onclick = function () { snipArm({ to: "dlg" }); LT.toast("Now Ctrl+V"); };
+$("eSnipF").onclick = function () { LT.pickFile(function (p) { if (!/\.(png|jpe?g|gif|bmp)$/i.test(p)) { alert("Pick a picture (PNG, JPG, GIF or BMP)."); return; }
+  work.snips = work.snips || []; var s = { id: LT.uid("s"), at: LT.today(), note: LT.fso.GetFileName(p) }, d = LT.dataPath("snips\\" + work.id + "\\" + s.id + p.substring(p.lastIndexOf(".")).toLowerCase());
+  try { LT.mkdirs(LT.fso.GetParentFolderName(d)); LT.fso.CopyFile(p, d, true); s.file = d; } catch (e) { s.file = p; } work.snips.push(s); drawSnips(); }); };
+/* the viewer: big, a note each, previous / next, delete, open */
+var SV = { t: null, L: [], i: 0 };
+function svOpen(t, L, i) { if (!L || !L.length) return; SV = { t: t, L: L, i: i }; svShow(); $("sv").style.display = "block"; }
+function svShow() { var s = SV.L[SV.i]; if (!s) { $("sv").style.display = "none"; return; }
+  $("svH").innerHTML = "&#128247; Snip " + (SV.i + 1) + " of " + SV.L.length + (SV.t ? ' &middot; <span class="muted">' + esc((SV.t.code || "") + " " + SV.t.title) + "</span>" : "") + ' <span class="muted small">' + esc(s.at) + "</span>";
+  $("svImg").src = snipSrc(s); $("svNote").value = s.note || ""; $("svPrev").disabled = SV.i == 0; $("svNext").disabled = SV.i >= SV.L.length - 1; $("svOpen").style.display = s.file ? "" : "none"; }
+function svKeep() { var s = SV.L[SV.i]; if (!s) return; var v = LT.trim($("svNote").value); if (v != (s.note || "")) { s.note = v; if (SV.t) save(); else drawSnips(); } }
+$("svPrev").onclick = function () { svKeep(); if (SV.i > 0) { SV.i--; svShow(); } }; $("svNext").onclick = function () { svKeep(); if (SV.i < SV.L.length - 1) { SV.i++; svShow(); } };
+$("svClose").onclick = function () { svKeep(); $("sv").style.display = "none"; if (SV.t) render(); };
+$("svOpen").onclick = function () { var s = SV.L[SV.i]; if (s && s.file) try { LT.open(s.file); } catch (e) { alert("Couldn't open:\n" + s.file); } };
+$("svDel").onclick = function () { if (!confirm("Remove this snip from the task?")) return; SV.L.splice(SV.i, 1); if (SV.t) { LT.taskEvent(SV.t, "Snip removed"); save(); render(); } else drawSnips(); if (SV.i >= SV.L.length) SV.i = SV.L.length - 1; if (SV.i < 0) $("sv").style.display = "none"; else svShow(); };
+$("sv").onkeydown = function (e) { e = e || window.event; var tg = (e.target || e.srcElement).tagName; if (e.keyCode == 27) { $("svClose").onclick(); e.cancelBubble = true; return false; }
+  if (tg != "INPUT" && e.keyCode == 37) $("svPrev").onclick(); if (tg != "INPUT" && e.keyCode == 39) $("svNext").onclick(); };
 
 /* called by the main window */
 window.ltTheme = function () { look(); render(); };

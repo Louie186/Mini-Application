@@ -19,8 +19,8 @@
 -->
 <style>
 #app{display:flex;flex-direction:column;height:100%}
-#top,#views,#filters{flex:none}
-#main{flex:1 1 auto;overflow:auto;min-height:0}
+#top,#views,#filters,#selBar{flex:none}   /* (the selection bar must never be squashed by a long list) */
+#main{flex:1 1 auto;overflow:auto;overflow-y:scroll;min-height:0}   /* the scroll bar always there: columns stay put when a task is opened or folded */
 .lbl{display:inline-block;margin:0 6px 6px 0;vertical-align:middle}
 tr.task td{font-weight:bold}
 td.it{padding-left:28px}

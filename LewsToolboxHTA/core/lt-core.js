@@ -885,8 +885,12 @@ var LT = (function () {
     return o; };
 
   /* ---------- version + "What's new" (shown once after an update; newest first) ---------- */
-  L.VERSION = "2026.12.31";
+  L.VERSION = "2026.12.32";
   L.WHATS_NEW = [
+    { v: "2026.12.32", items: [
+      "Folder Check > Two folders: the plan is a short summary for any number of files - one line per group (\u2714 new here \u00b7 \u21bb newer revision \u00b7 \u21e7 yours is newer \u00b7 = already there \u00b7 \u26a0 need a look \u00b7 \u2716 can't go). Click a line to see its files; one choice changes the whole group",
+      "Two folders: a newer revision coming in now moves ALL the older ones there to _Superseded by itself (T0 and the one with no revision in its name) - \"T1 replaces T0 + no rev\". Keep both / skip are still there",
+      "Two folders: after the run, older revisions still next to the new ones are offered to _Superseded. Undo puts everything back; the CSV log lists the old revisions moved and what was skipped"] },
     { v: "2026.12.31", items: [
       "Tasks and Delegate share ONE checklist: tick, re-assign, re-date, add or delete an item in either tab and the other shows it straight away - the same progress in both",
       "One code for both: a delegated task keeps its Tasks code (TL-028, items TL-028.1...). Older delegated tasks take their Tasks code too - replies to older packs (T004...) still find them. A code used by a different task in the other tab is flagged (\u26a0)",

@@ -524,6 +524,9 @@ Five views (pick the folder once – every view uses it), plus **🔧 Tools ▾*
     - ✔ **ready**
     - ⚠ **already there** (yours is newer / the one there is newer / the same file) → *replace the one there* · *keep both* (… (2).pdf) · *skip* – the safe choice is picked for you
     - ⚠ **the same drawing with another revision** (…-30140-T1 there, you have -T2) or **the same file under another name** (spaces, dots, dashes, *Copy (2)*) → *keep both* · *old one to _Superseded, then copy / move* · *skip*
+    - **Many files (500+):** the plan is a short summary – one line per group: **✔ new here** (copy) · **↻ newer revision** (the older ones there → `_Superseded`) · **⇧ same name, yours newer** (replace) · **= already there, the same** (skip) · **⚠ need a look** (opened, decide each) · **✖ can't go**. Click a line to see its files; the drop-down on the line changes the whole group
+    - **All older versions go:** T1 coming in moves *every* older one there – T0 **and** the file with no revision in its name (`…-40920.pdf`) – "T1 replaces T0 + no rev"
+    - **After the run:** if older revisions are still next to the new ones, it asks to move them to `_Superseded` too. **↶ Undo** brings everything back; the CSV log in Exports lists them
     - ✖ **can't**: open in another program (Move), not there any more, can't write in that folder, path too long – **skipped, the rest goes ahead**; also *not enough space* on the target drive
     - **↻ Check again** (e.g. after closing the file) · **Clear**
   - **▶ Copy 5 · skip 1** runs it; both sides refresh; **↶ Undo last run** (moved files go back, copies go, replaced files come back); a CSV log in your exports folder

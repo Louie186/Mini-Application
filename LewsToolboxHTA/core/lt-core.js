@@ -885,8 +885,11 @@ var LT = (function () {
     return o; };
 
   /* ---------- version + "What's new" (shown once after an update; newest first) ---------- */
-  L.VERSION = "2026.12.33";
+  L.VERSION = "2026.12.34";
   L.WHATS_NEW = [
+    { v: "2026.12.34", items: [
+      "Tasks > Checklist view: a \"Plan day\" column on a planned task (from Plan by day) - Today in colour, a day that passed and isn't done in red \u26a0. Filter it like Excel (tick the days you want) or sort by it",
+      "Checklist view: a quick pick next to Everyone - Plan: today \u00b7 next work day \u00b7 this week \u00b7 late \u00b7 not planned"] },
     { v: "2026.12.33", items: [
       "Tasks: snips - keep a screenshot with a task, no task folder needed. Win+Shift+S, then Ctrl+V: in the task window, on a clicked task, or with nothing clicked = a new task from the snip (a message from Teams or an email). \ud83d\udcf7 on the task - click to see it big, add a note, previous / next",
       "Tasks: \ud83d\udcc5 Plan by day (task window, or right-click a task) - how many items a day (or finish by a date), which items each day, when the last one is done, a day per person, your work days. Keep the plan: the list shows \ud83d\udcc5 4 behind / 2 ahead. Copy as text for an email",

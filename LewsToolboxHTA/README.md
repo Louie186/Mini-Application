@@ -168,6 +168,7 @@ Three steps on screen. Nothing changes on disk until you click **▶ Preview and
   - Says if it ends after the due date, and what a day it would take to make it
   - **Keep this plan** → each item gets its day (tick *also set each item's Due* to put it in Calendar / Week plan / Delegate); the list shows **📅 4 behind** / **2 ahead** / **on plan**
   - **Copy as text** – the plan for an email or Teams
+  - **In the Checklist view:** a **Plan day** column (Today in colour, a passed day not done in red ⚠) – filter it like Excel (tick the days) or sort by it; the **Plan:** pick shows *today · next work day · this week · late · not planned*
 - **🚆 Journey** – what one task went through, drawn like a train line to the finish flag (task window → **🚆 Journey**, right-click a task, or the Workflow side panel):
   - Each **stop** is a tab the task passed through: Created (Tasks) → Checklist (Register / From the MIDP) → Task folder → Delegated → Transmittal sent → Sent back / Work came back (Delegate) → Folder checked → Milestone → **Finish**
   - **Blue** = done · **red** = a problem (sent back, on hold) · **filled** = where it is now · **grey** = still to come (its milestone, then Finish with the due date)

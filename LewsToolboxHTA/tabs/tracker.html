@@ -27,7 +27,7 @@
 .plit{padding:3px 8px;margin:1px 0;cursor:grab;-ms-user-select:none;user-select:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.plinf{font-size:.8em;margin-left:6px}
 .pnsum{padding:6px 14px 8px}.pnwrap{display:flex;height:calc(100% - 96px);min-height:360px;padding:0 14px 12px}.pnleft{flex:0 0 400px;display:flex;flex-direction:column;margin-right:12px;min-height:0}.pnlh{flex:none;padding:6px 8px;font-weight:600}.pnlist{flex:1 1 auto;overflow:auto;min-height:0}
 .pncal{flex:1 1 auto;overflow:auto;min-width:0}.pncg{border-collapse:separate;border-spacing:4px;width:100%;table-layout:fixed}.pncg th{font-size:.8em;text-align:left;padding:2px 6px}
-.pnd{vertical-align:top;height:86px;padding:4px 5px}.pndh{font-size:.85em;margin-bottom:3px;white-space:nowrap}.pnn{font-size:.85em;padding:0 6px;margin-left:4px}.pnc{font-size:.8em;padding:1px 5px;margin:1px 0;cursor:grab;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;-ms-user-select:none;user-select:none}.pnday{font-size:.78em;margin-left:6px}
+.pnd{vertical-align:top;height:86px;padding:4px 5px}.pnbox{height:150px;overflow-x:hidden;overflow-y:auto}.pndh{font-size:.85em;margin-bottom:3px;white-space:nowrap}.pnn{font-size:.85em;padding:0 6px;margin-left:4px}.pnc{font-size:.8em;padding:1px 5px;margin:1px 0;cursor:grab;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;-ms-user-select:none;user-select:none}.pnday{font-size:.78em;margin-left:6px}
 #snipCatch{position:fixed;left:-3000px;top:0;width:40px;height:40px;overflow:hidden;opacity:0}
 #eSnips{display:flex;flex-wrap:wrap;margin-bottom:4px}#eSnips .snp{position:relative;width:132px;height:84px;margin:0 8px 8px 0;cursor:zoom-in;overflow:hidden;text-align:center}#eSnips .snp img{max-width:130px;max-height:82px}#eSnips .snx{position:absolute;right:2px;top:0;padding:0 5px;cursor:pointer;font-weight:bold}
 .snc{cursor:zoom-in}
@@ -2112,14 +2112,19 @@ $("plTbl").onmousedown = function (e) { e = e || window.event; var it = LT.up(e.
 
 /* ---------- drag with the mouse (works the same in the HTA): a label follows the mouse, the day under it lights up ---------- */
 var DRG = null;
+function dragStop() { if (DRG && DRG.hot) dragHot(null); DRG = null; var g = $("dgGhost"); if (g) g.style.display = "none"; }
 function dragBegin(e, label, drop) { DRG = { x: e.clientX, y: e.clientY, on: false, label: label, drop: drop, hot: null }; }
 function dragHot(el) { if (DRG.hot && DRG.hot !== el) DRG.hot.className = DRG.hot.className.replace(/\s*dghot/g, ""); if (el && el !== DRG.hot) el.className += " dghot"; DRG.hot = el; }
 function dragTarget(e) { var g = $("dgGhost"); g.style.display = "none"; var el = document.elementFromPoint(e.clientX, e.clientY); g.style.display = DRG.on ? "block" : "none"; return el ? LT.up(el, "data-pday") : null; }
-(function () { var mv = function (e) { e = e || window.event; if (!DRG) return; if (!DRG.on && Math.abs(e.clientX - DRG.x) + Math.abs(e.clientY - DRG.y) < 7) return;
+(function () { var mv = function (e) { e = e || window.event; if (!DRG || DRG.was) return;
+    /* the button was let go somewhere we did not hear it (outside the window, a dialog): stop, no leftover box */
+    if (e.buttons === 0) { dragStop(); return; }
+    if (!DRG.on && Math.abs(e.clientX - DRG.x) + Math.abs(e.clientY - DRG.y) < 7) return;
     var g = $("dgGhost"); if (!DRG.on) { DRG.on = true; g.innerHTML = "&#8693; " + esc(DRG.label); } g.style.display = "block"; g.style.left = (e.clientX + 14) + "px"; g.style.top = (e.clientY + 10) + "px"; dragHot(dragTarget(e)); },
-  up = function (e) { e = e || window.event; if (!DRG) return; var d = DRG; if (!d.on) { DRG = null; return; } var tg = dragTarget(e); dragHot(null); $("dgGhost").style.display = "none"; DRG = { was: true }; window.setTimeout(function () { if (DRG && DRG.was) DRG = null; }, 0);
+  up = function (e) { e = e || window.event; if (!DRG || DRG.was) return; var d = DRG; if (!d.on) { DRG = null; return; } var tg = dragTarget(e); dragHot(null); $("dgGhost").style.display = "none"; DRG = { was: true }; window.setTimeout(function () { if (DRG && DRG.was) DRG = null; }, 0);
     if (tg) d.drop(tg.getAttribute("data-pday")); };
-  if (document.addEventListener) { document.addEventListener("mousemove", mv, false); document.addEventListener("mouseup", up, false); } else { document.attachEvent("onmousemove", mv); document.attachEvent("onmouseup", up); } })();
+  var esc0 = function (e) { e = e || window.event; if (DRG && DRG.on && e.keyCode == 27) dragStop(); };
+  if (document.addEventListener) { document.addEventListener("mousemove", mv, false); document.addEventListener("mouseup", up, false); document.addEventListener("keydown", esc0, false); window.addEventListener("blur", function () { if (DRG && DRG.on) dragStop(); }, false); } else { document.attachEvent("onmousemove", mv); document.attachEvent("onmouseup", up); document.attachEvent("onkeydown", esc0); } })();
 
 /* ---------- 📅 Planner: a big task's drawings on the left, a calendar on the right - drag one or many to a day; the report for the client / your boss ---------- */
 var PN = { sel: {}, last: null };
@@ -2159,14 +2164,16 @@ function plannerView() { var ts = pnTasks(), t = pnTask(), i, h = [];
   h.push('<table class="pncg"><tr>'); for (c = 0; c < cols.length; c++) h.push("<th>" + LT.DAYS[cols[c]] + "</th>"); h.push("</tr>");
   var wk = D(rg.from), guard = 0; while (LT.iso(wk) <= rg.to && guard++ < 60) { h.push("<tr>"); for (c = 0; c < cols.length; c++) { var dd0 = new Date(wk.getTime()); dd0.setDate(wk.getDate() + ((cols[c] + 6) % 7)); var d = LT.iso(dd0), L = by[d] || [], nd = 0, chips = [];
       for (var j = 0; j < L.length; j++) { var s = t.subs[L[j]], inf = plInfo(s); if (s.status == "Done") nd++; chips.push('<div class="pnc' + (PN.sel[L[j]] ? " sel" : "") + (s.status == "Done" ? " pldone" : d < td ? " pnlate" : "") + '" data-pi="' + L[j] + '" title="' + esc(s.title + (inf ? "\n" + inf : "") + (s.who ? "\n" + s.who : "")) + '"><b>' + esc(shortItem(s)) + "</b>" + (inf ? ' <span class="plinf">' + esc(inf) + "</span>" : "") + (s.status == "Done" ? " &#10004;" : "") + "</div>"); }
-      h.push('<td class="pnd' + (d == td ? " pntoday" : "") + (d < td ? " pnpast" : "") + '" data-pday="' + d + '"><div class="pndh"><b>' + dd0.getDate() + " " + LT.MON[dd0.getMonth()] + "</b>" + (L.length ? ' <span class="pnn" title="planned / done">' + L.length + (nd ? " &middot; " + nd + "&#10004;" : "") + "</span>" : "") + (t.due == d ? ' <span class="bad small" title="The task is due">due</span>' : "") + "</div>" + chips.join("") + "</td>"); }
+      h.push('<td class="pnd' + (d == td ? " pntoday" : "") + (d < td ? " pnpast" : "") + '" data-pday="' + d + '"><div class="pndh"><b>' + dd0.getDate() + " " + LT.MON[dd0.getMonth()] + "</b>" + (L.length ? ' <span class="pnn" title="planned / done">' + L.length + (nd ? " &middot; " + nd + "&#10004;" : "") + "</span>" : "") + (t.due == d ? ' <span class="bad small" title="The task is due">due</span>' : "") + "</div><div class=\"pnbox\">" + chips.join("") + "</div></td>"); }
     h.push("</tr>"); wk.setDate(wk.getDate() + 7); }
   h.push("</table></div></div>");
   var sl = $("pnLeftS") ? $("pnLeftS").scrollTop : 0, sc = document.querySelector(".pncal") ? document.querySelector(".pncal").scrollTop : 0;
   $("main").innerHTML = h.join(""); $("hint").innerHTML = "";
   var ls = document.querySelector(".pnlist"); if (ls) { ls.id = "pnLeftS"; ls.scrollTop = PN.sl || 0; } var cs0 = document.querySelector(".pncal"); if (cs0) cs0.scrollTop = PN.sc || 0;
+  var bx = document.querySelectorAll(".pnbox"); for (var q = 0; q < bx.length; q++) { var bd = bx[q].parentNode.getAttribute("data-pday"); if (PN.bs && PN.bs[bd]) bx[q].scrollTop = PN.bs[bd]; }
   pnBind(t); }
-function pnKeepScroll() { var ls = $("pnLeftS"), cs = document.querySelector(".pncal"); PN.sl = ls ? ls.scrollTop : 0; PN.sc = cs ? cs.scrollTop : 0; }
+function pnKeepScroll() { var ls = $("pnLeftS"), cs = document.querySelector(".pncal"); PN.sl = ls ? ls.scrollTop : 0; PN.sc = cs ? cs.scrollTop : 0;
+  PN.bs = {}; var bx = document.querySelectorAll(".pnbox"); for (var q = 0; q < bx.length; q++) if (bx[q].scrollTop) PN.bs[bx[q].parentNode.getAttribute("data-pday")] = bx[q].scrollTop; }
 /* move items to a day ("" = not planned): the task gets a plan if it had none */
 function pnMove(t, L, day) { var i; for (i = 0; i < L.length; i++) { var x = t.subs[L[i]]; if (!x) continue; if (day) x.plan = day; else delete x.plan; }
   var fin = "", pre = 0, any = false; for (i = 0; i < t.subs.length; i++) { var y = t.subs[i]; if (y.plan) { any = true; if (y.plan > fin) fin = y.plan; } else if (y.status == "Done") pre++; }
@@ -2174,7 +2181,7 @@ function pnMove(t, L, day) { var i; for (i = 0; i < L.length; i++) { var x = t.s
   PN.sel = {}; pnKeepScroll(); save(); render(); LT.toast(L.length + " drawing(s) " + (day ? "planned for " + LT.fmtDate(day) : "taken off the plan")); }
 function pnOrder(t) { var o = PN.left.slice(0), td = []; for (var i = 0; i < t.subs.length; i++) if (t.subs[i].plan && o.indexOf(i) < 0) td.push(i); td.sort(function (a, b) { var x = t.subs[a].plan, y = t.subs[b].plan; return x < y ? -1 : x > y ? 1 : a - b; }); return o.concat(td); }
 function pnBind(t) {
-  $("pnT").onchange = function () { data.pnTask = this.value; PN.sel = {}; PN.sl = PN.sc = 0; save(); render(); };
+  $("pnT").onchange = function () { data.pnTask = this.value; PN.sel = {}; PN.sl = PN.sc = 0; PN.bs = {}; save(); render(); };
   if (!t) return;
   $("pnShow").onchange = function () { data.pnShow = this.value; PN.sel = {}; save(); render(); };
   var qt = null; $("pnQ").onkeyup = function () { var v = this.value; if (qt) window.clearTimeout(qt); qt = window.setTimeout(function () { data.pnQ = v; pnKeepScroll(); render(); var q = $("pnQ"); if (q) { q.focus(); try { q.setSelectionRange(v.length, v.length); } catch (e) { } } }, 300); };

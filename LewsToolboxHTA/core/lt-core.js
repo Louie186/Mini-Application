@@ -885,8 +885,11 @@ var LT = (function () {
     return o; };
 
   /* ---------- version + "What's new" (shown once after an update; newest first) ---------- */
-  L.VERSION = "2026.12.35";
+  L.VERSION = "2026.12.36";
   L.WHATS_NEW = [
+    { v: "2026.12.36", items: [
+      "Tasks > Planner: every day in the calendar stays the same size - a day with many drawings scrolls inside (and keeps its place after a drop)",
+      "Planner: fixed a small \u21f5 box that could stay on screen after dropping drawings. Esc cancels a drag"] },
     { v: "2026.12.35", items: [
       "Tasks > Plan by day: click \u25b8 on a day (or \u25b8 in the header for all) to see its drawings - number, description and Tower \u00b7 Typology \u00b7 Model in small text. Click to pick (Ctrl / Shift for many) and drag them onto another day",
       "Tasks: new \ud83d\udcc5 Planner view - the drawings on the left, a calendar on the right. Drag one or many onto a day; drag back to the left = not planned. \u26a1 Spread automatically fills it for you; double-click a drawing = Done",

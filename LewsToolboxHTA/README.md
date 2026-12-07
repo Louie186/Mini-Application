@@ -172,7 +172,8 @@ Three steps on screen. Nothing changes on disk until you click **▶ Preview and
   - **In the Checklist view:** a **Plan day** column (Today in colour, a passed day not done in red ⚠) – filter it like Excel (tick the days) or sort by it; the **Plan:** pick shows *today · next work day · this week · late · not planned*
 - **📅 Planner** view (Tasks → **📅 Planner**) – plan a big task day by day, by dragging:
   - Pick the task at the top. **Left**: its drawings (*not planned yet*, or *all*), with a search box. **Right**: a calendar of work days – each day shows how many, done ✔, and *due* on the due date
-  - **Drag** a drawing onto a day – click to pick, **Ctrl / Shift** for many, **Ctrl+A** for all on the left. Drag a day's drawing back to the left = not planned. **Double-click** = Done
+  - Every day is the **same size** – a day with many drawings **scrolls inside** (it keeps its place after a drop)
+  - **Drag** a drawing onto a day (**Esc** cancels) – click to pick, **Ctrl / Shift** for many, **Ctrl+A** for all on the left. Drag a day's drawing back to the left = not planned. **Double-click** = Done
   - **⚡ Spread automatically…** opens Plan by day to fill it for you; **+ week** adds more weeks
   - The top line: items · done · to go · last planned day (and if it beats the due date) · today *done / planned* · **ahead / behind**
   - **Reports** for the client or your lead – *what can we finish each day?*:

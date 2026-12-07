@@ -55,4 +55,12 @@ module.exports = async ({ page, out }) => {
   const pg = await page.context().newPage(); await pg.setViewportSize({ width: 1100, height: 800 }); await pg.goto('file:///tmp/claude-0/plan-report.html'); await pg.waitForTimeout(300);
   ok(await pg.evaluate(() => /last planned day/.test(document.body.innerText) && document.querySelectorAll('tr').length >= 5), 'the report page: the numbers on top, a row per day with its drawings');
   await pg.screenshot({ path: out + '/m_plan_report.png' }); await pg.close();
+  // every day the same size; a full day scrolls inside; no box left behind after a drop
+  await t.evaluate(() => { const x = data.tasks.find(k => k.id == window.__id); for (let i = 6; i < 24; i++) if (x.subs[i].status != 'Done') x.subs[i].plan = '2026-12-09'; save(); render(); });
+  ok(await t.evaluate(() => { const a = document.querySelector('.pnd[data-pday="2026-12-09"]'), b = document.querySelector('.pnd[data-pday="2026-12-10"]'), bx = a.querySelector('.pnbox'); return Math.abs(a.offsetHeight - b.offsetHeight) < 3 && bx.scrollHeight > bx.clientHeight + 20; }), 'a day with many drawings keeps the same size as the others - its list scrolls inside');
+  await t.evaluate(() => { document.querySelector('.pnd[data-pday="2026-12-09"] .pnbox').scrollTop = 60; });
+  await t.click('.pnd[data-pday="2026-12-09"] .pnc >> nth=10'); await drag('.pnd[data-pday="2026-12-09"] .pnc.sel', '.pnd[data-pday="2026-12-15"]');
+  await page.mouse.move(fr.x + 700, fr.y + 500, { steps: 3 }); await page.waitForTimeout(100);
+  ok(await t.evaluate(() => $('dgGhost').style.display == 'none' && !DRG && document.querySelectorAll('.pnd[data-pday="2026-12-15"] .pnc').length == 1 && document.querySelector('.pnd[data-pday="2026-12-09"] .pnbox').scrollTop > 0), 'after a drop and moving the mouse: no ⇵ box left on screen; the day keeps its scroll');
+  await page.screenshot({ path: out + '/m_planner_scroll.png' });
 };

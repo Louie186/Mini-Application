@@ -168,7 +168,17 @@ Three steps on screen. Nothing changes on disk until you click **▶ Preview and
   - Says if it ends after the due date, and what a day it would take to make it
   - **Keep this plan** → each item gets its day (tick *also set each item's Due* to put it in Calendar / Week plan / Delegate); the list shows **📅 4 behind** / **2 ahead** / **on plan**
   - **Copy as text** – the plan for an email or Teams
+  - **▸ on a day** (▸ in the header = all days) – its drawings show underneath: number, description and **Tower · Typology · Model** in small text. Click to pick (**Ctrl** / **Shift** for many), then **drag** onto another day. After a move the plan is *by hand* – **↺ Spread again** starts over
   - **In the Checklist view:** a **Plan day** column (Today in colour, a passed day not done in red ⚠) – filter it like Excel (tick the days) or sort by it; the **Plan:** pick shows *today · next work day · this week · late · not planned*
+- **📅 Planner** view (Tasks → **📅 Planner**) – plan a big task day by day, by dragging:
+  - Pick the task at the top. **Left**: its drawings (*not planned yet*, or *all*), with a search box. **Right**: a calendar of work days – each day shows how many, done ✔, and *due* on the due date
+  - **Drag** a drawing onto a day – click to pick, **Ctrl / Shift** for many, **Ctrl+A** for all on the left. Drag a day's drawing back to the left = not planned. **Double-click** = Done
+  - **⚡ Spread automatically…** opens Plan by day to fill it for you; **+ week** adds more weeks
+  - The top line: items · done · to go · last planned day (and if it beats the due date) · today *done / planned* · **ahead / behind**
+  - **Reports** for the client or your lead – *what can we finish each day?*:
+    - **Copy report** – where it stands and the target per day, ready to paste in an email / Teams
+    - **Excel** – a CSV in Exports: one row per day and one per drawing
+    - **Report page** – a clean page in Exports (print → PDF): the numbers, then each day with its drawings
 - **🚆 Journey** – what one task went through, drawn like a train line to the finish flag (task window → **🚆 Journey**, right-click a task, or the Workflow side panel):
   - Each **stop** is a tab the task passed through: Created (Tasks) → Checklist (Register / From the MIDP) → Task folder → Delegated → Transmittal sent → Sent back / Work came back (Delegate) → Folder checked → Milestone → **Finish**
   - **Blue** = done · **red** = a problem (sent back, on hold) · **filled** = where it is now · **grey** = still to come (its milestone, then Finish with the due date)

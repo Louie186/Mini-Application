@@ -14,14 +14,14 @@ module.exports = async ({ page, out }) => {
   ok(await t.evaluate(() => $('pl').style.display == 'block' && $('plEnd').value == '11/12/2026' && +$('plPer').value == 16), 'Plan by day opens on the due date (Fri 11 Dec): 80 to go in 5 work days = 16 a day');
   ok(await t.evaluate(() => /80<\/b> to go \(28 of 108 done\)/.test($('plSum').innerHTML) && /Fri 11 Dec/.test($('plSum').innerText) && /by the due date/.test($('plSum').innerText)), '... "80 to go (28 of 108 done) · 16 a day · 5 work days → the last one Fri 11 Dec ✔ by the due date"');
   await t.fill('#plPer', '10'); await t.evaluate(() => $('plPer').onkeyup());
-  ok(await t.evaluate(() => PL.calc.finish == '2026-12-16' && PL.calc.dates.length == 8 && !PL.calc.dates.some(d => d == '2026-12-12' || d == '2026-12-13')), '10 a day: 8 work days, weekend skipped - the last one Wed 16 Dec');
+  ok(await t.evaluate(() => PL.g.finish == '2026-12-16' && PL.g.dates.filter(d => PL.g.day[d].length).length == 8 && !PL.g.dates.some(d => d == '2026-12-12' || d == '2026-12-13')), '10 a day: 8 work days, weekend skipped - the last one Wed 16 Dec');
   ok(await t.evaluate(() => /3 work day\(s\) after the due date/.test($('plSum').innerText) && /To finish by the due date: 16 a day/.test($('plSum').innerText)), '... "⚠ 3 work days after the due date · To finish by the due date: 16 a day"');
-  ok(await t.evaluate(() => { const r = document.querySelectorAll('#plTbl tr'); return r.length == 9 && /Mon 7 Dec/.test(r[1].innerText) && /38 \/ 108/.test(r[1].innerText) && /30128/.test(r[1].innerText); }), 'day by day: Mon 7 Dec - 10 items (30128…), 38 / 108 done by then');
+  ok(await t.evaluate(() => { const r = document.querySelectorAll('#plTbl tr'); return r.length == 11 && /Mon 7 Dec/.test(r[1].innerText) && /38 \/ 108/.test(r[1].innerText) && /30128/.test(r[1].innerText); }), 'day by day: Mon 7 Dec - 10 items (30128…), 38 / 108 done by then (+ 2 empty days after the last one, to drop onto)');
   await t.click('#plByP'); await page.waitForTimeout(50);
-  ok(await t.evaluate(() => PL.calc.finish == '2026-12-10' && /Lew 40 → Thu 10 Dec/.test($('plSum').innerText) && /Moataz 40/.test($('plSum').innerText)), 'a day per person: Lew 40 and Moataz 40, 10 a day each → Thu 10 Dec');
+  ok(await t.evaluate(() => PL.g.finish == '2026-12-10' && /Lew 40 → Thu 10 Dec/.test($('plSum').innerText) && /Moataz 40/.test($('plSum').innerText)), 'a day per person: Lew 40 and Moataz 40, 10 a day each → Thu 10 Dec');
   await page.screenshot({ path: out + '/m_plan_by_day.png' });
   await t.evaluate(() => { $('plByP').checked = false; const c = document.querySelector('#plDays input[data-pd="6"]'); c.checked = true; $('plDays').onclick({ target: c }); });
-  ok(await t.evaluate(() => PL.calc.dates.indexOf('2026-12-12') >= 0), 'tick Sat: Saturdays are work days too');
+  ok(await t.evaluate(() => PL.g.day['2026-12-12'] && PL.g.day['2026-12-12'].length > 0), 'tick Sat: Saturdays are work days too');
   await t.evaluate(() => { const c = document.querySelector('#plDays input[data-pd="6"]'); c.checked = false; $('plDays').onclick({ target: c }); $('plByP').checked = false; plDraw(); });
   await t.evaluate(() => { window.__cp = ''; LT.copyText = s => { window.__cp = s; return true; }; }); await t.click('#plCopy');
   ok(await t.evaluate(() => /Mon 7 Dec: 10 - 30128/.test(window.__cp) && /the last one Wed 16 Dec/.test(window.__cp)), 'Copy as text: the plan for an email / Teams');
@@ -34,6 +34,6 @@ module.exports = async ({ page, out }) => {
   await t.click('#main [data-plan]'); await page.waitForTimeout(100);
   ok(await t.evaluate(() => $('pl').style.display == 'block' && /12 done → 2 ahead/.test($('plState').innerText.replace(/\s+/g, ' ')) || /2 ahead/.test($('plState').innerText)), 'click 📅: the plan opens with where it stands');
   await t.evaluate(() => { $('plDue').checked = true; }); await t.click('#plOk');
-  ok(await t.evaluate(() => { const x = data.tasks.find(k => k.id == window.__id); return x.subs[40].due == '2026-12-07' && x.subs[107].due >= '2026-12-14'; }), 'also set each item\'s Due: the planned day becomes the Due (Calendar / Week plan / Delegate)');
+  ok(await t.evaluate(() => { const x = data.tasks.find(k => k.id == window.__id); return x.subs[40].due == '2026-12-08' && x.subs[107].due >= '2026-12-14'; }), 'also set each item\'s Due: the planned day becomes the Due (Calendar / Week plan / Delegate)');
   await t.evaluate(() => LT.today = window.__restore);
 };

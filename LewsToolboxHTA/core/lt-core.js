@@ -885,8 +885,12 @@ var LT = (function () {
     return o; };
 
   /* ---------- version + "What's new" (shown once after an update; newest first) ---------- */
-  L.VERSION = "2026.12.34";
+  L.VERSION = "2026.12.35";
   L.WHATS_NEW = [
+    { v: "2026.12.35", items: [
+      "Tasks > Plan by day: click \u25b8 on a day (or \u25b8 in the header for all) to see its drawings - number, description and Tower \u00b7 Typology \u00b7 Model in small text. Click to pick (Ctrl / Shift for many) and drag them onto another day",
+      "Tasks: new \ud83d\udcc5 Planner view - the drawings on the left, a calendar on the right. Drag one or many onto a day; drag back to the left = not planned. \u26a1 Spread automatically fills it for you; double-click a drawing = Done",
+      "Planner reports: Copy report (target per day, for an email / Teams), Excel (CSV) and a Report page (print to PDF) - what's done, what's left, the target each day, ahead / behind"] },
     { v: "2026.12.34", items: [
       "Tasks > Checklist view: a \"Plan day\" column on a planned task (from Plan by day) - Today in colour, a day that passed and isn't done in red \u26a0. Filter it like Excel (tick the days you want) or sort by it",
       "Checklist view: a quick pick next to Everyone - Plan: today \u00b7 next work day \u00b7 this week \u00b7 late \u00b7 not planned"] },

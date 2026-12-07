@@ -10,7 +10,7 @@ module.exports = async ({ page, out }) => {
     const y = blank(); y.title = 'No plan here'; addTask(y); y.subs.push({ code: y.code + '.1', title: 'something', who: '', status: 'To do', refs: [] });
     save(); window.__id = x.id; });
   // plan it: 6 a day from Mon 7 Dec (4 done before) -> Mon 7: 6, Tue 8: 6, Wed 9: 6, Thu 10: 6, Fri 11: 2
-  await t.evaluate(() => { const x = data.tasks.find(k => k.id == window.__id); PL = { t: x, dlg: false, days: [0, 1, 1, 1, 1, 1, 0], byP: false, last: 'per' }; $('plStart').value = '07/12/2026'; $('plPer').value = 6; $('plEnd').value = ''; $('plDue').checked = false; plDraw(); plApply(); });
+  await t.evaluate(() => { const x = data.tasks.find(k => k.id == window.__id); PL = { t: x, dlg: false, days: [0, 1, 1, 1, 1, 1, 0], byP: false, last: 'per', open: {}, sel: {}, manual: false, assign: {} }; $('plStart').value = '07/12/2026'; $('plPer').value = 6; $('plEnd').value = ''; $('plDue').checked = false; plDraw(); plApply(); });
   await t.evaluate(() => { data.view = 'ck'; data.ckShow = 'all'; data.ckTask = ''; data.ckFlt = {}; data.ckPlan = ''; save(); render(); }); await page.waitForTimeout(150);
   const heads = await t.evaluate(() => [...document.querySelectorAll('.cksec')].map(s => [...s.querySelectorAll('tr:first-child th')].map(h => h.innerText.replace(/[▲▼▾\s]+$/g, '').trim()).join('|')));
   ok(/Who\|Plan day\|Due/.test(heads[0]) && !/Plan day/.test(heads[1]), 'Checklist: a "Plan day" column on the planned task (not on a task without a plan)');

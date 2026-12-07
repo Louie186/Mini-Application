@@ -22,6 +22,12 @@
 .jtab{font-size:10px;text-transform:uppercase;letter-spacing:.05em;margin-top:7px}.jt{font-weight:600;font-size:.92em;margin-top:2px}.jd{font-size:.8em;line-height:1.35;margin-top:3px}.jn{font-weight:bold}
 .jrc{display:inline-block;margin:0 16px 6px 0;white-space:nowrap}#jyDet{display:flex;margin-top:16px;padding-top:12px}.jcol{flex:1 1 50%;padding-right:22px;font-size:.92em}.jcol b{display:block;margin-bottom:6px}.jev{margin:3px 0}.jev i{font-style:normal;margin-right:8px}
 #app{display:flex;flex-direction:column;height:100%}
+#dgGhost{display:none;position:fixed;z-index:90;padding:3px 10px;font-weight:600;pointer-events:none;white-space:nowrap}
+.pltg{display:inline-block;width:18px;cursor:pointer;text-align:center}tr.plday{cursor:pointer}.plits{display:flex;flex-direction:column;padding:2px 0 6px}
+.plit{padding:3px 8px;margin:1px 0;cursor:grab;-ms-user-select:none;user-select:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.plinf{font-size:.8em;margin-left:6px}
+.pnsum{padding:6px 14px 8px}.pnwrap{display:flex;height:calc(100% - 96px);min-height:360px;padding:0 14px 12px}.pnleft{flex:0 0 400px;display:flex;flex-direction:column;margin-right:12px;min-height:0}.pnlh{flex:none;padding:6px 8px;font-weight:600}.pnlist{flex:1 1 auto;overflow:auto;min-height:0}
+.pncal{flex:1 1 auto;overflow:auto;min-width:0}.pncg{border-collapse:separate;border-spacing:4px;width:100%;table-layout:fixed}.pncg th{font-size:.8em;text-align:left;padding:2px 6px}
+.pnd{vertical-align:top;height:86px;padding:4px 5px}.pndh{font-size:.85em;margin-bottom:3px;white-space:nowrap}.pnn{font-size:.85em;padding:0 6px;margin-left:4px}.pnc{font-size:.8em;padding:1px 5px;margin:1px 0;cursor:grab;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;-ms-user-select:none;user-select:none}.pnday{font-size:.78em;margin-left:6px}
 #snipCatch{position:fixed;left:-3000px;top:0;width:40px;height:40px;overflow:hidden;opacity:0}
 #eSnips{display:flex;flex-wrap:wrap;margin-bottom:4px}#eSnips .snp{position:relative;width:132px;height:84px;margin:0 8px 8px 0;cursor:zoom-in;overflow:hidden;text-align:center}#eSnips .snp img{max-width:130px;max-height:82px}#eSnips .snx{position:absolute;right:2px;top:0;padding:0 5px;cursor:pointer;font-weight:bold}
 .snc{cursor:zoom-in}
@@ -209,7 +215,7 @@ table.cal td.busy .ev{display:inline-block;margin-right:3px;max-width:100%}.evc{
   <div id="plSum" style="margin:6px 0 10px;font-size:1.05em"></div>
   <div id="plTbl" style="max-height:46vh;overflow:auto"></div>
   <div class="acts"><label class="lbl" title="Each item's Due becomes its planned day (shows in Calendar, Week plan and Delegate)"><input type="checkbox" id="plDue" style="height:auto"> also set each item's <b>Due</b> to its day</label><span class="sp"></span>
-    <button class="btn" id="plCopy" title="The plan as text - for an email or Teams">Copy as text</button><button class="btn" id="plClear">Remove the plan</button><button class="btn" id="plCancel">Cancel</button><button class="btn primary" id="plOk">Keep this plan</button></div>
+    <button class="btn" id="plRe" style="display:none" title="Spread the items again from the numbers above (your moves by hand are replaced)">&#8634; Spread again</button><button class="btn" id="plCopy" title="The plan as text - for an email or Teams">Copy as text</button><button class="btn" id="plClear">Remove the plan</button><button class="btn" id="plCancel">Cancel</button><button class="btn primary" id="plOk">Keep this plan</button></div>
 </div></div>
 <!-- a snip, big -->
 <div class="ov" id="sv"><div class="card" style="width:1100px;max-width:96%">
@@ -218,7 +224,7 @@ table.cal td.busy .ev{display:inline-block;margin-right:3px;max-width:100%}.evc{
   <div class="fld" style="margin-top:8px"><input type="text" id="svNote" placeholder="A note for this snip (optional) - e.g. from Akram, Teams 9:59" style="width:100%"></div>
   <div class="acts"><button class="btn" id="svPrev">&#9664;</button><button class="btn" id="svNext">&#9654;</button><button class="btn" id="svDel">Delete</button><button class="btn" id="svOpen" title="Open the picture in its own program (to zoom, print or copy it)">Open</button><span class="sp"></span><button class="btn primary" id="svClose">Close</button></div>
 </div></div>
-<div id="snipCatch" contenteditable="true"></div>
+<div id="snipCatch" contenteditable="true"></div><div id="dgGhost"></div>
 <datalist id="projList"></datalist><datalist id="pplList"></datalist>
 
 <!-- the task folder: make it, fill it, review it -->
@@ -396,11 +402,11 @@ function render() {
   var LV = [["today", "Today"], ["week", "This week"], ["overdue", "Overdue"], ["todel", "To delegate"], ["waiting", "Waiting on others"], ["hold", "On hold"], ["open", "All open"], ["dup", "Duplicates"], ["done", "Done"]], isL = false, ops = "";
   for (var v = 0; v < LV.length; v++) { var k = LV[v][0], n = pick(k).length; if (k == "dup" && !n && data.view != k) continue; if (data.view == k) isL = true;
     ops += '<option value="' + k + '"' + (data.view == k ? " selected" : "") + ">" + LV[v][1] + " (" + n + ")" + ((k == "overdue" || k == "dup") && n ? "  ⚠" : "") + "</option>"; }
-  var BV = [["all", "All tasks", pick("all").length], ["board", "Board"], ["cal", "Calendar"], ["flow", "🗺 Workflow"], ["ck", "\u2611 Checklist"]];
+  var BV = [["all", "All tasks", pick("all").length], ["board", "Board"], ["cal", "Calendar"], ["flow", "🗺 Workflow"], ["ck", "\u2611 Checklist"], ["plan", "\ud83d\udcc5 Planner"]];
   for (var b0 = 0; b0 < BV.length; b0++) h += '<button class="btn' + (data.view == BV[b0][0] ? " on" : "") + '" data-v="' + BV[b0][0] + '">' + BV[b0][1] + (BV[b0][2] != null ? " &nbsp;" + BV[b0][2] : "") + "</button>";
   h += '<span class="lbl">List:</span><select id="vSel" class="' + (isL ? "on" : "") + '" title="Today, this week, overdue, to delegate, waiting, on hold, all open, done">' + (isL ? "" : '<option value="">Choose a list&hellip;</option>') + ops + "</select>";
   $("views").innerHTML = h; $("vSel").onchange = function () { if (!this.value) return; data.view = this.value; save(); render(); };
-  $("main").style.overflow = ""; if (data.view == "board") board(); else if (data.view == "cal") cal(); else if (data.view == "flow") flowView(); else if (data.view == "ck") checklistView(); else list();
+  $("main").style.overflow = ""; if (data.view == "board") board(); else if (data.view == "cal") cal(); else if (data.view == "flow") flowView(); else if (data.view == "ck") checklistView(); else if (data.view == "plan") plannerView(); else list();
   if (data.view != "flow") flPresent(false);
   timer(); tray(); gpDraw();
 }
@@ -1253,7 +1259,7 @@ function linkChips(t) { if (t.fromDelegate) return ""; var h = "", i, w = holdOf
   return h; }
 /* the Groups panel (right) */
 function gpDraw() {
-  var p = $("gp"); p.className = data.gpHide || data.view == "cal" || data.view == "flow" || data.view == "ck" ? "hide" : ""; $("bGp").className = "btn small" + (data.gpHide ? "" : " on"); if (p.className) return;
+  var p = $("gp"); p.className = data.gpHide || data.view == "cal" || data.view == "flow" || data.view == "ck" || data.view == "plan" ? "hide" : ""; $("bGp").className = "btn small" + (data.gpHide ? "" : " on"); if (p.className) return;
   var gs = groups(), h = '<div class="gph"><b>Groups</b><button class="btn small" id="gpAdd" title="A building, an area, a package...">+ Group</button></div>';
   h += '<div class="gcard gall' + (!data.gSel ? " on" : "") + '" data-gid=""><span class="gn">All tasks</span><span class="gi muted">click a group = only its tasks</span></div>';
   for (var i = 0; i < gs.length; i++) { var g = gs[i], st = grpStats(g);
@@ -1854,7 +1860,7 @@ $("jyPlan").onclick = function () { var t = JY.t, cur = t.route || [], h = ['<di
 $("jyCopy").onclick = function () { var t = JY.t, L = [t.code + " " + t.title + " - journey"]; for (var i = 0; i < JY.S.length; i++) { var s = JY.S[i], D = JST[s.k]; L.push((i + 1) + ". " + D.tab + " - " + D.t + (s.st == "todo" ? " (still to come)" : "")); for (var j = 0; j < s.ev.length; j++) L.push("     " + (s.ev[j].at || "").replace(/ 23:5[89]$/, "") + "  " + s.ev[j].text); } LT.copyText(L.join("\r\n")); LT.toast("Journey copied - paste it into an email or a note"); };
 
 /* ---------- events ---------- */
-function look() { LT.applyLook(["td.ckpl{white-space:nowrap}td.ckpl.pltd{color:{accent}}td.ckpl.bad{color:{bad}}", ".plbar{display:inline-block;width:80px;height:7px;border-radius:4px;background:{line};vertical-align:middle;overflow:hidden}.plbar i{display:block;height:100%;background:{ok}}#plTbl tr.pltoday td{background:{accSoft}}.plc.bad{color:{bad}}.plc.ok{color:{ok}}#eSnips .snp{border:1px solid {line};border-radius:{r}px;background:{bg}}#eSnips .snx{color:{muted};background:{panel};border-radius:{rc}px}#eSnips .snx:hover{color:{bad}}#svBox{background:{bg};border:1px solid {line};border-radius:{r}px;padding:6px}", ".fn{background:{panel};border:2px solid {line};border-radius:14px;box-shadow:0 2px 6px rgba(0,0,0,.07)}.fn:hover{border-color:{accent}}.fn.sel{border-color:{accent};box-shadow:0 0 0 4px {accSoft},0 4px 14px rgba(0,0,0,.12)}.fn .fc{color:{accent}}.fn .fs{border-radius:{rc}px;background:{chip}}.fn.f-done{border-color:{ok}}.fn.f-done .fs{background:{okSoft};color:{ok}}.fn.f-hold .fs{background:{warnSoft};color:{warn}}.fn.f-hold{border-style:dashed;border-color:{warn}}.fn.f-late .fs{background:{badSoft};color:{bad}}.fn.f-doing .fs{background:{accSoft};color:{accent}}.fn .fw{color:{muted}}.fn .fdo{color:{ok}}.fn .fdn{color:{warn}}.fbar,.fbig{background:{chip}}.fbar i,.fbig i{background:{ok}}",
+function look() { LT.applyLook(["#dgGhost{background:{panel};border:2px solid {accent};border-radius:{r}px;color:{accent};box-shadow:0 6px 18px rgba(0,0,0,.2)}.plit{border-radius:{r}px;background:{bg};border:1px solid {line}}.plit:hover{border-color:{accent}}.plit.sel,.pnc.sel{background:{accSoft}!important;border-color:{accent}!important}.plinf,.pnday{color:{muted}}.pldone{opacity:.6}tr.plempty td{color:{muted}}.dghot td,td.dghot,.pnleft.dghot,tr.dghot td{background:{accSoft}!important;outline:2px dashed {accent}}.pnleft{border:1px solid {line};border-radius:{r2}px;background:{panel}}.pnlh{border-bottom:1px solid {line}}.pnlist .plit{margin:3px 6px}.pnd{background:{panel};border:1px solid {line};border-radius:{r}px}.pnd.pnpast{background:{bg}}.pnd.pntoday{border-color:{accent};box-shadow:inset 0 0 0 1px {accent}}.pnc{background:{bg};border:1px solid {line};border-radius:{rc}px}.pnc.pnlate{border-color:{bad};color:{bad}}.pnn{background:{accSoft};color:{accent};border-radius:{rc}px}", "td.ckpl{white-space:nowrap}td.ckpl.pltd{color:{accent}}td.ckpl.bad{color:{bad}}", ".plbar{display:inline-block;width:80px;height:7px;border-radius:4px;background:{line};vertical-align:middle;overflow:hidden}.plbar i{display:block;height:100%;background:{ok}}#plTbl tr.pltoday td{background:{accSoft}}.plc.bad{color:{bad}}.plc.ok{color:{ok}}#eSnips .snp{border:1px solid {line};border-radius:{r}px;background:{bg}}#eSnips .snx{color:{muted};background:{panel};border-radius:{rc}px}#eSnips .snx:hover{color:{bad}}#svBox{background:{bg};border:1px solid {line};border-radius:{r}px;padding:6px}", ".fn{background:{panel};border:2px solid {line};border-radius:14px;box-shadow:0 2px 6px rgba(0,0,0,.07)}.fn:hover{border-color:{accent}}.fn.sel{border-color:{accent};box-shadow:0 0 0 4px {accSoft},0 4px 14px rgba(0,0,0,.12)}.fn .fc{color:{accent}}.fn .fs{border-radius:{rc}px;background:{chip}}.fn.f-done{border-color:{ok}}.fn.f-done .fs{background:{okSoft};color:{ok}}.fn.f-hold .fs{background:{warnSoft};color:{warn}}.fn.f-hold{border-style:dashed;border-color:{warn}}.fn.f-late .fs{background:{badSoft};color:{bad}}.fn.f-doing .fs{background:{accSoft};color:{accent}}.fn .fw{color:{muted}}.fn .fdo{color:{ok}}.fn .fdn{color:{warn}}.fbar,.fbig{background:{chip}}.fbar i,.fbig i{background:{ok}}",
 ".fgrp{border:1.5px dashed {line};background:{panel}}.fgrp span{color:{muted}}.fdot{background:{panel};border:3px solid {accent}}.fdot:hover{background:{accent}}.fms.over,.fn.over,.fu.over{box-shadow:0 0 0 4px {accent}}.fn.dup{border-color:{bad}}.fn.clash{border-style:dashed}.fn .fwarn,.fn .fwi{color:{bad}}#mpList tr.mpon td{background:{accSoft}}.ckbarp{background:{chip}}.ckfb{color:{muted}}.ckfb:hover,.ckfb.on{color:{accent}}.cksub{color:{accent}}#ckFp{background:{panel};border:1px solid {line};border-radius:{r}px;box-shadow:0 8px 24px rgba(0,0,0,.18)}.ckfs:hover{color:{accent}}#ckFl label:hover{background:{hover}}.ckfltbar{color:{accent}}.ckbarp i{background:{ok}}.ckin:focus{border-color:{accent};background:{panel};outline:0}tr.ckon td{background:{accSoft}}tr.ckdone td{color:{muted}}.ckst.st-todo{background:{chip};color:{text}}.ckst.st-doing{background:{accSoft};color:{accent}}.ckst.st-done{background:{okSoft};color:{ok}}.ckx{color:{muted}}.ckx:hover{color:{bad}}.cksec{border:1px solid {line};border-radius:{r2}px;background:{panel};padding:0 6px 6px}.ckh a{color:{accent}}.fdis{color:{muted}}.fzoom{background:{panel};border:1px solid {line};box-shadow:0 2px 8px rgba(0,0,0,.12)}.h-ok{color:{ok}}.h-warn{color:{warn}}.h-bad{color:{bad}}.h-none{color:{muted}}.fstr.h-ok{background:{ok}}.fstr.h-warn{background:{warn}}.fstr.h-bad{background:{bad}}.fstr.h-none{background:{line}}.ring .rb{stroke:{chip}}.ring .rf.h-ok,.ring .rf.h-none{stroke:{ok}}.ring .rf.h-warn{stroke:{warn}}.ring .rf.h-bad{stroke:{bad}}.ring text{fill:{text}}.av{border-color:{panel}}.fpp{background:{panel};border:1.5px solid {line};color:{text}}.fpp:hover{border-color:{accent}}.fpp i{background:{accSoft}}.fpl{stroke:{accent};stroke-width:1.6;fill:none}.fil{stroke:{line};stroke-width:1.6;fill:none}.fms{background:{panel};border:2px solid {line};color:{text};box-shadow:0 2px 6px rgba(0,0,0,.07)}.fms i{background:{chip}}.fms.r-bad{border-color:{bad}}.fms.r-bad i{background:{badSoft}}.fms.r-warn{border-color:{warn}}.fms.r-warn i{background:{warnSoft}}.fms.r-ok{border-color:{ok}}.fms.r-ok i{background:{okSoft}}.fms.sel{box-shadow:0 0 0 4px {accSoft}}.r-ok{color:{ok}}.r-warn{color:{warn}}.r-bad{color:{bad}}.fe-ms{stroke-width:2}.fe-ms.r-bad{stroke:{bad}}.fe-ms.r-warn{stroke:{warn}}.fe-ms.r-ok{stroke:{ok}}.fm-ms{fill:{muted}}.fip{background:{panel};border:1.5px solid {line};color:{text}}.fip:hover{border-color:{accent}}.fip small{color:{muted}}.ip-set i{background:{okSoft}}.ip-inc i{background:{accSoft}}.ip-inc.new{border-color:{accent}}.ip-wait{border-color:{accSoft}}.ip-wait i{background:{badSoft}}.pulse{background:{accent};box-shadow:0 0 0 4px {accSoft}}.fpop{background:{panel};border:1px solid {line};box-shadow:0 8px 24px rgba(0,0,0,.16)}#coBox{background:{panel};border:1px solid {line};box-shadow:0 10px 30px rgba(0,0,0,.18)}.fcl{color:{ok}}.fbk{color:{accent}}.fdis:hover{background:{badSoft};color:{bad}}#vSel.on{border-color:{accent};font-weight:bold}#flTrayL{background:{panel};border-right:1px solid {line}}.fu{background:{bg};border:1px solid {line}}.fu:hover{border-color:{accent}}.fu.sel{border-color:{accent};box-shadow:0 0 0 3px {accSoft}}#flLine line{stroke:{accent}}#flLine circle{fill:{accent}}.flTog.on{background:{accent};color:{accText}}.fe.crit{stroke-width:4}",
 ".fe{fill:none;stroke-width:2}.fe-from{stroke:{accent};stroke-dasharray:7 5}.fe-after{stroke:{warn}}.fe-after.okd,.fe-both.okd{stroke:{ok}}.fe-both{stroke:{warn};stroke-dasharray:7 5}.fe-cont{stroke:{muted};stroke-dasharray:2 5}.fm-from{fill:{accent}}.fm-after{fill:{warn}}.fm-cont{fill:{muted}}.flab{fill:{muted}}.lg-from{border-top:2px dashed {accent}}.lg-after{border-top:2px solid {warn}}.lg-both{border-top:2px dashed {warn}}.lg-cont{border-top:2px dotted {muted}}",
 "#flCan{background:{bg}}#flSide{background:{panel};border-left:1px solid {line}}#flSide .fh{color:{muted};border-top:1px solid {line};padding-top:10px}#flSide .fref{color:{accent}}#flSide .fref:hover{text-decoration:underline}.fs2{display:inline-block;padding:1px 8px;border-radius:{rc}px;font-weight:bold;font-size:.85em;background:{chip}}.fs2.f-done{background:{okSoft};color:{ok}}.fs2.f-hold{background:{warnSoft};color:{warn}}.fs2.f-late{background:{badSoft};color:{bad}}.fs2.f-doing{background:{accSoft};color:{accent}}", ".olprev{height:110px;overflow:auto;padding:6px 10px;border:1px dashed {line};border-radius:{r}px;font-size:.92em;line-height:1.5}.olb{color:{accent};font-weight:bold;display:inline-block;min-width:18px}", "#eLink{padding:6px 8px;margin-bottom:6px;border:1px dashed {line};border-radius:{r}px}#eLink .lk{cursor:pointer;text-decoration:underline;color:{accent};margin-left:10px}#subs .lnew,#subs .lgn{display:inline-block;font-size:.72em;font-weight:bold;padding:0 5px;margin-right:4px;border-radius:{rc}px;background:{okSoft};color:{ok}}#subs .lgn{background:{badSoft};color:{bad}}#subs tr.lgone input.sT{text-decoration:line-through;opacity:.6}#subs .lnew+input,#subs .lgn+input{width:calc(100% - 60px)}", "#subs td.sinfo{font-size:.84em;color:{muted};white-space:nowrap}#subs td.sinfo .mlk{color:{accent};cursor:pointer;text-decoration:underline}#subs .sck{width:24px;padding-right:0}.aawarn{background:{warnSoft};color:{warn}}#subs tr.ssel td{background:{accSoft}}#subBulk{padding:6px 8px;margin-bottom:6px;border-radius:{r}px;background:{accSoft}}#subBulk input,#subBulk select{height:26px;margin:0 4px}#subBulk .btn{margin:0 8px 0 0}#subBulk .sbx{cursor:pointer;text-decoration:underline;color:{muted};margin-left:6px}", "#nd{position:fixed;right:16px;top:120px;width:330px;max-height:60%;overflow:auto;z-index:5;background:{panel};border:1px solid {line};border-radius:16px;box-shadow:{big}}#nd.fold{position:static;float:right;width:auto;max-height:none;overflow:visible;margin:0 6px 6px 0;box-shadow:none;border-radius:99px}#nd.fold #ndH{border-bottom:0;border-radius:99px}#nd.fold .ndt{margin-left:10px}#ndH{position:sticky;top:0;padding:10px 14px;cursor:pointer;background:{panel};border-bottom:1px solid {line};display:flex;align-items:center}#ndH .ndn{background:{accent};color:{accText};border-radius:99px;padding:0 8px;font-size:.8em;font-weight:700;margin-left:8px}#ndH .ndt{margin-left:auto;color:{muted};font-weight:700}",
@@ -1983,8 +1989,9 @@ $("dlg").onkeydown = function (e) { e = e || window.event; var tg = (e.target ||
 window.setInterval(timer, 1000);
 
 /* ---------- plan by day: how many items a day, and when the last one is done ----------
-   t.plan = { start, per, byP, days: [Sun..Sat as 0/1], finish, pre, at }; each open item gets x.plan = its day (YYYY-MM-DD).
-   Done items keep x.doneOn (stamped on save). Ahead / behind = done so far against planned up to today. */
+   t.plan = { start, per, byP, days: [Sun..Sat as 0/1], finish, pre, at, manual }; each open item gets x.plan = its day (YYYY-MM-DD).
+   Done items keep x.doneOn (stamped on save). Ahead / behind = done so far against planned up to today.
+   The window spreads the items (so many a day); open a day to see its drawings and drag them to another day (by hand from then on). */
 var PL = null;
 function plDaysOn() { var s = LT.settings().planDays; return s && s.length == 7 ? s : [0, 1, 1, 1, 1, 1, 0]; }
 function isoAdd(iso, n) { var d = D(iso); d.setDate(d.getDate() + n); return LT.iso(d); }
@@ -2003,65 +2010,212 @@ function plCalc(t, start, per, byP, days) { var open = plOpenItems(t), lanes = {
 function plNeed(t, start, end, byP, days) { var wd = workBetween(start, end, days); if (!wd) return 0; var open = plOpenItems(t), c = {}, mx = 0;
   for (var i = 0; i < open.length; i++) { var w = plLane(t, open[i], byP); c[w] = (c[w] || 0) + 1; if (c[w] > mx) mx = c[w]; } return Math.ceil(mx / wd); }
 /* where a task stands against its kept plan: planned by today (done before the plan + planned up to today) vs done */
-function planState(t) { if (!t.plan) return null; var td = LT.today(), done = 0, all = 0, upto = 0;
-  for (var i = 0; i < t.subs.length; i++) { var x = t.subs[i]; if (x.listGone) continue; all++; if (x.status == "Done") done++; if (x.plan && x.plan <= td) upto++; }
-  var planned = Math.min(all, (t.plan.pre || 0) + upto); return { planned: planned, done: done, all: all, diff: done - planned, finish: t.plan.finish || "" }; }
+function planState(t) { if (!t.plan) return null; var td = LT.today(), done = 0, all = 0, upto = 0, pre = 0, fin = "";
+  for (var i = 0; i < t.subs.length; i++) { var x = t.subs[i]; if (x.listGone) continue; all++; if (x.status == "Done") { done++; if (!x.plan) pre++; } if (x.plan && x.plan <= td) upto++; if (x.plan && x.plan > fin) fin = x.plan; }
+  var planned = Math.min(all, pre + upto); return { planned: planned, done: done, all: all, diff: done - planned, finish: fin || t.plan.finish || "" }; }
 function planChip(t) { var s = planState(t); if (!s) return ""; var idx = shown.indexOf(t);
   return '<span class="rfc plc ' + (s.diff < 0 ? "bad" : "ok") + '" data-plan="' + idx + '" title="Plan by day: ' + s.planned + " planned by today, " + s.done + " done - the last one " + esc(LT.fmtDate(s.finish)) + ' - click to see the plan">&#128197; ' + (s.diff < 0 ? -s.diff + " behind" : s.diff > 0 ? s.diff + " ahead" : "on plan") + "</span> "; }
-function plOpen(t, fromDlg) { var p = t.plan || {}, days = p.days || plDaysOn();
-  PL = { t: t, dlg: fromDlg, days: days.slice(0), byP: !!p.byP, last: "per" };
+function shortItem(x) { var s = x.dwg || x.title || x.code || "", m = /-(\d{4,6})(?:[-\s]|$)/.exec(s); return m ? m[1] : (x.code || s).substring(0, 24); }
+/* "T1 · 1BRA · INT-21000" from the Drawing Register */
+function plInfo(x) { var f = ckInfo(x); if (!f) return ""; var o = []; if (f.tower) o.push(f.tower); if (f.typo) o.push(f.typo); if (f.short || f.model) o.push(f.short || f.model); return o.join(" · "); }
+/* an item as a row: number, description, Tower · Typology · Model in small text */
+function plItemHtml(x, idx, sel, cls) { var sp = ckSplit(x), inf = plInfo(x);
+  return '<div class="plit' + (sel ? " sel" : "") + (x.status == "Done" ? " pldone" : "") + (cls ? " " + cls : "") + '" data-pi="' + idx + '" title="' + esc(x.title + (inf ? "\n" + inf : "")) + '"><b>' + esc(shortItem(x)) + "</b> " + esc(sp.desc || sp.no || x.title) + (inf ? ' <span class="plinf">' + esc(inf) + "</span>" : "") + (x.status == "Done" ? ' <span class="ok">&#10004;</span>' : "") + "</div>"; }
+
+function plOpen(t, fromDlg) { var p = t.plan || {}, days = p.days || plDaysOn(), i;
+  PL = { t: t, dlg: fromDlg, days: days.slice(0), byP: !!p.byP, last: "per", open: {}, sel: {}, manual: false, assign: {} };
   var st = LT.today(); if (p.start && p.start > st) st = p.start; st = nextWork(st, PL.days, true);
   $("plStart").value = dmyOf(st); $("plByP").checked = PL.byP;
   if (p.per) { $("plPer").value = p.per; $("plEnd").value = ""; PL.last = "per"; }
   else if (t.due && t.due >= st) { $("plEnd").value = dmyOf(t.due); PL.last = "end"; $("plPer").value = ""; }
   else { $("plPer").value = 10; $("plEnd").value = ""; PL.last = "per"; }
+  /* a kept plan opens as it was kept (moves by hand included) */
+  if (t.plan) { var any = false; for (i = 0; i < t.subs.length; i++) if (t.subs[i].plan && t.subs[i].status != "Done") { PL.assign[i] = t.subs[i].plan; any = true; } if (any) { PL.manual = true; for (var j = 0; j < t.subs.length; j++) { var x = t.subs[j]; if (x.status != "Done" && !x.listGone && LT.trim(x.title || "") && !PL.assign[j]) PL.assign[j] = st; } } }
   $("plDue").checked = !!p.setDue;
   var h = ""; for (var k = 1; k <= 7; k++) { var dn = k % 7; h += '<label style="margin-right:6px"><input type="checkbox" data-pd="' + dn + '" style="height:auto"' + (PL.days[dn] ? " checked" : "") + "> " + LT.DAYS[dn] + "</label>"; } $("plDays").innerHTML = h;
   $("plH").innerHTML = "&#128197; Plan by day &ndash; " + esc((t.code ? t.code + " " : "") + t.title); $("plClear").style.display = t.plan ? "" : "none";
-  var s = planState(t); $("plState").innerHTML = s ? '<span class="' + (s.diff < 0 ? "bad" : "ok") + '"><b>The kept plan:</b> ' + s.planned + " planned by today &middot; " + s.done + " done &rarr; " + (s.diff < 0 ? "<b>" + -s.diff + " behind</b>" : s.diff > 0 ? s.diff + " ahead" : "on plan") + "</span>" : '<span class="muted">Type how many items a day (or the date to finish by): you see which items get done each day, and when the last one is done.</span>';
+  var s = planState(t); $("plState").innerHTML = s ? '<span class="' + (s.diff < 0 ? "bad" : "ok") + '"><b>The kept plan:</b> ' + s.planned + " planned by today &middot; " + s.done + " done &rarr; " + (s.diff < 0 ? "<b>" + -s.diff + " behind</b>" : s.diff > 0 ? s.diff + " ahead" : "on plan") + "</span>" : '<span class="muted">Type how many items a day (or the date to finish by). Click a day (&#9656;) to see its drawings &ndash; drag them to another day.</span>';
   $("pl").style.display = "block"; plDraw(); }
 function plRead() { var st = parseDate($("plStart").value) || LT.today(); PL.byP = $("plByP").checked; var anyDay = false; for (var i = 0; i < 7; i++) if (PL.days[i]) anyDay = true; if (!anyDay) PL.days = [0, 1, 1, 1, 1, 1, 0];
   st = nextWork(st, PL.days, true); var per = Math.floor(+$("plPer").value) || 0, end = parseDate($("plEnd").value);
   if (PL.last == "end" && end) { per = Math.max(1, plNeed(PL.t, st, end, PL.byP, PL.days) || 1); $("plPer").value = per; }
   if (per < 1) per = 1; return { start: st, per: per }; }
-function shortItem(x) { var s = x.dwg || x.title || x.code || "", m = /-(\d{4,6})(?:[-\s]|$)/.exec(s); return m ? m[1] : (x.code || s).substring(0, 24); }
-function plDraw() { var r = plRead(), t = PL.t, c = plCalc(t, r.start, r.per, PL.byP, PL.days), td = LT.today(), done = 0, all = 0, i;
+/* spread the open items again from the numbers (forgets moves by hand) */
+function plSpread() { var r = plRead(), c = plCalc(PL.t, r.start, r.per, PL.byP, PL.days); PL.assign = {}; for (var d in c.day) if (c.day.hasOwnProperty(d)) for (var j = 0; j < c.day[d].length; j++) PL.assign[c.day[d][j]] = d; PL.who = c.who; }
+/* the days as they stand: each day's items (list order), plus empty work days to drop onto */
+function plGroups() { var g = { day: {}, dates: [], finish: "", open: 0 }, k, r = PL.r || plRead();
+  for (k in PL.assign) if (PL.assign.hasOwnProperty(k)) { var d = PL.assign[k]; (g.day[d] = g.day[d] || []).push(+k); g.open++; if (d > g.finish) g.finish = d; }
+  for (k in g.day) if (g.day.hasOwnProperty(k)) g.day[k].sort(function (a, b) { return a - b; });
+  var first = r.start; for (k in g.day) if (g.day.hasOwnProperty(k) && k < first) first = k;
+  var last = g.finish || first, d0 = nextWork(first, PL.days, true), extra = 0, n = 0;
+  while (n++ < 400) { if (!g.day[d0]) g.day[d0] = []; g.dates.push(d0); if (d0 >= last) { if (extra++ >= 2) break; } d0 = nextWork(d0, PL.days, false); }
+  for (k in g.day) if (g.day.hasOwnProperty(k) && g.dates.indexOf(k) < 0) g.dates.push(k); g.dates.sort(); return g; }
+function plDraw() { var t = PL.t, td = LT.today(), done = 0, all = 0, i; PL.r = plRead(); if (!PL.manual) plSpread();
   for (i = 0; i < t.subs.length; i++) { if (t.subs[i].listGone) continue; all++; if (t.subs[i].status == "Done") done++; }
-  PL.calc = c; PL.r = r;
-  if (!c.open) { $("plSum").innerHTML = '<span class="ok">&#10004; Every item is done &ndash; nothing to plan.</span>'; $("plTbl").innerHTML = ""; return; }
-  var wd = workBetween(r.start, c.finish, PL.days), late = t.due && c.finish > t.due, need = t.due && t.due >= r.start ? plNeed(t, r.start, t.due, PL.byP, PL.days) : 0;
-  var h = "<b>" + c.open + "</b> to go" + (done ? " (" + done + " of " + all + " done)" : "") + " &middot; <b>" + r.per + "</b> a day" + (PL.byP ? " per person" : "") + " &middot; " + wd + " work day" + (wd == 1 ? "" : "s") + " &rarr; the last one <b>" + esc(LT.fmtDate(c.finish)) + "</b>";
-  if (t.due) h += late ? ' &nbsp;<span class="bad">&#9888; ' + workBetween(isoAdd(t.due, 1), c.finish, PL.days) + " work day(s) after the due date (" + esc(LT.fmtDate(t.due)) + ")</span>" : ' &nbsp;<span class="ok">&#10004; by the due date (' + esc(LT.fmtDate(t.due)) + ")</span>";
+  var g = plGroups(); PL.g = g; $("plRe").style.display = PL.manual ? "" : "none";
+  if (!g.open) { $("plSum").innerHTML = '<span class="ok">&#10004; Every item is done &ndash; nothing to plan.</span>'; $("plTbl").innerHTML = ""; return; }
+  var wd = workBetween(PL.r.start < g.dates[0] ? PL.r.start : g.dates[0], g.finish, PL.days), late = t.due && g.finish > t.due, need = t.due && t.due >= PL.r.start ? plNeed(t, PL.r.start, t.due, PL.byP, PL.days) : 0, mx = 0;
+  for (i = 0; i < g.dates.length; i++) if (g.day[g.dates[i]].length > mx) mx = g.day[g.dates[i]].length;
+  var h = "<b>" + g.open + "</b> to go" + (done ? " (" + done + " of " + all + " done)" : "") + " &middot; " + (PL.manual ? "moved by hand &ndash; up to <b>" + mx + "</b> a day" : "<b>" + PL.r.per + "</b> a day" + (PL.byP ? " per person" : "")) + " &middot; " + wd + " work day" + (wd == 1 ? "" : "s") + " &rarr; the last one <b>" + esc(LT.fmtDate(g.finish)) + "</b>";
+  if (t.due) h += late ? ' &nbsp;<span class="bad">&#9888; ' + workBetween(isoAdd(t.due, 1), g.finish, PL.days) + " work day(s) after the due date (" + esc(LT.fmtDate(t.due)) + ")</span>" : ' &nbsp;<span class="ok">&#10004; by the due date (' + esc(LT.fmtDate(t.due)) + ")</span>";
   if (t.due && late) h += '<br><span class="muted">' + (need ? "To finish by the due date: <b>" + need + " a day</b>" + (PL.byP ? " per person" : "") : "The due date has passed &ndash; type a new date in <b>finish by</b> to see what it takes") + "</span>";
-  if (PL.byP) { var wl = []; for (var w in c.who) if (c.who.hasOwnProperty(w)) wl.push(esc(w) + " " + c.who[w].n + " &rarr; " + esc(LT.fmtDate(c.who[w].end))); h += '<br><span class="muted">' + wl.join(" &middot; ") + "</span>"; }
+  if (PL.byP && !PL.manual && PL.who) { var wl = []; for (var w in PL.who) if (PL.who.hasOwnProperty(w)) wl.push(esc(w) + " " + PL.who[w].n + " &rarr; " + esc(LT.fmtDate(PL.who[w].end))); h += '<br><span class="muted">' + wl.join(" &middot; ") + "</span>"; }
   $("plSum").innerHTML = h;
-  var cum = done, T = ['<table class="grid"><tr><th>Day</th><th>Items</th><th>Done by then</th><th style="width:130px"></th><th>Which</th></tr>'];
-  for (i = 0; i < c.dates.length; i++) { var d = c.dates[i], L = c.day[d]; cum += L.length; var pc = Math.round(cum * 100 / all), names = [], byw = {}, bw = [];
+  var anyOpen = false; for (var o0 in PL.open) if (PL.open.hasOwnProperty(o0)) anyOpen = true;
+  var cum = done, T = ['<table class="grid pltb"><tr><th style="width:150px"><span class="pltg" data-plall="1" title="Open / fold every day">' + (anyOpen ? "&#9662;" : "&#9656;") + "</span> Day</th><th style=\"width:110px\">Items</th><th style=\"width:110px\">Done by then</th><th style=\"width:140px\"></th><th>Which</th></tr>"];
+  for (i = 0; i < g.dates.length; i++) { var d = g.dates[i], L = g.day[d]; cum += L.length; var pc = Math.round(cum * 100 / all), names = [], byw = {}, bw = [], op = !!PL.open[d];
     for (var j = 0; j < L.length; j++) { var x = t.subs[L[j]]; names.push(esc(shortItem(x))); if (PL.byP) { var wk = x.who || "(no one)"; byw[wk] = (byw[wk] || 0) + 1; } }
     for (var q in byw) if (byw.hasOwnProperty(q)) bw.push(esc(q) + " " + byw[q]);
-    T.push('<tr' + (d == td ? ' class="pltoday"' : "") + '><td style="white-space:nowrap"><b>' + esc(LT.fmtDate(d)) + "</b>" + (d == td ? ' <span class="muted small">today</span>' : "") + "</td><td>" + L.length + (bw.length ? ' <span class="muted small">' + bw.join(" &middot; ") + "</span>" : "") + "</td><td>" + cum + " / " + all + '</td><td style="white-space:nowrap"><span class="plbar"><i style="width:' + pc + '%"></i></span> ' + pc + '%</td><td class="muted small" style="white-space:normal">' + names.join(", ") + "</td></tr>"); }
-  $("plTbl").innerHTML = T.join("") + "</table>"; }
-function plText() { var t = PL.t, c = PL.calc, r = PL.r, o = ["Plan: " + (t.code ? t.code + " " : "") + t.title, c.open + " items to go - " + r.per + " a day" + (PL.byP ? " per person" : "") + " - the last one " + LT.fmtDate(c.finish), ""];
-  for (var i = 0; i < c.dates.length; i++) { var L = c.day[c.dates[i]], n = []; for (var j = 0; j < L.length; j++) n.push(shortItem(t.subs[L[j]])); o.push(LT.fmtDate(c.dates[i]) + ": " + L.length + " - " + n.join(", ")); } return o.join("\r\n"); }
-function plApply() { var t = PL.t, c = PL.calc, r = PL.r, i, pre = 0; if (!c || !c.open) { $("pl").style.display = "none"; return; }
+    T.push('<tr class="plday' + (d == td ? " pltoday" : "") + (L.length ? "" : " plempty") + '" data-pday="' + d + '"><td style="white-space:nowrap"><span class="pltg" data-pltg="' + d + '">' + (op ? "&#9662;" : "&#9656;") + "</span> <b>" + esc(LT.fmtDate(d)) + "</b>" + (d == td ? ' <span class="muted small">today</span>' : "") + "</td><td>" + L.length + (bw.length ? ' <span class="muted small">' + bw.join(" &middot; ") + "</span>" : "") + "</td><td>" + (L.length ? cum + " / " + all : "") + '</td><td style="white-space:nowrap">' + (L.length ? '<span class="plbar"><i style="width:' + pc + '%"></i></span> ' + pc + "%" : "") + '</td><td class="muted small" style="white-space:normal">' + (L.length ? names.join(", ") : '<i>drop drawings here</i>') + "</td></tr>");
+    if (op) { var it = []; for (var j2 = 0; j2 < L.length; j2++) it.push(plItemHtml(t.subs[L[j2]], L[j2], PL.sel[L[j2]])); T.push('<tr class="pldet" data-pday="' + d + '"><td></td><td colspan="4"><div class="plits">' + (it.join("") || '<span class="muted small">Nothing on this day &ndash; drag drawings here.</span>') + "</div></td></tr>"); } }
+  var sc = $("plTbl").scrollTop; $("plTbl").innerHTML = T.join("") + "</table>"; $("plTbl").scrollTop = sc; }
+function plText() { var t = PL.t, g = PL.g, o = ["Plan: " + (t.code ? t.code + " " : "") + t.title, g.open + " items to go - the last one " + LT.fmtDate(g.finish), ""];
+  for (var i = 0; i < g.dates.length; i++) { var L = g.day[g.dates[i]], n = []; if (!L.length) continue; for (var j = 0; j < L.length; j++) n.push(shortItem(t.subs[L[j]])); o.push(LT.fmtDate(g.dates[i]) + ": " + L.length + " - " + n.join(", ")); } return o.join("\r\n"); }
+function plApply() { var t = PL.t, g = PL.g, r = PL.r, i, pre = 0; if (!g || !g.open) { $("pl").style.display = "none"; return; }
   for (i = 0; i < t.subs.length; i++) { delete t.subs[i].plan; if (t.subs[i].status == "Done" && !t.subs[i].listGone) pre++; }
-  for (var d in c.day) if (c.day.hasOwnProperty(d)) for (var j = 0; j < c.day[d].length; j++) { var x = t.subs[c.day[d][j]]; x.plan = d; if ($("plDue").checked) { x.due = d; delete x.dueText; } }
-  t.plan = { start: r.start, per: r.per, byP: PL.byP, days: PL.days, finish: c.finish, pre: pre, at: LT.today(), setDue: $("plDue").checked };
+  for (var k in PL.assign) if (PL.assign.hasOwnProperty(k)) { var x = t.subs[+k]; if (!x) continue; x.plan = PL.assign[k]; if ($("plDue").checked) { x.due = x.plan; delete x.dueText; } }
+  t.plan = { start: r.start, per: r.per, byP: PL.byP, days: PL.days, finish: g.finish, pre: pre, at: LT.today(), setDue: $("plDue").checked, manual: PL.manual };
   var s = LT.settings(); s.planDays = PL.days; LT.saveSettings(s);
   $("pl").style.display = "none";
-  if (PL.dlg) { drawSubs(); LT.toast("Plan kept - Save the task to keep it"); } else { LT.taskEvent(t, "Planned: " + r.per + " a day, the last one " + LT.fmtDate(c.finish)); save(); render(); LT.toast("Plan kept: the last one " + LT.fmtDate(c.finish)); } }
+  if (PL.dlg) { drawSubs(); LT.toast("Plan kept - Save the task to keep it"); } else { LT.taskEvent(t, "Planned: the last one " + LT.fmtDate(g.finish)); save(); render(); LT.toast("Plan kept: the last one " + LT.fmtDate(g.finish)); } }
+function plChanged() { if (PL.manual) { $("plRe").style.display = ""; LT.toast("You moved drawings by hand - ↺ Spread again uses the new numbers"); return; } plDraw(); }
 $("ePlan").onclick = function () { readSubs(); if (!work.subs.length) { alert("Add checklist items first (+ Item, From the MIDP or Paste items)."); return; } plOpen(work, true); };
-$("plPer").onkeyup = function () { PL.last = "per"; $("plEnd").value = ""; plDraw(); };
-$("plEnd").onkeyup = function () { PL.last = "end"; if (parseDate($("plEnd").value)) plDraw(); };
-$("plEnd").onchange = function () { PL.last = "end"; plDraw(); };
-$("plStart").onchange = $("plStart").onkeyup = function () { if (parseDate($("plStart").value)) plDraw(); };
-$("plByP").onclick = function () { plDraw(); };
-$("plDays").onclick = function (e) { e = e || window.event; var c = e.target || e.srcElement, d = c.getAttribute && c.getAttribute("data-pd"); if (d == null) return; PL.days[+d] = c.checked ? 1 : 0; plDraw(); };
+$("plPer").onkeyup = function () { PL.last = "per"; $("plEnd").value = ""; plChanged(); };
+$("plEnd").onkeyup = function () { PL.last = "end"; if (parseDate($("plEnd").value)) plChanged(); };
+$("plEnd").onchange = function () { PL.last = "end"; plChanged(); };
+$("plStart").onchange = $("plStart").onkeyup = function () { if (parseDate($("plStart").value)) plChanged(); };
+$("plByP").onclick = function () { plChanged(); };
+$("plRe").onclick = function () { PL.manual = false; plDraw(); };
+$("plDays").onclick = function (e) { e = e || window.event; var c = e.target || e.srcElement, d = c.getAttribute && c.getAttribute("data-pd"); if (d == null) return; PL.days[+d] = c.checked ? 1 : 0; plChanged(); };
 $("plCancel").onclick = function () { $("pl").style.display = "none"; };
 $("plOk").onclick = plApply;
-$("plCopy").onclick = function () { if (PL.calc && PL.calc.open) { LT.copyText(plText()); LT.toast("Plan copied - paste it into an email or Teams"); } };
+$("plCopy").onclick = function () { if (PL.g && PL.g.open) { LT.copyText(plText()); LT.toast("Plan copied - paste it into an email or Teams"); } };
 $("plClear").onclick = function () { var t = PL.t; delete t.plan; for (var i = 0; i < t.subs.length; i++) delete t.subs[i].plan; $("pl").style.display = "none"; if (PL.dlg) drawSubs(); else { save(); render(); } LT.toast("Plan removed"); };
-$("pl").onkeydown = function (e) { e = e || window.event; if (e.keyCode == 27) { $("pl").style.display = "none"; e.cancelBubble = true; return false; } if (e.keyCode == 13) { e.cancelBubble = true; return false; } };
+$("pl").onkeydown = function (e) { e = e || window.event; if (e.keyCode == 27) { if (keys(PL.sel).length) { PL.sel = {}; plDraw(); } else $("pl").style.display = "none"; e.cancelBubble = true; return false; } if (e.keyCode == 13) { e.cancelBubble = true; return false; } };
+/* open / fold a day; click a drawing to pick it (Ctrl / Shift for more); drag the picked ones onto another day */
+var PLLAST = null;
+$("plTbl").onclick = function (e) { e = e || window.event; var t = e.target || e.srcElement, tg = LT.up(t, "data-pltg"), all = LT.up(t, "data-plall"), it = LT.up(t, "data-pi");
+  if (all) { var any = false; for (var k in PL.open) if (PL.open.hasOwnProperty(k)) any = true; PL.open = {}; if (!any) for (var i = 0; i < PL.g.dates.length; i++) if (PL.g.day[PL.g.dates[i]].length) PL.open[PL.g.dates[i]] = 1; plDraw(); return; }
+  if (it) { if (DRG && DRG.was) return; plPick(+it.getAttribute("data-pi"), e); return; }
+  var row = LT.up(t, "data-pday"); if (tg || (row && /plday/.test(row.className))) { var d = (tg || row).getAttribute(tg ? "data-pltg" : "data-pday"); if (PL.open[d]) delete PL.open[d]; else PL.open[d] = 1; plDraw(); } };
+function plVisible() { var o = []; for (var i = 0; i < PL.g.dates.length; i++) if (PL.open[PL.g.dates[i]]) o = o.concat(PL.g.day[PL.g.dates[i]]); return o; }
+function plPick(idx, e) { var V = plVisible();
+  if (e.shiftKey && PLLAST != null && V.indexOf(PLLAST) >= 0) { if (!e.ctrlKey) PL.sel = {}; var a = V.indexOf(PLLAST), b = V.indexOf(idx); for (var q = Math.min(a, b); q <= Math.max(a, b); q++) PL.sel[V[q]] = 1; }
+  else if (e.ctrlKey) { if (PL.sel[idx]) delete PL.sel[idx]; else PL.sel[idx] = 1; PLLAST = idx; }
+  else { var only = PL.sel[idx] && keys(PL.sel).length == 1; PL.sel = {}; if (!only) PL.sel[idx] = 1; PLLAST = idx; }
+  plDraw(); }
+$("plTbl").onmousedown = function (e) { e = e || window.event; var it = LT.up(e.target || e.srcElement, "data-pi"); if (!it || e.button == 2) return; var idx = +it.getAttribute("data-pi");
+  if (e.shiftKey || e.ctrlKey) { if (e.preventDefault) e.preventDefault(); e.returnValue = false; return; }
+  var L = PL.sel[idx] ? keys(PL.sel).map(Number) : [idx];
+  dragBegin(e, L.length + " drawing(s)", function (day) { if (day == null || day === "") return; for (var i = 0; i < L.length; i++) PL.assign[L[i]] = day; PL.manual = true; PL.sel = {}; PL.open[day] = 1; plDraw(); LT.toast(L.length + " drawing(s) moved to " + LT.fmtDate(day)); });
+  if (e.preventDefault) e.preventDefault(); e.returnValue = false; };
+
+/* ---------- drag with the mouse (works the same in the HTA): a label follows the mouse, the day under it lights up ---------- */
+var DRG = null;
+function dragBegin(e, label, drop) { DRG = { x: e.clientX, y: e.clientY, on: false, label: label, drop: drop, hot: null }; }
+function dragHot(el) { if (DRG.hot && DRG.hot !== el) DRG.hot.className = DRG.hot.className.replace(/\s*dghot/g, ""); if (el && el !== DRG.hot) el.className += " dghot"; DRG.hot = el; }
+function dragTarget(e) { var g = $("dgGhost"); g.style.display = "none"; var el = document.elementFromPoint(e.clientX, e.clientY); g.style.display = DRG.on ? "block" : "none"; return el ? LT.up(el, "data-pday") : null; }
+(function () { var mv = function (e) { e = e || window.event; if (!DRG) return; if (!DRG.on && Math.abs(e.clientX - DRG.x) + Math.abs(e.clientY - DRG.y) < 7) return;
+    var g = $("dgGhost"); if (!DRG.on) { DRG.on = true; g.innerHTML = "&#8693; " + esc(DRG.label); } g.style.display = "block"; g.style.left = (e.clientX + 14) + "px"; g.style.top = (e.clientY + 10) + "px"; dragHot(dragTarget(e)); },
+  up = function (e) { e = e || window.event; if (!DRG) return; var d = DRG; if (!d.on) { DRG = null; return; } var tg = dragTarget(e); dragHot(null); $("dgGhost").style.display = "none"; DRG = { was: true }; window.setTimeout(function () { if (DRG && DRG.was) DRG = null; }, 0);
+    if (tg) d.drop(tg.getAttribute("data-pday")); };
+  if (document.addEventListener) { document.addEventListener("mousemove", mv, false); document.addEventListener("mouseup", up, false); } else { document.attachEvent("onmousemove", mv); document.attachEvent("onmouseup", up); } })();
+
+/* ---------- 📅 Planner: a big task's drawings on the left, a calendar on the right - drag one or many to a day; the report for the client / your boss ---------- */
+var PN = { sel: {}, last: null };
+function pnTasks() { var o = []; for (var i = 0; i < data.tasks.length; i++) { var t = data.tasks[i]; if (!t.fromDelegate && (t.subs || []).length && t.status != "Done") o.push(t); } o.sort(function (a, b) { return a.code < b.code ? -1 : 1; }); return o; }
+function pnTask() { var L = pnTasks(); for (var i = 0; i < L.length; i++) if (L[i].id == data.pnTask) return L[i]; for (var j = 0; j < L.length; j++) if (L[j].plan) return L[j]; return L[0] || null; }
+function pnDays(t) { return (t.plan && t.plan.days) || plDaysOn(); }
+/* the weeks shown: from this week (or the first planned day) to two weeks after the last planned day (+ weeks you add) */
+function pnRange(t) { var td = LT.today(), lo = td, hi = td, i; for (i = 0; i < t.subs.length; i++) { var p = t.subs[i].plan; if (p) { if (p < lo) lo = p; if (p > hi) hi = p; } }
+  if (t.due && t.due > hi) hi = t.due; var a = D(lo); a.setDate(a.getDate() - ((a.getDay() + 6) % 7)); var b = D(hi); b.setDate(b.getDate() + (7 - (b.getDay() + 6) % 7) - 1 + 7 * (1 + (data.pnMore || 0)));
+  return { from: LT.iso(a), to: LT.iso(b) }; }
+/* the numbers for the report: each work day - planned, done that day, totals so far */
+function pnReport(t) { var all = 0, done = 0, pre = 0, by = {}, dn = {}, open = 0, unpl = 0, fin = "", td = LT.today(), i;
+  for (i = 0; i < t.subs.length; i++) { var x = t.subs[i]; if (x.listGone) continue; all++; if (x.status == "Done") { done++; if (!x.plan && (!x.doneOn || !t.plan || x.doneOn < (t.plan.start || ""))) pre++; if (x.doneOn) dn[x.doneOn] = (dn[x.doneOn] || 0) + 1; } else { open++; if (!x.plan) unpl++; }
+    if (x.plan) { (by[x.plan] = by[x.plan] || []).push(i); if (x.plan > fin) fin = x.plan; } }
+  var dates = []; for (var k in by) if (by.hasOwnProperty(k)) dates.push(k); dates.sort();
+  var rows = [], cp = pre, cd = pre, upto = pre; for (i = 0; i < dates.length; i++) { var d = dates[i], L = by[d], dd = 0; for (var j = 0; j < L.length; j++) if (t.subs[L[j]].status == "Done") dd++; cp += L.length; if (d <= td) upto = cp; rows.push({ d: d, n: L.length, doneOf: dd, cum: cp, items: L }); }
+  var st = planState(t) || { diff: 0, planned: upto, done: done };
+  return { all: all, done: done, open: open, unpl: unpl, pre: pre, rows: rows, finish: fin, planned: Math.min(all, upto), diff: done - Math.min(all, upto), today: by[td] ? by[td].length : 0, todayDone: (function () { var n = 0, L = by[td] || []; for (var q = 0; q < L.length; q++) if (t.subs[L[q]].status == "Done") n++; return n; })() }; }
+function plannerView() { var ts = pnTasks(), t = pnTask(), i, h = [];
+  var ot = ""; for (i = 0; i < ts.length; i++) ot += '<option value="' + esc(ts[i].id) + '"' + (t && ts[i].id == t.id ? " selected" : "") + ">" + esc(ts[i].code + " " + (ts[i].title.length > 50 ? ts[i].title.substring(0, 49) + "…" : ts[i].title)) + " · " + ts[i].subs.length + " items" + (ts[i].plan ? "  📅" : "") + "</option>";
+  h.push('<div class="ckbar"><select id="pnT" title="Which task">' + (ot || '<option value="">No open task with a checklist</option>') + '</select><select id="pnShow"><option value="un"' + (data.pnShow != "all" ? " selected" : "") + '>Left: not planned yet</option><option value="all"' + (data.pnShow == "all" ? " selected" : "") + '>Left: every item</option></select><input type="text" id="pnQ" placeholder="Search drawings" value="' + esc(data.pnQ || "") + '" style="width:170px">' +
+    '<button class="btn small" id="pnAuto" title="Spread the items so many a day (or to finish by a date) - then move them by hand here">&#9889; Spread automatically...</button><button class="btn small" id="pnMore" title="Show one more week">+ week</button><span class="sp"></span>' +
+    '<button class="btn small" id="pnCopy" title="The plan and where it stands, as text - for an email or Teams">&#128203; Copy report</button><button class="btn small" id="pnCsv" title="Day by day: planned, done, totals - opens in Excel">Excel</button><button class="btn small" id="pnHtml" title="A page to print or save as PDF (Ctrl+P)">&#128196; Report page</button></div>');
+  if (!t) { $("main").innerHTML = h.join("") + '<div class="muted" style="padding:30px">No open task has a checklist yet. Make one (e.g. From the MIDP in a task&rsquo;s window), then plan it here.</div>'; pnBind(null); return; }
+  var R = pnReport(t), q = LT.trim(data.pnQ || "").toLowerCase(), left = [];
+  for (i = 0; i < t.subs.length; i++) { var x = t.subs[i]; if (x.listGone || !LT.trim(x.title || "")) continue; if (data.pnShow != "all" && (x.plan || x.status == "Done")) continue; if (q && (x.title + " " + (x.who || "") + " " + plInfo(x)).toLowerCase().indexOf(q) < 0) continue; left.push(i); }
+  PN.left = left;
+  h.push('<div class="pnsum"><b>' + esc(t.code) + "</b> " + esc(t.title) + ' &nbsp;<span class="muted">' + R.all + " items &middot; " + R.done + " done &middot; " + R.open + " to go" + (R.unpl ? " &middot; <b>" + R.unpl + " not planned</b>" : "") + "</span>" +
+    (R.rows.length ? " &nbsp;&middot;&nbsp; last planned day <b>" + esc(LT.fmtDate(R.finish)) + "</b>" + (t.due ? (R.finish > t.due ? ' <span class="bad">(after the due date ' + esc(LT.fmtDate(t.due)) + ")</span>" : ' <span class="ok">(by the due date ' + esc(LT.fmtDate(t.due)) + ")</span>") : "") + " &nbsp;&middot;&nbsp; today: " + R.todayDone + " / " + R.today + ' &nbsp;<span class="' + (R.diff < 0 ? "bad" : "ok") + '"><b>' + (R.diff < 0 ? -R.diff + " behind" : R.diff > 0 ? R.diff + " ahead" : "on plan") + "</b></span>" : ' &nbsp;<span class="muted">Drag drawings from the left onto the days (pick many with Ctrl / Shift), or &#9889; Spread automatically.</span>') + "</div>");
+  h.push('<div class="pnwrap"><div class="pnleft" data-pday=""><div class="pnlh">' + (data.pnShow == "all" ? "Every item" : "Not planned yet") + " &middot; " + left.length + ' <span class="muted small">(drop here = not planned)</span></div><div class="pnlist">');
+  for (i = 0; i < left.length; i++) { var y = t.subs[left[i]]; h.push(plItemHtml(y, left[i], PN.sel[left[i]], y.plan ? "pnhas" : "").replace("</div>", (y.plan ? ' <span class="pnday">' + esc(LT.fmtDate(y.plan)) + "</span>" : "") + "</div>")); }
+  if (!left.length) h.push('<div class="muted small" style="padding:10px">' + (q ? "Nothing matches." : data.pnShow == "all" ? "No items." : "&#10004; Every open item has a day.") + "</div>");
+  h.push('</div></div><div class="pncal">');
+  /* the calendar: one row per week, a column per work day */
+  var days = pnDays(t), cols = []; for (var c = 1; c <= 7; c++) if (days[c % 7]) cols.push(c % 7);
+  var rg = pnRange(t), by = {}, td = LT.today(); for (i = 0; i < t.subs.length; i++) if (t.subs[i].plan && !t.subs[i].listGone) (by[t.subs[i].plan] = by[t.subs[i].plan] || []).push(i);
+  h.push('<table class="pncg"><tr>'); for (c = 0; c < cols.length; c++) h.push("<th>" + LT.DAYS[cols[c]] + "</th>"); h.push("</tr>");
+  var wk = D(rg.from), guard = 0; while (LT.iso(wk) <= rg.to && guard++ < 60) { h.push("<tr>"); for (c = 0; c < cols.length; c++) { var dd0 = new Date(wk.getTime()); dd0.setDate(wk.getDate() + ((cols[c] + 6) % 7)); var d = LT.iso(dd0), L = by[d] || [], nd = 0, chips = [];
+      for (var j = 0; j < L.length; j++) { var s = t.subs[L[j]], inf = plInfo(s); if (s.status == "Done") nd++; chips.push('<div class="pnc' + (PN.sel[L[j]] ? " sel" : "") + (s.status == "Done" ? " pldone" : d < td ? " pnlate" : "") + '" data-pi="' + L[j] + '" title="' + esc(s.title + (inf ? "\n" + inf : "") + (s.who ? "\n" + s.who : "")) + '"><b>' + esc(shortItem(s)) + "</b>" + (inf ? ' <span class="plinf">' + esc(inf) + "</span>" : "") + (s.status == "Done" ? " &#10004;" : "") + "</div>"); }
+      h.push('<td class="pnd' + (d == td ? " pntoday" : "") + (d < td ? " pnpast" : "") + '" data-pday="' + d + '"><div class="pndh"><b>' + dd0.getDate() + " " + LT.MON[dd0.getMonth()] + "</b>" + (L.length ? ' <span class="pnn" title="planned / done">' + L.length + (nd ? " &middot; " + nd + "&#10004;" : "") + "</span>" : "") + (t.due == d ? ' <span class="bad small" title="The task is due">due</span>' : "") + "</div>" + chips.join("") + "</td>"); }
+    h.push("</tr>"); wk.setDate(wk.getDate() + 7); }
+  h.push("</table></div></div>");
+  var sl = $("pnLeftS") ? $("pnLeftS").scrollTop : 0, sc = document.querySelector(".pncal") ? document.querySelector(".pncal").scrollTop : 0;
+  $("main").innerHTML = h.join(""); $("hint").innerHTML = "";
+  var ls = document.querySelector(".pnlist"); if (ls) { ls.id = "pnLeftS"; ls.scrollTop = PN.sl || 0; } var cs0 = document.querySelector(".pncal"); if (cs0) cs0.scrollTop = PN.sc || 0;
+  pnBind(t); }
+function pnKeepScroll() { var ls = $("pnLeftS"), cs = document.querySelector(".pncal"); PN.sl = ls ? ls.scrollTop : 0; PN.sc = cs ? cs.scrollTop : 0; }
+/* move items to a day ("" = not planned): the task gets a plan if it had none */
+function pnMove(t, L, day) { var i; for (i = 0; i < L.length; i++) { var x = t.subs[L[i]]; if (!x) continue; if (day) x.plan = day; else delete x.plan; }
+  var fin = "", pre = 0, any = false; for (i = 0; i < t.subs.length; i++) { var y = t.subs[i]; if (y.plan) { any = true; if (y.plan > fin) fin = y.plan; } else if (y.status == "Done") pre++; }
+  if (any) { t.plan = t.plan || { start: LT.today(), per: 0, byP: false, days: plDaysOn(), at: LT.today() }; t.plan.finish = fin; t.plan.pre = pre; t.plan.manual = true; } else delete t.plan;
+  PN.sel = {}; pnKeepScroll(); save(); render(); LT.toast(L.length + " drawing(s) " + (day ? "planned for " + LT.fmtDate(day) : "taken off the plan")); }
+function pnOrder(t) { var o = PN.left.slice(0), td = []; for (var i = 0; i < t.subs.length; i++) if (t.subs[i].plan && o.indexOf(i) < 0) td.push(i); td.sort(function (a, b) { var x = t.subs[a].plan, y = t.subs[b].plan; return x < y ? -1 : x > y ? 1 : a - b; }); return o.concat(td); }
+function pnBind(t) {
+  $("pnT").onchange = function () { data.pnTask = this.value; PN.sel = {}; PN.sl = PN.sc = 0; save(); render(); };
+  if (!t) return;
+  $("pnShow").onchange = function () { data.pnShow = this.value; PN.sel = {}; save(); render(); };
+  var qt = null; $("pnQ").onkeyup = function () { var v = this.value; if (qt) window.clearTimeout(qt); qt = window.setTimeout(function () { data.pnQ = v; pnKeepScroll(); render(); var q = $("pnQ"); if (q) { q.focus(); try { q.setSelectionRange(v.length, v.length); } catch (e) { } } }, 300); };
+  $("pnAuto").onclick = function () { plOpen(t, false); };
+  $("pnMore").onclick = function () { data.pnMore = (data.pnMore || 0) + 1; pnKeepScroll(); save(); render(); };
+  $("pnCopy").onclick = function () { LT.copyText(pnText(t)); LT.toast("Report copied - paste it into an email or Teams"); };
+  $("pnCsv").onclick = function () { pnCsv(t); };
+  $("pnHtml").onclick = function () { pnHtml(t); };
+  var w = document.querySelector(".pnwrap");
+  w.onclick = function (e) { e = e || window.event; var it = LT.up(e.target || e.srcElement, "data-pi"); if (!it || (DRG && DRG.was)) return; var idx = +it.getAttribute("data-pi"), V = pnOrder(t);
+    if (e.shiftKey && PN.last != null && V.indexOf(PN.last) >= 0 && V.indexOf(idx) >= 0) { if (!e.ctrlKey) PN.sel = {}; var a = V.indexOf(PN.last), b = V.indexOf(idx); for (var q = Math.min(a, b); q <= Math.max(a, b); q++) PN.sel[V[q]] = 1; }
+    else if (e.ctrlKey) { if (PN.sel[idx]) delete PN.sel[idx]; else PN.sel[idx] = 1; PN.last = idx; }
+    else { var only = PN.sel[idx] && keys(PN.sel).length == 1; PN.sel = {}; if (!only) PN.sel[idx] = 1; PN.last = idx; }
+    pnPaint(); };
+  w.onmousedown = function (e) { e = e || window.event; var it = LT.up(e.target || e.srcElement, "data-pi"); if (!it || e.button == 2) return; if (e.shiftKey || e.ctrlKey) { if (e.preventDefault) e.preventDefault(); e.returnValue = false; return; }
+    var idx = +it.getAttribute("data-pi"), L = PN.sel[idx] ? keys(PN.sel).map(Number) : [idx];
+    dragBegin(e, L.length + " drawing(s)", function (day) { if (day == null) return; pnMove(t, L, day); }); if (e.preventDefault) e.preventDefault(); e.returnValue = false; };
+  w.ondblclick = function (e) { e = e || window.event; var it = LT.up(e.target || e.srcElement, "data-pi"); if (it) { var x = t.subs[+it.getAttribute("data-pi")]; if (x) { x.status = x.status == "Done" ? "To do" : "Done"; pnKeepScroll(); save(); render(); LT.toast(shortItem(x) + (x.status == "Done" ? " done" : " back to do")); } } };
+}
+function pnPaint() { var els = document.querySelectorAll(".pnwrap [data-pi]"); for (var i = 0; i < els.length; i++) { var on = !!PN.sel[+els[i].getAttribute("data-pi")]; els[i].className = els[i].className.replace(/\s*\bsel\b/g, "") + (on ? " sel" : ""); } }
+function pnKeys(e) { if (data.view != "plan" || anyOv()) return; var tg = e.target || e.srcElement; if (tg && /INPUT|TEXTAREA|SELECT/.test(tg.tagName)) return;
+  if (e.ctrlKey && e.keyCode == 65) { PN.sel = {}; for (var i = 0; i < (PN.left || []).length; i++) PN.sel[PN.left[i]] = 1; pnPaint(); return false; }
+  if (e.keyCode == 27 && keys(PN.sel).length) { PN.sel = {}; pnPaint(); return false; } }
+if (document.addEventListener) document.addEventListener("keydown", function (e) { if (pnKeys(e) === false) e.preventDefault(); }, false); else document.attachEvent("onkeydown", function () { if (pnKeys(window.event) === false) window.event.returnValue = false; });
+/* the report: as text, as Excel (CSV) and as a page to print */
+function pnText(t) { var R = pnReport(t), o = [(t.code ? t.code + " " : "") + t.title + " - plan and progress (" + LT.fmtDate(LT.today()) + ")", R.all + " items: " + R.done + " done, " + R.open + " to go" + (R.unpl ? " (" + R.unpl + " not planned yet)" : ""), R.rows.length ? "Last planned day: " + LT.fmtDate(R.finish) + (t.due ? " (due " + LT.fmtDate(t.due) + ")" : "") + " - today " + R.todayDone + " of " + R.today + " - " + (R.diff < 0 ? -R.diff + " behind plan" : R.diff > 0 ? R.diff + " ahead of plan" : "on plan") : "", "", "Target per day:"];
+  for (var i = 0; i < R.rows.length; i++) { var r = R.rows[i], n = []; for (var j = 0; j < r.items.length; j++) n.push(shortItem(t.subs[r.items[j]])); o.push(LT.fmtDate(r.d) + ": " + r.n + (r.doneOf ? " (" + r.doneOf + " done)" : "") + " - total " + r.cum + "/" + R.all + " - " + n.join(", ")); }
+  return o.join("\r\n"); }
+function pnCsv(t) { var R = pnReport(t), rows = [["Day", "Planned", "Done (of those)", "Total planned by then", "Of " + R.all, "Drawings"]];
+  for (var i = 0; i < R.rows.length; i++) { var r = R.rows[i], n = []; for (var j = 0; j < r.items.length; j++) { var x = t.subs[r.items[j]]; n.push(shortItem(x) + (x.status == "Done" ? " (done)" : "")); } rows.push([r.d, r.n, r.doneOf, r.cum, Math.round(r.cum * 100 / R.all) + "%", n.join(", ")]); }
+  rows.push([]); rows.push(["Drawing", "Description", "Tower", "Typology", "Model", "Who", "Planned day", "Status", "Done on"]);
+  for (var k = 0; k < t.subs.length; k++) { var y = t.subs[k], f = ckInfo(y) || {}, sp = ckSplit(y); if (y.listGone) continue; rows.push([sp.no || y.code, sp.desc, f.tower || "", f.typo || "", f.model || "", y.who || "", y.plan || "", y.status || "To do", y.doneOn || ""]); }
+  var p = LT.exportsDir() + "\\Plan " + (t.code || "task") + " " + LT.stamp() + ".csv"; try { LT.mkdirs(LT.exportsDir()); LT.writeCsv(p, rows); LT.open(p); LT.toast("Saved: " + p); } catch (e) { alert("Couldn't save the Excel file:\n" + p); } }
+function pnHtml(t) { var R = pnReport(t), e = LT.esc, h = ['<!DOCTYPE html><html><head><meta charset="utf-8"><title>' + e(t.code + " plan") + '</title><style>body{font:14px Segoe UI,Arial,sans-serif;margin:28px;color:#222}h1{font-size:20px;margin:0 0 4px}.m{color:#666}table{border-collapse:collapse;width:100%;margin-top:14px}td,th{border-bottom:1px solid #ddd;padding:5px 8px;text-align:left;vertical-align:top}th{font-size:12px;color:#666}.bar{display:inline-block;width:110px;height:8px;background:#e5e5e5;border-radius:4px;overflow:hidden;vertical-align:middle}.bar i{display:block;height:100%;background:#1f8a4c}.k{display:inline-block;margin:10px 18px 0 0}.k b{display:block;font-size:22px}.bad{color:#c0392b}.ok{color:#1f8a4c}.s{font-size:12px;color:#555}.today td{background:#fff6dd}</style></head><body>'];
+  h.push("<h1>" + e(t.code + " " + t.title) + '</h1><div class="m">Plan and progress &middot; ' + e(LT.fmtDate(LT.today())) + (t.project ? " &middot; " + e(t.project) : "") + (t.due ? " &middot; due " + e(LT.fmtDate(t.due)) : "") + "</div>");
+  h.push('<div><span class="k"><b>' + R.all + '</b>items</span><span class="k"><b>' + R.done + '</b>done</span><span class="k"><b>' + R.open + '</b>to go</span><span class="k"><b>' + (R.finish ? e(LT.fmtDate(R.finish)) : "-") + '</b>last planned day</span><span class="k"><b class="' + (R.diff < 0 ? "bad" : "ok") + '">' + (R.diff < 0 ? -R.diff + " behind" : R.diff > 0 ? R.diff + " ahead" : "on plan") + "</b>today " + R.todayDone + " / " + R.today + "</span></div>");
+  h.push("<table><tr><th>Day</th><th>Target</th><th>Done</th><th>Total by then</th><th></th><th>Drawings</th></tr>");
+  for (var i = 0; i < R.rows.length; i++) { var r = R.rows[i], n = [], pc = Math.round(r.cum * 100 / R.all); for (var j = 0; j < r.items.length; j++) { var x = t.subs[r.items[j]], inf = plInfo(x); n.push(e(shortItem(x)) + (inf ? ' <span class="m">(' + e(inf) + ")</span>" : "") + (x.status == "Done" ? ' <span class="ok">&#10004;</span>' : "")); }
+    h.push("<tr" + (r.d == LT.today() ? ' class="today"' : "") + "><td><b>" + e(LT.fmtDate(r.d)) + "</b></td><td>" + r.n + "</td><td>" + r.doneOf + "</td><td>" + r.cum + " / " + R.all + '</td><td><span class="bar"><i style="width:' + pc + '%"></i></span> ' + pc + '%</td><td class="s">' + n.join(", ") + "</td></tr>"); }
+  h.push("</table>" + (R.unpl ? '<p class="m">' + R.unpl + " item(s) not planned yet.</p>" : "") + '<p class="m s">Made with Lew&rsquo;s Toolbox &middot; Print: Ctrl+P (Save as PDF)</p></body></html>');
+  var p = LT.exportsDir() + "\\Plan " + (t.code || "task") + " " + LT.stamp() + ".html"; try { LT.mkdirs(LT.exportsDir()); LT.writeUtf8(p, h.join(""), true); LT.open(p); LT.toast("Report page saved: " + p); } catch (x) { alert("Couldn't save the report:\n" + p); } }
 
 /* ---------- snips: screenshots kept with a task (no task folder needed) ----------
    Win+Shift+S, then Ctrl+V: the HTA's engine (IE11) puts the picture into an editable box as data:image/png;base64 -

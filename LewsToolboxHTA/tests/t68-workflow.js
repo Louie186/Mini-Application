@@ -81,7 +81,7 @@ module.exports = async ({ page, out }) => {
   await t.evaluate(() => { window.confirm = () => true; flPick(byCode('TL-005').id); }); await t.evaluate(() => $('flSide').querySelector('[data-fa="disall"]').click()); await page.waitForTimeout(100);
   ok(await t.evaluate(() => { const x = byCode('TL-005'); return !x.from && !(byCode('TL-002').after || []).includes(x.id) && !!document.querySelector('#flTrayL [data-flu="' + x.id + '"]'); }), '✂ Disconnect from all: TL-005 is out of its group (back in the list)');
   // the view bar: 4 buttons + a List drop-down; All tasks; compact rows
-  ok(await t.evaluate(() => [...document.querySelectorAll('#views [data-v]')].map(b => b.getAttribute('data-v')).join(',') == 'all,board,cal,flow,ck' && $('vSel').options.length >= 8), 'the bar: All tasks · Board · Calendar · Workflow buttons; the lists (Today, This week, Overdue...) in one drop-down');
+  ok(await t.evaluate(() => [...document.querySelectorAll('#views [data-v]')].map(b => b.getAttribute('data-v')).join(',') == 'all,board,cal,flow,ck,plan' && $('vSel').options.length >= 8), 'the bar: All tasks · Board · Calendar · Workflow · Checklist · Planner buttons; the lists (Today, This week, Overdue...) in one drop-down');
   await t.selectOption('#vSel', 'today'); await page.waitForTimeout(100);
   ok(await t.evaluate(() => data.view == 'today' && $('vSel').className == 'on'), 'List ▾ > Today');
   await t.click('#views [data-v="all"]'); await page.waitForTimeout(100);

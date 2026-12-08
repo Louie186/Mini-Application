@@ -14,20 +14,35 @@
             presets: [{ name, levels, types, latest }], types, latest, dest, move, last, made, lastMove }
 -->
 <style>
-#app{display:flex;flex-direction:column;height:100%}
-.step{flex:none;padding:10px 14px 4px}
-#res{flex:1 1 auto;overflow:auto;min-height:0;padding:0 14px 14px}
-.num{display:inline-block;width:24px;height:24px;line-height:24px;text-align:center;font-weight:bold;margin:0 8px 6px 0;vertical-align:middle}
+#app{display:flex;height:100%}
+#side{flex:none;width:400px;overflow-y:auto;padding:10px 6px 10px 14px;box-sizing:border-box}
+#mainp{flex:1 1 auto;display:flex;flex-direction:column;min-width:0;padding:10px 14px 10px 8px}
+.sc{padding:12px 14px;margin-bottom:10px}
+.sh{display:flex;align-items:center;font-weight:600;margin-bottom:8px}.sh .btn{margin-left:6px}
+.sp{flex:1 1 auto}
+.row{display:flex;align-items:center;margin-top:8px}
+.row label,.seg label{cursor:pointer}.row input[type=checkbox],.row input[type=radio]{height:auto;margin:0 6px 0 0;vertical-align:middle}
+.wide{width:100%;margin-top:8px}
+.sl{font-size:.8em;margin:10px 0 4px}
+.cg{margin:6px 0 2px}.cgh{font-size:.75em;text-transform:uppercase;letter-spacing:.04em;margin:0 0 4px}
+.seg{display:flex}.seg label{flex:1 1 0px;text-align:center;padding:6px 4px}
+.tbar{flex:none;display:flex;align-items:center;padding:4px 2px 8px}
+#res{flex:1 1 auto;overflow:auto;min-height:0;padding:8px 12px}
+.num{display:inline-block;width:22px;height:22px;line-height:22px;text-align:center;font-weight:bold;margin:0 8px 0 0;font-size:.9em}
 .lbl{display:inline-block;margin:0 8px 6px 0;vertical-align:middle}
 .big{font-weight:bold}
-.path{display:inline-block;max-width:460px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:middle;margin:0 8px 6px 0}
-.gch{display:inline-block;margin:0 6px 6px 0;padding:3px 10px 3px 6px;cursor:pointer;white-space:nowrap;vertical-align:middle;-ms-user-select:none;user-select:none}
+.path{margin-top:6px;font-weight:600;word-break:break-all;font-size:.92em}
+.gch{display:inline-block;margin:0 5px 5px 0;padding:3px 10px 3px 6px;cursor:pointer;white-space:nowrap;vertical-align:middle;-ms-user-select:none;user-select:none;font-size:.92em}
 .gch input{height:auto;margin:0 4px 0 0;vertical-align:middle}
-#lv{margin:2px 0 6px 32px}
-.lvp{display:inline-block;padding:3px 4px 3px 10px;margin:0 2px 6px 0;font-weight:bold;white-space:nowrap;vertical-align:middle}
+#lv{min-height:26px}
+.lvp{display:inline-block;padding:3px 4px 3px 10px;margin:0 2px 5px 0;font-weight:bold;white-space:nowrap;vertical-align:middle;font-size:.92em}
 .lvp select{height:22px;margin:0 0 0 6px;font-weight:normal;width:auto}
 .lvp .mv{cursor:pointer;padding:0 4px;font-weight:normal}
-.sep{margin:0 4px 6px 2px;vertical-align:middle}
+.sep{margin:0 3px 5px 1px;vertical-align:middle}
+.dd{position:relative;display:inline-block}
+.ddm{display:none;position:absolute;left:0;top:100%;z-index:40;min-width:250px;padding:6px;margin-top:3px}.ddm.r{left:auto;right:0}
+.dd.open .ddm{display:block}
+.ddm .btn{display:block;width:100%;text-align:left;margin:2px 0;border:0;background:transparent;box-shadow:none}
 #tree{font-size:.95em}
 .tf{padding:3px 0;white-space:nowrap}
 .tf .ar{display:inline-block;width:16px;cursor:pointer;text-align:center;font-size:11px}
@@ -38,7 +53,10 @@
 #busy{display:none;position:fixed;left:50%;top:140px;width:460px;margin-left:-230px;z-index:50;padding:18px 20px 16px;box-sizing:border-box}
 #busy .bsp{float:left;width:30px;height:30px;margin:2px 14px 0 0;border-radius:50%;border-width:4px;border-style:solid;box-sizing:border-box}
 #busyW{font-weight:bold;font-size:1.08em}#busyN{margin-top:4px}#busyF{font-size:.85em;margin-top:6px;word-wrap:break-word;font-family:Consolas,monospace;clear:both;padding-top:6px}#busy .acts{margin-top:10px;text-align:right}
-#cg .card{width:720px;max-width:96vw}
+#cg .card,#cl .card{width:720px;max-width:96vw}
+#clRows .clr{padding:6px 0;margin-bottom:6px}#clRows textarea{width:100%;box-sizing:border-box;font-family:Consolas,monospace;font-size:.9em;margin-top:4px}#clRows .mv{cursor:pointer;padding:0 6px}
+.tfl{cursor:grab;-ms-user-select:none;user-select:none}.tfa{cursor:pointer;font-size:.85em;padding:0 4px;visibility:hidden}.tf:hover .tfa{visibility:visible}
+#dgGhost{display:none;position:fixed;z-index:90;padding:3px 10px;font-weight:600;pointer-events:none;white-space:nowrap}
 #cgRules input{height:26px;margin:0 6px 4px 0}#cgRules select{height:26px;width:120px;margin:0 6px 4px 0}
 </style>
 <script src="../../core/lt-core.js"></script>
@@ -47,27 +65,45 @@
 <body>
 <div id="busy" role="status"><div class="bsp"></div><div id="busyW"></div><div id="busyN"></div><div id="busyF"></div><div class="acts"><button class="btn" id="busyStop">Stop</button></div></div>
 <div id="app">
-  <div class="step bar">
-    <span class="num">1</span><button class="btn primary" id="bFolder">&#128194; Folder to sort...</button><span class="path big" id="folderLbl"></span>
-    <label class="lbl"><input type="checkbox" id="subs" checked style="height:auto"> include subfolders</label>
-    <button class="btn small" id="bRead">&#8635; Read again</button><span class="lbl muted" id="readN"></span>
+ <div id="side">
+  <div class="sc">
+    <div class="sh"><span class="num">1</span>Folder to sort</div>
+    <button class="btn primary wide" id="bFolder">&#128194; Pick the folder...</button>
+    <div class="path" id="folderLbl"></div>
+    <div class="row"><label><input type="checkbox" id="subs" checked> include subfolders</label><span class="sp"></span><button class="btn small" id="bRead" title="Read the folder again">&#8635; Read again</button></div>
+    <div class="muted small" id="readN"></div>
   </div>
-  <div class="step">
-    <span class="num">2</span><span class="lbl">Sort by &ndash; tick one or more:</span><span id="chips"></span>
-    <button class="btn small" id="bMine" title="Your own grouping: folder names from text in the file name (e.g. Markups = names with MARKUP)">&#10010; My grouping...</button>
-    <button class="btn small" id="bPre">&#9733; Saved &#9662;</button>
+  <div class="sc">
+    <div class="sh"><span class="num">2</span><span title="Tick one or more - each one is a level of folders">Sort by</span><span class="sp"></span>
+      <span class="dd"><button class="btn small ddb" title="Your own ways to sort">&#10010; Add &#9662;</button><span class="ddm r">
+        <button class="btn" id="bLists" title="Each folder = a list of drawing numbers (paste them, or pick a My set)">&#128203; Folders from lists...</button>
+        <button class="btn" id="bMine" title="Folder names from text in the file name (e.g. Markups = names with MARKUP)">&#9733; My grouping (by text)...</button>
+        <button class="btn" id="bNewF" title="A folder of your own - then drag files onto it">&#128193; New folder (then drag files)...</button></span></span>
+      <button class="btn small" id="bPre" title="Saved sortings - use one again, or save this one">&#9733; Saved &#9662;</button></div>
+    <div id="chips"></div>
+    <div class="sl">Folders, in this order:</div>
     <div id="lv"></div>
-    <div style="margin-left:32px"><span class="lbl">Only these file types:</span><input type="text" id="types" placeholder="all  (or e.g.  pdf, dwg)" style="width:170px;margin:0 10px 6px 0">
-      <label class="lbl"><input type="checkbox" id="latest" style="height:auto"> the latest revision only</label></div>
+    <div class="row"><input type="text" id="types" placeholder="All file types  (or e.g.  pdf, dwg)" style="flex:1 1 auto;min-width:0"></div>
+    <div class="row"><label><input type="checkbox" id="latest"> the latest revision only</label></div>
   </div>
-  <div class="step bar">
-    <span class="num">3</span><button class="btn" id="bDest">&#128194; Into...</button><span class="path big" id="destLbl"></span>
-    <label class="lbl"><input type="radio" name="mv" id="mCopy" style="height:auto" checked> Copy (safe)</label><label class="lbl"><input type="radio" name="mv" id="mMove" style="height:auto"> Move</label>
-    <button class="btn primary" id="bGo">Copy</button><button class="btn" id="bUndo" style="display:none">&#8630; Undo last run</button>
-    <button class="btn small" id="bOpenAll">&#9662; Open all</button><button class="btn small" id="bShutAll">&#9656; Close all</button><button class="btn small" id="bNames" title="Every folder name back to its value">Names back to normal</button>
-    <span class="lbl" id="sum"></span>
+  <div class="sc">
+    <div class="sh"><span class="num">3</span>Where</div>
+    <div class="row"><span class="dd"><button class="btn ddb" title="Where the new folders go">&#128194; Into &#9662;</button><span class="ddm">
+        <button class="btn" id="bDest">&#128194; Pick a folder...</button>
+        <button class="btn" id="bHere" title="Make the folders inside the folder you sort (Move tidies it, Copy keeps the files at the top too)">&#8627; Here, in the same folder</button></span></span>
+      <div class="path" id="destLbl" style="margin:0 0 0 8px;flex:1 1 auto"></div></div>
+    <div class="row seg"><label id="lCopy"><input type="radio" name="mv" id="mCopy" checked> Copy <span class="muted small">(safe)</span></label><label id="lMove"><input type="radio" name="mv" id="mMove"> Move</label></div>
+    <button class="btn primary wide" id="bGo">Copy</button>
+    <button class="btn wide" id="bUndo" style="display:none;margin-top:6px">&#8630; Undo last run</button>
   </div>
+ </div>
+ <div id="mainp">
+  <div class="tbar"><span id="sum"></span><span class="sp"></span>
+    <span class="dd"><button class="btn small ddb">View &#9662;</button><span class="ddm r">
+      <button class="btn" id="bOpenAll">&#9662; Open all folders</button><button class="btn" id="bShutAll">&#9656; Close all folders</button>
+      <button class="btn" id="bNames" title="Every folder name back to its value">&#8634; Names back to normal</button><button class="btn" id="bUnpin" style="display:none" title="Files you dragged go back to the sorting"></button></span></span></div>
   <div id="res"><div id="tree"></div></div>
+ </div>
 </div>
 <div class="ov" id="cg"><div class="card">
   <h3>&#10010; My grouping</h3>
@@ -77,6 +113,15 @@
   <button class="btn small" id="cgAdd">+ Line</button>
   <div class="bar2" style="padding:8px 0 0"><span class="lbl">Files that fit no line go into:</span><input type="text" id="cgOther" style="width:180px;margin:0 8px 6px 0" value="Others"></div>
   <div class="acts"><button class="btn" id="cgDel" style="display:none">Delete this grouping</button><span class="sp"></span><button class="btn" id="cgNo">Cancel</button><button class="btn primary" id="cgOk">Save</button></div>
+</div></div>
+<div class="ov" id="cl"><div class="card">
+  <h3>&#128203; Folders from lists</h3>
+  <div class="muted small" style="margin-bottom:8px">Each line = a folder and its drawings: paste the numbers (a column from Excel, with or without the revision) or pick a <b>My set</b> from the Drawing Register. Tick <i>the latest revision only</i> to take just the latest of each.</div>
+  <div class="bar2" style="padding:0 0 8px"><span class="lbl">Name of the grouping:</span><input type="text" id="clName" style="width:240px;margin:0 8px 6px 0" placeholder="e.g. Packages / Issue 05"></div>
+  <div id="clRows"></div>
+  <button class="btn small" id="clAdd">+ Folder</button>
+  <div class="bar2" style="padding:8px 0 0"><span class="lbl">Files on no list go into:</span><input type="text" id="clOther" style="width:180px;margin:0 8px 6px 0" value="Not on a list"></div>
+  <div class="acts"><button class="btn" id="clDel" style="display:none">Delete this grouping</button><span class="sp"></span><button class="btn" id="clNo">Cancel</button><button class="btn primary" id="clOk">Save</button></div>
 </div></div>
 <script>
 var $ = LT.$, esc = LT.esc, fso = LT.fso, cfg, FILES = [], OPEN = {}, scanning = false, stopNow = false, busy = { t0: 0, on: false, k: 0 };
@@ -109,7 +154,7 @@ var GROUPINGS = [
 function partChoices() { var ex = null; for (var i = 0; i < FILES.length && !ex; i++) if (FILES[i].info) ex = partsOf(FILES[i]); ex = ex || ["5013", "KEO", "T1", "ZZ", "PLN", "INT", "30100"]; var o = []; for (var j = 0; j < ex.length; j++) o.push(["" + j, "part " + (j + 1) + " (e.g. " + ex[j] + ")"]); return o; }
 /* + your own groupings (rules) and any other column of the Drawing Register (e.g. a column added later) */
 function allGroupings() { var a = GROUPINGS.slice(0), i;
-  for (i = 0; i < cfg.custom.length; i++) (function (C) { a.push({ id: C.id, label: C.name, mine: true, none: C.other || "Others", get: function (f) { return ruleOf(C, f); } }); })(cfg.custom[i]);
+  for (i = 0; i < cfg.custom.length; i++) (function (C) { a.push({ id: C.id, label: C.name, mine: true, list: C.kind == "list", none: C.other || "Others", get: function (f) { return C.kind == "list" ? listOf(C, f) : ruleOf(C, f); } }); })(cfg.custom[i]);
   var known = { num: 1, title: 1, cat: 1, tower: 1, typo: 1, model: 1, scope: 1, rev: 1, ok: 1, how: 1, like: 1, inMidp: 1, first: 1, oldTitle: 1, fixes: 1, link: 1, st: 1, stAt: 1, misList: 1, impModel: 1, note: 1, checked: 1 }, seen = {};
   for (i = 0; i < FILES.length; i++) { var r = FILES[i].info && FILES[i].info.rec; if (!r) continue; for (var k in r) if (r.hasOwnProperty(k) && !known[k] && !seen[k] && typeof r[k] == "string") seen[k] = 1; }
   for (var c in seen) if (seen.hasOwnProperty(c)) (function (c) { a.push({ id: "reg:" + c, label: c.charAt(0).toUpperCase() + c.substring(1) + " (Register)", none: "No " + c, get: function (f) { return f.info && f.info.rec ? f.info.rec[c] || "" : ""; } }); })(c);
@@ -120,7 +165,7 @@ function ruleOf(C, f) { var n = U(f.name); for (var i = 0; i < (C.rules || []).l
 
 /* ---------- read the folder (a little at a time, with the "still working" box) ---------- */
 function splitRev(stem) { var m = /^(.*?)[-_ ]((?:[A-Z]{1,2}\d{1,3})|(?:\d{2}))$/i.exec(stem); return m && /\d/.test(m[1]) && /[-_]/.test(m[1]) ? { base: m[1], rev: m[2].toUpperCase() } : { base: stem, rev: "" }; }
-function read() { if (scanning) return; FILES = []; if (!cfg.folder || !fso.FolderExists(cfg.folder)) { draw(); return; }
+function read() { if (scanning) return; FILES = []; LCACHE = {}; SEL = {}; if (!cfg.folder || !fso.FolderExists(cfg.folder)) { draw(); return; }
   scanning = true; stopNow = false; busy.t0 = LT.now(); var queue = [{ d: cfg.folder, rel: "" }], nD = 0;
   var step = function () { var t = LT.now(), q = null;
     while (queue.length && LT.now() - t < 150) { q = queue[0];
@@ -152,28 +197,33 @@ function picked() { var ty = {}, any = false, a = (LT.trim($("types").value) || 
   for (i = 0; i < L.length; i++) { var k = key(L[i]), b = best[k]; if (!b || LT.revCmp(L[i].rev, b.rev) > 0) best[k] = L[i]; }
   var o = []; for (i = 0; i < L.length; i++) if (best[key(L[i])] === L[i]) o.push(L[i]); return o; }
 function folderName(lv, val, G) { var k = lv.id + (lv.opt != null ? "/" + lv.opt : "") + ":" + val, c = cfg.names[k]; return clean(c != null && c !== "" ? c : val || G.none || "Others"); }
-function pathOf(f) { var p = []; for (var i = 0; i < cfg.levels.length; i++) { var lv = cfg.levels[i], G = gById(lv.id); if (!G) continue; var v = LT.trim("" + (G.get(f, lv.opt) || "")); p.push({ lv: lv, val: v, name: folderName(lv, v, G) }); } return p; }
+function pathOf(f) { var pn = pinOf(f); if (pn) { var o = []; for (var z = 0; z < pn.length; z++) o.push({ lv: { id: "pin" }, val: pn[z], name: pn[z], pin: true }); return o; } var p = []; for (var i = 0; i < cfg.levels.length; i++) { var lv = cfg.levels[i], G = gById(lv.id); if (!G) continue; var v = LT.trim("" + (G.get(f, lv.opt) || "")); p.push({ lv: lv, val: v, name: folderName(lv, v, G) }); } return p; }
 function tree() { var root = { kids: {}, order: [], files: [], n: 0 }, L = picked();
   for (var i = 0; i < L.length; i++) { var p = pathOf(L[i]), node = root; node.n++;
     for (var j = 0; j < p.length; j++) { var nm = p[j].name, key = nm.toUpperCase(); if (!node.kids[key]) { node.kids[key] = { name: nm, val: p[j].val, lv: p[j].lv, kids: {}, order: [], files: [], n: 0, path: (node.path ? node.path + "\\" : "") + nm }; node.order.push(key); } node = node.kids[key]; node.n++; }
     node.files.push(L[i]); }
+  var X = cfg.extra || []; for (var e = 0; e < X.length; e++) { var ps = X[e].split("\\"), nd = root; for (var y = 0; y < ps.length; y++) { var ky = ps[y].toUpperCase(); if (!nd.kids[ky]) { nd.kids[ky] = { name: ps[y], val: ps[y], lv: { id: "pin" }, kids: {}, order: [], files: [], n: 0, path: (nd.path ? nd.path + "\\" : "") + ps[y], mine: true }; nd.order.push(ky); } nd = nd.kids[ky]; } }
   var srt = function (n) { n.order.sort(function (a, b) { var x = n.kids[a].name, y = n.kids[b].name, nx = parseFloat(x), ny = parseFloat(y); if (!isNaN(nx) && !isNaN(ny) && nx != ny) return nx - ny; return x < y ? -1 : x > y ? 1 : 0; }); for (var i = 0; i < n.order.length; i++) srt(n.kids[n.order[i]]); }; srt(root);
   return root; }
 
 /* ---------- draw: the groupings, the chosen order, the folders to be made ---------- */
 function draw() { var A = allGroupings(), on = {}, i, h = [];
   for (i = 0; i < cfg.levels.length; i++) on[cfg.levels[i].id] = 1;
-  for (i = 0; i < A.length; i++) h.push('<label class="gch' + (on[A[i].id] ? " on" : "") + '"' + (A[i].mine ? ' title="Your grouping - right-click to change it"' : "") + ' data-gid="' + esc(A[i].id) + '"><input type="checkbox" data-g="' + esc(A[i].id) + '"' + (on[A[i].id] ? " checked" : "") + ">" + (A[i].mine ? "&#9733; " : "") + esc(A[i].label) + "</label>");
+  var GRP = { tower: 0, typo: 0, model: 0, cat: 0, scope: 0, midp: 0, type: 1, series: 1, rev: 1, part: 1, month: 1 }, gh = [[], [], []];
+  for (i = 0; i < A.length; i++) gh[A[i].mine ? 2 : GRP.hasOwnProperty(A[i].id) ? GRP[A[i].id] : 0].push('<label class="gch' + (on[A[i].id] ? " on" : "") + '"' + (A[i].mine ? ' title="Your grouping - right-click to change it"' : "") + ' data-gid="' + esc(A[i].id) + '"><input type="checkbox" data-g="' + esc(A[i].id) + '"' + (on[A[i].id] ? " checked" : "") + ">" + (A[i].list ? "&#128203; " : A[i].mine ? "&#9733; " : "") + esc(A[i].label) + "</label>");
+  var GT = ["From the MIDP / Drawing Register", "From the file", "Yours &ndash; lists, rules (right-click to change)"];
+  for (i = 0; i < 3; i++) if (gh[i].length) h.push('<div class="cg"><div class="cgh muted">' + GT[i] + "</div>" + gh[i].join("") + "</div>");
   $("chips").innerHTML = h.join("");
-  var lv = ['<span class="lbl muted">Folders:</span><span class="lbl">' + esc(fso.GetFileName(cfg.dest || "") || "(into...)") + "</span>"];
+  var lv = ['<span class="lvp" style="background:none;padding-left:0">&#128194; ' + (esc(fso.GetFileName(cfg.dest || "")) || "\u2026") + "</span>"];
   for (i = 0; i < cfg.levels.length; i++) { var L = cfg.levels[i], G = gById(L.id); if (!G) continue; var op = typeof G.opts == "function" ? G.opts() : G.opts;
     lv.push('<span class="sep">&rsaquo;</span><span class="lvp">' + (i ? '<span class="mv" data-mv="' + i + '|-1" title="Earlier (a level up)">&#9664;</span>' : "") + esc(G.label));
     if (op) { lv.push('<select data-op="' + i + '">'); for (var q = 0; q < op.length; q++) lv.push('<option value="' + esc(op[q][0]) + '"' + ("" + (L.opt == null ? op[0][0] : L.opt) == op[q][0] ? " selected" : "") + ">" + esc(op[q][1]) + "</option>"); lv.push("</select>"); }
     lv.push((i < cfg.levels.length - 1 ? '<span class="mv" data-mv="' + i + '|1" title="Later (a level down)">&#9654;</span>' : "") + '<span class="mv" data-rm="' + i + '" title="Take it out">&#10005;</span></span>'); }
-  if (!cfg.levels.length) lv.push('<span class="lbl muted">&ndash; tick at least one above</span>');
+  if (!cfg.levels.length) lv.push('<span class="muted small">&ndash; tick at least one above</span>');
   $("lv").innerHTML = lv.join("");
-  $("folderLbl").innerHTML = cfg.folder ? esc(cfg.folder) : '<span class="muted">not picked</span>'; $("subs").checked = cfg.subs !== false;
-  $("destLbl").innerHTML = cfg.dest ? esc(cfg.dest) : '<span class="muted">pick where the folders go</span>';
+  $("folderLbl").innerHTML = cfg.folder ? esc(cfg.folder) : '<span class="muted" style="font-weight:normal">not picked yet</span>'; $("subs").checked = cfg.subs !== false;
+  $("destLbl").innerHTML = cfg.dest ? (cfg.folder && cfg.dest.toLowerCase() == cfg.folder.toLowerCase() ? "&#8627; here: " : "") + esc(cfg.dest) : '<span class="muted" style="font-weight:normal">pick where the folders go</span>';
+  $("lCopy").className = cfg.move ? "" : "on"; $("lMove").className = cfg.move ? "on" : "";
   $("mMove").checked = !!cfg.move; $("mCopy").checked = !cfg.move; $("bGo").innerHTML = cfg.move ? "Move" : "Copy";
   $("bUndo").style.display = (cfg.last || []).length ? "" : "none";
   drawTree(); }
@@ -183,11 +233,14 @@ function drawTree() {
   var R = tree(), h = [], nF = 0;
   var walk = function (n, dep) { for (var i = 0; i < n.order.length; i++) { var k = n.kids[n.order[i]], op = OPEN[k.path] !== false && (OPEN[k.path] || dep < 1); nF++;
       var dflt = clean(k.val || (gById(k.lv.id) || {}).none || "Others");
-      h.push('<div class="tf" style="padding-left:' + (dep * 22) + 'px"><span class="ar" data-op2="' + esc(k.path) + '">' + (op ? "&#9660;" : "&#9654;") + '</span>&#128193; <input type="text" class="fnm" data-nm="' + esc(k.lv.id + (k.lv.opt != null ? "/" + k.lv.opt : "") + ":" + k.val) + '" value="' + esc(k.name) + '" title="Type to rename this folder (' + esc(dflt) + ')"><span class="cnt muted">' + k.n + " file" + (k.n == 1 ? "" : "s") + "</span></div>");
-      if (op) { walk(k, dep + 1); for (var j = 0; j < k.files.length && j < 200; j++) h.push('<div class="tfl muted" style="padding-left:' + ((dep + 1) * 22 + 22) + 'px">' + esc(k.files[j].name) + "</div>"); if (k.files.length > 200) h.push('<div class="tfl muted" style="padding-left:' + ((dep + 1) * 22 + 22) + 'px">... and ' + (k.files.length - 200) + " more</div>"); } } };
+      var byHand = k.lv.id == "pin";
+      h.push('<div class="tf" data-path="' + esc(k.path) + '" style="padding-left:' + (dep * 22) + 'px"><span class="ar" data-op2="' + esc(k.path) + '">' + (op ? "&#9660;" : "&#9654;") + '</span>&#128193; <input type="text" class="fnm" ' + (byHand ? 'readonly title="Your own folder (by hand)"' : 'data-nm="' + esc(k.lv.id + (k.lv.opt != null ? "/" + k.lv.opt : "") + ":" + k.val) + '" title="Type to rename this folder (' + esc(dflt) + ')"') + ' value="' + esc(k.name) + '"><span class="cnt muted">' + k.n + " file" + (k.n == 1 ? "" : "s") + '</span> <span class="tfa" data-add="' + esc(k.path) + '" title="A new folder inside this one">&#10010;</span>' + (k.mine ? ' <span class="tfa" data-xf="' + esc(k.path) + '" title="Remove this folder of yours (files dragged into it go back to the sorting)">&#10005;</span>' : "") + "</div>");
+      if (op) { walk(k, dep + 1); for (var j = 0; j < k.files.length && j < 200; j++) { var fj = k.files[j], pj = !!pinOf(fj); h.push('<div class="tfl' + (SEL[fj.full] ? " sel" : "") + (pj ? " pin" : "") + '" data-fp="' + esc(fj.full) + '" style="padding-left:' + ((dep + 1) * 22 + 22) + 'px" title="Drag onto a folder (Ctrl / Shift for many)">' + (pj ? '<span data-unpin="1" title="Put by hand - click to give it back to the sorting">&#9995;</span> ' : "") + esc(fj.name) + "</div>"); } if (k.files.length > 200) h.push('<div class="tfl muted" style="padding-left:' + ((dep + 1) * 22 + 22) + 'px">... and ' + (k.files.length - 200) + " more</div>"); } } };
   walk(R, 0);
   if (!cfg.levels.length) h.push('<div class="muted" style="padding:14px">Tick how to sort (2).</div>');
-  $("tree").innerHTML = h.join(""); $("sum").innerHTML = "<b>" + R.n + "</b> file(s) into <b>" + nF + "</b> folder(s)"; }
+  $("tree").innerHTML = h.join(""); var np = 0; for (var pk in (cfg.pins || {})) if (cfg.pins.hasOwnProperty(pk)) np++; $("bUnpin").style.display = np ? "" : "none"; $("bUnpin").innerHTML = "&#9995; " + np + " by hand &ndash; clear";
+  $("bGo").innerHTML = "&#9654; " + (cfg.move ? "Move " : "Copy ") + R.n + " file(s) into " + nF + " folder(s)";
+  $("sum").innerHTML = "<b>" + R.n + "</b> file(s) into <b>" + nF + "</b> folder(s) <span class=\"muted small\">&middot; drag files onto a folder to put them there yourself</span>" + (cfg.dest && cfg.folder && cfg.dest.toLowerCase() == cfg.folder.toLowerCase() ? ' &middot; <span class="warn">here, in the same folder</span>' : ""); }
 
 /* ---------- copy / move (never overwrites; Undo) ---------- */
 function go() { var move = !!cfg.move, dest = cfg.dest, L = picked(), todo = [], skip = [], done = [], made = [];
@@ -202,6 +255,7 @@ function go() { var move = !!cfg.move, dest = cfg.dest, L = picked(), todo = [],
     if (fso.FileExists(x.to)) { skip.push(fso.GetFileName(x.from) + " (already there)"); continue; }
     try { var dd = x.dir, nw = []; while (dd.length > dest.length && !fso.FolderExists(dd)) { nw.unshift(dd); dd = fso.GetParentFolderName(dd); } LT.mkdirs(x.dir); for (var q = 0; q < nw.length; q++) made.push(nw[q]);
       if (move) fso.MoveFile(x.from, x.to); else fso.CopyFile(x.from, x.to, false); done.push([x.from, x.to]); } catch (e) { skip.push(fso.GetFileName(x.from) + " (" + (e.message || "open in another program?") + ")"); } }
+  var XF = cfg.extra || []; for (var xe = 0; xe < XF.length; xe++) try { var xd = dest + "\\" + XF[xe], dd2 = xd, nw2 = []; while (dd2.length > dest.length && !fso.FolderExists(dd2)) { nw2.unshift(dd2); dd2 = fso.GetParentFolderName(dd2); } LT.mkdirs(xd); for (var q2 = 0; q2 < nw2.length; q2++) made.push(nw2[q2]); } catch (e5) { }
   cfg.last = done; cfg.made = made; cfg.lastMove = move; save();
   try { var log = [["From", "To", "Done"]]; for (var g = 0; g < done.length; g++) log.push([done[g][0], done[g][1], move ? "moved" : "copied"]); LT.mkdirs(LT.exportsDir()); LT.writeCsv(LT.exportsDir() + "\\Sorted_" + LT.stamp() + ".csv", log); } catch (e3) { }
   if (skip.length) alert("Not " + (move ? "moved" : "copied") + " (" + skip.length + "):\n" + skip.slice(0, 15).join("\n") + (skip.length > 15 ? "\n..." : ""));
@@ -220,6 +274,72 @@ function cgOpen(C) { cgEd = C || { id: "c" + LT.now(), name: "", rules: [{ to: "
 function cgRead() { var rows = $("cgRules").getElementsByTagName("div"), o = []; for (var i = 0; i < rows.length; i++) { var ins = rows[i].getElementsByTagName("input"), s = rows[i].getElementsByTagName("select")[0]; o.push({ to: LT.trim(ins[0].value), has: LT.trim(ins[1].value), how: s.value }); } cgEd.rules = o; }
 function cgDraw() { var h = []; for (var i = 0; i < cgEd.rules.length; i++) { var r = cgEd.rules[i]; h.push('<div><input type="text" placeholder="Folder (e.g. Markups)" style="width:190px" value="' + esc(r.to) + '"><select><option value="has"' + (r.how == "has" ? " selected" : "") + '>name has</option><option value="starts"' + (r.how == "starts" ? " selected" : "") + '>name starts with</option><option value="ends"' + (r.how == "ends" ? " selected" : "") + '>name ends with</option></select><input type="text" placeholder="text, e.g. MARKUP" style="width:200px" value="' + esc(r.has) + '"></div>'); } $("cgRules").innerHTML = h.join(""); }
 
+/* ---------- 📋 folders from lists: each folder = a list of drawing numbers (pasted, or a My set - it follows the set) ---------- */
+var LCACHE = {};
+function nk(s) { s = U(s).replace(/\.[A-Z0-9]{2,4}$/, "").replace(/\s+/g, ""); return splitRev(s).base; }
+function listLines(t) { var o = [], L = ("" + (t || "")).split(/[\r\n]+/); for (var i = 0; i < L.length; i++) { var c = LT.trim(L[i].split(/\t|;|,/)[0] || ""); if (c) o.push(c); } return o; }
+function setsNow() { try { var R = LT.register(); return R ? { R: R, S: R.sets() } : null; } catch (e) { return null; } }
+function listIndex(C) { if (LCACHE[C.id]) return LCACHE[C.id]; var map = {}, rs = setsNow(), num = {}, i, j;
+  if (rs) { var all = rs.R.list(); for (i = 0; i < all.length; i++) num[all[i].key] = all[i].number; }
+  for (i = 0; i < (C.lists || []).length; i++) { var Lx = C.lists[i], keys = [];
+    if (Lx.set && rs) { for (j = 0; j < rs.S.length; j++) if (rs.S[j].id == Lx.set) { var ks = rs.S[j].keys || []; for (var q = 0; q < ks.length; q++) { keys.push(ks[q]); if (num[ks[q]]) keys.push(num[ks[q]]); } } }
+    else keys = Lx.nums || [];
+    for (j = 0; j < keys.length; j++) { var k = nk(keys[j]); if (k && !map.hasOwnProperty(k)) map[k] = Lx.to; } }
+  return (LCACHE[C.id] = map); }
+function listOf(C, f) { var m = listIndex(C), c = [f.info && f.info.number, f.base, f.stem]; for (var i = 0; i < c.length; i++) { if (!c[i]) continue; var k = nk(c[i]); if (m.hasOwnProperty(k)) return m[k]; } return C.other || "Not on a list"; }
+var clEd = null;
+function clOpen(C) { clEd = C ? JSON.parse(JSON.stringify(C)) : { id: "l" + LT.now(), kind: "list", name: "", lists: [{ to: "", nums: [], set: "" }], other: "Not on a list" };
+  $("clName").value = clEd.name; $("clOther").value = clEd.other || "Not on a list"; $("clDel").style.display = C ? "" : "none"; clDraw(); $("cl").style.display = "block"; try { $("clName").focus(); } catch (e) { } }
+function clRead() { var rows = $("clRows").children, o = []; for (var i = 0; i < rows.length; i++) { var r = rows[i], s = r.getElementsByTagName("select")[0].value;
+    o.push({ to: LT.trim(r.getElementsByTagName("input")[0].value), set: s, nums: s ? [] : listLines(r.getElementsByTagName("textarea")[0].value) }); } clEd.lists = o; }
+function clDraw() { var rs = setsNow(), S = rs ? rs.S : [], h = [];
+  for (var i = 0; i < clEd.lists.length; i++) { var Lx = clEd.lists[i], so = ['<option value="">&#9998; paste the numbers</option>'], sn = 0;
+    for (var j = 0; j < S.length; j++) { so.push('<option value="' + esc(S[j].id) + '"' + (Lx.set == S[j].id ? " selected" : "") + ">&#9733; My set: " + esc(S[j].name) + " (" + (S[j].keys || []).length + ")</option>"); if (Lx.set == S[j].id) sn = (S[j].keys || []).length; }
+    h.push('<div class="clr"><div><input type="text" placeholder="Folder (e.g. Package 01)" style="width:230px" value="' + esc(Lx.to) + '"> <select data-cs="' + i + '" style="width:260px">' + so.join("") + '</select> <span class="mv muted" data-cx="' + i + '" title="Take this folder out">&#10005;</span></div>' +
+      '<textarea rows="3" placeholder="Drawing numbers, one a line (paste a column from Excel) - with or without the revision"' + (Lx.set ? ' disabled style="display:none"' : "") + ">" + esc((Lx.nums || []).join("\n")) + "</textarea>" +
+      (Lx.set ? '<div class="muted small">' + sn + " drawings &ndash; follows the set: drawings you add to it later go in too</div>" : "") + "</div>"); }
+  if (!S.length) h.push('<div class="muted small">No My sets yet &ndash; make them in Drawing Register &rsaquo; My sets (or paste the numbers).</div>');
+  $("clRows").innerHTML = h.join(""); }
+
+/* ---------- ✋ by hand: drag files onto a folder (it stays there for that drawing - its next revision too); ✚ your own folders ---------- */
+var SEL = {}, SLAST = null, DRG = null;
+function pinKey(f) { return U(f.base); }
+function pinOf(f) { var p = (cfg.pins || {})[pinKey(f)]; return p ? p.split("\\") : null; }
+function visFiles() { var o = [], r = $("tree").querySelectorAll(".tfl[data-fp]"); for (var i = 0; i < r.length; i++) o.push(r[i].getAttribute("data-fp")); return o; }
+function fileBy(full) { for (var i = 0; i < FILES.length; i++) if (FILES[i].full == full) return FILES[i]; return null; }
+function pinTo(list, path) { cfg.pins = cfg.pins || {}; var n = 0; for (var i = 0; i < list.length; i++) { var f = fileBy(list[i]); if (!f) continue; if (path) cfg.pins[pinKey(f)] = path; else delete cfg.pins[pinKey(f)]; n++; }
+  SEL = {}; save(); var sc = $("res").scrollTop; if (path) { var p = path.split("\\"), a = ""; for (var j = 0; j < p.length; j++) { a = a ? a + "\\" + p[j] : p[j]; OPEN[a] = true; } } drawTree(); $("res").scrollTop = sc;
+  LT.toast(n + " file(s) " + (path ? "put in " + path : "back to the sorting")); }
+function newFolder(under) { var n = prompt("New folder" + (under ? " in " + under : "") + ":", ""); n = n ? clean(n) : ""; if (!n || n == "_") return;
+  cfg.extra = cfg.extra || []; var p = (under ? under + "\\" : "") + n; for (var i = 0; i < cfg.extra.length; i++) if (cfg.extra[i].toUpperCase() == p.toUpperCase()) return;
+  cfg.extra.push(p); if (under) OPEN[under] = true; save(); drawTree(); LT.toast("Folder " + p + " - drag files onto it"); }
+function dragGhost() { var g = $("dgGhost"); if (!g) { document.body.insertAdjacentHTML("beforeend", '<div id="dgGhost"></div>'); g = $("dgGhost"); } return g; }
+function dragStop() { if (DRG && DRG.hot) DRG.hot.className = DRG.hot.className.replace(/\s*dghot/g, ""); DRG = null; dragGhost().style.display = "none"; }
+function dropAt(e) { var g = dragGhost(); g.style.display = "none"; var el = document.elementFromPoint(e.clientX, e.clientY); if (DRG && DRG.on) g.style.display = "block"; return el ? LT.up(el, "data-path") : null; }
+(function () { var mv = function (e) { e = e || window.event; if (!DRG || DRG.was) return; if (e.buttons === 0) { dragStop(); return; }
+    if (!DRG.on && Math.abs(e.clientX - DRG.x) + Math.abs(e.clientY - DRG.y) < 7) return;
+    var g = dragGhost(); if (!DRG.on) { DRG.on = true; g.innerHTML = "&#128196; " + DRG.list.length + " file(s)"; } g.style.display = "block"; g.style.left = (e.clientX + 14) + "px"; g.style.top = (e.clientY + 10) + "px";
+    var t = dropAt(e); if (DRG.hot && DRG.hot !== t) DRG.hot.className = DRG.hot.className.replace(/\s*dghot/g, ""); if (t && t !== DRG.hot) t.className += " dghot"; DRG.hot = t; },
+  up = function (e) { e = e || window.event; if (!DRG || DRG.was) return; var d = DRG; if (!d.on) { DRG = null; return; } var t = dropAt(e); dragStop(); DRG = { was: true }; window.setTimeout(function () { if (DRG && DRG.was) DRG = null; }, 0);
+    if (t) pinTo(d.list, t.getAttribute("data-path")); },
+  key = function (e) { e = e || window.event; if (e.keyCode == 27 && DRG && DRG.on) dragStop(); };
+  if (document.addEventListener) { document.addEventListener("mousemove", mv, false); document.addEventListener("mouseup", up, false); document.addEventListener("keydown", key, false); } else { document.attachEvent("onmousemove", mv); document.attachEvent("onmouseup", up); document.attachEvent("onkeydown", key); } })();
+$("tree").onmousedown = function (e) { e = e || window.event; if ((e.button || 0) > 1) return; var r = LT.up(e.target || e.srcElement, "data-fp"); if (!r || (e.target || e.srcElement).getAttribute("data-unpin") != null) return;
+  var fp = r.getAttribute("data-fp"); if (!SEL[fp] && !e.ctrlKey && !e.shiftKey) { SEL = {}; SEL[fp] = 1; SLAST = fp; paintSel(); }
+  var L = []; for (var k in SEL) if (SEL.hasOwnProperty(k)) L.push(k); if (!L.length) L = [fp];
+  DRG = { x: e.clientX, y: e.clientY, on: false, list: L, hot: null }; if (e.preventDefault) e.preventDefault(); e.returnValue = false; };
+function paintSel() { var r = $("tree").querySelectorAll(".tfl[data-fp]"); for (var i = 0; i < r.length; i++) { var on = !!SEL[r[i].getAttribute("data-fp")]; r[i].className = r[i].className.replace(/\s*sel/g, "") + (on ? " sel" : ""); } }
+function fileClick(e, fp) { if (DRG && DRG.was) return;
+  if (e.shiftKey && SLAST) { var v = visFiles(), a = v.indexOf(SLAST), b = v.indexOf(fp); if (a < 0) a = b; if (!e.ctrlKey) SEL = {}; for (var i = Math.min(a, b); i <= Math.max(a, b); i++) SEL[v[i]] = 1; }
+  else if (e.ctrlKey) { if (SEL[fp]) delete SEL[fp]; else SEL[fp] = 1; SLAST = fp; } else { SEL = {}; SEL[fp] = 1; SLAST = fp; }
+  paintSel(); }
+
+/* ---------- drop-downs: click to open, a choice (or a click anywhere) closes them ---------- */
+function ddClose(except) { var d = document.querySelectorAll(".dd.open"); for (var i = 0; i < d.length; i++) if (d[i] !== except) d[i].className = d[i].className.replace(/\s*open/g, ""); }
+(function () { var b = document.querySelectorAll(".ddb"); for (var i = 0; i < b.length; i++) b[i].onclick = function (e) { e = e || window.event; var d = this.parentNode, on = /\bopen\b/.test(d.className); ddClose(d); d.className = on ? d.className.replace(/\s*open/g, "") : d.className + " open"; e.cancelBubble = true; if (e.stopPropagation) e.stopPropagation(); };
+  var m = document.querySelectorAll(".ddm"); for (var j = 0; j < m.length; j++) m[j].onmouseup = function () { var me = this; window.setTimeout(function () { ddClose(null); }, 0); };
+  if (document.addEventListener) document.addEventListener("click", function () { ddClose(null); }, false); else document.attachEvent("onclick", function () { ddClose(null); }); })();
+
 /* ---------- events ---------- */
 $("bFolder").onclick = function () { var f = LT.pickFolder("Pick the folder to sort"); if (f) { cfg.folder = f; OPEN = {}; save(); draw(); read(); } };
 $("subs").onclick = function () { cfg.subs = this.checked; save(); read(); };
@@ -231,12 +351,17 @@ $("types").onkeyup = function () { cfg.types = this.value; save(); drawTree(); }
 $("chips").onclick = function (e) { e = e || window.event; var t = e.target || e.srcElement, g = t.getAttribute && t.getAttribute("data-g"); if (g == null) return;
   if (t.checked) cfg.levels.push({ id: g }); else for (var i = cfg.levels.length - 1; i >= 0; i--) if (cfg.levels[i].id == g) cfg.levels.splice(i, 1);
   save(); draw(); };
-$("chips").oncontextmenu = function (e) { e = e || window.event; var c = LT.up(e.target || e.srcElement, "data-gid"); if (!c) return true; var id = c.getAttribute("data-gid"); for (var i = 0; i < cfg.custom.length; i++) if (cfg.custom[i].id == id) { cgOpen(cfg.custom[i]); return false; } return true; };
+$("chips").oncontextmenu = function (e) { e = e || window.event; var c = LT.up(e.target || e.srcElement, "data-gid"); if (!c) return true; var id = c.getAttribute("data-gid"); for (var i = 0; i < cfg.custom.length; i++) if (cfg.custom[i].id == id) { if (cfg.custom[i].kind == "list") clOpen(cfg.custom[i]); else cgOpen(cfg.custom[i]); return false; } return true; };
 $("lv").onclick = function (e) { e = e || window.event; var t = e.target || e.srcElement, m = t.getAttribute && t.getAttribute("data-mv"), r = t.getAttribute && t.getAttribute("data-rm");
   if (m) { var p = m.split("|"), i = +p[0], j = i + +p[1]; if (j < 0 || j >= cfg.levels.length) return; var x = cfg.levels[i]; cfg.levels[i] = cfg.levels[j]; cfg.levels[j] = x; save(); draw(); }
   if (r != null) { cfg.levels.splice(+r, 1); save(); draw(); } };
 $("lv").onchange = function (e) { e = e || window.event; var t = e.target || e.srcElement, i = t.getAttribute && t.getAttribute("data-op"); if (i == null) return; cfg.levels[+i].opt = t.value; save(); draw(); };
-$("tree").onclick = function (e) { e = e || window.event; var t = e.target || e.srcElement, a = t.getAttribute && t.getAttribute("data-op2"); if (a == null) return; var cur = t.innerHTML.charCodeAt(0) == 9660; OPEN[a] = !cur; var sc = $("res").scrollTop; drawTree(); $("res").scrollTop = sc; };
+$("tree").onclick = function (e) { e = e || window.event; var t = e.target || e.srcElement, a = t.getAttribute && t.getAttribute("data-op2");
+  var ad = t.getAttribute && t.getAttribute("data-add"); if (ad != null) { newFolder(ad); return; }
+  var xf = t.getAttribute && t.getAttribute("data-xf"); if (xf != null) { var up = xf.toUpperCase(); cfg.extra = (cfg.extra || []).filter(function (x) { return x.toUpperCase() != up && x.toUpperCase().indexOf(up + "\\") != 0; }); for (var pk in (cfg.pins || {})) if (cfg.pins.hasOwnProperty(pk) && (cfg.pins[pk].toUpperCase() == up || cfg.pins[pk].toUpperCase().indexOf(up + "\\") == 0)) delete cfg.pins[pk]; save(); drawTree(); return; }
+  if (t.getAttribute && t.getAttribute("data-unpin") != null) { var r0 = LT.up(t, "data-fp"); if (r0) pinTo([r0.getAttribute("data-fp")], ""); return; }
+  var fr = LT.up(t, "data-fp"); if (fr) { fileClick(e, fr.getAttribute("data-fp")); return; }
+  if (a == null) return; var cur = t.innerHTML.charCodeAt(0) == 9660; OPEN[a] = !cur; var sc = $("res").scrollTop; drawTree(); $("res").scrollTop = sc; };
 $("tree").onchange = function (e) { e = e || window.event; var t = e.target || e.srcElement, k = t.getAttribute && t.getAttribute("data-nm"); if (k == null) return; var v = LT.trim(t.value), base = k.substring(k.indexOf(":") + 1);
   if (!v || v == base) delete cfg.names[k]; else cfg.names[k] = v; save(); var sc = $("res").scrollTop; drawTree(); $("res").scrollTop = sc; };
 $("tree").onkeydown = function (e) { e = e || window.event; var t = e.target || e.srcElement; if (e.keyCode == 13 && t.getAttribute && t.getAttribute("data-nm") != null) { t.blur(); if (e.preventDefault) e.preventDefault(); return false; } };
@@ -244,6 +369,20 @@ $("bOpenAll").onclick = function () { var R = tree(), w = function (n) { for (va
 $("bShutAll").onclick = function () { var R = tree(), w = function (n) { for (var i = 0; i < n.order.length; i++) { OPEN[n.kids[n.order[i]].path] = false; w(n.kids[n.order[i]]); } }; w(R); drawTree(); };
 $("bNames").onclick = function () { if (!confirm("Put every folder name back to its value?")) return; cfg.names = {}; save(); drawTree(); };
 $("bMine").onclick = function () { cgOpen(null); };
+$("bLists").onclick = function () { clOpen(null); };
+$("bNewF").onclick = function () { newFolder(""); };
+$("bHere").onclick = function () { if (!cfg.folder) { alert("Pick the folder to sort first (1)."); return; } cfg.dest = cfg.folder; if (!cfg.move && confirm("Make the folders inside this same folder.\n\nMove the files into them too (tidy: no copies left at the top)?\nOK = Move · Cancel = Copy")) cfg.move = true; save(); draw(); };
+$("bUnpin").onclick = function () { if (!confirm("Give every file you dragged back to the sorting? (Your own new folders stay.)")) return; cfg.pins = {}; save(); drawTree(); };
+$("clAdd").onclick = function () { clRead(); clEd.lists.push({ to: "", nums: [], set: "" }); clDraw(); };
+$("clRows").onchange = function (e) { e = e || window.event; var t = e.target || e.srcElement; if (t.getAttribute && t.getAttribute("data-cs") != null) { clRead(); clDraw(); } };
+$("clRows").onclick = function (e) { e = e || window.event; var t = e.target || e.srcElement, x = t.getAttribute && t.getAttribute("data-cx"); if (x == null) return; clRead(); clEd.lists.splice(+x, 1); if (!clEd.lists.length) clEd.lists.push({ to: "", nums: [], set: "" }); clDraw(); };
+$("clNo").onclick = function () { $("cl").style.display = "none"; };
+$("clDel").onclick = function () { if (!confirm('Delete the grouping "' + clEd.name + '"?')) return; for (var i = cfg.custom.length - 1; i >= 0; i--) if (cfg.custom[i].id == clEd.id) cfg.custom.splice(i, 1); for (var j = cfg.levels.length - 1; j >= 0; j--) if (cfg.levels[j].id == clEd.id) cfg.levels.splice(j, 1); save(); $("cl").style.display = "none"; draw(); };
+$("clOk").onclick = function () { clRead(); clEd.name = LT.trim($("clName").value); clEd.other = LT.trim($("clOther").value) || "Not on a list";
+  var ok = []; for (var i = 0; i < clEd.lists.length; i++) { var Lx = clEd.lists[i]; if (!Lx.set && !Lx.nums.length) continue; if (!Lx.to) { alert("Give each list a folder name."); return; } ok.push(Lx); } clEd.lists = ok;
+  if (!clEd.name) { alert("Give the grouping a name."); return; } if (!ok.length) { alert("Add at least one folder with its drawings (paste numbers or pick a My set)."); return; }
+  var found = false; for (var j = 0; j < cfg.custom.length; j++) if (cfg.custom[j].id == clEd.id) { cfg.custom[j] = clEd; found = true; }
+  if (!found) { cfg.custom.push(clEd); cfg.levels.push({ id: clEd.id }); } delete LCACHE[clEd.id]; save(); $("cl").style.display = "none"; draw(); };
 $("cgAdd").onclick = function () { cgRead(); cgEd.rules.push({ to: "", has: "", how: "has" }); cgDraw(); };
 $("cgNo").onclick = function () { $("cg").style.display = "none"; };
 $("cgDel").onclick = function () { if (!confirm('Delete the grouping "' + cgEd.name + '"?')) return; for (var i = cfg.custom.length - 1; i >= 0; i--) if (cfg.custom[i].id == cgEd.id) cfg.custom.splice(i, 1); for (var j = cfg.levels.length - 1; j >= 0; j--) if (cfg.levels[j].id == cgEd.id) cfg.levels.splice(j, 1); save(); $("cg").style.display = "none"; draw(); };
@@ -253,14 +392,14 @@ $("cgOk").onclick = function () { cgRead(); cgEd.name = LT.trim($("cgName").valu
   var found = false; for (var j = 0; j < cfg.custom.length; j++) if (cfg.custom[j].id == cgEd.id) { cfg.custom[j] = cgEd; found = true; }
   if (!found) { cfg.custom.push(cgEd); cfg.levels.push({ id: cgEd.id }); } save(); $("cg").style.display = "none"; draw(); };
 $("bPre").onclick = function (e) { var r = this.getBoundingClientRect(), m = [];
-  for (var i = 0; i < cfg.presets.length; i++) (function (P) { m.push({ label: "&#9733; " + esc(P.name) + ' <span class="muted">' + esc(P.levels.map(function (l) { var G = gById(l.id); return G ? G.label : l.id; }).join(" › ")) + "</span>", fn: function () { cfg.levels = JSON.parse(JSON.stringify(P.levels)); $("types").value = cfg.types = P.types || ""; $("latest").checked = cfg.latest = !!P.latest; save(); draw(); } }); })(cfg.presets[i]);
+  for (var i = 0; i < cfg.presets.length; i++) (function (P) { m.push({ label: "&#9733; " + esc(P.name) + ' <span class="muted">' + esc(P.levels.map(function (l) { var G = gById(l.id); return G ? G.label : l.id; }).join(" › ")) + "</span>", fn: function () { cfg.levels = JSON.parse(JSON.stringify(P.levels)); cfg.pins = JSON.parse(JSON.stringify(P.pins || {})); cfg.extra = (P.extra || []).slice(0); $("types").value = cfg.types = P.types || ""; $("latest").checked = cfg.latest = !!P.latest; save(); draw(); } }); })(cfg.presets[i]);
   if (cfg.presets.length) m.push("-");
   m.push({ label: "Save this sorting as...", fn: function () { if (!cfg.levels.length) { alert("Tick how to sort first."); return; } var n = prompt("Name (e.g. Tower > Typology > File type):", cfg.levels.map(function (l) { var G = gById(l.id); return G ? G.label : l.id; }).join(" > ")); if (!n || !LT.trim(n)) return;
     for (var j = cfg.presets.length - 1; j >= 0; j--) if (cfg.presets[j].name.toLowerCase() == LT.trim(n).toLowerCase()) cfg.presets.splice(j, 1);
-    cfg.presets.push({ name: LT.trim(n), levels: JSON.parse(JSON.stringify(cfg.levels)), types: cfg.types || "", latest: !!cfg.latest }); save(); LT.toast("Saved: " + LT.trim(n)); } });
+    cfg.presets.push({ name: LT.trim(n), levels: JSON.parse(JSON.stringify(cfg.levels)), types: cfg.types || "", latest: !!cfg.latest, pins: JSON.parse(JSON.stringify(cfg.pins || {})), extra: (cfg.extra || []).slice(0) }); save(); LT.toast("Saved: " + LT.trim(n)); } });
   if (cfg.presets.length) m.push({ label: "Delete a saved one &#9656;", fn: function () { var d = []; for (var k = 0; k < cfg.presets.length; k++) (function (k) { d.push({ label: esc(cfg.presets[k].name), fn: function () { cfg.presets.splice(k, 1); save(); } }); })(k); LT.menu(r.left, r.bottom + 2, d); } });
   LT.menu(r.left, r.bottom + 2, m); (e || window.event).cancelBubble = true; };
-function look() { LT.applyLook([".num{background:{accent};color:{accText};border-radius:{rc}px}", ".gch{border:1px solid {line};border-radius:{rc}px;background:{panel}}.gch.on{background:{accSoft};border-color:{accent};color:{accent}}",
+function look() { LT.applyLook([".sc{background:{panel};border:1px solid {line};border-radius:{r2}px}.ddm{background:{panel};border:1px solid {line};border-radius:{r}px;box-shadow:0 8px 24px rgba(0,0,0,.16)}.ddm .btn:hover{background:{accSoft};color:{accent}}.seg{border:1px solid {line};border-radius:{r}px;overflow:hidden;margin-top:10px}.seg label+label{border-left:1px solid {line}}.seg label.on{background:{accSoft};color:{accent};font-weight:600}#res{background:{panel};border:1px solid {line};border-radius:{r2}px}.cgh{color:{muted}}", "#dgGhost{background:{panel};border:2px solid {accent};border-radius:{r}px;color:{accent};box-shadow:0 6px 18px rgba(0,0,0,.2)}.tfl.sel{background:{accSoft};color:{accent}}.tfl.pin{color:{text}}.tf.dghot{background:{accSoft};outline:2px dashed {accent}}.tfa{color:{muted}}.tfa:hover{color:{accent}}#clRows .clr{border-bottom:1px solid {line}}", ".num{background:{accent};color:{accText};border-radius:{rc}px}", ".gch{border:1px solid {line};border-radius:{rc}px;background:{panel}}.gch.on{background:{accSoft};border-color:{accent};color:{accent}}",
   ".lvp{background:{accSoft};color:{accent};border-radius:{rc}px}.lvp .mv:hover{color:{text}}.sep{color:{muted}}.tf .ar{color:{muted}}.tf input.fnm{background:transparent;border:1px solid transparent}.tf input.fnm:hover,.tf input.fnm:focus{border-color:{line};background:{panel}}",
   "#busy{background:{panel};border:1px solid {line};border-radius:{r2}px;box-shadow:0 10px 30px rgba(0,0,0,.18)}#busy .bsp{border-color:{line};border-top-color:{accent}}#busyF{color:{muted};border-top:1px solid {line}}"]); }
 window.ltTheme = look; window.ltReload = function () { load(); draw(); read(); };

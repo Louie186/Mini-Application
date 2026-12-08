@@ -40,19 +40,19 @@ module.exports = async ({ page, out }) => {
   /* rename a folder in the preview */
   await s.evaluate(() => { const i = [...document.querySelectorAll('#tree input.fnm')].find(x => x.value == 'T1'); i.value = 'Tower 1'; i.onchange ? i.onchange() : $('tree').onchange({ target: i }); });
   ok(/Tower 1\/PDF/.test(await paths()), 'rename a folder in the preview: T1 → Tower 1 (kept for next time)');
-  await s.click('#bOpenAll'); await page.screenshot({ path: out + '/m_sort.png' });
+  await s.evaluate(() => $('bOpenAll').click()); await page.screenshot({ path: out + '/m_sort.png' });
   /* copy */
-  await s.evaluate(() => { top.__nextFolder = 'P:\\Sorted'; }); await s.click('#bDest'); await s.click('#bGo'); await page.waitForTimeout(200);
+  await s.evaluate(() => { top.__nextFolder = 'P:\\Sorted'; }); await s.evaluate(() => $('bDest').click()); await s.click('#bGo'); await page.waitForTimeout(200);
   ok(await page.evaluate(() => LT.fso.FileExists('P:\\Sorted\\Tower 1\\PDF\\5013-KEO-T1-ZZ-SEC-INT-10100-T1.pdf') && LT.fso.FileExists('P:\\Sorted\\T2\\PDF\\5013-KEO-T2-ZZ-PLN-INT-30100-T2.pdf') && LT.fso.FileExists('P:\\Issue\\5013-KEO-T1-ZZ-SEC-INT-10100-T1.pdf')), 'Copy: files copied into Tower 1\\PDF, T2\\PDF...; originals stay');
   await s.click('#bGo'); await page.waitForTimeout(200);
   ok(await s.evaluate(() => (cfg.last || []).length == 0), 'run again: nothing overwritten (all already there, skipped)');
   /* undo needs the last run - copy once more into a new place, then undo */
-  await s.evaluate(() => { top.__nextFolder = 'P:\\Sorted2'; }); await s.click('#bDest'); await s.click('#bGo'); await page.waitForTimeout(200);
+  await s.evaluate(() => { top.__nextFolder = 'P:\\Sorted2'; }); await s.evaluate(() => $('bDest').click()); await s.click('#bGo'); await page.waitForTimeout(200);
   await s.click('#bUndo'); await page.waitForTimeout(200);
   ok(await page.evaluate(() => !LT.fso.FileExists('P:\\Sorted2\\Tower 1\\PDF\\5013-KEO-T1-ZZ-SEC-INT-10100-T1.pdf') && LT.fso.FileExists('P:\\Issue\\5013-KEO-T1-ZZ-SEC-INT-10100-T1.pdf')), 'Undo: the copies are removed, originals untouched');
   /* My grouping (your own rules) */
   await s.uncheck('#latest'); await s.fill('#types', ''); await s.press('#types', 'a'); await s.press('#types', 'Backspace');
-  await s.click('#bMine'); await s.fill('#cgName', 'Kind'); await s.fill('#cgRules div:nth-child(1) input:nth-of-type(1)', 'Markups'); await s.fill('#cgRules div:nth-child(1) input:nth-of-type(2)', 'MARKUP');
+  await s.evaluate(() => $('bMine').click()); await s.fill('#cgName', 'Kind'); await s.fill('#cgRules div:nth-child(1) input:nth-of-type(1)', 'Markups'); await s.fill('#cgRules div:nth-child(1) input:nth-of-type(2)', 'MARKUP');
   await s.click('#cgAdd'); await s.fill('#cgRules div:nth-child(2) input:nth-of-type(1)', 'Models'); await s.selectOption('#cgRules div:nth-child(2) select', 'ends'); await s.fill('#cgRules div:nth-child(2) input:nth-of-type(2)', '-T1'); await s.fill('#cgOther', 'Drawings'); await s.click('#cgOk');
   const p3 = await s.evaluate(() => picked().map(f => pathOf(f).map(p => p.name).join('/') + ' ' + f.name).join(' | '));
   ok(/Markups MARKUP/.test(p3) && /Models 5013-KEO-T1-ZZ-SEC-INT-10100-T1\.dwg/.test(p3) && /Drawings notes\.txt/.test(p3) && await s.evaluate(() => /★ Kind/.test($('chips').innerText)), 'My grouping (rules): Markups / Models / everything else → Drawings; it becomes a grouping to tick (★ Kind)');
@@ -62,7 +62,7 @@ module.exports = async ({ page, out }) => {
   await s.evaluate(() => { cfg.levels = [{ id: 'rev' }]; save(); draw(); }); await s.click('#bPre'); await s.evaluate(() => { [...document.querySelectorAll('#menu .mi')].find(m => /Tower > Type/.test(m.innerText)).click(); });
   ok(await s.evaluate(() => cfg.levels.map(l => l.id).join() == 'tower,type'), '★ Saved: save a sorting and use it again');
   /* move */
-  await s.evaluate(() => { cfg.levels = [{ id: 'type' }]; save(); top.__nextFolder = 'P:\\ByType'; }); await s.click('#bDest'); await s.check('#mMove'); await s.click('#bGo'); await page.waitForTimeout(400);
+  await s.evaluate(() => { cfg.levels = [{ id: 'type' }]; save(); top.__nextFolder = 'P:\\ByType'; }); await s.evaluate(() => $('bDest').click()); await s.check('#mMove'); await s.click('#bGo'); await page.waitForTimeout(400);
   ok(await page.evaluate(() => LT.fso.FileExists('P:\\ByType\\DWF\\5013-KEO-T2-ZZ-PLN-INT-30100-T2.dwf') && !LT.fso.FileExists('P:\\Issue\\5013-KEO-T2-ZZ-PLN-INT-30100-T2.dwf')), 'Move: files moved into PDF / DWG / IFC / DWF / TXT folders');
   await s.click('#bUndo'); await page.waitForTimeout(400);
   ok(await page.evaluate(() => LT.fso.FileExists('P:\\Issue\\5013-KEO-T2-ZZ-PLN-INT-30100-T2.dwf')), 'Undo a move: files back where they were');

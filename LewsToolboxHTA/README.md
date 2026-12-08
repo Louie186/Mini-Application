@@ -563,6 +563,13 @@ Five views (pick the folder once – every view uses it), plus **🔧 Tools ▾*
   - The list shows each model and its two dates: **✔** replace the old .nwc · **✚** no .nwc yet – just renamed · **⚠** the .nwc is *newer* than the clean file (exported again after cleaning?) – unticked · **✖** open in Navisworks – close it, then *Read again*
   - **▶ Replace**: the old .nwc goes to a **_Replaced\<date time>** folder next to it (or *delete it*), then the .nwd is renamed to .nwc. Tick *keep the .nwd too* to copy instead of rename
   - **↶ Undo last run** puts it all back; a CSV log goes to Exports
+- **📂 Sort into folders – lists, drag, here** (new):
+  - **📋 From lists…** – each folder = its drawings: paste the numbers (a column from Excel; with or without the revision) or pick a **My set** (it follows the set – drawings added later go in too). Drawings on no list → *Not on a list*. Right-click the grouping to change it
+  - **✋ Drag** files onto a folder for your own judgement (what the drawing is used for): click, **Ctrl** / **Shift** for many, drag onto a folder. ✋ shows on them; click ✋ to give one back. The next revision goes to the same folder by itself
+  - **✚ New folder** (or ✚ on a folder row) – folders of your own to drag into
+  - **Layout:** the 3 steps on the left (**1 Folder · 2 Sort by · 3 Where**), the folders to be made on the right. *Sort by* is grouped: from the MIDP / Register, from the file, yours. Extra buttons are in drop-downs: **✚ Add ▾** (lists, my grouping, new folder), **Into ▾** (pick a folder, here), **View ▾** (open / close all, names back, clear what you dragged)
+  - **Into ▾ › Here, in the same folder** – the folders are made inside the folder you sort (Move tidies it; Copy keeps the files at the top too)
+  - **★ Saved** keeps the lists, your folders and what you dragged – the next issue is one click
 - **📂 Sort into folders** (Folder Check › View, or Bulk Files › *Sort into folders…*, or Check › Actions): files of a folder into new folders
   1. **Folder to sort…** (with subfolders or not)
   2. **Sort by** – tick one or more: **Tower · Typology · Model · Section · Scope · File type** (PDF, DWG, IFC, DWF…) **· Series** (10000, 20000… from the drawing's sequence number – or 1000s / 100s) **· Revision · Part of the number** (e.g. PLN / SEC) **· In the MIDP or not · Month changed**. The ticked ones make the folders in the order you tick them – move a level with **◀ ▶**, take it out with **✕** (e.g. *Tower › Typology › File type*)

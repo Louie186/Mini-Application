@@ -885,8 +885,13 @@ var LT = (function () {
     return o; };
 
   /* ---------- version + "What's new" (shown once after an update; newest first) ---------- */
-  L.VERSION = "2026.12.37";
+  L.VERSION = "2026.12.38";
   L.WHATS_NEW = [
+    { v: "2026.12.38", items: [
+      "Folder Check > Sort into folders: \ud83d\udccb From lists - each folder = a list of drawings: paste the numbers (a column from Excel) or pick a My set from the Drawing Register (it follows the set). With 'the latest revision only' you get the latest of each",
+      "Sort into folders: drag files onto a folder yourself (Ctrl / Shift for many) - for your own judgement, e.g. what a drawing is used for. \u271a New folder makes your own folders; the next revision of a dragged drawing goes to the same folder by itself",
+      "Sort into folders has a new layout: the 3 steps in a panel on the left (Folder \u00b7 Sort by \u00b7 Where), the folders on the right. Ways to sort are grouped (MIDP / the file / yours); extra buttons are in drop-downs (\u271a Add, Into, View)",
+      "Sort into folders: 'Into \u25be > Here, in the same folder' makes the folders inside the folder you sort. \u2605 Saved keeps the lists, your folders and what you dragged - next time is one click"] },
     { v: "2026.12.37", items: [
       "Folder Check > \u21c6 Replace by file type (under Tools): for Navisworks - the clean .nwd you saved becomes the .nwc, for the whole folder in one go. The old .nwc goes to a dated _Replaced folder first (or delete it), then the .nwd is renamed to .nwc",
       "Checked first: a model open in Navisworks is skipped; an .nwc newer than the clean file (exported again?) waits for your tick. Subfolders, Recent folders, keep the .nwd too, a CSV log, and Undo last run"] },

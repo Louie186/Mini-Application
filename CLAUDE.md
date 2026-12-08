@@ -1,0 +1,52 @@
+# Notes for Claude – Lew's Toolbox (read first)
+
+## Who I'm working with
+- Lew – Senior BIM Technician, construction & design consultancy
+- Answers: **bullet points, short, plain English, no jargon**; break hard things into steps
+- Show a mock-up / screenshot before big UI changes when Lew asks "show me first"
+- Web search only when really needed
+
+## Hard rules (never break)
+- **Safe Edition:** no PowerShell, cmd, scripts, `WScript.Shell.Run/Exec`, hidden browser or Word, registry, `CreateShortcut`, self-rewriting HTA, `eval` / `new Function`, internet requests, scrambled output
+- The word "powershell" must not appear in program files (only `FOR-IT.html` / `FOR-IT.md`)
+- Lew uses the toolbox **only with IT approval** – never help get round IT
+- **No Copilot:** don't build anything that connects to Copilot, and no "ask Copilot then copy-paste" feature
+- Do not create a pull request unless Lew asks
+
+## The project
+- `LewsToolboxHTA/` – the HTA app (mshta / IE11) → **ES5 only** (no let/const, arrow functions, template strings, etc.)
+- `LewsToolbox.hta` = shell · `core/lt-core.js` = shared code (`LT.*`), version + What's new · `tabs/*.html` = tabs · `tabs/parts/*.html` = views inside a tab (in an iframe)
+- Folder Check (`tabs/check.html`) views are picked from `#fcSel`; each view = `tabs/parts/<value>.html`
+- Settings per tool are JSON in the data folder (`LT.dataPath("x.json")`), logs go to `LT.exportsDir()`
+- Theme colours only through `LT.applyLook([...])` tokens: `{panel}{line}{accent}{accSoft}{bg}{muted}{text}{ok}{bad}{warn}{okSoft}{warnSoft}{badSoft}{chip}{r}{r2}{rc}{accText}`
+
+## After EVERY change (Lew's routine)
+1. Bump `L.VERSION` (format `2026.12.NN`) and add a `L.WHATS_NEW` entry in `core/lt-core.js`
+2. Add a note in `LewsToolboxHTA/README.md`
+3. Add / update a test in `tests/tNN-*.js`; run the **full suite in the background** (long foreground runs get interrupted)
+4. ES5 check + scan for "powershell"
+5. Commit (with the session trailer) and push to the working branch
+6. Zip `LewsToolboxHTA` **without** `tests/*` and `tools/*` → `LewsToolboxHTA_<version>_SafeEdition.zip`; send it with a screenshot
+
+## Tests
+- One test: `NODE_PATH=$(npm root -g) node tests/run.js tests/tNN.js <outdir>` → lines `PASS` / `FAIL`
+- Full suite: `ls tests/t*.js | xargs -P3 ...` – some tests fail **only** when run in parallel (shared temp folder) → re-run those alone before calling it a failure
+- Mock disk: `window.__mockFs.files[lowerpath] = {path, text, time, locked}` + `dirs`; a folder pick in tests = `top.__nextFolder`
+- Dialogs are auto-accepted in tests
+
+## Code patterns used
+- Mouse drag (no HTML5 drag-and-drop): `DRG = {x, y, on, list, hot, kind}`, a ghost box, `DRG.was` guard after drop, `e.buttons === 0` and Esc cancel
+- Drop-down buttons: `.dd > .ddb + .ddm` (`.ddm.r` = right-aligned), `ddClose()`
+- Long folder reads: chunked with a "still working" box + Stop
+- File operations: **check first (a plan), then Run**; never overwrite silently; old revisions → `_Superseded`; **Undo** + CSV log
+
+## Where things stand (2026.12.40)
+- **⇄ Sort & copy** (`tabs/parts/sort.html`) = Sort into folders + Two folders merged (Two folders' page is gone; an old "twin" view opens this one)
+  - Left: 1 From · 2 Sort by (optional) · 3 Into. Right: From card | Copy/Move | Into card; drag across or onto a folder
+  - From card shows Tower · Typology · Model from the MIDP; each file tagged (✔ new / ↻ replaces T1 / = already there…)
+  - Same file = name + size + date within 3 s. Newer revision → old one to `_Superseded`
+  - Not carried over: Folder pairs, the "compare" tick box (offer to bring back if Lew asks)
+- **⇆ Replace by file type** (`swap.html`) – clean `.nwd` becomes the `.nwc` (old one to `_Replaced\<date>`), Undo, log
+- **Tasks Planner** (`tracker.html`) – fixed-size day cells that scroll; plan days flow to Delegate as the item Due
+- **Delegate** – resizable columns (saved; double-click the edge = reset)
+- Sort by: lists (paste numbers or a My set), drag files onto folders (✋ pins), own folders, "Here, in the same folder", ★ Saved sortings

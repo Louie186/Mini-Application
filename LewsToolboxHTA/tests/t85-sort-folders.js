@@ -12,7 +12,7 @@ module.exports = async ({ page, out }) => {
     LT.saveJson(LT.registerFile('p1'), { name: 'Akala', drawings: D, models: [], sets: [] }); });
   await page.evaluate(() => LTMain.show('check')); await page.waitForTimeout(800);
   const c = page.frame({ url: /check\.html/ });
-  ok(await c.evaluate(() => [...$('fcSel').options].some(o => o.value == 'sort' && /Sort into folders/.test(o.text))), 'Folder Check > View: 📂 Sort into folders');
+  ok(await c.evaluate(() => [...$('fcSel').options].some(o => o.value == 'sort' && /Sort & copy/.test(o.text)) && ![...$('fcSel').options].some(o => o.value == 'twin')), 'Folder Check > View: ⇄ Sort & copy (Sort into folders and Two folders in one)');
   await c.selectOption('#fcSel', 'sort'); await page.waitForTimeout(700);
   const s = page.frame({ url: /sort\.html/ });
   await s.evaluate(() => { top.__nextFolder = 'P:\\Issue'; }); await s.click('#bFolder'); await page.waitForFunction(() => true); await page.waitForTimeout(300);
@@ -43,11 +43,14 @@ module.exports = async ({ page, out }) => {
   await s.evaluate(() => $('bOpenAll').click()); await page.screenshot({ path: out + '/m_sort.png' });
   /* copy */
   await s.evaluate(() => { top.__nextFolder = 'P:\\Sorted'; }); await s.evaluate(() => $('bDest').click()); await s.click('#bGo'); await page.waitForTimeout(200);
+  ok(await s.evaluate(() => /Checked: Copy 4 file\(s\)/.test($('planH').innerText) && /new there/.test($('planL').innerText) && !$('plRun').disabled), 'Check first: the plan (4 new there) before anything is copied');
+  await s.click('#plRun'); await page.waitForTimeout(200);
   ok(await page.evaluate(() => LT.fso.FileExists('P:\\Sorted\\Tower 1\\PDF\\5013-KEO-T1-ZZ-SEC-INT-10100-T1.pdf') && LT.fso.FileExists('P:\\Sorted\\T2\\PDF\\5013-KEO-T2-ZZ-PLN-INT-30100-T2.pdf') && LT.fso.FileExists('P:\\Issue\\5013-KEO-T1-ZZ-SEC-INT-10100-T1.pdf')), 'Copy: files copied into Tower 1\\PDF, T2\\PDF...; originals stay');
   await s.click('#bGo'); await page.waitForTimeout(200);
-  ok(await s.evaluate(() => (cfg.last || []).length == 0), 'run again: nothing overwritten (all already there, skipped)');
+  ok(await s.evaluate(() => $('plRun').disabled && /already there/.test($('planL').innerText) && ltSort.tagOf(picked()[0]).g == 'same'), 'run again: all = already there (the same file), nothing to run - nothing overwritten');
+  await s.click('#plClear');
   /* undo needs the last run - copy once more into a new place, then undo */
-  await s.evaluate(() => { top.__nextFolder = 'P:\\Sorted2'; }); await s.evaluate(() => $('bDest').click()); await s.click('#bGo'); await page.waitForTimeout(200);
+  await s.evaluate(() => { top.__nextFolder = 'P:\\Sorted2'; }); await s.evaluate(() => $('bDest').click()); await s.click('#bGo'); await page.waitForTimeout(200); await s.click('#plRun'); await page.waitForTimeout(200);
   await s.click('#bUndo'); await page.waitForTimeout(200);
   ok(await page.evaluate(() => !LT.fso.FileExists('P:\\Sorted2\\Tower 1\\PDF\\5013-KEO-T1-ZZ-SEC-INT-10100-T1.pdf') && LT.fso.FileExists('P:\\Issue\\5013-KEO-T1-ZZ-SEC-INT-10100-T1.pdf')), 'Undo: the copies are removed, originals untouched');
   /* My grouping (your own rules) */
@@ -62,7 +65,7 @@ module.exports = async ({ page, out }) => {
   await s.evaluate(() => { cfg.levels = [{ id: 'rev' }]; save(); draw(); }); await s.click('#bPre'); await s.evaluate(() => { [...document.querySelectorAll('#menu .mi')].find(m => /Tower > Type/.test(m.innerText)).click(); });
   ok(await s.evaluate(() => cfg.levels.map(l => l.id).join() == 'tower,type'), '★ Saved: save a sorting and use it again');
   /* move */
-  await s.evaluate(() => { cfg.levels = [{ id: 'type' }]; save(); top.__nextFolder = 'P:\\ByType'; }); await s.evaluate(() => $('bDest').click()); await s.check('#mMove'); await s.click('#bGo'); await page.waitForTimeout(400);
+  await s.evaluate(() => { cfg.levels = [{ id: 'type' }]; save(); top.__nextFolder = 'P:\\ByType'; }); await s.evaluate(() => $('bDest').click()); await s.check('#mMove'); await s.click('#bGo'); await page.waitForTimeout(300); await s.click('#plRun'); await page.waitForTimeout(400);
   ok(await page.evaluate(() => LT.fso.FileExists('P:\\ByType\\DWF\\5013-KEO-T2-ZZ-PLN-INT-30100-T2.dwf') && !LT.fso.FileExists('P:\\Issue\\5013-KEO-T2-ZZ-PLN-INT-30100-T2.dwf')), 'Move: files moved into PDF / DWG / IFC / DWF / TXT folders');
   await s.click('#bUndo'); await page.waitForTimeout(400);
   ok(await page.evaluate(() => LT.fso.FileExists('P:\\Issue\\5013-KEO-T2-ZZ-PLN-INT-30100-T2.dwf')), 'Undo a move: files back where they were');

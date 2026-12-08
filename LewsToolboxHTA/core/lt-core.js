@@ -886,8 +886,14 @@ var LT = (function () {
     return o; };
 
   /* ---------- version + "What's new" (shown once after an update; newest first) ---------- */
-  L.VERSION = "2026.12.39";
+  L.VERSION = "2026.12.40";
   L.WHATS_NEW = [
+    { v: "2026.12.40", items: [
+      "Folder Check: Sort into folders and Two folders are now one tool - \u21c4 Sort & copy. The 3 steps stay on the left (From \u00b7 Sort by \u00b7 Into); on the right two cards side by side: From (your files) and Into, with Copy \u2192 / Move \u2192 in the middle - or drag files across",
+      "Sort & copy: under each file the MIDP knows, a small line shows Tower \u00b7 Typology \u00b7 Model (e.g. XX \u00b7 2BRA \u00b7 INT-21002); 'not in the MIDP' for drawings it doesn't know",
+      "Sort & copy: nothing ticked in Sort by = straight into the folder (the Into card shows that folder as it is, \u2190 Copy / \u2190 Move work too). Tick Tower, Typology... = the Into card shows the folders to be made - drag files onto a folder",
+      "Sort & copy: every run is checked first (from Two folders) - \u2714 new \u00b7 \u21bb newer revision (the old one goes to _Superseded) \u00b7 = already there (skipped) \u00b7 open in another program (skipped); then \u25b6 Run. Each file shows its tag before you start. Undo and the CSV log as before",
+      "Sort by: the tick boxes now sit in the middle of their buttons"] },
     { v: "2026.12.39", items: [
       "Delegate: the days you set in Tasks (Planner / Plan by day) show as each item's Due - \ud83d\udcc5 Today, \ud83d\udcc5 Thu 10 Dec, a passed day in red 'late'. Move a drawing in the Planner and Delegate follows. A Due typed for the item in Delegate wins. Reminders, Chase up, Workload and exports use it too",
       "Delegate: change the column widths - drag the right edge of a column title (in any task card); every card follows and it is remembered. Double-click the edge = back to normal"] },

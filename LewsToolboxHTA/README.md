@@ -542,7 +542,18 @@ Five views (pick the folder once – every view uses it), plus **🔧 Tools ▾*
   - **3 · Duplicates** – the same drawing + type more than once (different revisions, a *Copy (2)*, the same file in two folders) → **Keep the latest** moves the older ones into `_Superseded` next to them (**↶ Undo** moves them back)
   - **4 · Also checked** – missing one of its types (PDF without DWG), empty / 0 KB files, named differently (e.g. *MARKUP 5013-…*), not a drawing, name not as the naming rule
   - Click a card (or a line in it) for the list · **Export ▾** → *Copy the summary* (for an email) or an Excel list · **★ Saved ▾** keeps whole checks (folders, against, types, revision)
-- **⇄ Two folders** (Folder Check › View) – copy / move between two folders, like two Explorer windows side by side:
+- **⇄ Sort & copy** (new, Folder Check › Tools) – *Sort into folders* and *Two folders* are now **one tool**:
+  - **Left – the 3 steps:** **1 From** (the folder with the files) · **2 Sort by** (*optional*) · **3 Into** (+ Copy / Move, **▶ Check, then copy N file(s) into M folder(s)**, ↶ Undo)
+  - **Right – two cards side by side:** **From** (your files) | **Copy → / Move →** (and **← Copy / ← Move**) | **Into**
+  - **From card:** under each file the MIDP knows, a small line: **Tower · Typology · Model** (e.g. *XX · 2BRA · INT-21002*); *not in the MIDP* for drawing numbers it doesn't know. A **filter** box (name, tower, typology, model)
+  - **Each file shows a tag before you start:** **✔ new** · **↻ replaces T1** (the old revision goes to `_Superseded`) · **⇧ newer than there** · **= already there** · **⚠** to look at
+  - **Into card – nothing ticked in Sort by:** the folder as it is (files + subfolders; double-click a folder to go in, **↑** one up). Files go straight in; pick files there for **← Copy / ← Move**
+  - **Into card – something ticked:** the folders to be made (rename, ✚ new folder, drag files onto a folder – from the From card or inside the tree)
+  - **Pick files:** click · Ctrl · Shift · Ctrl+A · Esc. **Drag** picked files onto the Into card (asks Copy / Move) or onto a folder. Double-click opens a file; right-click → Open / Show in its folder
+  - **Checked first:** every run (the buttons, the drag, the big button) shows the plan at the bottom first – the same checks as *Two folders* below – then **▶ Run**
+  - Not carried over from Two folders: *★ Folder pairs* and the *compare* tick box (the tags replace it). The tool remembers the last From and Into
+  - The old *Two folders* / *Sort into folders* choices open Sort & copy
+- **How the checks work** (from *Two folders*, now inside Sort & copy):
   - **📂** pick each folder, **↑** one up, double-click a subfolder to go in, **filter** box; Name · Size · Modified
   - **Pick files:** click · **Ctrl+click** · **Shift+click** · **Ctrl+A** · **Esc** – the size of what's picked shows below
   - **Copy → / Move →** (or **← Copy / ← Move**), or **drag the picked files across** – it asks *Copy* or *Move*

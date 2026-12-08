@@ -57,7 +57,7 @@ module.exports = async ({ page, out }) => {
   // = here, Move
   await s.evaluate(() => { window.confirm = () => true; window.alert = () => {}; }); await s.evaluate(() => $('bHere').click());
   ok(await s.evaluate(() => cfg.dest == 'P:\\All' && cfg.move && /here, in the same folder/.test($('sum').innerText)), '= here: the folders go inside the same folder (Move, to tidy it)');
-  await s.click('#bGo'); await page.waitForTimeout(300);
+  await s.click('#bGo'); await page.waitForTimeout(300); await s.click('#plRun'); await page.waitForTimeout(300);
   const F = await page.evaluate(() => Object.keys(window.__mockFs.files).filter(k => /^p:\\all\\/.test(k)).map(k => k.substring(7)).sort());
   ok(F.includes('package 01\\5013-keo-t1-zz-pln-int-40100-t1.pdf') && F.includes('client pack\\5013-keo-t1-zz-pln-int-40104-t1.pdf') && F.includes('coordination\\5013-keo-t1-zz-pln-int-40107-t2.pdf') && F.includes('5013-keo-t1-zz-pln-int-40100-t0.pdf'), 'Move here: the folders made inside P:\\All with their files; older revisions stay at the top');
 };

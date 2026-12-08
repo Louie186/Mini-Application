@@ -43,6 +43,7 @@
 - Mouse drag (no HTML5 drag-and-drop): `DRG = {x, y, on, list, hot, kind}`, a ghost box, `DRG.was` guard after drop, `e.buttons === 0` and Esc cancel
 - Drop-down buttons: `.dd > .ddb + .ddm` (`.ddm.r` = right-aligned), `ddClose()`
 - Long folder reads: chunked with a "still working" box + Stop
+- Choosing items in a list: **row selection like My sets** (click = one, Ctrl+click = add, Shift+click = range, Ctrl+A, Esc; highlighted rows) – Lew prefers this to tick boxes
 - File operations: **check first (a plan), then Run**; never overwrite silently; old revisions → `_Superseded`; **Undo** + CSV log
 
 ## Where things stand (2026.12.43)
@@ -53,8 +54,8 @@
   - "The latest revision only" + file types are in step 1 (*Which files*)
   - Not carried over: Folder pairs, the "compare" tick box (offer to bring back if Lew asks)
 - **🔎 Find** (`tabs/find.html`) – its **own tab** (FILES group), **READ-ONLY** for the searched folders (company library / history – Lew must never edit them by accident)
-  - Lew chooses what to copy: tick box per file, "all of this drawing", heading box, tick all / untick all (all ticked to start; a new search re-ticks all)
-  - The only file action: **Copy the files to a folder…** (only the ticked files) → one folder of Lew's (a folder inside a searched folder is refused) → then "Sort them now?" → Sort & copy
+  - Lew picks what to copy by **row selection like My sets** (click / Ctrl+click / Shift+click, click a drawing = its files, Ctrl+A, Esc) – **NO tick boxes** (Lew said no). Nothing picked = all shown
+  - The only file action: **Copy the files to a folder…** (the picked files) → one folder of Lew's (a folder inside a searched folder is refused) → then "Sort them now?" → Sort & copy
   - Never add move / rename / delete / supersede actions to Find
 - **Long jobs:** the "still working" box (count, time, current file, Stop) – Lew wants this for **any** long job
 - **⇆ Replace by file type** (`swap.html`) – clean `.nwd` becomes the `.nwc` (old one to `_Replaced\<date>`), Undo, log

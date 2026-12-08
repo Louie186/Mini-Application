@@ -1,0 +1,43 @@
+// Find: pick the files to copy like My sets - click / Ctrl+click / Shift+click rows, click a drawing = its files, Ctrl+A, Esc; no tick boxes
+module.exports = async ({ page, out }) => {
+  const ok = (c, w) => console.log((c ? 'PASS ' : 'FAIL ') + w);
+  await page.setViewportSize({ width: 1600, height: 950 });
+  await page.evaluate(() => { const fs = window.__mockFs, add = (p) => { fs.files[p.toLowerCase()] = { path: p, text: 'x' + p.length, time: Date.now() - 864e5 }; let d = p.substring(0, p.lastIndexOf('\\')); while (d) { fs.dirs[d.toLowerCase()] = d; d = d.substring(0, d.lastIndexOf('\\')); } };
+    const N = n => '5013-KEO-T1-ZZ-PLN-INT-' + n;
+    for (const n of ['10100', '10110', '10120']) { add('L:\\Library\\History\\2026-10\\' + N(n) + '-T0.pdf'); add('L:\\Library\\Current\\' + N(n) + '-T1.pdf'); add('L:\\Library\\Current\\' + N(n) + '-T1.dwg'); }
+    fs.dirs['p:\\pick'] = 'P:\\Pick'; fs.dirs['p:\\all'] = 'P:\\All'; });
+  await page.evaluate(() => LTMain.show('find')); await page.waitForTimeout(800);
+  const f = page.frame({ url: /find\.html/ });
+  await f.evaluate(() => { cfg.roots = []; cfg.cw = null; save(); showRoots(); top.__nextFolder = 'L:\\Library'; }); await f.click('#bAdd');
+  await f.fill('#q', '5013-KEO-T1-ZZ-PLN-INT-10100\n5013-KEO-T1-ZZ-PLN-INT-10110\n5013-KEO-T1-ZZ-PLN-INT-10120'); await f.click('#bFind'); await page.waitForTimeout(800);
+  const row = i => '#ft tr[data-s="' + i + '"] td.fn';
+  ok(await f.evaluate(() => shown.length == 9 && !document.querySelector('#ft input[type=checkbox]') && nSel() == 0 && /none picked = all 9/.test($('pick').innerText)), 'no tick boxes; nothing picked to start ("none picked = all 9")');
+  await f.click(row(3)); await page.waitForTimeout(50);
+  ok(await f.evaluate(() => nSel() == 1 && document.querySelectorAll('#ft tr.rsel').length == 1 && /the 1 picked file/.test($('bCopyTo').innerText)), 'click a file: just that one picked, row highlighted, button "Copy the 1 picked file"');
+  await f.click(row(5), { modifiers: ['Shift'] }); await page.waitForTimeout(50);
+  ok(await f.evaluate(() => nSel() == 3), 'Shift+click: all in between (3)');
+  await f.click(row(8), { modifiers: ['Control'] }); await f.click(row(4), { modifiers: ['Control'] }); await page.waitForTimeout(50);
+  ok(await f.evaluate(() => nSel() == 3 && /3<\/b> of 9 picked/.test($('pick').innerHTML)), 'Ctrl+click adds one and takes one off (3 of 9 picked)');
+  await f.click(row(7)); await page.waitForTimeout(50);
+  ok(await f.evaluate(() => nSel() == 1), 'a plain click starts again with just that file');
+  await f.click('#ft td.dc[data-grp="0-3"] .dn'); await page.waitForTimeout(50);
+  ok(await f.evaluate(() => nSel() == 3 && picked().every(x => /10100/.test(x.rec.n))), 'click a drawing: all its files (3)');
+  await f.click('#ft td.dc[data-grp="6-9"] .dn', { modifiers: ['Control'] }); await page.waitForTimeout(50);
+  ok(await f.evaluate(() => nSel() == 6), 'Ctrl+click another drawing adds its files (6)');
+  await f.selectOption('#show', 'found'); await page.waitForTimeout(100);
+  ok(await f.evaluate(() => nSel() == 6), 'redrawing the list keeps the picked files');
+  await f.evaluate(() => { top.__nextFolder = 'P:\\Pick'; window.confirm = (m) => !/Sort them now/.test(m); }); await f.click('#bCopyTo'); await page.waitForTimeout(500);
+  const got = await page.evaluate(() => Object.keys(window.__mockFs.files).filter(k => /^p:\\pick\\/.test(k)));
+  ok(got.length == 6 && !got.some(k => /10110/.test(k)), 'Copy: only the 6 picked files go into P:\\Pick (' + got.length + ')');
+  await f.click('#sum'); await page.keyboard.press('Escape'); await page.waitForTimeout(50);
+  ok(await f.evaluate(() => nSel() == 0), 'Esc: none picked');
+  await page.keyboard.press('Control+A'); await page.waitForTimeout(50);
+  ok(await f.evaluate(() => nSel() == 9), 'Ctrl+A: every file shown');
+  await f.click('#pick a[data-pk="0"]'); await page.waitForTimeout(50);
+  await f.evaluate(() => { top.__nextFolder = 'P:\\All'; window.confirm = (m) => !/Sort them now/.test(m); }); await f.click('#bCopyTo'); await page.waitForTimeout(500);
+  ok(await page.evaluate(() => Object.keys(window.__mockFs.files).filter(k => /^p:\\all\\/.test(k)).length == 9), '"clear", then Copy: nothing picked = all 9 shown are copied');
+  await f.click(row(2)); await f.click('#bFind'); await page.waitForTimeout(800);
+  ok(await f.evaluate(() => nSel() == 0), 'a new search starts with nothing picked');
+  await f.click('#ft td.dc[data-grp="3-6"] .dn'); await f.click(row(7), { modifiers: ['Control'] }); await page.waitForTimeout(150);
+  await page.screenshot({ path: out + '/m_find_pick.png' });
+};

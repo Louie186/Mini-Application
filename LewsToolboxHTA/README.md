@@ -752,8 +752,8 @@ For drawings someone sends you **to check**: the folder's own contents become yo
 
 - **Its own tab** (side menu › FILES › **Find**), not inside Folder Check any more (2026.12.42)
 - **🔒 Read-only** for the folders it searches (company library, history): Find never changes, moves, renames or deletes anything there
-- **The one file action – 📥 Copy the files to a folder…** (step 3): copies the **ticked** files into **one folder of yours**
-  - **Choose what to copy** (2026.12.43): a tick box on each file, **all … of this drawing** under each drawing, and one in the heading for everything. All are ticked to start with; **tick all / untick all** and the count (*12 of 30 ticked*) sit next to the button. *Latest revision only* / *File type* still narrow the list first
+- **The one file action – 📥 Copy the files to a folder…** (step 3): copies the **picked** files (nothing picked = all the files shown) into **one folder of yours**
+  - **Pick the files like in My sets** (2026.12.43): click a file = just that one · **Ctrl+click** = add / take off · **Shift+click** = all in between · click a **drawing** = all its files · **Ctrl+A** = all · **Esc** = none. Picked rows are highlighted; the count (*5 of 30 picked · all · clear*) sits next to the button. *Latest revision only* / *File type* still narrow the list first
   - A folder **inside** a searched folder is refused – nothing can be put into the library by mistake
   - Already there (the same file) → skipped; a different file with the same name → kept as *… (2)*
   - Long copies show the *still working* box (count, time, the file, Stop); a CSV log goes to Exports (*Find copied_…*)

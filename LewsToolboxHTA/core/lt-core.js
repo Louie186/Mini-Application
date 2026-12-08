@@ -889,8 +889,8 @@ var LT = (function () {
   L.VERSION = "2026.12.43";
   L.WHATS_NEW = [
     { v: "2026.12.43", items: [
-      "Find: choose what to copy - a tick box on each file, \"all of this drawing\" and one in the heading for everything (all ticked to start with)",
-      "Find: \"tick all / untick all\" and a count of the ticked files next to the button; the button copies only the ticked files"] },
+      "Find: pick the files to copy like My sets - click a file, Ctrl+click to add, Shift+click for a range, click a drawing for all its files; Ctrl+A all, Esc none",
+      "Find: the button copies the picked files (\"Copy the 5 picked files\"); nothing picked = all the files shown"] },
     { v: "2026.12.42", items: [
       "Find is its own tab again - in FILES, next to Smart Inbox and Bulk Files (no longer inside Folder Check)",
       "Find is read-only for the folders it searches (company library, history): it never changes, moves, renames or deletes anything there - a note at the top says so",

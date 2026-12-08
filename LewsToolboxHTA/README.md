@@ -750,6 +750,14 @@ For drawings someone sends you **to check**: the folder's own contents become yo
 
 "Where is this drawing?" – for one drawing or a whole list.
 
+- **Its own tab** (side menu › FILES › **Find**), not inside Folder Check any more (2026.12.42)
+- **🔒 Read-only** for the folders it searches (company library, history): Find never changes, moves, renames or deletes anything there
+- **The one file action – 📥 Copy the files to a folder…** (step 3): copies the files shown (use *latest revision only* / *File type* first) into **one folder of yours**
+  - A folder **inside** a searched folder is refused – nothing can be put into the library by mistake
+  - Already there (the same file) → skipped; a different file with the same name → kept as *… (2)*
+  - Long copies show the *still working* box (count, time, the file, Stop); a CSV log goes to Exports (*Find copied_…*)
+  - Then **Sort them now?** → Folder Check › **Sort & copy** opens with that folder as *From*
+
 1. **Add folder…** – one or more (e.g. the project folder and an archive), subfolders included
    - **✕** at the front of a folder takes it off the search (long paths are shortened – point at one to see it all). **New search** takes all folders off and empties the drawings box. Nothing is deleted from your drive
    - Big folders are read a little at a time: you see the count go up, and **Stop** if it takes too long

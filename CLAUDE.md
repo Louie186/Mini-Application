@@ -45,14 +45,17 @@
 - Long folder reads: chunked with a "still working" box + Stop
 - File operations: **check first (a plan), then Run**; never overwrite silently; old revisions → `_Superseded`; **Undo** + CSV log
 
-## Where things stand (2026.12.41)
+## Where things stand (2026.12.42)
 - **⇄ Sort & copy** (`tabs/parts/sort.html`) = Sort into folders + Two folders merged (Two folders' page is gone; an old "twin" view opens this one)
   - Left: 1 From · 2 Sort by (optional) · 3 Into. Right: From card | Copy/Move | Into card; drag across or onto a folder
   - From card shows Tower · Typology · Model from the MIDP; each file tagged (✔ new / ↻ replaces T1 / = already there…)
   - Same file = name + size + date within 3 s. Newer revision → old one to `_Superseded`
   - "The latest revision only" + file types are in step 1 (*Which files*)
-  - Long check / copy / move: the "still working" box (count, time, current file, Stop) – Lew wants this for **any** long job
   - Not carried over: Folder pairs, the "compare" tick box (offer to bring back if Lew asks)
+- **🔎 Find** (`tabs/find.html`) – its **own tab** (FILES group), **READ-ONLY** for the searched folders (company library / history – Lew must never edit them by accident)
+  - The only file action: **Copy the files to a folder…** → one folder of Lew's (a folder inside a searched folder is refused) → then "Sort them now?" → Sort & copy
+  - Never add move / rename / delete / supersede actions to Find
+- **Long jobs:** the "still working" box (count, time, current file, Stop) – Lew wants this for **any** long job
 - **⇆ Replace by file type** (`swap.html`) – clean `.nwd` becomes the `.nwc` (old one to `_Replaced\<date>`), Undo, log
 - **Tasks Planner** (`tracker.html`) – fixed-size day cells that scroll; plan days flow to Delegate as the item Due
 - **Delegate** – resizable columns (saved; double-click the edge = reset)

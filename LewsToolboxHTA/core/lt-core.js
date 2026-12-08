@@ -886,8 +886,13 @@ var LT = (function () {
     return o; };
 
   /* ---------- version + "What's new" (shown once after an update; newest first) ---------- */
-  L.VERSION = "2026.12.41";
+  L.VERSION = "2026.12.42";
   L.WHATS_NEW = [
+    { v: "2026.12.42", items: [
+      "Find is its own tab again - in FILES, next to Smart Inbox and Bulk Files (no longer inside Folder Check)",
+      "Find is read-only for the folders it searches (company library, history): it never changes, moves, renames or deletes anything there - a note at the top says so",
+      "Find: \ud83d\udce5 Copy the files to a folder... - copies the files shown (e.g. the latest revision only) into ONE folder of yours. A folder inside the searched folders is refused. The same file already there is skipped; a different one with the same name is kept as '... (2)'. 'Still working' box with Stop; a CSV log in Exports",
+      "Find: after copying, 'Sort them now?' opens Folder Check \u203a Sort & copy with that folder as From"] },
     { v: "2026.12.41", items: [
       "Sort & copy: fixed on the Toolbox window - long file names or a big folder no longer push the Into card and the checked list off the screen (\u25b6 Check, then copy now shows the list at the bottom with \u25b6 Run)",
       "Sort & copy: 'the latest revision only' (and the file types box) moved up to step 1 - Which files - so it's easy to find",

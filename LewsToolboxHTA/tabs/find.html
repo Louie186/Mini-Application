@@ -3,16 +3,18 @@
 <head>
 <meta http-equiv="x-ua-compatible" content="ie=edge">
 <meta charset="utf-8">
-<title>Find Drawings</title>
-<meta name="lt-order" content="6">
-<meta name="lt-group" content="Drawings">
+<title>Find</title>
+<meta name="lt-order" content="7.5">
+<meta name="lt-group" content="Files">
 <meta name="lt-icon" content="&#128270;">
-<meta name="lt-desc" content="Where is this drawing? Type or paste drawing numbers (or load a list) and see every file of them in one or more folders: revision, file type and the folder it is in.">
+<meta name="lt-desc" content="Read-only: it never changes the folders it searches (company library, history). Where is this drawing? Type or paste drawing numbers (or load a list) and see every file of them in one or more folders: revision, file type and the folder it is in.">
 <!--
   Lew's Toolbox - Find Drawings. Reads one or more folders (and their subfolders) in small steps, so even a huge
   project folder doesn't freeze the window, then finds each drawing typed / pasted / loaded:
   revision ignored when matching but shown, the latest revision marked, a short number like 10270 also works.
-  Settings: find.json (folders, subfolders, last search).
+  Its own tab (FILES), READ-ONLY for the folders it searches: nothing there is changed, moved, renamed or deleted.
+  The one file action: copy what was found into ONE folder of yours (never inside a searched folder) - then sort it in Folder Check > Sort & copy.
+  Settings: find.json (folders, subfolders, last search, last copy-to folder).
 -->
 <style>
 #app{display:flex;flex-direction:column;height:100%}
@@ -45,13 +47,15 @@
 #q{flex:1 1 auto;min-width:240px;height:92px;resize:vertical;overflow-y:auto;font-family:Consolas,monospace;font-size:.92em;line-height:1.5;margin-right:12px;padding:8px 10px;box-sizing:border-box}
 .s2b{flex:0 0 auto;width:250px}.s2b .btn{margin:0 6px 6px 0}#bFind{min-width:110px}#qN{margin-top:2px}
 #ovReg .card{width:440px}
+#ro{flex:none;margin:8px 14px 0;padding:6px 12px;font-size:.9em}
 </style>
-<script src="../../core/lt-core.js"></script>
-<script src="../../core/lt-transmittal.js"></script>
+<script src="../core/lt-core.js"></script>
+<script src="../core/lt-transmittal.js"></script>
 </head>
 <body>
 <div id="busy" class="card3" role="status"><div class="bsp"></div><div id="busyW"></div><div id="busyN"></div><div id="busyF"></div><div id="busyT" class="muted"></div><div class="acts"><button class="btn" id="busyStop">Stop</button></div></div>
 <div id="app">
+  <div id="ro">&#128274; <b>Read-only.</b> Find never changes, moves, renames or deletes anything in the folders it searches. The only thing it does with files: <b>copy what you found into one folder of yours</b> (step 3) &ndash; then sort them in Folder Check &rsaquo; Sort &amp; copy.</div>
   <div class="step bar">
     <span class="num">1</span><span id="roots"></span><button class="btn primary" id="bAdd">&#128194; Add folder...</button><button class="btn" id="bNew" title="Take all folders off and empty the drawings box">New search</button>
     <label class="lbl"><input type="checkbox" id="subs" checked style="height:auto"> include subfolders</label>
@@ -71,7 +75,7 @@
     <select id="show" style="width:190px;height:26px;margin:0 8px 6px 0"><option value="all">Every file found</option><option value="miss">Not found only</option><option value="found">Found only</option></select>
     <label class="lbl"><input type="checkbox" id="latest" style="height:auto"> latest revision only</label>
     <span class="lbl">File type:</span><select id="fType" style="width:90px;height:26px;margin:0 8px 6px 0"></select>
-    <span class="right"><button class="btn" id="bFolders">Copy the folders</button><button class="btn" id="bExport">Export &#9662;</button></span>
+    <span class="right"><button class="btn primary" id="bCopyTo" title="Copy the files shown below into one folder of yours (the searched folders are not touched)">&#128229; Copy the files to a folder...</button><button class="btn" id="bFolders" title="Copy the list of folders (text)">Copy the folders</button><button class="btn" id="bExport">Export &#9662;</button></span>
   </div>
   <div id="sum" class="muted">Add a folder, type the drawings, then Find.</div>
   <div id="res"></div>
@@ -317,6 +321,29 @@ function exportRows() {
 }
 function folderText() { var seen = {}, a = []; for (var i = 0; i < shown.length; i++) { var d = IDX.dirs[shown[i].rec.d].full; if (!seen[d]) { seen[d] = 1; a.push(d); } } return a; }
 
+/* ---------- the one file action: copy the files shown into ONE folder of yours (the searched folders are only read) ---------- */
+function inside(p, root) { p = ("" + p).toLowerCase().replace(/\\+$/, ""); root = ("" + root).toLowerCase().replace(/\\+$/, ""); return p == root || p.indexOf(root + "\\") == 0; }
+function freeName(dir, name) { var i = name.lastIndexOf("."), st = i > 0 ? name.substring(0, i) : name, x = i > 0 ? name.substring(i) : "", k = 2, p; do { p = dir + "\\" + st + " (" + k++ + ")" + x; } while (fso.FileExists(p)); return p; }
+var COPYING = false;
+function copyTo() { if (COPYING || scanning) return; if (!shown.length) { alert("Find something first - the files shown below are the ones copied."); return; }
+  var dest = LT.pickFolder("Copy the " + shown.length + " file(s) into which folder? (not inside a folder you search)"); if (!dest) return;
+  for (var r = 0; r < cfg.roots.length; r++) if (inside(dest, cfg.roots[r])) { alert("That folder is inside a folder you search:\n" + cfg.roots[r] + "\n\nFind keeps those folders untouched (company library / history).\nPick a folder of your own, outside them."); return; }
+  var L = shown.slice(0); if (!confirm("Copy " + L.length + " file(s) into\n" + dest + "?\n\nOnly copies: the folders you search are not changed.\nA file that is already there (the same) is skipped; a different file with the same name is kept as \"... (2)\".")) return;
+  cfg.copyTo = dest; save(); COPYING = true; stopNow = false; busy.t0 = LT.now(); var t0 = busy.t0, i = 0, done = [], same = [], bad = [], log = [["Done", "From", "To"]];
+  var one = function (x) { var src = x.real || x.full, nm = x.rec.n, to = dest + "\\" + nm;
+    try { if (!fso.FileExists(src)) { bad.push(nm + " (not there any more)"); log.push(["skipped - not there", src, ""]); return; }
+      if (fso.FileExists(to)) { var a = fso.GetFile(src), b = fso.GetFile(to); if (+a.Size == +b.Size && Math.abs(+new Date(a.DateLastModified) - +new Date(b.DateLastModified)) < 3000) { same.push(nm); log.push(["skipped - already there", src, to]); return; } to = freeName(dest, nm); }
+      if (to.length >= 260) { bad.push(nm + " (path too long)"); log.push(["skipped - path too long", src, to]); return; }
+      fso.CopyFile(src, to, false); done.push(to); log.push(["copied", src, to]); } catch (e) { bad.push(nm + " (" + (e.message || "couldn't copy") + ")"); log.push(["skipped - " + (e.message || "error"), src, to]); } };
+  var step = function () { var t = LT.now(); while (i < L.length && LT.now() - t < 150) { one(L[i++]); if ($("busy").style.display == "block") break; }
+    if (i < L.length && !stopNow) { if (LT.now() - t0 > 300) { var nx = L[i]; busyShow("Copying the files&hellip;", "<b>" + i + "</b> of <b>" + L.length + "</b> &middot; <b>" + done.length + "</b> copied" + (same.length ? " &middot; " + same.length + " already there" : "") + (bad.length ? " &middot; " + bad.length + " skipped" : ""), (nx.real || nx.full) + (nx.rec.sz ? "  (" + size(nx.rec.sz) + ")" : "")); } window.setTimeout(step, 1); return; }
+    var left = L.length - i; COPYING = false; busyHide();
+    try { LT.mkdirs(LT.exportsDir()); LT.writeCsv(LT.exportsDir() + "\\Find copied_" + LT.stamp() + ".csv", log); } catch (e2) { }
+    var msg = done.length + " file(s) copied into " + (fso.GetFileName(dest) || dest) + (same.length ? ", " + same.length + " already there" : "") + (bad.length ? ", " + bad.length + " skipped" : "") + (left ? ", stopped - " + left + " not copied" : ""); LT.toast(msg);
+    if (bad.length) alert(msg + "\n\nSkipped:\n" + bad.slice(0, 15).join("\n") + (bad.length > 15 ? "\n..." : ""));
+    if ((done.length || same.length) && confirm(msg + "\n\nSort them now in Folder Check \u203a Sort & copy?")) { try { var m = LT.main(); if (m) m.send("check", "groups-copy", dest); } catch (e3) { } } };
+  step(); }
+
 /* ---------- events ---------- */
 $("roots").onclick = function (e) { var b = LT.up(e.target || e.srcElement, "data-rm"); if (!b) return; cfg.roots.splice(+b.getAttribute("data-rm"), 1); IDX = null; save(); showRoots(); };
 $("bAdd").onclick = function () { addFolder(LT.pickFolder("Pick a folder to search (its subfolders are included)")); };
@@ -346,6 +373,7 @@ $("rCancel").onclick = function () { $("ovReg").style.display = "none"; };
 $("rOk").onclick = function () { var a = regPick(); $("ovReg").style.display = "none"; if (!a.length) return; var cur = LT.trim($("q").value); $("q").value = (cur ? cur + "\r\n" : "") + a.join("\r\n"); save(); LT.toast(a.length + " drawings added"); };
 $("show").onchange = render; $("latest").onclick = render;
 document.body.onclick = function (e) { e = e || window.event; var t = e.target || e.srcElement; if (t && t.getAttribute && t.getAttribute("data-showall")) { $("latest").checked = false; render(); if (e.preventDefault) e.preventDefault(); e.returnValue = false; return false; } }; $("fType").onchange = render;
+$("bCopyTo").onclick = copyTo;
 $("bFolders").onclick = function () { if (!shown.length) { alert("Find something first."); return; } var a = folderText(); if (LT.copyText(a.join("\r\n"))) LT.toast(a.length + " folder(s) copied"); };
 $("bExport").onclick = function (e) { var r = this.getBoundingClientRect(); (e || window.event).cancelBubble = true;
   LT.menu(r.left - 150, r.bottom + 2, [{ label: "Excel / CSV of everything found", fn: function () { if (!last) { alert("Find something first."); return; } var f = LT.exportsDir() + "\\FindDrawings_" + LT.stamp() + ".csv"; LT.writeCsv(f, exportRows()); LT.open(f); } },
@@ -357,7 +385,7 @@ $("res").oncontextmenu = function (e) {
     "-", { label: "Copy the location", fn: function () { LT.copyText(IDX.dirs[x.rec.d].full); LT.toast("Copied"); } }, { label: "Copy the full path", fn: function () { LT.copyText(x.real || x.full); LT.toast("Copied"); } }]);
   if (e.preventDefault) e.preventDefault(); e.returnValue = false; return false;
 };
-function look() { LT.applyLook(["#busy .bsp{border-color:{line};border-top-color:{accent}}#busyF{color:{muted};border-top:1px solid {line}}#busy{box-shadow:0 10px 30px rgba(0,0,0,.18)}.card3{border:1px solid {line};border-radius:{r2}px;background:{panel};box-shadow:0 1px 3px rgba(0,0,0,.06)}#ft th{background:{bg};color:{muted};border-bottom:1px solid {line}}#ft th .rz:after{border-left-color:{line}}#ft th .rz:hover:after,body.rzing #ft th .rz:after{border-left:2px solid {accent}}#ft tr.g1 td{border-top-color:{line}}#ft td.dc{background:{bg}}#ft tr.fr:hover td{background:{hover}}#ft tr.lat td.fn{font-weight:bold}",
+function look() { LT.applyLook(["#busy .bsp{border-color:{line};border-top-color:{accent}}#busyF{color:{muted};border-top:1px solid {line}}#ro{background:{okSoft};color:{text};border:1px solid {line};border-radius:{r}px}#busy{box-shadow:0 10px 30px rgba(0,0,0,.18)}.card3{border:1px solid {line};border-radius:{r2}px;background:{panel};box-shadow:0 1px 3px rgba(0,0,0,.06)}#ft th{background:{bg};color:{muted};border-bottom:1px solid {line}}#ft th .rz:after{border-left-color:{line}}#ft th .rz:hover:after,body.rzing #ft th .rz:after{border-left:2px solid {accent}}#ft tr.g1 td{border-top-color:{line}}#ft td.dc{background:{bg}}#ft tr.fr:hover td{background:{hover}}#ft tr.lat td.fn{font-weight:bold}",
   "#ft .dt,#ft .dst,#ft td.loc,#ft td.tm,#ft .sz,#ft .tk,#ft .nr{color:{muted}}#ft td.loc .sep{color:{accent}}#ft .dhid{color:{warn}}#ft .rv{border-radius:{rc}px;background:{chip}}#ft .rv.new{background:{okSoft};color:{ok}}#ft .lt{color:{ok}}#ft .ty{border-radius:{rc}px;background:{chip};color:{text}}#ft .t-pdf{background:{badSoft};color:{bad}}#ft .t-dwg{background:{accSoft};color:{accent}}#ft .cn{border-radius:{rc}px;background:{warnSoft};color:{warn}}#ft tr.gmiss td{background:{badSoft}}#ft td.nf{color:{bad}}", ".num{background:{accent};color:{accText};border-radius:{rc}px}", "#sum{border-bottom:1px solid {line}}", "#res{background:{panel}}", ".ty{background:{chip};color:{text};border-radius:{r}px}", ".fchip{background:{chip};border-radius:{r}px}.fchip .x:hover{background:{bad};color:#fff;border-radius:{r}px}", "tr.grp td{border-top:2px solid {line}}"]); }
 window.ltTheme = look; window.ltReload = function () { load(); IDX = null; showRoots(); };
 if (document.addEventListener) { document.addEventListener("mousedown", rzDown, false); document.addEventListener("mousemove", rzMove, false); document.addEventListener("mouseup", rzUp, false); document.addEventListener("dblclick", rzReset, false); }

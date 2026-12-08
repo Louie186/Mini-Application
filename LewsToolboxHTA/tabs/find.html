@@ -48,6 +48,10 @@
 .s2b{flex:0 0 auto;width:250px}.s2b .btn{margin:0 6px 6px 0}#bFind{min-width:110px}#qN{margin-top:2px}
 #ovReg .card{width:440px}
 #ro{flex:none;margin:8px 14px 0;padding:6px 12px;font-size:.9em}
+#ft td.tc,#ft th.tc{text-align:center;padding-left:4px;padding-right:4px}#ft input.tkb{width:16px;height:16px;margin:0;cursor:pointer;vertical-align:middle}
+#ft tr.off td.fn,#ft tr.off td.loc,#ft tr.off td.tm,#ft tr.off td.rvc,#ft tr.off td.tyc{opacity:.45}
+#ft .gtk{display:inline-flex;align-items:center;font-size:12px;margin-top:6px;cursor:pointer;white-space:nowrap}#ft .gtk input{margin:0 6px 0 0}
+#pick{display:inline-block;margin:0 10px 6px 0;vertical-align:middle}#pick a{margin-left:8px}
 </style>
 <script src="../core/lt-core.js"></script>
 <script src="../core/lt-transmittal.js"></script>
@@ -75,7 +79,7 @@
     <select id="show" style="width:190px;height:26px;margin:0 8px 6px 0"><option value="all">Every file found</option><option value="miss">Not found only</option><option value="found">Found only</option></select>
     <label class="lbl"><input type="checkbox" id="latest" style="height:auto"> latest revision only</label>
     <span class="lbl">File type:</span><select id="fType" style="width:90px;height:26px;margin:0 8px 6px 0"></select>
-    <span class="right"><button class="btn primary" id="bCopyTo" title="Copy the files shown below into one folder of yours (the searched folders are not touched)">&#128229; Copy the files to a folder...</button><button class="btn" id="bFolders" title="Copy the list of folders (text)">Copy the folders</button><button class="btn" id="bExport">Export &#9662;</button></span>
+    <span class="right"><span id="pick" class="lbl"></span><button class="btn primary" id="bCopyTo" title="Copy the files shown below into one folder of yours (the searched folders are not touched)">&#128229; Copy the files to a folder...</button><button class="btn" id="bFolders" title="Copy the list of folders (text)">Copy the folders</button><button class="btn" id="bExport">Export &#9662;</button></span>
   </div>
   <div id="sum" class="muted">Add a folder, type the drawings, then Find.</div>
   <div id="res"></div>
@@ -210,7 +214,7 @@ function regCount() { $("rN").innerHTML = regPick().length + " drawings"; }
 function find() {
   if (scanning) return;
   var q = entries(); if (!q.length) { alert("Type or paste the drawing numbers to find."); return; }
-  save();
+  save(); UNSEL = {};
   if (!IDX) { readFolders(find); return; }
   var order = revOrder(), groups = [], at = 0; stopNow = false; busy.t0 = LT.now();
   /* one drawing at a time, a little at a time: a long list on a big folder never freezes the window */
@@ -249,14 +253,14 @@ function crumbs(p) { var a = ("" + p).split("\\"); return a.map(function (x) { r
 /* long names break at - _ . (not in the middle of a word) */
 function soft(t) { return esc(t).replace(/([-_.])/g, "$1<wbr>"); }
 /* column widths: drag the edge of a heading; double-click it to go back to the normal widths */
-var COLS = ["Drawing", "Rev", "Type", "File name", "Folder", "Modified &middot; size", "Tower &middot; Typology &middot; Model"];
-var COLW = ["200px", "96px", "58px", "26%", "", "132px", "176px"];
+var COLS = ["Drawing", '<input type="checkbox" class="tkb" id="tkAll" title="Tick / untick every file shown">', "Rev", "Type", "File name", "Folder", "Modified &middot; size", "Tower &middot; Typology &middot; Model"];
+var COLW = ["200px", "38px", "96px", "58px", "26%", "", "132px", "176px"];
 function colsHtml() {
   var cw = cfg.cw && cfg.cw.length == COLS.length ? cfg.cw : null, c = "", t = "", tot = 0;
   for (var i = 0; i < COLS.length; i++) {
     var w = cw ? cw[i] + "px" : COLW[i]; if (cw) tot += cw[i];
     c += '<col' + (w ? ' style="width:' + w + '"' : '') + '>';
-    t += '<th>' + COLS[i] + '<span class="rz" data-rz="' + i + '" title="Drag to change the width. Double-click: normal widths"></span>' + '</th>';
+    t += '<th' + (i == 1 ? ' class="tc"' : '') + '>' + COLS[i] + '<span class="rz" data-rz="' + i + '" title="Drag to change the width. Double-click: normal widths"></span>' + '</th>';
   }
   return '<table id="ft"' + (cw ? ' style="width:' + tot + 'px;min-width:0"' : '') + '><colgroup>' + c + '</colgroup><tr class="hd">' + t + '</tr>';
 }
@@ -297,12 +301,13 @@ function render() {
       (inf.title ? '<div class="dt">' + esc(inf.title) + "</div>" : "") + (g.files.length ? '<div class="dst">' + g.files.length + " file" + (g.files.length == 1 ? "" : "s") + " &middot; " + nfd + " folder" + (nfd == 1 ? "" : "s") + "</div>" : "") +
       (gh ? '<div class="dhid">' + gh + " older / no-revision file" + (gh == 1 ? "" : "s") + ' hidden &middot; <a href="#" data-showall="1">show all</a></div>' : "");
     var tcell = [["Tower", inf.tower], ["Typology", inf.typo], ["Model", inf.model]].map(function (p) { return p[1] && p[1] != "-" ? '<div class="tl"><span class="tk">' + p[0] + "</span> " + (p[0] == "Model" ? LT.modelHtml(p[1]) : esc(p[1])) + "</div>" : ""; }).join("") || '<span class="muted small">not in the MIDP</span>';
-    if (!g.files.length) { h.push('<tr class="g1 gmiss"><td>' + dcell + '</td><td colspan="5" class="nf">&#10006; Not found in ' + (cfg.roots.length > 1 ? "these folders" : "this folder") + "</td><td>" + tcell + "</td></tr>"); continue; }
-    if (!fs.length) { h.push('<tr class="g1"><td>' + dcell + '</td><td colspan="5" class="muted">All ' + g.files.length + ' file(s) hidden by the filters &middot; <a href="#" data-showall="1">show all revisions</a></td><td>' + tcell + "</td></tr>"); continue; }
+    if (!g.files.length) { h.push('<tr class="g1 gmiss"><td>' + dcell + '</td><td colspan="6" class="nf">&#10006; Not found in ' + (cfg.roots.length > 1 ? "these folders" : "this folder") + "</td><td>" + tcell + "</td></tr>"); continue; }
+    if (!fs.length) { h.push('<tr class="g1"><td>' + dcell + '</td><td colspan="6" class="muted">All ' + g.files.length + ' file(s) hidden by the filters &middot; <a href="#" data-showall="1">show all revisions</a></td><td>' + tcell + "</td></tr>"); continue; }
+    var g0 = shown.length; dcell += '<label class="gtk" title="Tick / untick every file of this drawing"><input type="checkbox" class="tkb" data-gtk="' + g0 + '-' + (g0 + fs.length) + '">all ' + fs.length + ' of this drawing</label>';
     for (var k = 0; k < fs.length; k++) { var x = fs[k]; shown.push(x); nFiles++; if (!dirs[x.loc]) { dirs[x.loc] = 1; nDirs++; }
       var rv = x.latest ? '<span class="rv new">' + esc(x.rec.rev || "-") + '</span><span class="lt">latest</span>' : x.rec.rev ? '<span class="rv">' + esc(x.rec.rev) + "</span>" : '<span class="nr" title="The file name has no revision (e.g. ...-10100.pdf)">no rev</span>';
-      h.push('<tr class="fr' + (k == 0 ? " g1" : "") + (x.latest ? " lat" : "") + '" data-s="' + (shown.length - 1) + '">' + (k == 0 ? '<td rowspan="' + fs.length + '" class="dc">' + dcell + "</td>" : "") +
-        "<td>" + rv + '</td><td><span class="ty t-' + esc(x.rec.ext) + '">' + esc(x.rec.ext) + '</span></td><td class="fn">' + soft(x.rec.n) + (x.rec.loose ? ' <span class="cn" title="Found because the name contains the number">contains</span>' : "") +
+      var on = !UNSEL[tkey(x)]; h.push('<tr class="fr' + (k == 0 ? " g1" : "") + (x.latest ? " lat" : "") + (on ? "" : " off") + '" data-s="' + (shown.length - 1) + '">' + (k == 0 ? '<td rowspan="' + fs.length + '" class="dc">' + dcell + "</td>" : "") +
+        '<td class="tc"><input type="checkbox" class="tkb" data-tk="' + (shown.length - 1) + '"' + (on ? " checked" : "") + ' title="Copy this file?"></td><td class="rvc">' + rv + '</td><td class="tyc"><span class="ty t-' + esc(x.rec.ext) + '">' + esc(x.rec.ext) + '</span></td><td class="fn">' + soft(x.rec.n) + (x.rec.loose ? ' <span class="cn" title="Found because the name contains the number">contains</span>' : "") +
         '</td><td class="loc" title="' + esc(IDX.dirs[x.rec.d].full) + '">' + crumbs(x.loc) + '</td><td class="tm">' + when(x.rec.t) + '<div class="sz">' + size(x.rec.sz) + "</div></td>" + (k == 0 ? '<td rowspan="' + fs.length + '" class="dc">' + tcell + "</td>" : "") + "</tr>"); } }
   h.push("</table>");
   $("sum").className = "big";
@@ -310,8 +315,24 @@ function render() {
   $("sum").innerHTML = last.groups.length + " drawing(s) searched &middot; " + nFound + " found &middot; " + nFiles + " file(s) in " + nDirs + " folder(s)" + (nMiss ? ' &middot; <span class="bad">' + nMiss + " not found</span>" : ' &middot; <span class="ok">all found</span>') +
     (nHid ? ' &middot; <span class="warn">' + nHid + " more file(s) hidden by &ldquo;latest revision only&rdquo;" + (nNoRev ? " (" + nNoRev + " with no revision in the name)" : "") + '</span> <a href="#" data-showall="1">show all revisions</a>' : "") + (IDX && IDX.stopped ? ' &middot; <span class="warn">folders only partly read (stopped)</span>' : "") +
     (bad.length ? ' &middot; <span class="bad" title="' + esc(bad.slice(0, 12).join("\n") + (bad.length > 12 ? "\n..." : "")) + '">&#9888; ' + bad.length + " folder(s) couldn't be read</span> <span class=\"muted small\">(no access, or offline) &ndash; point at it for the list</span>" : "");
-  $("res").innerHTML = '<div class="card3">' + h.join("") + '</div><div class="muted small" style="padding:8px 16px 14px">Double-click a file to open its folder &middot; right-click: open the file, copy the location or full path &middot; point at a folder for its full path.</div>';
+  $("res").innerHTML = '<div class="card3">' + h.join("") + '</div><div class="muted small" style="padding:8px 16px 14px">Tick the files to copy (all are ticked to start with) &middot; double-click a file to open its folder &middot; right-click: open the file, copy the location or full path &middot; point at a folder for its full path.</div>';
+  updTicks();
 }
+/* ---------- which files to copy: a tick box on each file (all ticked to start with) ---------- */
+var UNSEL = {};
+function tkey(x) { return ("" + (x.real || x.full)).toLowerCase(); }
+function picked() { var a = []; for (var i = 0; i < shown.length; i++) if (!UNSEL[tkey(shown[i])]) a.push(shown[i]); return a; }
+function setTick(i, on) { var k = tkey(shown[i]); if (on) delete UNSEL[k]; else UNSEL[k] = 1; }
+function updTicks() {
+  var n = picked().length, all = $("tkAll"), ins = $("res").getElementsByTagName("input");
+  for (var j = 0; j < ins.length; j++) { var b = ins[j], t = b.getAttribute("data-tk"), g = b.getAttribute("data-gtk");
+    if (t != null) { b.checked = !UNSEL[tkey(shown[+t])]; var tr = LT.up(b, "data-s"); if (tr) tr.className = tr.className.replace(/\s*off/g, "") + (b.checked ? "" : " off"); }
+    else if (g != null) { var r = g.split("-"), c = 0; for (var q = +r[0]; q < +r[1]; q++) if (!UNSEL[tkey(shown[q])]) c++; b.checked = c == +r[1] - +r[0]; b.indeterminate = c > 0 && !b.checked; } }
+  if (all) { all.checked = shown.length > 0 && n == shown.length; all.indeterminate = n > 0 && n < shown.length; }
+  $("pick").innerHTML = shown.length ? "<b>" + n + "</b> of " + shown.length + " ticked" + '<a href="#" data-pk="1">tick all</a><a href="#" data-pk="0">untick all</a>' : "";
+  $("bCopyTo").innerHTML = "&#128229; Copy " + (shown.length && n < shown.length ? "the " + n + " ticked file" + (n == 1 ? "" : "s") : "the files") + " to a folder...";
+}
+function tickAll(on) { for (var i = 0; i < shown.length; i++) setTick(i, on); updTicks(); }
 function exportRows() {
   var t = [["Searched", "Drawing", "Revision", "Latest", "Type", "Location", "Full folder", "File name", "Tower", "Typology", "Model"]];
   for (var i = 0; i < last.groups.length; i++) { var g = last.groups[i], inf = g.info || {};
@@ -326,9 +347,10 @@ function inside(p, root) { p = ("" + p).toLowerCase().replace(/\\+$/, ""); root 
 function freeName(dir, name) { var i = name.lastIndexOf("."), st = i > 0 ? name.substring(0, i) : name, x = i > 0 ? name.substring(i) : "", k = 2, p; do { p = dir + "\\" + st + " (" + k++ + ")" + x; } while (fso.FileExists(p)); return p; }
 var COPYING = false;
 function copyTo() { if (COPYING || scanning) return; if (!shown.length) { alert("Find something first - the files shown below are the ones copied."); return; }
-  var dest = LT.pickFolder("Copy the " + shown.length + " file(s) into which folder? (not inside a folder you search)"); if (!dest) return;
+  if (!picked().length) { alert("No files ticked.\n\nTick the files you want to copy (the box on each row, \"all of this drawing\", or the box in the heading)."); return; }
+  var dest = LT.pickFolder("Copy the " + picked().length + " ticked file(s) into which folder? (not inside a folder you search)"); if (!dest) return;
   for (var r = 0; r < cfg.roots.length; r++) if (inside(dest, cfg.roots[r])) { alert("That folder is inside a folder you search:\n" + cfg.roots[r] + "\n\nFind keeps those folders untouched (company library / history).\nPick a folder of your own, outside them."); return; }
-  var L = shown.slice(0); if (!confirm("Copy " + L.length + " file(s) into\n" + dest + "?\n\nOnly copies: the folders you search are not changed.\nA file that is already there (the same) is skipped; a different file with the same name is kept as \"... (2)\".")) return;
+  var L = picked(); if (!confirm("Copy " + L.length + " file(s) into\n" + dest + "?\n\nOnly copies: the folders you search are not changed.\nA file that is already there (the same) is skipped; a different file with the same name is kept as \"... (2)\".")) return;
   cfg.copyTo = dest; save(); COPYING = true; stopNow = false; busy.t0 = LT.now(); var t0 = busy.t0, i = 0, done = [], same = [], bad = [], log = [["Done", "From", "To"]];
   var one = function (x) { var src = x.real || x.full, nm = x.rec.n, to = dest + "\\" + nm;
     try { if (!fso.FileExists(src)) { bad.push(nm + " (not there any more)"); log.push(["skipped - not there", src, ""]); return; }
@@ -374,11 +396,17 @@ $("rOk").onclick = function () { var a = regPick(); $("ovReg").style.display = "
 $("show").onchange = render; $("latest").onclick = render;
 document.body.onclick = function (e) { e = e || window.event; var t = e.target || e.srcElement; if (t && t.getAttribute && t.getAttribute("data-showall")) { $("latest").checked = false; render(); if (e.preventDefault) e.preventDefault(); e.returnValue = false; return false; } }; $("fType").onchange = render;
 $("bCopyTo").onclick = copyTo;
+$("res").onclick = function (e) { e = e || window.event; var b = e.target || e.srcElement; if (!b || !b.getAttribute) return;
+  var t = b.getAttribute("data-tk"), g = b.getAttribute("data-gtk");
+  if (t != null) { setTick(+t, b.checked); updTicks(); }
+  else if (g != null) { var r = g.split("-"); for (var q = +r[0]; q < +r[1]; q++) setTick(q, b.checked); updTicks(); }
+  else if (b.id == "tkAll") tickAll(b.checked); };
+$("pick").onclick = function (e) { e = e || window.event; var a = LT.up(e.target || e.srcElement, "data-pk"); if (!a) return; tickAll(a.getAttribute("data-pk") == "1"); if (e.preventDefault) e.preventDefault(); e.returnValue = false; return false; };
 $("bFolders").onclick = function () { if (!shown.length) { alert("Find something first."); return; } var a = folderText(); if (LT.copyText(a.join("\r\n"))) LT.toast(a.length + " folder(s) copied"); };
 $("bExport").onclick = function (e) { var r = this.getBoundingClientRect(); (e || window.event).cancelBubble = true;
   LT.menu(r.left - 150, r.bottom + 2, [{ label: "Excel / CSV of everything found", fn: function () { if (!last) { alert("Find something first."); return; } var f = LT.exportsDir() + "\\FindDrawings_" + LT.stamp() + ".csv"; LT.writeCsv(f, exportRows()); LT.open(f); } },
     { label: "&#128203; Copy the result (for email / Teams)", fn: function () { if (!last) return; var t = exportRows(), s = ""; for (var i = 1; i < t.length; i++) s += (t[i][5] == "NOT FOUND" ? t[i][0] + "  -  NOT FOUND" : t[i][7] + "   " + t[i][6]) + "\r\n"; if (LT.copyText(s)) LT.toast("Copied"); } }]); };
-$("res").ondblclick = function (e) { var tr = LT.up(e.target || e.srcElement, "data-s"); if (tr) try { LT.showInFolder(shown[+tr.getAttribute("data-s")].full); } catch (x) { } };
+$("res").ondblclick = function (e) { var tg = (e || window.event).target || (e || window.event).srcElement; if (tg && (tg.tagName == "INPUT" || tg.tagName == "LABEL")) return; var tr = LT.up(e.target || e.srcElement, "data-s"); if (tr) try { LT.showInFolder(shown[+tr.getAttribute("data-s")].full); } catch (x) { } };
 $("res").oncontextmenu = function (e) {
   e = e || window.event; var tr = LT.up(e.target || e.srcElement, "data-s"); if (!tr) return true; var x = shown[+tr.getAttribute("data-s")];
   LT.menu(e.clientX, e.clientY, [{ label: "Open the file", fn: function () { try { LT.open(x.full); } catch (y) { } } }, { label: "Show in its folder", fn: function () { try { LT.showInFolder(x.full); } catch (y) { } } },

@@ -16,9 +16,9 @@
             presets: [{ name, levels, types, latest }], types, latest, dest, move, last, made, lastMove }
 -->
 <style>
-#app{display:flex;height:100%}
+#app{display:flex;height:100%;overflow:hidden}
 #side{flex:none;width:380px;overflow-y:auto;padding:10px 6px 10px 14px;box-sizing:border-box}
-#mainp{flex:1 1 auto;display:flex;flex-direction:column;min-width:0;padding:10px 14px 10px 8px}
+#mainp{flex:1 1 0px;width:0;display:flex;flex-direction:column;min-width:0;overflow:hidden;box-sizing:border-box;padding:10px 14px 10px 8px}
 .sc{padding:12px 14px;margin-bottom:10px}
 .sh{display:flex;align-items:center;font-weight:600;margin-bottom:8px}.sh .btn{margin-left:6px}
 .sp{flex:1 1 auto}
@@ -29,13 +29,13 @@
 .cg{margin:6px 0 2px}.cgh{font-size:.75em;text-transform:uppercase;letter-spacing:.04em;margin:0 0 4px}
 .seg{display:flex}.seg label{flex:1 1 0px;text-align:center;padding:6px 4px}
 .tbar{flex:none;display:flex;align-items:center;padding:4px 2px 8px}
-#res{flex:1 1 auto;overflow:auto;min-height:0;padding:6px 10px}
-#cards{flex:1 1 auto;display:flex;min-height:0}
-.card2{flex:1 1 0px;display:flex;flex-direction:column;min-width:0;overflow:hidden}
+#res{flex:1 1 0px;height:0;overflow:auto;min-height:0;padding:6px 10px}
+#cards{flex:1 1 0px;height:0;display:flex;min-height:0;overflow:hidden}
+.card2{flex:1 1 0px;width:0;display:flex;flex-direction:column;min-width:0;overflow:hidden}
 .ch{flex:none;display:flex;align-items:center;padding:0 10px;height:40px;box-sizing:border-box}.ch b{margin-right:8px}
 .ch .path{flex:1 1 auto;margin:0 6px 0 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;word-break:normal}
 .ch input{width:120px;height:24px;margin:0}.ch .btn{margin-left:4px;padding:2px 8px}
-.cl{flex:1 1 auto;overflow:auto;min-height:0}#fromL{padding:4px 6px}
+.cl{flex:1 1 0px;height:0;overflow:auto;min-height:0}#fromL{padding:4px 6px}
 .cf{flex:none;padding:4px 10px;font-size:.85em}
 .ff{padding:4px 8px;cursor:grab;-ms-user-select:none;user-select:none}
 .ff .fn{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:Consolas,monospace;font-size:.9em}
@@ -44,9 +44,9 @@
 #mid{flex:none;width:104px;display:flex;flex-direction:column;justify-content:center;padding:0 8px}#mid .btn{margin:4px 0;width:100%}
 .ir{padding:3px 8px;white-space:nowrap;font-family:Consolas,monospace;font-size:.88em;cursor:grab;-ms-user-select:none;user-select:none}.ir.dir{cursor:pointer;font-family:inherit}
 .card2.dghot{outline:3px dashed}
-#plan{flex:none;margin:8px 0 0;max-height:46%;display:none;flex-direction:column}
+#plan{flex:none;margin:8px 0 0;height:42%;display:none;flex-direction:column}
 #planH{flex:none;display:flex;flex-wrap:wrap;align-items:center;padding:6px 10px}#planH .btn,#planH .tag{margin:2px 6px 2px 0}
-#planL{flex:1 1 auto;overflow:auto;min-height:0}#planL tr.pg{cursor:pointer}#planL td.gi{width:1%;white-space:nowrap}#planL tr.pr td.n{padding-left:28px}
+#planL{flex:1 1 0px;height:0;overflow:auto;min-height:0}#planL tr.pg{cursor:pointer}#planL td.gi{width:1%;white-space:nowrap}#planL tr.pr td.n{padding-left:28px}
 #planL table{border-collapse:collapse;width:100%}#planL td,#planL th{padding:4px 8px;text-align:left;vertical-align:middle}
 #planL td.n{font-family:Consolas,monospace;font-size:.9em;max-width:420px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#planL select{height:24px}
 .tag{display:inline-block;padding:0 8px;font-size:.82em;white-space:nowrap}
@@ -94,6 +94,9 @@
     <div class="path" id="folderLbl"></div>
     <div class="row"><label><input type="checkbox" id="subs" checked> include subfolders</label><span class="sp"></span><button class="btn small" id="bRead" title="Read the folder again">&#8635; Read again</button></div>
     <div class="muted small" id="readN"></div>
+    <div class="sl">Which files:</div>
+    <div class="row" style="margin-top:0"><label title="Only the latest revision of each drawing (per file type) - older ones are left out"><input type="checkbox" id="latest"> <b>the latest revision only</b></label></div>
+    <div class="row"><input type="text" id="types" placeholder="All file types  (or e.g.  pdf, dwg)" style="flex:1 1 auto;min-width:0"></div>
   </div>
   <div class="sc">
     <div class="sh"><span class="num">2</span><span title="Tick one or more - each one is a level of folders. Nothing ticked = straight into the folder">Sort by <span class="muted small" style="font-weight:normal">(optional)</span></span><span class="sp"></span>
@@ -105,8 +108,6 @@
     <div id="chips"></div>
     <div class="sl">Folders, in this order:</div>
     <div id="lv"></div>
-    <div class="row"><input type="text" id="types" placeholder="All file types  (or e.g.  pdf, dwg)" style="flex:1 1 auto;min-width:0"></div>
-    <div class="row"><label><input type="checkbox" id="latest"> the latest revision only</label></div>
   </div>
   <div class="sc">
     <div class="sh"><span class="num">3</span>Into</div>
@@ -350,17 +351,19 @@ function drawTree() { var sc = $("res").scrollTop; drawFrom(); if (sortMode()) d
 /* ---------- the plan: every file checked first (like Two folders), then Run; what can't go is skipped ---------- */
 function selFrom() { var o = [], L = picked(); for (var i = 0; i < L.length; i++) if (SEL[L[i].full]) o.push(L[i]); return o; }
 function selInto() { var o = [], T = listDir(cfg.dest || ""); for (var i = 0; i < T.length; i++) if (SELR[T[i].path]) o.push(T[i]); return o; }
-function planFwd(op, files) { if (!cfg.folder) { alert("Pick the folder with the files first (1)."); return; }
+function planFwd(op, files) { if (WORK) return; if (!cfg.folder) { alert("Pick the folder with the files first (1)."); return; }
   if (!files.length) { alert("Pick the files first (click, Ctrl / Shift for more) - or use the big button (3) for all of them."); return; }
   if (!cfg.dest) { $("bDest").onclick(); if (!cfg.dest) return; }
   if (!sortMode() && isHere()) { alert("From and Into are the same folder.\n\nTick how to sort (2) to make folders in it, or pick another folder to go into."); return; }
   PLAN = { op: op, back: false, root: cfg.dest, items: [] }; for (var i = 0; i < files.length; i++) PLAN.items.push({ f: files[i], dir: dirFor(files[i]) }); check(); }
-function planBack(op, files) { if (!cfg.folder || !cfg.dest) { alert("Pick both folders first."); return; } if (!files.length) { alert("Pick files on the Into side first."); return; }
+function planBack(op, files) { if (WORK) return; if (!cfg.folder || !cfg.dest) { alert("Pick both folders first."); return; } if (!files.length) { alert("Pick files on the Into side first."); return; }
   if (isHere()) { alert("From and Into are the same folder."); return; }
   PLAN = { op: op, back: true, root: cfg.folder, items: [] }; for (var i = 0; i < files.length; i++) PLAN.items.push({ f: files[i], dir: cfg.folder }); check(); }
 function canWrite(dir) { try { var t = dir + "\\~lt-check-" + LT.now() + ".tmp", f = fso.CreateTextFile(t, true); f.Close(); fso.DeleteFile(t, true); return true; } catch (e) { return false; } }
-function check() { if (!PLAN) return; DIRC = {}; var root = PLAN.root, ex0 = root; while (ex0 && ex0.length > 3 && !fso.FolderExists(ex0)) ex0 = fso.GetParentFolderName(ex0); var okDir = !!ex0 && fso.FolderExists(ex0) && canWrite(ex0), mv = PLAN.op == "move", need = 0, seen = {};
-  for (var i = 0; i < PLAN.items.length; i++) { var it = PLAN.items[i], f = it.f, dst = it.dir + "\\" + f.name, why = "", home = same(dst, f.full); it.dst = dst; it.home = home; it.note = "";
+var WORK = false;   /* checking or running: the buttons wait */
+function check() { if (!PLAN || WORK) return; DIRC = {}; var root = PLAN.root, ex0 = root; while (ex0 && ex0.length > 3 && !fso.FolderExists(ex0)) ex0 = fso.GetParentFolderName(ex0); var okDir = !!ex0 && fso.FolderExists(ex0) && canWrite(ex0), mv = PLAN.op == "move", need = 0, seen = {}, n = PLAN.items.length, i = 0;
+  WORK = true; stopNow = false; busy.t0 = LT.now();
+  var one = function (it) { var f = it.f, dst = it.dir + "\\" + f.name, why = "", home = same(dst, f.full); it.dst = dst; it.home = home; it.note = "";
     if (!fso.FileExists(f.full)) why = "not there any more";
     else if (!okDir) why = "can't write in that folder";
     else if (dst.length >= 260) why = "the path would be too long (" + dst.length + " characters)";
@@ -378,9 +381,13 @@ function check() { if (!PLAN) return; DIRC = {}; var root = PLAN.root, ex0 = roo
       else if (r.sames.length) { it.st = "warn"; it.g = "look"; it.note = r.newer.length ? "the same drawing is there with revision " + rvs(r.newer) + " (newer than yours)" : "the same file is there under another name (" + r.even[0].name + ")"; it.what = r.newer.length ? "skip" : "both"; }
       else { it.st = "ok"; it.g = "ok"; it.what = PLAN.op; } }
     if (keep && it.g != "bad") it.what = keep;
-    if (it.what != "skip") need += f.size || 0; }
+    if (it.what != "skip") need += f.size || 0; };
+  var step = function () { var t = LT.now(); while (i < n && LT.now() - t < 150) one(PLAN.items[i++]);
+    if (i < n && !stopNow) { if (LT.now() - busy.t0 > 300) busyShow("Checking the files&hellip;", "<b>" + i + "</b> of <b>" + n + "</b> checked", PLAN.items[i].f.full); window.setTimeout(step, 1); return; }
+    WORK = false; busyHide(); if (i < n) { PLAN = null; drawPlan(); LT.toast("Check stopped - nothing was copied or moved"); return; }
   PLAN.space = ""; try { var src = PLAN.back ? cfg.dest : cfg.folder, dr = fso.GetDrive(fso.GetDriveName(root)), sd = same(fso.GetDriveName(root), fso.GetDriveName(src)); if (!(mv && sd) && +dr.FreeSpace < need) PLAN.space = "Not enough space on " + fso.GetDriveName(root) + ": needs " + size(need) + ", " + size(+dr.FreeSpace) + " free"; } catch (e2) { }
-  PLAN.open = PLAN.open || { look: 1, bad: 1 }; drawPlan(); }
+  PLAN.open = PLAN.open || { look: 1, bad: 1 }; drawPlan(); };
+  step(); }
 var WHAT = { copy: "copy", move: "move", replace: "replace the one there", both: "keep both", superseded: "old one(s) there to _Superseded, then ", skip: "skip" };
 var GROUPS = [
   { g: "look", icon: "&#9888;", c: "warn", t: "need a look", opts: null },
@@ -420,9 +427,10 @@ $("planH").onclick = function (e) { e = e || window.event; var t = e.target || e
 function freeName(dir, name) { var st = stemOf(name), x = name.substring(st.length), k = 2, p; do { p = dir + "\\" + st + " (" + k++ + ")" + x; } while (fso.FileExists(p)); return p; }
 function supersede(dir, f) { var sd = dir + "\\_Superseded", sp = sd + "\\" + f.name; LT.mkdirs(sd); if (fso.FileExists(sp)) sp = freeName(sd, f.name); fso.MoveFile(f.path, sp); return [f.path, sp]; }
 function mkd(dir, made) { var dd = dir, nw = []; while (dd && dd.length > 3 && !fso.FolderExists(dd)) { nw.unshift(dd); dd = fso.GetParentFolderName(dd); } if (nw.length) { LT.mkdirs(dir); for (var i = 0; i < nw.length; i++) made.push(nw[i]); } }
-function run() { if (!PLAN) return; var mv = PLAN.op == "move", done = [], skip = [], undoDir = LT.dataPath("sort-undo\\" + LT.stamp().replace(/[^0-9_]/g, "")), Ux = [], nSup = 0, made = [], keys = {}, put = {}, dirs = {}, root = PLAN.root, back = PLAN.back;
-  for (var i = 0; i < PLAN.items.length; i++) { var it = PLAN.items[i], f = it.f, dst = it.dst;
-    if (it.what == "skip") { if (!it.home) skip.push(f.name + (it.why ? " (" + it.why + ")" : "")); continue; }
+function run() { if (!PLAN || WORK) return; var mv = PLAN.op == "move", done = [], skip = [], undoDir = LT.dataPath("sort-undo\\" + LT.stamp().replace(/[^0-9_]/g, "")), Ux = [], nSup = 0, made = [], keys = {}, put = {}, dirs = {}, root = PLAN.root, back = PLAN.back;
+  var items = PLAN.items, n = items.length, i = 0, V = mv ? "Moving" : "Copying"; WORK = true; stopNow = false; busy.t0 = LT.now();
+  var one = function (it) { var f = it.f, dst = it.dst;
+    if (it.what == "skip") { if (!it.home) skip.push(f.name + (it.why ? " (" + it.why + ")" : "")); return; }
     try { mkd(it.dir, made);
       if (it.what == "both" && fso.FileExists(dst)) dst = freeName(it.dir, f.name);
       var u = { op: mv ? "move" : "copy", from: f.full, to: dst };
@@ -430,7 +438,12 @@ function run() { if (!PLAN) return; var mv = PLAN.op == "move", done = [], skip 
       if (it.what == "superseded") { var list = it.olds && it.olds.length ? it.olds : it.sames || []; u.sups = []; for (var q = 0; q < list.length; q++) if (fso.FileExists(list[q].path)) { u.sups.push(supersede(it.dir, list[q])); nSup++; } }
       if (mv) fso.MoveFile(f.full, dst); else fso.CopyFile(f.full, dst, false);
       done.push(f.name); Ux.push(u); put[dst.toLowerCase()] = 1; dirs[it.dir.toLowerCase()] = it.dir; if (it.what != "both") keys[it.dir.toLowerCase() + "|" + f.key] = f.rv;
-    } catch (e) { skip.push(f.name + " (" + (e.message || "couldn't") + ")"); } }
+    } catch (e) { skip.push(f.name + " (" + (e.message || "couldn't") + ")"); } };
+  var step = function () { var t = LT.now(); while (i < n && LT.now() - t < 150) { one(items[i++]); if (busy.on) break; }
+    if (i < n && !stopNow) { if (LT.now() - busy.t0 > 300) { var nx = items[i].f; busyShow(V + " the files&hellip;", "<b>" + i + "</b> of <b>" + n + "</b> &middot; <b>" + done.length + "</b> done" + (skip.length ? " &middot; " + skip.length + " skipped" : ""), nx.full + (nx.size ? "  (" + size(nx.size) + ")" : "")); } window.setTimeout(step, 1); return; }
+    for (; i < n; i++) if (items[i].what != "skip") skip.push(items[i].f.name + " (stopped)");
+    WORK = false; busyHide(); finish(); };
+  var finish = function () {
   /* after: older revisions of what just went in, still there next to it? */
   DIRC = {}; var left = [];
   for (var dk in dirs) if (dirs.hasOwnProperty(dk)) { var T = listDir(dirs[dk]); for (var k = 0; k < T.length; k++) { var g = T[k], kk = dk + "|" + g.key; if (!put[g.path.toLowerCase()] && keys.hasOwnProperty(kk) && LT.revCmp(g.rv, keys[kk]) < 0) left.push({ dir: dirs[dk], f: g }); } }
@@ -441,8 +454,9 @@ function run() { if (!PLAN) return; var mv = PLAN.op == "move", done = [], skip 
   PLAN = null; drawPlan(); SEL = {}; SELR = {};
   if (mv || isHere()) read(); else draw();
   var msg = done.length + " file(s) " + (mv ? "moved" : "copied") + " into " + (fso.GetFileName(root) || root) + (nSup ? ", " + nSup + " old revision(s) to _Superseded" : "") + (skip.length ? ", " + skip.length + " skipped" : ""); LT.toast(msg);
-  if (skip.length) alert(msg + "\n\nSkipped:\n" + skip.slice(0, 15).join("\n") + (skip.length > 15 ? "\n..." : "")); }
-function undo() { var Ux = cfg.last || [], n = 0; if (!Ux.length) return; if (!confirm("Undo the last run (" + Ux.length + " file(s))?\n\nMoved files go back, copies are removed, replaced files and old revisions come back.")) return;
+  if (skip.length) alert(msg + "\n\nSkipped:\n" + skip.slice(0, 15).join("\n") + (skip.length > 15 ? "\n..." : "")); };
+  step(); }
+function undo() { if (WORK) return; var Ux = cfg.last || [], n = 0; if (!Ux.length) return; if (!confirm("Undo the last run (" + Ux.length + " file(s))?\n\nMoved files go back, copies are removed, replaced files and old revisions come back.")) return;
   for (var i = Ux.length - 1; i >= 0; i--) { var u = Ux[i]; if (u instanceof Array) u = { op: cfg.lastMove ? "move" : "copy", from: u[0], to: u[1] };   /* (a run from before) */
     try { if (u.op == "move") { if (fso.FileExists(u.to) && !fso.FileExists(u.from)) fso.MoveFile(u.to, u.from); } else if (u.op == "copy" && fso.FileExists(u.to)) fso.DeleteFile(u.to, true);
       if (u.old && fso.FileExists(u.old) && !fso.FileExists(u.to)) fso.MoveFile(u.old, u.to);

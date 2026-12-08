@@ -68,4 +68,27 @@ module.exports = async ({ page, out }) => {
   // tick boxes centred in their buttons
   const cen = await s.evaluate(() => [...document.querySelectorAll('#chips .gch')].slice(0, 6).map(l => { const a = l.getBoundingClientRect(), i = l.querySelector('input').getBoundingClientRect(); return Math.abs((a.top + a.bottom) / 2 - (i.top + i.bottom) / 2); }));
   ok(cen.every(x => x <= 1.5), 'the tick box sits in the middle of its button (off by ' + cen.map(x => x.toFixed(1)).join(', ') + ' px)');
+  // a big folder with long names: the Into card and the checked list stay on screen; "the latest revision only" is in step 1
+  await page.evaluate(() => { const fs = window.__mockFs, now = Date.now(); for (let i = 0; i < 80; i++) for (const r of ['T0', 'T1']) for (const x of ['pdf', 'dwg']) { const p = 'P:\\Big\\ISSUED FOR CLIENT REVIEW AND COORDINATION - 5013-KEO-T1-ZZ-PLN-INT-' + (10300 + i) + '-' + r + '.' + x; fs.files[p.toLowerCase()] = { path: p, text: 'x', time: now }; } fs.dirs['p:\\big'] = 'P:\\Big'; });
+  await s.evaluate(() => { cfg.levels = []; cfg.extra = []; cfg.pins = {}; save(); top.__nextFolder = 'P:\\Big'; }); await s.click('#bFolder'); await page.waitForTimeout(400);
+  await s.evaluate(() => { top.__nextFolder = 'P:\\Upload'; $('bDest').click(); });
+  ok(await s.evaluate(() => !!LT.up($('latest'), 'class') && document.querySelectorAll('#side .sc')[0].contains($('latest'))), '"the latest revision only" is in step 1 (From) - easy to find');
+  await s.check('#latest'); await page.waitForTimeout(100);
+  ok(await s.evaluate(() => picked().length == 160 && picked().every(f => /-T1\./.test(f.name))), 'ticked: only the T1 files (160 of 320)');
+  await s.click('#bGo'); await page.waitForTimeout(300);
+  const vis = await s.evaluate(() => { const W = innerWidth, H = innerHeight, i = $('cI').getBoundingClientRect(), p = $('plan').getBoundingClientRect(), r = $('plRun').getBoundingClientRect(); return { ok: i.right <= W + 1 && i.width > 200 && p.bottom <= H + 1 && r.bottom <= H && r.top >= 0 && $('plan').style.display == 'flex', W, H, ir: i.right, pb: p.bottom }; });
+  ok(vis.ok, 'long names and 160 files: the Into card and the checked list (▶ Run) stay inside the window: ' + JSON.stringify(vis));
+  await page.screenshot({ path: out + '/m_sortcopy_big.png' });
+  await s.click('#plRun'); await page.waitForTimeout(300);
+  ok(await page.evaluate(() => Object.keys(window.__mockFs.files).filter(k => /^p:\\upload\\/.test(k)).length == 160), 'Run: 160 latest files copied');
+  // a slow copy: the "still working" box (count, time, the file being copied, Stop)
+  await s.evaluate(() => { top.__nextFolder = 'P:\\Upload2'; $('bDest').click(); window.__cp = fso.CopyFile; fso.CopyFile = function (a, b, o) { const t = Date.now(); while (Date.now() - t < 25) { } return window.__cp.call(fso, a, b, o); }; });
+  await s.click('#bGo'); await page.waitForTimeout(300); await s.click('#plRun'); await page.waitForTimeout(1200);
+  const bx = await s.evaluate(() => ({ on: $('busy').style.display == 'block', w: $('busyW').innerText, n: $('busyN').innerText, f: $('busyF').innerText }));
+  ok(bx.on && /Copying the files/.test(bx.w) && /of 160/.test(bx.n) && /done/.test(bx.n) && /\d:\d\d/.test(bx.n) && /5013-KEO/.test(bx.f), 'a long run shows the "still working" box: ' + bx.w + ' · ' + bx.n + ' · ' + bx.f.slice(-40));
+  await page.screenshot({ path: out + '/m_sortcopy_busy.png' });
+  await s.click('#busyStop'); await page.waitForTimeout(400);
+  const nUp = await page.evaluate(() => Object.keys(window.__mockFs.files).filter(k => /^p:\\upload2\\/.test(k)).length);
+  ok(nUp > 0 && nUp < 160 && await s.evaluate(() => !WORK && $('busy').style.display == 'none' && !PLAN), 'Stop: it stops after the file it is on (' + nUp + ' copied, the rest left; Undo can take back what went)');
+  await s.evaluate(() => { fso.CopyFile = window.__cp; });
 };

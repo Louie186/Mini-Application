@@ -35,17 +35,23 @@
 - Mock disk: `window.__mockFs.files[lowerpath] = {path, text, time, locked}` + `dirs`; a folder pick in tests = `top.__nextFolder`
 - Dialogs are auto-accepted in tests
 
+## Lessons learned
+- **The real app runs on IE11, not Chromium** – tests can pass while Lew sees a broken layout. In flex layouts always use `flex:1 1 0px` + `width:0` (rows) / `height:0` (columns) + `min-*:0` + `overflow:hidden`; never `flex:1 1 auto` for boxes holding long lists or `nowrap` text. Panels that appear later (e.g. the plan) get a fixed height, not `max-height`
+- Test with long file names and big folders (100+ files) for any new list/card layout
+
 ## Code patterns used
 - Mouse drag (no HTML5 drag-and-drop): `DRG = {x, y, on, list, hot, kind}`, a ghost box, `DRG.was` guard after drop, `e.buttons === 0` and Esc cancel
 - Drop-down buttons: `.dd > .ddb + .ddm` (`.ddm.r` = right-aligned), `ddClose()`
 - Long folder reads: chunked with a "still working" box + Stop
 - File operations: **check first (a plan), then Run**; never overwrite silently; old revisions → `_Superseded`; **Undo** + CSV log
 
-## Where things stand (2026.12.40)
+## Where things stand (2026.12.41)
 - **⇄ Sort & copy** (`tabs/parts/sort.html`) = Sort into folders + Two folders merged (Two folders' page is gone; an old "twin" view opens this one)
   - Left: 1 From · 2 Sort by (optional) · 3 Into. Right: From card | Copy/Move | Into card; drag across or onto a folder
   - From card shows Tower · Typology · Model from the MIDP; each file tagged (✔ new / ↻ replaces T1 / = already there…)
   - Same file = name + size + date within 3 s. Newer revision → old one to `_Superseded`
+  - "The latest revision only" + file types are in step 1 (*Which files*)
+  - Long check / copy / move: the "still working" box (count, time, current file, Stop) – Lew wants this for **any** long job
   - Not carried over: Folder pairs, the "compare" tick box (offer to bring back if Lew asks)
 - **⇆ Replace by file type** (`swap.html`) – clean `.nwd` becomes the `.nwc` (old one to `_Replaced\<date>`), Undo, log
 - **Tasks Planner** (`tracker.html`) – fixed-size day cells that scroll; plan days flow to Delegate as the item Due

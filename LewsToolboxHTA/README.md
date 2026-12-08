@@ -543,6 +543,9 @@ Five views (pick the folder once – every view uses it), plus **🔧 Tools ▾*
   - **4 · Also checked** – missing one of its types (PDF without DWG), empty / 0 KB files, named differently (e.g. *MARKUP 5013-…*), not a drawing, name not as the naming rule
   - Click a card (or a line in it) for the list · **Export ▾** → *Copy the summary* (for an email) or an Excel list · **★ Saved ▾** keeps whole checks (folders, against, types, revision)
 - **⇄ Sort & copy** (new, Folder Check › Tools) – *Sort into folders* and *Two folders* are now **one tool**:
+  - **Copy only the latest:** step 1 › *Which files* › tick **the latest revision only** (the latest of each drawing, per file type); type e.g. `pdf, dwg` to take only those types
+  - (2026.12.41) Long file names / big folders no longer push the Into card and the checked list off the window
+  - **Still working box** (like Find): a long check or copy / move shows *how many of how many*, done / skipped, the time, the file it is on (and its size) – **Stop** stops after that file; ↶ Undo takes back what went
   - **Left – the 3 steps:** **1 From** (the folder with the files) · **2 Sort by** (*optional*) · **3 Into** (+ Copy / Move, **▶ Check, then copy N file(s) into M folder(s)**, ↶ Undo)
   - **Right – two cards side by side:** **From** (your files) | **Copy → / Move →** (and **← Copy / ← Move**) | **Into**
   - **From card:** under each file the MIDP knows, a small line: **Tower · Typology · Model** (e.g. *XX · 2BRA · INT-21002*); *not in the MIDP* for drawing numbers it doesn't know. A **filter** box (name, tower, typology, model)

@@ -886,8 +886,12 @@ var LT = (function () {
     return o; };
 
   /* ---------- version + "What's new" (shown once after an update; newest first) ---------- */
-  L.VERSION = "2026.12.40";
+  L.VERSION = "2026.12.41";
   L.WHATS_NEW = [
+    { v: "2026.12.41", items: [
+      "Sort & copy: fixed on the Toolbox window - long file names or a big folder no longer push the Into card and the checked list off the screen (\u25b6 Check, then copy now shows the list at the bottom with \u25b6 Run)",
+      "Sort & copy: 'the latest revision only' (and the file types box) moved up to step 1 - Which files - so it's easy to find",
+      "Sort & copy: a long check or copy / move shows the 'still working' box (like Find) - how many of how many, done / skipped, the time, the file it is on and its size - with Stop (stops after that file; Undo takes back what went)"] },
     { v: "2026.12.40", items: [
       "Folder Check: Sort into folders and Two folders are now one tool - \u21c4 Sort & copy. The 3 steps stay on the left (From \u00b7 Sort by \u00b7 Into); on the right two cards side by side: From (your files) and Into, with Copy \u2192 / Move \u2192 in the middle - or drag files across",
       "Sort & copy: under each file the MIDP knows, a small line shows Tower \u00b7 Typology \u00b7 Model (e.g. XX \u00b7 2BRA \u00b7 INT-21002); 'not in the MIDP' for drawings it doesn't know",

@@ -808,13 +808,14 @@ var LT = (function () {
           if (tc && !dc) v = tv; else if (dc && !tc) v = dv;
           else if (tc && dc) { v = { title: tv.title, who: tv.who, due: tv.due, st: dv.st != (db || {}).st ? dv.st : tv.st }; }   /* both changed: Tasks' text, the status from where it changed */
           else v = eq(tv, dv) ? tv : ((tb.n || 0) >= (db.n || 0) ? tv : dv); }
+        if ((ts.plan || "") != (ds2.plan || "")) { if (ts.plan) ds2.plan = ts.plan; else delete ds2.plan; r.d = true; }   /* the plan day (Tasks > Plan by day / Planner) shows in Delegate too */
         if (!eq(tv, v)) { putT(ts, v); r.t = true; } if (!eq(dv, v)) { putD(ds2, v); ds2.updated = ds2.updated || ""; r.d = true; }
         var n = Math.max((tb || {}).n || 0, (db || {}).n || 0) + (eq(tv, v) && eq(dv, v) && tb && db ? 0 : 1), syn = { title: v.title, who: v.who, due: v.due, st: v.st, n: n };
         if (!tb || !eq(tb, syn) || tb.n != n) { ts.syn = syn; r.t = true; } if (!db || !eq(db, syn) || db.n != n) { ds2.syn = { title: v.title, who: v.who, due: v.due, st: v.st, n: n }; r.d = true; } }
       /* items only on one side: new -> across; linked before (has .syn) -> it was deleted on the other side */
       for (j = 0; j < tLen; j++) { if (usedT[j]) continue; var x = tt.subs[j]; if (x.syn) { delT.push(j); continue; }
         var nv = fT(x), ns = { id: L.uid ? L.uid("s") : "s" + new Date().getTime() + j, code: x.code || "", title: nv.title, who: nv.who, due: nv.due, status: L.ST_T2D[nv.st] || "Not started", notes: "", refs: JSON.parse(JSON.stringify(x.refs || [])), updated: "", dwg: x.dwg || "" };
-        if (x.listGone) ns.listGone = x.listGone; if (x.listNew) ns.listNew = x.listNew; var sy = { title: nv.title, who: nv.who, due: nv.due, st: nv.st, n: 1 }; ns.syn = sy; x.syn = { title: nv.title, who: nv.who, due: nv.due, st: nv.st, n: 1 }; d.subs.push(ns); r.d = true; r.t = true; }
+        if (x.listGone) ns.listGone = x.listGone; if (x.listNew) ns.listNew = x.listNew; if (x.plan) ns.plan = x.plan; var sy = { title: nv.title, who: nv.who, due: nv.due, st: nv.st, n: 1 }; ns.syn = sy; x.syn = { title: nv.title, who: nv.who, due: nv.due, st: nv.st, n: 1 }; d.subs.push(ns); r.d = true; r.t = true; }
       for (k = 0; k < dLen; k++) { if (usedD[k]) continue; var y = d.subs[k]; if (y.syn) { delD.push(k); continue; } if (y.log && y.log != tt.code) continue;
         var yv = fD(y), mx = 0; for (var q = 0; q < tt.subs.length; q++) { var nn = +(("" + (tt.subs[q].code || "")).split(".").pop()); if (nn > mx) mx = nn; }
         var code = y.code && y.code.toLowerCase().indexOf(tt.code.toLowerCase() + ".") == 0 && !tBy.hasOwnProperty(y.code.toLowerCase()) ? y.code : tt.code + "." + (mx + 1);
@@ -885,8 +886,11 @@ var LT = (function () {
     return o; };
 
   /* ---------- version + "What's new" (shown once after an update; newest first) ---------- */
-  L.VERSION = "2026.12.38";
+  L.VERSION = "2026.12.39";
   L.WHATS_NEW = [
+    { v: "2026.12.39", items: [
+      "Delegate: the days you set in Tasks (Planner / Plan by day) show as each item's Due - \ud83d\udcc5 Today, \ud83d\udcc5 Thu 10 Dec, a passed day in red 'late'. Move a drawing in the Planner and Delegate follows. A Due typed for the item in Delegate wins. Reminders, Chase up, Workload and exports use it too",
+      "Delegate: change the column widths - drag the right edge of a column title (in any task card); every card follows and it is remembered. Double-click the edge = back to normal"] },
     { v: "2026.12.38", items: [
       "Folder Check > Sort into folders: \ud83d\udccb From lists - each folder = a list of drawings: paste the numbers (a column from Excel) or pick a My set from the Drawing Register (it follows the set). With 'the latest revision only' you get the latest of each",
       "Sort into folders: drag files onto a folder yourself (Ctrl / Shift for many) - for your own judgement, e.g. what a drawing is used for. \u271a New folder makes your own folders; the next revision of a dragged drawing goes to the same folder by itself",

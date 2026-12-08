@@ -19,6 +19,7 @@
 -->
 <style>
 #app{display:flex;flex-direction:column;height:100%}
+.dih th{position:relative}.crz{position:absolute;right:-3px;top:0;bottom:0;width:7px;cursor:col-resize;z-index:2}.crz:hover{background:rgba(0,0,0,.12)}
 #top,#views,#filters,#selBar{flex:none}   /* (the selection bar must never be squashed by a long list) */
 #main{flex:1 1 auto;overflow:auto;overflow-y:scroll;min-height:0}   /* the scroll bar always there: columns stay put when a task is opened or folded */
 .lbl{display:inline-block;margin:0 6px 6px 0;vertical-align:middle}
@@ -246,7 +247,7 @@ function chaseData(soonDays, toLead) {
   var put = function (who, line) { var k = who.toLowerCase(); if (!by[k]) { by[k] = { who: who, late: [], soon: [], tasks: [] }; order.push(k); } var p = by[k]; (line.late ? p.late : p.soon).push(line); if (p.tasks.indexOf(line.task) < 0) p.tasks.push(line.task); };
   for (var i = 0; i < data.tasks.length; i++) { var t = data.tasks[i], g = groupOf(t.who); if (statusOf(t) == "Completed") continue;
     var items = t.subs.length ? t.subs : [t];
-    for (var j = 0; j < items.length; j++) { var x = items[j], due = x.due || t.due, d = D(due); if (x.status == "Completed" || !d) continue;
+    for (var j = 0; j < items.length; j++) { var x = items[j], due = x.due || x.plan || t.due, d = D(due); if (x.status == "Completed" || !d) continue;
       var isLate = d < today; if (!isLate && !(soonDays && d <= lim)) continue;
       var doer = x === t ? "" : LT.trim(x.who || ""), ws = g && toLead ? [g.lead] : names(doer || t.who); if (!ws.length) ws = ["(nobody named)"];
       var days = Math.round((today - d) / 864e5);
@@ -289,7 +290,7 @@ function writeFeed() {
     var t = data.tasks[i], st = statusOf(t); if (st == "Completed" && !t.log) continue;   // tasks from the Tasks tab also report "Completed"
     var who = [], dues = [], seen = {};
     if (!t.subs.length || groupOf(t.who)) { who = groupOf(t.who) ? [groupOf(t.who).lead] : names(t.who); if (t.due) dues.push(t.due); }
-    else for (var j = 0; j < t.subs.length; j++) { var s = t.subs[j]; if (s.status == "Completed") continue; who = who.concat(names(s.who || t.who)); if (s.due || t.due) dues.push(s.due || t.due); }
+    else for (var j = 0; j < t.subs.length; j++) { var s = t.subs[j]; if (s.status == "Completed") continue; who = who.concat(names(s.who || t.who)); if (s.due || s.plan || t.due) dues.push(s.due || s.plan || t.due); }
     var w2 = []; for (var k = 0; k < who.length; k++) if (!seen[who[k].toLowerCase()]) { seen[who[k].toLowerCase()] = 1; w2.push(who[k]); }
     if (!w2.length && !t.log) continue;
     dues.sort(); var done = 0; for (var d = 0; d < t.subs.length; d++) if (t.subs[d].status == "Completed") done++;
@@ -387,7 +388,7 @@ function cal() {
   for (var i = 0; i < list.length; i++) {
     var t = list[i];
     if (t.due) slot(t.due, t).main = true;
-    for (var j = 0; j < t.subs.length; j++) { var s = t.subs[j], due = s.due || t.due;
+    for (var j = 0; j < t.subs.length; j++) { var s = t.subs[j], due = s.due || s.plan || t.due;
       if (!due || (hide && s.status == "Completed") || (who && !has(s.who || t.who, who))) continue;
       slot(due, t).items.push(s); }
   }
@@ -433,7 +434,7 @@ function moveDue(t, from, to, kind) {
   var who = $("person").value, before = { due: t.due, subs: [] }, n = 0;
   for (var i = 0; i < t.subs.length; i++) before.subs.push(t.subs[i].due);
   if (kind == "task") { t.due = to; n = 1; }
-  else for (var j = 0; j < t.subs.length; j++) { var s = t.subs[j]; if ((s.due || t.due) == from && (!who || has(s.who || t.who, who)) && !($("hideDone").checked && s.status == "Completed")) { s.due = to; n++; } }
+  else for (var j = 0; j < t.subs.length; j++) { var s = t.subs[j]; if ((s.due || s.plan || t.due) == from && (!who || has(s.who || t.who, who)) && !($("hideDone").checked && s.status == "Completed")) { s.due = to; n++; } }
   if (!n) return;
   var st = stampNow() + " · me", what = kind == "task" ? "Due" : n + " item" + (n == 1 ? "" : "s") + " due";
   t.updated = st; t.history.push(st + "  " + what + ": " + dmy(from) + " → " + dmy(to) + "  (dragged on the calendar)");
@@ -463,6 +464,17 @@ function match(t, who, words) {
   for (var k = 0; k < words.length; k++) if (hay.indexOf(words[k]) < 0) return false;
   return true;
 }
+/* ---------- column widths: drag the right edge of a column title (in any card) - every card follows; double-click = back to normal ---------- */
+var LASTCW = [], CRZ = null;
+function colKey(lbl) { return ("" + lbl).replace(/&[a-z]+;/g, " ").replace(/\s+/g, " ").toLowerCase(); }
+function colSet(k, w) { var t = $("main").querySelectorAll("table.dlist"); for (var i = 0; i < t.length; i++) { var cg = t[i].getElementsByTagName("col"); if (cg[k]) cg[k].style.width = w ? w + "px" : ""; } }
+(function () { var dn = function (e) { e = e || window.event; var t = e.target || e.srcElement; if (!t.getAttribute || t.getAttribute("data-crz") == null) return; var k = +t.getAttribute("data-crz"), th = t.parentNode;
+      CRZ = { k: k, x: e.clientX, w: th.offsetWidth }; if (e.preventDefault) e.preventDefault(); if (e.stopPropagation) e.stopPropagation(); e.cancelBubble = true; e.returnValue = false; return false; },
+    mv = function (e) { e = e || window.event; if (!CRZ) return; if (e.buttons === 0) { up(e); return; } CRZ.now = Math.max(40, Math.round(CRZ.w + e.clientX - CRZ.x)); colSet(CRZ.k, CRZ.now); },
+    up = function () { if (!CRZ) return; var c = CRZ; CRZ = null; if (!c.now || !LASTCW[c.k]) return; data.colW = data.colW || {}; data.colW[LASTCW[c.k][2]] = c.now; save(); },
+    dbl = function (e) { e = e || window.event; var t = e.target || e.srcElement; if (!t.getAttribute || t.getAttribute("data-crz") == null) return; var k = +t.getAttribute("data-crz"); if (data.colW && LASTCW[k]) { delete data.colW[LASTCW[k][2]]; save(); } render(); if (e.stopPropagation) e.stopPropagation(); e.cancelBubble = true; };
+  if (document.addEventListener) { document.addEventListener("mousedown", dn, true); document.addEventListener("mousemove", mv, false); document.addEventListener("mouseup", up, false); document.addEventListener("dblclick", dbl, true); }
+  else { document.attachEvent("onmousedown", dn); document.attachEvent("onmousemove", mv); document.attachEvent("onmouseup", up); document.attachEvent("ondblclick", dbl); } })();
 function list(tasks) {
   rowMap = [];
   var who = $("person").value, words = LT.trim($("search").value.toLowerCase()).split(/\s+/); if (!words[0]) words = [];
@@ -470,7 +482,8 @@ function list(tasks) {
   var dw = false; for (var q0 = 0; q0 < sorted.length && !dw; q0++) for (var q1 = 0; q1 < sorted[q0].subs.length && !dw; q1++) if (itemInfo(sorted[q0].subs[q1])) dw = true;   // a Tower / Typology / Model column only when items are drawings
   /* one card per task: the task on top (code, title, who, due, status, progress), its items below - the same columns in every card */
   var cw = [["ID", 132], ["Task / item", null], dw ? ["Tower &middot; Typology &middot; Model", 220] : null, ["Group", 90], ["Assigned to", 120], ["Due", 110], ["Status", 100], ["Progress", 104], ["Notes", 130], ["Last update", 112]].filter(Boolean);
-  var cg = "<colgroup>" + cw.map(function (c) { return "<col" + (c[1] ? ' style="width:' + c[1] + 'px"' : "") + ">"; }).join("") + "</colgroup>", ih = "<tr class=\"dih\" DATAOF>" + cw.map(function (c, k) { return "<th>" + (k == 1 ? "Item" : c[0]) + "</th>"; }).join("") + "</tr>";
+  var CWS = data.colW || {}; cw = cw.map(function (c) { var k = colKey(c[0]); return [c[0], CWS[k] || c[1], k]; }); LASTCW = cw;   /* your widths (drag a column title's edge) */
+  var cg = "<colgroup>" + cw.map(function (c) { return "<col" + (c[1] ? ' style="width:' + c[1] + 'px"' : "") + ">"; }).join("") + "</colgroup>", ih = "<tr class=\"dih\" DATAOF>" + cw.map(function (c, k) { return "<th>" + (k == 1 ? "Item" : c[0]) + '<span class="crz" data-crz="' + k + '" title="Drag to change the width &middot; double-click = back to normal"></span></th>'; }).join("") + "</tr>";
   var flat = data.listMode == "table", h = flat ? ['<table class="grid dlist"><tr><th>ID</th><th data-wide="1">Task / item</th>' + (dw ? '<th title="From the Drawing Register">Tower &middot; Typology &middot; Model</th>' : "") + '<th>Group</th><th>Assigned to</th><th>Due</th><th>Status</th><th>Progress</th><th>Notes</th><th>Last update</th></tr>'] : [];
   for (var i = 0; i < sorted.length; i++) {
     var t = sorted[i], st = statusOf(t);
@@ -483,7 +496,7 @@ function list(tasks) {
     for (var j = 0; j < t.subs.length; j++) {
       var s = t.subs[j]; if (!whole && !has(s.who, who)) continue; var hid = t.collapsed && !words.length; if (s.listGone && !LT.listShow()) continue;
       rowMap.push({ t: t, s: s });
-      h.push('<tr data-r="' + (rowMap.length - 1) + '" data-of="' + esc(t.code) + '"' + (hid ? ' style="display:none"' : "") + (s.listGone ? ' data-gone="1"' : "") + (s.status == "Completed" ? ' class="muted' + (SEL[s.code] ? " sel" : "") + '"' : SEL[s.code] ? ' class="sel"' : "") + '><td class="dcode">' + (t.hideNums ? "" : esc(s.code)) + '</td><td class="it" title="' + esc(s.title) + '"><span class="one">' + (LT.listShow() && s.listNew ? '<span class="lnew">NEW</span>' : "") + (s.listGone ? '<span class="lgn" title="Taken out of the set - right-click the task: Accept list changes">removed</span>' : "") + esc(s.title) + "</span>" + outChip(s) + "</td>" + (dw ? '<td class="dwi">' + (itemInfo(s) || "") + "</td>" : "") + '<td></td><td class="asg" data-asg="' + esc(s.code) + '" title="Click to assign (to every ticked item, when this one is ticked)">' + (s.who ? esc(s.who) : (t.who ? '<span class="muted">(' + esc(t.who) + ")</span>" : "")) + "</td>" + dueCell(s.due || t.due, s.status) + stCell(s.status) + '<td></td><td class="muted">' + esc(s.notes) + '</td><td class="muted">' + esc(s.updated || "") + "</td></tr>");
+      h.push('<tr data-r="' + (rowMap.length - 1) + '" data-of="' + esc(t.code) + '"' + (hid ? ' style="display:none"' : "") + (s.listGone ? ' data-gone="1"' : "") + (s.status == "Completed" ? ' class="muted' + (SEL[s.code] ? " sel" : "") + '"' : SEL[s.code] ? ' class="sel"' : "") + '><td class="dcode">' + (t.hideNums ? "" : esc(s.code)) + '</td><td class="it" title="' + esc(s.title) + '"><span class="one">' + (LT.listShow() && s.listNew ? '<span class="lnew">NEW</span>' : "") + (s.listGone ? '<span class="lgn" title="Taken out of the set - right-click the task: Accept list changes">removed</span>' : "") + esc(s.title) + "</span>" + outChip(s) + "</td>" + (dw ? '<td class="dwi">' + (itemInfo(s) || "") + "</td>" : "") + '<td></td><td class="asg" data-asg="' + esc(s.code) + '" title="Click to assign (to every ticked item, when this one is ticked)">' + (s.who ? esc(s.who) : (t.who ? '<span class="muted">(' + esc(t.who) + ")</span>" : "")) + "</td>" + (s.due || !s.plan ? dueCell(s.due || s.plan || t.due, s.status) : planCell(s.plan, s.status)) + stCell(s.status) + '<td></td><td class="muted">' + esc(s.notes) + '</td><td class="muted">' + esc(s.updated || "") + "</td></tr>");
     }
     if (!flat) h.push("</table></div>");
   }
@@ -555,6 +568,7 @@ function fold(t) { if (!t || foldBusy[t.code]) return;
   (function step() { for (var n = 0; n < per && k < rows.length; n++, k++) { var r = closing ? rows[rows.length - 1 - k] : rows[k]; r.style.display = closing ? "none" : ""; }
     if (k < rows.length) window.setTimeout(step, 28); else { delete foldBusy[t.code]; if (nit) nit.style.display = closing ? "" : "none"; } })();
 }
+function planCell(d, st) { var lt = late(d, st), td = d == LT.today(); return "<td" + (lt ? ' class="bad"' : "") + ' title="Plan day - from Tasks &rsaquo; Plan by day / Planner">&#128197; ' + (td ? "<b>Today</b>" : esc(LT.fmtDate(d))) + (lt ? " &nbsp;late" : "") + "</td>"; }
 function dueCell(due, st) { return "<td" + (late(due, st) ? ' class="bad"' : "") + ">" + esc(LT.fmtDate(due)) + (late(due, st) ? " &nbsp;late" : "") + "</td>"; }
 function stCell(st) { return '<td class="' + (st == "Completed" ? "ok" : st == "In progress" ? "warn" : "") + '">' + st + "</td>"; }
 /* Workload (hours per person per week) lives in parts\workload.html, shown here */
@@ -588,7 +602,7 @@ function team() {
     for (var i = 0; i < data.tasks.length; i++) { var t = data.tasks[i];
       var tw0 = groupOf(t.who) ? groupOf(t.who).lead : t.who;   // a group's unassigned work counts for its lead
       if (!t.subs.length) { if (has(tw0, ppl[p])) items.push([t.due, t.status]); }
-      else for (var j = 0; j < t.subs.length; j++) if (has(t.subs[j].who || tw0, ppl[p])) items.push([t.subs[j].due || t.due, t.subs[j].status]); }
+      else for (var j = 0; j < t.subs.length; j++) if (has(t.subs[j].who || tw0, ppl[p])) items.push([t.subs[j].due || t.subs[j].plan || t.due, t.subs[j].status]); }
     var open = 0, lt = 0, tw = 0, nw = 0;
     for (var k = 0; k < items.length; k++) { if (items[k][1] == "Completed") continue; open++; var d = D(items[k][0]); if (late(items[k][0], items[k][1])) lt++; if (d && d >= todayD() && d < w1) tw++; if (d && d >= w1 && d < w2) nw++; }
     var load = lt ? "&#9888; Behind (" + lt + " late)" : open >= 10 || tw >= 6 ? "Busy" : open <= 3 ? "Has room" : "OK";
@@ -973,7 +987,7 @@ function buildPlan(path, tasks, project, by, label, exportId, team) {
       var g0 = r;
       for (var s = 0; s < t.subs.length; s++) {
         var sb = t.subs[s]; style(r, false);
-        ws.Cells(r, 1).Value = sb.code; ws.Cells(r, 2).Value = sb.title; ws.Cells(r, 4).Value = sb.who || ""; putDate(ws.Cells(r, 5), sb.due || t.due);
+        ws.Cells(r, 1).Value = sb.code; ws.Cells(r, 2).Value = sb.title; ws.Cells(r, 4).Value = sb.who || ""; putDate(ws.Cells(r, 5), sb.due || sb.plan || t.due);
         ws.Cells(r, 6).Value = ST.indexOf(sb.status) >= 0 ? sb.status : "Not started"; ws.Cells(r, 7).Formula = pct(r); ws.Cells(r, 8).Value = sb.notes || ""; ws.Cells(r, 9).Value = LT.refLines(sb.refs).join("\n");
         ws.Cells(r, 10).Value = outLines(sb).join("\n"); yellow(r, 6); yellow(r, 8); yellow(r, 10); if (team.length) { yellow(r, 4); whoCells.push("D" + r); } status.push("F" + r); r++;
       }
@@ -1048,7 +1062,7 @@ function buildSimple(path, tasks, project, by, label) {
       var t = tasks[k];
       ws.Cells(r, 1).Value = t.code; ws.Cells(r, 2).Value = t.title; ws.Cells(r, 4).Value = t.who || ""; putDate(ws.Cells(r, 5), t.due); ws.Cells(r, 6).Value = t.subs.length ? "" : t.status; ws.Cells(r, 7).Value = t.notes || "";
       ws.Range("A" + r + ":C" + r).Font.Bold = true; r++;
-      for (var s = 0; s < t.subs.length; s++) { var sb = t.subs[s]; if (sb.listGone) continue; ws.Cells(r, 1).Value = sb.code; ws.Cells(r, 3).Value = sb.title; ws.Cells(r, 4).Value = sb.who || ""; putDate(ws.Cells(r, 5), sb.due || t.due); ws.Cells(r, 6).Value = sb.status; ws.Cells(r, 7).Value = sb.notes || ""; r++; }
+      for (var s = 0; s < t.subs.length; s++) { var sb = t.subs[s]; if (sb.listGone) continue; ws.Cells(r, 1).Value = sb.code; ws.Cells(r, 3).Value = sb.title; ws.Cells(r, 4).Value = sb.who || ""; putDate(ws.Cells(r, 5), sb.due || sb.plan || t.due); ws.Cells(r, 6).Value = sb.status; ws.Cells(r, 7).Value = sb.notes || ""; r++; }
     }
     box(ws.Range("A3:G" + Math.max(3, r - 1)));
     if (fso.FileExists(path)) fso.DeleteFile(path);
@@ -1064,7 +1078,7 @@ function buildPack(path, tasks, project, by, label, person, exportId, team, copi
   for (var i = 0; i < tasks.length; i++) { var t = tasks[i], subs = [];
     for (var j = 0; j < t.subs.length; j++) { var sj = t.subs[j]; if (sj.listGone) continue; var pr = packRefs(sj.refs, copied), inf = packInfo(sj);
       if (inf.no) pr = pr.filter(function (r) { return !(r.k == "drawing" && ("" + sj.title).toUpperCase().indexOf(inf.no.toUpperCase()) >= 0); });   // the drawing is already the item's title: not again under it
-      subs.push({ code: sj.code, title: sj.title, who: sj.who || "", due: sj.due || t.due || "", status: sj.status, notes: sj.notes || "", refs: pr, isNew: !!sj.isNew || (!!sj.listNew && LT.listShow()), outs: outLines(sj), info: inf.text, infoH: inf.link, dno: inf.no || "", tower: inf.tower || "", model: inf.model || "" }); }
+      subs.push({ code: sj.code, title: sj.title, who: sj.who || "", due: sj.due || sj.plan || t.due || "", status: sj.status, notes: sj.notes || "", refs: pr, isNew: !!sj.isNew || (!!sj.listNew && LT.listShow()), outs: outLines(sj), info: inf.text, infoH: inf.link, dno: inf.no || "", tower: inf.tower || "", model: inf.model || "" }); }
     list.push({ code: t.code, group: t.group || "", title: t.title, due: t.due || "", status: t.status, notes: t.notes || "", outline: LT.outline(t.outline), subs: subs, refs: packRefs(t.refs, copied).concat(t.boardRefs || []), isNew: !!t.isNew, outs: outLines(t), hold: holdText(t) }); }
   var pack = { id: exportId, projectId: "toolbox", project: project, by: by, at: LT.today(), label: label, person: person, MARK: MARK, tasks: list, team: team || [] };
   if (extra) for (var xk in extra) if (extra.hasOwnProperty(xk)) pack[xk] = extra[xk];
@@ -1323,7 +1337,7 @@ function boardReplies() {
 function exportCsv() {
   var rows = [["ID", "Task", "Item", "Group", "Project", "Assigned to", "Due", "Status", "Notes", "Last update"]];
   for (var i = 0; i < data.tasks.length; i++) { var t = data.tasks[i]; rows.push([t.code, t.title, "", t.group, t.project, t.who, t.due, statusOf(t), t.notes, t.updated]);
-    for (var j = 0; j < t.subs.length; j++) { var s = t.subs[j]; rows.push([s.code, "", s.title, "", "", s.who, s.due || t.due, s.status, s.notes, s.updated]); } }
+    for (var j = 0; j < t.subs.length; j++) { var s = t.subs[j]; rows.push([s.code, "", s.title, "", "", s.who, s.due || s.plan || t.due, s.status, s.notes, s.updated]); } }
   var f = LT.exportsDir() + "\\Delegate_all_" + LT.stamp() + ".csv"; LT.writeCsv(f, rows); LT.open(f);
 }
 function showLog() {

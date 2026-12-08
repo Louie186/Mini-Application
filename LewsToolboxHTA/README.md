@@ -557,6 +557,12 @@ Five views (pick the folder once – every view uses it), plus **🔧 Tools ▾*
   - **compare the two sides:** each file is tagged *only here* · *newer here* · *older here* · *same* · *other rev there (T1)* · *same, other name there*
   - **Open a file:** double-click it, or right-click → **Open** · **Show in its folder** · **Copy / Move to the other side**
   - **★ Folder pairs ▾:** save the two folders (e.g. *WIP PDF ⇄ IFC PDF*), open them again in one click, **⇄ Swap the two sides**
+- **⇆ Replace by file type** (Folder Check › Tools) – for Navisworks: the clean **.nwd** becomes the **.nwc**, for a whole folder:
+  - Type the two types once: the clean file **nwd** becomes the **nwc** (any other pair works too). Remembered next time
+  - Pick the folder (or **▾ Recent**); tick *include subfolders* if the models are in Tower folders
+  - The list shows each model and its two dates: **✔** replace the old .nwc · **✚** no .nwc yet – just renamed · **⚠** the .nwc is *newer* than the clean file (exported again after cleaning?) – unticked · **✖** open in Navisworks – close it, then *Read again*
+  - **▶ Replace**: the old .nwc goes to a **_Replaced\<date time>** folder next to it (or *delete it*), then the .nwd is renamed to .nwc. Tick *keep the .nwd too* to copy instead of rename
+  - **↶ Undo last run** puts it all back; a CSV log goes to Exports
 - **📂 Sort into folders** (Folder Check › View, or Bulk Files › *Sort into folders…*, or Check › Actions): files of a folder into new folders
   1. **Folder to sort…** (with subfolders or not)
   2. **Sort by** – tick one or more: **Tower · Typology · Model · Section · Scope · File type** (PDF, DWG, IFC, DWF…) **· Series** (10000, 20000… from the drawing's sequence number – or 1000s / 100s) **· Revision · Part of the number** (e.g. PLN / SEC) **· In the MIDP or not · Month changed**. The ticked ones make the folders in the order you tick them – move a level with **◀ ▶**, take it out with **✕** (e.g. *Tower › Typology › File type*)

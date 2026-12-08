@@ -885,8 +885,11 @@ var LT = (function () {
     return o; };
 
   /* ---------- version + "What's new" (shown once after an update; newest first) ---------- */
-  L.VERSION = "2026.12.36";
+  L.VERSION = "2026.12.37";
   L.WHATS_NEW = [
+    { v: "2026.12.37", items: [
+      "Folder Check > \u21c6 Replace by file type (under Tools): for Navisworks - the clean .nwd you saved becomes the .nwc, for the whole folder in one go. The old .nwc goes to a dated _Replaced folder first (or delete it), then the .nwd is renamed to .nwc",
+      "Checked first: a model open in Navisworks is skipped; an .nwc newer than the clean file (exported again?) waits for your tick. Subfolders, Recent folders, keep the .nwd too, a CSV log, and Undo last run"] },
     { v: "2026.12.36", items: [
       "Tasks > Planner: every day in the calendar stays the same size - a day with many drawings scrolls inside (and keeps its place after a drop)",
       "Planner: fixed a small \u21f5 box that could stay on screen after dropping drawings. Esc cancels a drag"] },

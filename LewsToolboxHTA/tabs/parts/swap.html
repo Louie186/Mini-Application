@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta http-equiv="x-ua-compatible" content="ie=edge">
+<meta charset="utf-8">
+<title>Replace by file type</title>
+<meta name="lt-desc" content="Replace a file with its cleaned version of another type, for a whole folder: e.g. the clean .nwd saved from Navisworks becomes the .nwc (the old .nwc is put aside first). Checked first, then Run; Undo puts everything back.">
+<!--
+  Lew's Toolbox - (a view inside the Folder Check tab) Replace by file type.
+  For each <name>.<from> (e.g. Model.nwd) in the folder: the old <name>.<to> (Model.nwc) goes to _Replaced\<date time>\ (or is deleted),
+  then Model.nwd is renamed to Model.nwc (or copied, if "keep the .nwd too").
+  Checked first: open in another program (Navisworks) = skipped; the old file newer than the clean one = left for you to tick.
+  Settings: swap.json { folder, subs, from, to, old: "folder" | "delete", keep, recent: [], last: { at, items: [{ src, dst, old, copied, deleted }] } }
+-->
+<style>
+#app{display:flex;flex-direction:column;height:100%}
+.bar{flex:none;padding:8px 14px 2px;display:flex;flex-wrap:wrap;align-items:center}
+.bar .btn,.bar label,.bar .lbl,.bar input,.bar select{margin:0 8px 6px 0}
+.num{display:inline-block;width:24px;height:24px;line-height:24px;text-align:center;font-weight:bold;margin:0 8px 6px 0}
+.path{display:inline-block;max-width:520px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:bold;margin:0 8px 6px 0}
+input.ext{width:62px;height:28px;font-family:Consolas,monospace;font-weight:bold;text-align:center}
+.bar input[type=checkbox],.bar input[type=radio]{height:auto;margin:0 4px 0 0;vertical-align:middle}
+#res{flex:1 1 auto;overflow:auto;min-height:0;padding:4px 14px 14px}
+#res table{border-collapse:collapse;width:100%}
+#res th{text-align:left;font-size:.8em;padding:5px 8px;position:sticky;top:0;z-index:1}
+#res td{padding:5px 8px;vertical-align:top}
+#res td.n{font-family:Consolas,monospace;font-size:.92em;word-break:break-all}
+#res td.f{white-space:nowrap;font-size:.88em}
+#res td.ck{width:1%}
+#res td.ck input{height:auto}
+#res tr.off td{opacity:.55}
+.sub{font-size:.85em}
+#sum{font-weight:600}
+.hint{padding:16px 2px;line-height:1.6}
+</style>
+<script src="../../core/lt-core.js"></script>
+<script src="../../core/lt-transmittal.js"></script>
+</head>
+<body>
+<div id="app">
+  <div class="bar">
+    <span class="num">1</span><button class="btn primary" id="bFolder">&#128194; Folder...</button><span class="path" id="folderLbl"></span>
+    <button class="btn small" id="bRecent" title="Folders used before">&#9662; Recent</button>
+    <label><input type="checkbox" id="subs"> include subfolders</label>
+    <button class="btn small" id="bRead">&#8635; Read again</button>
+  </div>
+  <div class="bar">
+    <span class="num">2</span><span class="lbl">The clean file</span><input type="text" class="ext" id="from" maxlength="8" title="The type of the clean file (e.g. nwd)">
+    <span class="lbl">becomes the</span><input type="text" class="ext" id="to" maxlength="8" title="The type it replaces (e.g. nwc)">
+    <span class="lbl muted">&middot; the old <b class="tx"></b>:</span>
+    <label title="Put aside in a _Replaced folder next to it (dated) - Undo can bring it back"><input type="radio" name="old" id="oFolder"> to a <b>_Replaced</b> folder (Undo)</label>
+    <label title="Deleted for good - no Undo for the old file"><input type="radio" name="old" id="oDel"> delete it</label>
+    <label title="Copy the clean file instead of renaming it: the clean file stays as well"><input type="checkbox" id="keep"> keep the <b class="fx"></b> too</label>
+  </div>
+  <div class="bar">
+    <span class="num">3</span><button class="btn primary" id="bGo">Replace</button><button class="btn" id="bUndo" style="display:none">&#8630; Undo last run</button>
+    <button class="btn small" id="bAll">Tick all ready</button><button class="btn small" id="bNone">Untick all</button>
+    <span class="lbl" id="sum"></span>
+  </div>
+  <div id="res"></div>
+</div>
+<script>
+var $ = LT.$, esc = LT.esc, fso = LT.fso, cfg, ROWS = [], EXTRA = 0;
+function FILE() { return LT.dataPath("swap.json"); }
+function load() { cfg = LT.readJson(FILE(), null) || {}; cfg.from = cfg.from || "nwd"; cfg.to = cfg.to || "nwc"; cfg.old = cfg.old || "folder"; cfg.recent = cfg.recent || []; }
+function save() { try { LT.saveJson(FILE(), cfg); } catch (e) { } }
+function cleanExt(s) { return LT.trim("" + (s || "")).replace(/^\.+/, "").toLowerCase(); }
+function extOk(s) { return /^[a-z0-9]{1,8}$/.test(s); }
+function size(n) { n = +n || 0; return n >= 1048576 ? (n / 1048576).toFixed(1) + " MB" : n >= 1024 ? Math.round(n / 1024) + " KB" : n + " B"; }
+function when(t) { if (!t) return ""; var d = new Date(t); return LT.fmtDate(LT.iso(d)) + " " + LT.pad(d.getHours()) + ":" + LT.pad(d.getMinutes()); }
+function info(p) { try { var f = fso.GetFile(p); return { path: p, t: +new Date(f.DateLastModified), size: +f.Size }; } catch (e) { return { path: p, t: 0, size: 0 }; } }
+function busyFile(p) { try { var h = fso.OpenTextFile(p, 8, false); h.Close(); return false; } catch (e) { return true; } }
+function stemOf(n) { var i = n.lastIndexOf("."); return i > 0 ? n.substring(0, i) : n; }
+function extOf(n) { var i = n.lastIndexOf("."); return i > 0 ? n.substring(i + 1).toLowerCase() : ""; }
+
+/* ---------- read the folder: each clean file, its old file next to it, and what to do ---------- */
+function read() { ROWS = []; EXTRA = 0; var F = cfg.from, T = cfg.to;
+  if (cfg.folder && fso.FolderExists(cfg.folder) && extOk(F) && extOk(T) && F != T) walk(cfg.folder, 0);
+  ROWS.sort(function (a, b) { return a.rel.toLowerCase() < b.rel.toLowerCase() ? -1 : 1; });
+  draw(); }
+function walk(dir, depth) { var fo, e, have = {}, list = []; try { fo = fso.GetFolder(dir); } catch (x) { return; }
+  for (e = new Enumerator(fo.Files); !e.atEnd(); e.moveNext()) { var n = "" + e.item().Name; have[n.toLowerCase()] = n; list.push(n); }
+  for (var i = 0; i < list.length; i++) { var n0 = list[i], x0 = extOf(n0), st = stemOf(n0);
+    if (x0 == cfg.to && !have[(st + "." + cfg.from).toLowerCase()]) EXTRA++;
+    if (x0 != cfg.from) continue;
+    var src = info(dir + "\\" + n0), dn = have[(st + "." + cfg.to).toLowerCase()], dst = dn ? info(dir + "\\" + dn) : null,
+      r = { dir: dir, name: st, rel: (dir.length > cfg.folder.length ? dir.substring(cfg.folder.length + 1) + "\\" : "") + st, src: src, dst: dst, dstPath: dir + "\\" + (dn || st + "." + cfg.to) };
+    if (busyFile(src.path) || (dst && busyFile(dst.path))) { r.g = "bad"; r.note = "open in another program (Navisworks?) - close it, then Read again"; r.on = false; }
+    else if (!dst) { r.g = "only"; r.note = "no ." + cfg.to + " there - the clean file is just renamed"; r.on = true; }
+    else if (dst.t > src.t + 2000) { r.g = "look"; r.note = "the ." + cfg.to + " is NEWER than the clean file - exported again after you cleaned it? Tick it only if you're sure"; r.on = false; }
+    else { r.g = "ok"; r.note = "the clean file replaces the old ." + cfg.to; r.on = true; }
+    ROWS.push(r); }
+  if (cfg.subs && depth < 12) for (e = new Enumerator(fo.SubFolders); !e.atEnd(); e.moveNext()) { var sn = "" + e.item().Name; if (/^_Replaced$/i.test(sn)) continue; walk(dir + "\\" + sn, depth + 1); } }
+
+var ICON = { ok: ['&#10004;', "ok"], only: ['&#10010;', "ok"], look: ['&#9888;', "warn"], bad: ['&#10006;', "bad"] };
+function draw() { var F = cfg.from, T = cfg.to, h = [], i;
+  $("folderLbl").innerHTML = cfg.folder ? esc(cfg.folder) : '<span class="muted">pick the folder with the models</span>'; $("folderLbl").title = cfg.folder || "";
+  var tx = document.querySelectorAll(".tx"), fx = document.querySelectorAll(".fx"); for (i = 0; i < tx.length; i++) tx[i].innerHTML = "." + esc(T); for (i = 0; i < fx.length; i++) fx[i].innerHTML = "." + esc(F);
+  $("bUndo").style.display = cfg.last && cfg.last.items && cfg.last.items.length ? "" : "none";
+  var bad = !extOk(F) || !extOk(T) ? "Type the two file types (letters / numbers, e.g. nwd and nwc)." : F == T ? "The two file types are the same." : "";
+  if (!cfg.folder || bad) { $("sum").innerHTML = bad ? '<span class="bad">' + esc(bad) + "</span>" : ""; $("res").innerHTML = '<div class="hint muted">' +
+    "<b>What it does</b>, for every <b>Model." + esc(F) + "</b> in the folder:<br>&nbsp; 1. the old <b>Model." + esc(T) + "</b> is put aside (a <b>_Replaced</b> folder, dated) &ndash; or deleted, if you pick that<br>&nbsp; 2. <b>Model." + esc(F) + "</b> is renamed to <b>Model." + esc(T) + "</b><br>" +
+    "Checked first: a file open in Navisworks is skipped; an old file that is newer than the clean one waits for you to tick it. <b>Undo last run</b> puts everything back.</div>"; return; }
+  var n = { ok: 0, only: 0, look: 0, bad: 0 }, go = 0;
+  for (i = 0; i < ROWS.length; i++) { n[ROWS[i].g]++; if (ROWS[i].on) go++; }
+  $("bGo").innerHTML = "&#9654; Replace " + go; $("bGo").disabled = !go;
+  $("sum").innerHTML = ROWS.length ? ROWS.length + " clean ." + esc(F) + " file(s): " + (n.ok ? '<span class="ok">&#10004; ' + n.ok + " replace the old ." + esc(T) + "</span> &nbsp;" : "") + (n.only ? '<span class="ok">&#10010; ' + n.only + " new ." + esc(T) + "</span> &nbsp;" : "") + (n.look ? '<span class="warn">&#9888; ' + n.look + " to look at</span> &nbsp;" : "") + (n.bad ? '<span class="bad">&#10006; ' + n.bad + " open in another program</span>" : "") : '<span class="muted">No .' + esc(F) + " files in this folder" + (cfg.subs ? " (or its subfolders)" : "") + ".</span>";
+  if (!ROWS.length) { $("res").innerHTML = '<div class="hint muted">Nothing to do: no <b>.' + esc(F) + "</b> here. Save the clean model from Navisworks as ." + esc(F) + " into this folder, then <b>&#8635; Read again</b>." + (EXTRA ? "<br>" + EXTRA + " ." + esc(T) + " file(s) without a clean ." + esc(F) + " stay as they are." : "") + "</div>"; return; }
+  h.push('<table><tr><th></th><th>Model</th><th>Clean .' + esc(F) + "</th><th>Old ." + esc(T) + "</th><th>What happens</th></tr>");
+  for (i = 0; i < ROWS.length; i++) { var r = ROWS[i], ic = ICON[r.g];
+    h.push('<tr class="' + (r.on ? "" : "off") + '"><td class="ck"><input type="checkbox" data-i="' + i + '"' + (r.on ? " checked" : "") + (r.g == "bad" ? " disabled" : "") + '></td><td class="n">' + esc(r.rel) + '</td><td class="f">' + esc(when(r.src.t)) + '<div class="sub muted">' + size(r.src.size) + '</div></td><td class="f">' + (r.dst ? esc(when(r.dst.t)) + '<div class="sub muted">' + size(r.dst.size) + "</div>" : '<span class="muted">&ndash;</span>') + '</td><td><span class="' + ic[1] + '">' + ic[0] + "</span> " + esc(r.note) + "</td></tr>"); }
+  h.push("</table>"); if (EXTRA) h.push('<div class="muted small" style="padding:8px 2px">' + EXTRA + " ." + esc(T) + " file(s) without a clean ." + esc(F) + " stay as they are.</div>");
+  $("res").innerHTML = h.join("");
+  var cb = $("res").getElementsByTagName("input"); for (i = 0; i < cb.length; i++) cb[i].onclick = function () { ROWS[+this.getAttribute("data-i")].on = this.checked; draw(); }; }
+
+/* ---------- run: old one aside (or deleted), the clean one renamed (or copied) ---------- */
+function run() { var L = [], i, F = cfg.from, T = cfg.to; for (i = 0; i < ROWS.length; i++) if (ROWS[i].on) L.push(ROWS[i]); if (!L.length) return;
+  var del = cfg.old == "delete", keep = !!cfg.keep, nOld = 0; for (i = 0; i < L.length; i++) if (L[i].dst) nOld++;
+  if (!confirm("Replace " + L.length + " ." + T + " file(s) with the clean ." + F + "?\n\n" + L.slice(0, 6).map(function (r) { return r.rel + "." + F + "  →  " + r.rel + "." + T; }).join("\n") + (L.length > 6 ? "\n..." : "") +
+    (nOld ? "\n\nThe " + nOld + " old ." + T + " file(s): " + (del ? "DELETED (no Undo for them)" : "put aside in a _Replaced folder next to them") : "") + (keep ? "\nThe clean ." + F + " files stay as well (copied)." : ""))) return;
+  var stamp = LT.today() + " " + (function () { var d = new Date(); return LT.pad(d.getHours()) + "." + LT.pad(d.getMinutes()) + "." + LT.pad(d.getSeconds()); })(), U = [], skip = [], log = [["Model", "Clean file", "Became", "Old file", "Done"]];
+  for (i = 0; i < L.length; i++) { var r = L[i], u = { src: r.src.path, dst: r.dstPath, old: "", copied: keep, deleted: false };
+    if (busyFile(r.src.path) || (r.dst && fso.FileExists(r.dst.path) && busyFile(r.dst.path))) { skip.push(r.rel + " (open in another program)"); log.push([r.rel, r.src.path, "", r.dst ? r.dst.path : "", "skipped - open in another program"]); continue; }
+    try {
+      if (r.dst && fso.FileExists(r.dst.path)) {
+        if (del) { fso.DeleteFile(r.dst.path, true); u.deleted = true; }
+        else { var sd = r.dir + "\\_Replaced\\" + stamp; LT.mkdirs(sd); u.old = sd + "\\" + fso.GetFileName(r.dst.path); fso.MoveFile(r.dst.path, u.old); } }
+      try { if (keep) fso.CopyFile(r.src.path, r.dstPath, false); else fso.MoveFile(r.src.path, r.dstPath); }
+      catch (e1) { if (u.old && fso.FileExists(u.old) && !fso.FileExists(r.dstPath)) fso.MoveFile(u.old, r.dstPath); throw e1; }   /* the old one back where it was */
+      U.push(u); log.push([r.rel, r.src.path, r.dstPath, u.old || (u.deleted ? "deleted" : ""), keep ? "copied" : "renamed"]);
+    } catch (e) { skip.push(r.rel + " (" + (e.message || "could not be changed") + ")"); log.push([r.rel, r.src.path, "", r.dst ? r.dst.path : "", "skipped - " + (e.message || "error")]); } }
+  cfg.last = { at: LT.stamp(), folder: cfg.folder, from: F, to: T, items: U }; save();
+  try { LT.mkdirs(LT.exportsDir()); LT.writeCsv(LT.exportsDir() + "\\Replaced " + T + " " + LT.stamp() + ".csv", log); } catch (e3) { }
+  if (skip.length) alert("Not replaced (" + skip.length + "):\n" + skip.slice(0, 15).join("\n") + (skip.length > 15 ? "\n..." : ""));
+  LT.toast(U.length + " ." + T + " file(s) replaced with the clean ." + F); read(); }
+function undo() { var L = (cfg.last && cfg.last.items) || [], n = 0, lost = 0, bad = []; if (!L.length) return;
+  for (var k = 0; k < L.length; k++) if (L[k].deleted) lost++;
+  if (!confirm("Undo the last run (" + L.length + " file(s))?\n\nThe clean ." + cfg.last.from + " files come back" + (lost ? ", but the " + lost + " old ." + cfg.last.to + " file(s) that were deleted can't come back." : " and the old ." + cfg.last.to + " files go back where they were."))) return;
+  for (var i = L.length - 1; i >= 0; i--) { var u = L[i];
+    try { if (fso.FileExists(u.dst)) { if (u.copied) fso.DeleteFile(u.dst, true); else if (!fso.FileExists(u.src)) fso.MoveFile(u.dst, u.src); }
+      if (u.old && fso.FileExists(u.old) && !fso.FileExists(u.dst)) { fso.MoveFile(u.old, u.dst); try { var pd = fso.GetParentFolderName(u.old), fo = fso.GetFolder(pd); if (!fo.Files.Count && !fo.SubFolders.Count) { fso.DeleteFolder(pd, true); var rp = fso.GetParentFolderName(pd), ro = fso.GetFolder(rp); if (!ro.Files.Count && !ro.SubFolders.Count) fso.DeleteFolder(rp, true); } } catch (e2) { } }
+      n++; } catch (e) { bad.push(fso.GetFileName(u.dst) + " (" + (e.message || "open in another program?") + ")"); } }
+  cfg.last = null; save(); if (bad.length) alert("Could not undo (" + bad.length + "):\n" + bad.slice(0, 15).join("\n")); LT.toast("Undone: " + n + " file(s)"); read(); }
+
+/* ---------- the controls ---------- */
+function setFolder(f) { if (!f) return; cfg.folder = f; for (var i = cfg.recent.length - 1; i >= 0; i--) if (cfg.recent[i].toLowerCase() == f.toLowerCase()) cfg.recent.splice(i, 1); cfg.recent.unshift(f); cfg.recent = cfg.recent.slice(0, 8); save(); read(); }
+$("bFolder").onclick = function () { setFolder(LT.pickFolder("Pick the folder with the models (." + cfg.from + " and ." + cfg.to + ")")); };
+$("bRecent").onclick = function (e) { var r = this.getBoundingClientRect(), m = []; for (var i = 0; i < cfg.recent.length; i++) (function (f) { m.push({ label: esc(f), fn: function () { if (fso.FolderExists(f)) setFolder(f); else alert("Not found:\n" + f); } }); })(cfg.recent[i]);
+  if (!m.length) m.push({ label: '<span class="muted">No folders yet</span>', fn: function () { } }); LT.menu(r.left, r.bottom + 2, m); (e || window.event).cancelBubble = true; };
+$("bRead").onclick = read;
+$("subs").onclick = function () { cfg.subs = this.checked; save(); read(); };
+$("from").onchange = $("to").onchange = function () { cfg.from = cleanExt($("from").value); cfg.to = cleanExt($("to").value); $("from").value = cfg.from; $("to").value = cfg.to; save(); read(); };
+$("oFolder").onclick = $("oDel").onclick = function () { cfg.old = $("oDel").checked ? "delete" : "folder"; save(); };
+$("keep").onclick = function () { cfg.keep = this.checked; save(); };
+$("bGo").onclick = run; $("bUndo").onclick = undo;
+$("bAll").onclick = function () { for (var i = 0; i < ROWS.length; i++) if (ROWS[i].g == "ok" || ROWS[i].g == "only") ROWS[i].on = true; draw(); };
+$("bNone").onclick = function () { for (var i = 0; i < ROWS.length; i++) ROWS[i].on = false; draw(); };
+function look() { LT.applyLook([".num{background:{accent};color:{accText};border-radius:{rc}px}#res th{background:{bg};color:{muted};border-bottom:1px solid {line}}#res td{border-bottom:1px solid {line}}#res tr:hover td{background:{accSoft}}.hint{color:{muted}}"]); }
+window.ltTheme = look; window.ltReload = function () { load(); show(); read(); };
+function show() { $("from").value = cfg.from; $("to").value = cfg.to; $("subs").checked = !!cfg.subs; $("keep").checked = !!cfg.keep; $("oDel").checked = cfg.old == "delete"; $("oFolder").checked = cfg.old != "delete"; }
+look(); load(); show(); read(); LT.tabKeys();
+</script>
+</body>
+</html>

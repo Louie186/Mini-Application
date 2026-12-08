@@ -27,6 +27,7 @@
 4. ES5 check + scan for "powershell"
 5. Commit (with the session trailer) and push to the working branch
 6. Zip `LewsToolboxHTA` **without** `tests/*` and `tools/*` → `LewsToolboxHTA_<version>_SafeEdition.zip`; send it with a screenshot
+7. **Keep this file up to date:** after any important update (new tool, changed rule, Lew's decision, something left out), edit this `CLAUDE.md` ("Where things stand" / rules), commit it with the change, and **send the latest `CLAUDE.md` to Lew together with the zip**
 
 ## Tests
 - One test: `NODE_PATH=$(npm root -g) node tests/run.js tests/tNN.js <outdir>` → lines `PASS` / `FAIL`

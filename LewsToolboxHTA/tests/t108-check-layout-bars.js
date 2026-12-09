@@ -1,0 +1,33 @@
+// Check in the Folder Check layout: steps 1-4 on the left, the checklist card + "In the folder" card with green/red bars and 5/8 by Tower | Typology | Model, step 4 fix buttons
+module.exports = async ({ page, out }) => {
+  const ok = (c, w) => console.log((c ? 'PASS ' : 'FAIL ') + w);
+  await page.setViewportSize({ width: 1600, height: 950 });
+  await page.evaluate(() => { const fs = window.__mockFs, add = (p, t) => { fs.files[p.toLowerCase()] = { path: p, text: t == null ? 'x' : t, time: Date.now() }; let d = p.substring(0, p.lastIndexOf('\\')); while (d) { fs.dirs[d.toLowerCase()] = d; d = d.substring(0, d.lastIndexOf('\\')); } };
+    LT.mkdirs(LT.dataPath('register')); LT.saveJson(LT.dataPath('register.json'), { projects: [{ id: 'p1', name: 'Akala' }], current: 'p1' });
+    const D = {}, put = (n, typo, tower) => { D[n] = { num: n, title: 'Section ' + n.slice(-5), rev: 'T1', tower: tower, typo: typo, cat: 'APARTMENTS', ok: true, inMidp: true }; };
+    for (let i = 0; i < 4; i++) put('5013-KEO-T1-ZZ-SEC-INT-301' + (10 + i * 10), '1BRA', 'T1');
+    for (let i = 0; i < 2; i++) put('5013-KEO-T2-ZZ-SEC-INT-402' + (10 + i * 10), '2BRA', 'T2');
+    LT.saveJson(LT.registerFile('p1'), { name: 'Akala', drawings: D, models: [], sets: [] });
+    ['30110', '30120', '30130'].forEach(s => add('C:\\Iss\\5013-KEO-T1-ZZ-SEC-INT-' + s + '-T1.pdf'));
+    add('C:\\Iss\\5013-KEO-T1-ZZ-SEC-INT-30110-T0.pdf'); add('C:\\Iss\\5013-KEO-T2-ZZ-SEC-INT-40210-T0.pdf'); add('C:\\Iss\\random notes.pdf');
+  });
+  await page.evaluate(() => LTMain.show('check')); await page.waitForTimeout(800);
+  const c = page.frame({ url: /check\.html/ }); await c.evaluate(() => setView('checkall')); await page.waitForTimeout(700);
+  const k = page.frame({ url: /checkall\.html/ });
+  ok(await k.evaluate(() => /The folder\(s\) to check/.test($('side').innerText) && /Checklist/.test($('side').innerText) && /Fix & report/.test($('side').innerText) && document.querySelectorAll('.card2').length == 2), 'side panel with steps 1-4 + two cards');
+  await k.evaluate(() => { cfg.folders = ['C:\\Iss']; cfg.src = { kind: 'paste', lines: ['5013-KEO-T1-ZZ-SEC-INT-30110\tT1', '5013-KEO-T1-ZZ-SEC-INT-30120\tT1', '5013-KEO-T1-ZZ-SEC-INT-30130\tT1', '5013-KEO-T1-ZZ-SEC-INT-30140\tT1', '5013-KEO-T2-ZZ-SEC-INT-40210\tT1', '5013-KEO-T2-ZZ-SEC-INT-40220\tT1'] }; cfg.grp = 'typo'; save(); show(); });
+  await k.click('#bRun'); await page.waitForTimeout(500);
+  const r = await k.evaluate(() => ({ big: document.querySelector('#pgL .pbig').innerText.replace(/\s+/g, ' '), heads: [...document.querySelectorAll('#pgL .pgh')].map(h => h.innerText.replace(/\s+/g, ' ')), td: [...document.querySelectorAll('#pgL .pl2.td')].map(x => x.innerText), dn: [...document.querySelectorAll('#pgL .pl2.dn')].map(x => x.innerText), foot: $('pgF').innerText, x: $('pgL').innerText }));
+  ok(/All 4\/6 67%/.test(r.big), 'All bar: 4/6 · 67%: ' + r.big);
+  ok(r.heads.length == 2 && /Typology 1BRA 4 drawings 3\/4 75%/.test(r.heads[0]) && /Typology 2BRA 2 drawings 1\/2 50%/.test(r.heads[1]), 'Typology bars 1BRA 3/4 · 2BRA 1/2: ' + r.heads.join(' | '));
+  ok(r.td.length == 2 && r.td.some(x => /30140/.test(x)) && r.td.some(x => /40220/.test(x)), 'red: 30140 and 40220 still to come');
+  ok(r.dn.some(x => /40210/.test(x) && /Wrong revision/.test(x)), 'green but flagged: 40210 is there with the wrong revision');
+  ok(/3 more OK/.test(r.x) || /2 more OK/.test(r.x), 'the OK ones fold away');
+  ok(/file\(s\) not on the checklist/.test(r.x) && /random notes\.pdf/.test(r.x), 'files not on the checklist listed in the same card');
+  ok(/4\/6 of the list in the folder/.test(r.foot) && /2 still to come/.test(r.foot), 'footer 4/6 · 2 still to come');
+  console.log('   fix: ' + await k.evaluate(() => $('fixBox').innerText.replace(/\s+/g,' '))); ok(await k.evaluate(() => /Move 2 old revisions/.test($('fixBox').innerText) && /Copy the result/.test($('fixBox').innerText)), 'step 4: move the old revision out + reports');
+  await k.evaluate(() => [...document.querySelectorAll('#gSeg span')].find(s => s.innerText == 'Tower').click());
+  ok(await k.evaluate(() => cfg.grp == 'tower' && /Tower T1 4 drawings 3\/4/.test($('pgL').innerText.replace(/\s+/g, ' '))), 'Tower switch: T1 3/4');
+  ok(await k.evaluate(() => $('acts').style.display == 'flex' && $('res').querySelectorAll('tr').length > 1), 'the checklist table + Show / Group / Actions still there');
+  await page.screenshot({ path: out + '/m_check_layout.png' });
+};

@@ -12,9 +12,13 @@
   Settings: checkall.json in the data folder.
 -->
 <style>
-#app{display:flex;flex-direction:column;height:100%}
-.step{flex:none;padding:8px 14px 2px}
-#res{flex:1 1 auto;overflow:auto;min-height:0}
+.vw #res{padding:0}
+.vw .card2.big{flex:1 1 0px}
+#app.vw #side{width:280px}.vw #res table.grid td,.vw #res table.grid th{padding:4px 6px;font-size:.92em}.vw #res table.grid td b{font-size:.95em}
+.vw .card2.pgc{flex:none;width:340px}.vw .pgc .vseg span{padding:2px 6px}
+.vw .card2.big #res table.grid td{vertical-align:top}
+.pill.blk{display:block;width:100%;max-width:none;text-align:left;margin:0 0 6px}
+#xL .dl .l1{font-family:Consolas,monospace;font-size:.88em}
 .num{display:inline-block;width:24px;height:24px;line-height:24px;text-align:center;font-weight:bold;margin:0 8px 6px 0;vertical-align:middle}
 .lbl{display:inline-block;margin:0 8px 6px 0;vertical-align:middle}
 .path{display:inline-block;max-width:380px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:middle;margin:0 8px 6px 0;font-weight:bold}
@@ -25,9 +29,9 @@
 .st{font-weight:bold;white-space:nowrap}
 .tb{flex:none;display:flex;align-items:center;flex-wrap:wrap;padding:12px 16px 10px}.tb .pill,.tb .btn{margin:0 8px 0 0}.tb .sp,.tb2 .sp{flex:1 1 auto}
 .pill{height:32px;padding:0 14px;border-radius:16px;font:inherit;font-size:13px;cursor:pointer;max-width:330px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.tb2{flex:none;display:flex;align-items:center;flex-wrap:wrap;padding:8px 16px}.tb2 select{width:auto!important;min-width:140px;height:30px;margin:2px 0 2px 8px;border-radius:15px;padding:0 10px;max-width:270px}
+.tb2{flex:none;display:flex;align-items:center;flex-wrap:wrap;padding:6px 10px;margin-bottom:8px}.tb2 select{width:auto!important;min-width:140px;height:30px;margin:2px 0 2px 8px;border-radius:15px;padding:0 10px;max-width:270px}
 #cards{display:flex;flex-wrap:wrap;align-items:center}#cards .cd{display:inline-block;min-width:0;margin:0 14px 0 0;padding:2px 0;cursor:pointer;border:0;background:none;font-size:13px;white-space:nowrap}#cards .cd b{display:inline;font-size:15px;margin-right:4px}#cards .cd span{font-size:13px}#cards .cd.on{text-decoration:underline;text-underline-offset:4px}
-#qty{padding:6px 16px 8px!important}
+#qty{padding:0 4px 8px!important}
 .dd{display:flex;align-items:flex-end;margin:0 16px 6px 0}.dd .num{margin:0 8px 3px 0}
 .ddl{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;margin:0 0 3px 2px}
 .ddb{min-width:200px;max-width:340px;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin:0}
@@ -37,20 +41,34 @@
 #busy .bsp{float:left;width:30px;height:30px;margin:2px 14px 0 0;border-radius:50%;border-width:4px;border-style:solid;box-sizing:border-box}
 #busyW{font-weight:bold;font-size:1.08em}#busyN{margin-top:4px}#busyF{font-size:.85em;margin-top:6px;word-wrap:break-word;font-family:Consolas,monospace;clear:both;padding-top:6px}#busyT{font-size:.85em;margin-top:6px}#busy .acts{margin-top:10px;text-align:right}
 </style>
+<link rel="stylesheet" href="../../core/lt-view.css">
 <script src="../../core/lt-core.js"></script>
 <script src="../../core/lt-transmittal.js"></script>
 </head>
 <body>
 <div id="busy" role="status"><div class="bsp"></div><div id="busyW"></div><div id="busyN"></div><div id="busyF"></div><div id="busyT" class="muted"></div><div class="acts"><button class="btn" id="busyStop">Stop</button></div></div>
-<div id="app">
-  <div class="tb" id="setup">
-    <button class="pill" id="bFold" title="The folder(s) to check"></button>
-    <button class="pill" id="bSrc" title="What the folder is checked against"></button>
-    <button class="pill" id="bOth" title="File types, near matches, names, Folder 1"></button>
-    <button class="btn primary" id="bRun">&#9654; Check</button>
-    <span class="sp"></span>
-    <button class="pill ghost" id="bSaved" title="Saved checks: run one again in one click, or save this one">&#9733; Saved &#9662;</button>
+<div id="app" class="vw">
+ <div id="side">
+  <div class="sc" id="setup">
+    <div class="sh"><span class="num">1</span>The folder(s) to check</div>
+    <button class="pill blk" id="bFold" title="The folder(s) to check"></button>
   </div>
+  <div class="sc">
+    <div class="sh"><span class="num">2</span>Checklist</div>
+    <button class="pill blk" id="bSrc" title="What the folder is checked against"></button>
+  </div>
+  <div class="sc">
+    <div class="sh"><span class="num">3</span>Options <span class="muted small" style="font-weight:normal;margin-left:6px">(only if you need them)</span></div>
+    <button class="pill blk" id="bOth" title="File types, near matches, names, Folder 1"></button>
+    <button class="btn primary wide" id="bRun">&#9654; Check</button>
+    <button class="pill blk ghost" id="bSaved" style="margin-top:8px" title="Saved checks: run one again in one click, or save this one">&#9733; Saved &#9662;</button>
+  </div>
+  <div class="sc">
+    <div class="sh"><span class="num">4</span>Fix &amp; report</div>
+    <div id="fixBox" class="small muted">Check first.</div>
+  </div>
+ </div>
+ <div id="mainp">
   <div class="tb2" id="acts" style="display:none">
     <div id="cards"></div>
     <span class="sp"></span>
@@ -59,7 +77,11 @@
     <select id="actSel" title="Fix things and reports"></select>
   </div>
   <div id="qty" class="muted"></div>
-  <div id="res"></div>
+  <div class="two">
+    <div class="card2 big"><div class="ch"><b>&#9776; The checklist</b><span class="path muted" id="resH"></span></div><div class="cl" id="res"></div></div>
+    <div class="card2 pgc"><div class="ch"><b>In the folder</b><span class="sp"></span><span class="vseg" id="gSeg" title="Group the bars by"><span data-v="tower">Tower</span><span data-v="typo">Typology</span><span data-v="model">Model</span><span data-v="">None</span></span></div><div class="cl" id="pgL"></div><div class="cf" id="pgF"></div></div>
+  </div>
+ </div>
 </div>
 <div class="ov" id="pasteDlg"><div class="card">
   <h3>Paste the checklist</h3>
@@ -71,7 +93,7 @@
 var $ = LT.$, esc = LT.esc, fso = LT.fso, cfg = {}, R = null, filter = "all";
 var REV = /^([A-Z]{1,2}\d{1,3}|\d{2,3})$/i;
 function FILE() { return LT.dataPath("checkall.json"); }
-function load() { cfg = LT.readJson(FILE(), null) || {}; cfg.src = cfg.src || null; if (cfg.subs === undefined) cfg.subs = true; if (cfg.names === undefined) cfg.names = true; if (cfg.near === undefined) cfg.near = true; fixFolders(); }
+function load() { cfg = LT.readJson(FILE(), null) || {}; cfg.src = cfg.src || null; if (cfg.subs === undefined) cfg.subs = true; if (cfg.names === undefined) cfg.names = true; if (cfg.near === undefined) cfg.near = true; if (cfg.grp == null) cfg.grp = "typo"; fixFolders(); }
 /* the folders to check: cfg.folders (one or more); cfg.f2 = the first one (older saved checks, Collect goes there) */
 function fixFolders() { if (!cfg.folders || !cfg.folders.length) cfg.folders = cfg.f2 ? [cfg.f2] : []; cfg.f2 = cfg.folders[0] || ""; }
 function save() { fixFolders(); try { LT.saveJson(FILE(), cfg); } catch (e) { } }
@@ -313,7 +335,7 @@ var CARDS = [["all", "Everything", ""], ["ok", "&#10004; OK", "ok"], ["miss", "&
   ["extra", "&#10133; Not on the checklist", "warn"], ["old", "&#128465; Old revisions too", "warn"], ["newer1", "&#11014; Newer in Folder 1", "warn"], ["diff", "&#8596; Differs from Folder 1", "bad"], ["can", "&#128229; Can collect", "ok"], ["cnew", "&#127381; New since the earlier one", "ok"], ["crev", "&#11014; Revised", "ok"], ["cchg", "&#8800; Changed, same revision", "bad"], ["crem", "&#10134; Gone since the earlier one", "warn"]];
 function inCard(r, k) { var f = r.flags; return k == "all" || k == "ok" && r.st == "OK" && r.lv == 0 || k == "miss" && r.st == "Missing" || k == "rev" && r.st == "Wrong revision" || k == "type" && r.st == "Missing file type" || k == "name" && f.name || k == "nm" && f.nm || k == "old" && f.old || k == "newer1" && f.newer1 || k == "diff" && f.diff || k == "can" && f.can || k == "older" && r.revDir == "older" || k == "newer" && r.revDir == "newer" || k == "cnew" && f.cnew || k == "crev" && f.crev || k == "cchg" && f.cchg; }
 function render() {
-  if (!R) { $("cards").innerHTML = ""; $("qty").innerHTML = ""; acts(); $("res").innerHTML = '<div class="muted" style="padding:20px 24px;line-height:1.8;max-width:780px"><h2 style="margin-top:0">Check a folder</h2>' +
+  segOn(); if (!R) { $("cards").innerHTML = ""; $("qty").innerHTML = ""; $("resH").innerHTML = ""; $("pgL").innerHTML = '<div class="muted" style="padding:14px 6px">The bars show here after a check: green = already in the folder, red = still to come.</div>'; $("pgF").innerHTML = ""; acts(); $("res").innerHTML = '<div class="muted" style="padding:20px 24px;line-height:1.8;max-width:780px"><h2 style="margin-top:0">Check a folder</h2>' +
     "<b>1. Folder(s)</b> &ndash; one folder, or add more (e.g. the PDF and the DWG folders)<br><b>2. Checklist</b> &ndash; <b>None</b> (just the folder), the Submission check&rsquo;s list, an Excel / CSV, pasted numbers, or a <b>My set</b><br><b>3. Other</b> &ndash; only if you need it: file types each drawing needs (pdf, dwg), near matches, names, Folder 1 to collect from<br><br>" +
     "<b>&#128678; Check</b> shows coloured cards: <b>quantity</b> against the list, <b>missing</b>, <b>wrong revision</b>, <b>missing file type</b>, <b>incorrect names</b>, files <b>not on the checklist</b>, <b>old revisions</b> left in.<br>" +
     "<b>Incorrect names:</b> a file like <b>40440.pdf</b> (sheet number only, Revit&rsquo;s own export) or with one wrong code is matched to its drawing &ndash; it counts, but it&rsquo;s flagged. <b>&#9998; Fix the names</b> renames them to the drawing number.</div>"; return; }
@@ -333,27 +355,26 @@ function render() {
   $("qty").innerHTML = R.noList ? "<b>Quantity:</b> no checklist &middot; <b>" + q.items + "</b> drawings in the folder" + (R.nF > 1 ? "s" : "") + (q.nm ? ' &middot; <span class="warn"><b>' + q.nm + "</b> with an incorrect name</span>" : "") + " &middot; " + fw + " <b>" + R.f2.length + "</b> files (" + esc(tl.sort().join(", ") || "none") + ")"
     : R.onlyIn ? "<b>" + (R.midp ? "MIDP revisions" : "Revisions") + ":</b> <b>" + q.items + "</b> drawings of the folder checked" + (R.extra.length ? " &middot; " + R.extra.length + " file(s) " + (R.midp ? "not in the MIDP" : "not on the list") : "") + " &middot; " + fw + " <b>" + R.f2.length + "</b> files (" + esc(tl.sort().join(", ") || "none") + ")"
     : "<b>Quantity:</b> checklist <b>" + q.items + "</b> drawings &middot; found <b>" + q.found + "</b>" + (q.nm ? ' <span class="warn">(' + q.nm + " with an incorrect name)</span>" : "") + " &middot; missing <b>" + (q.items - q.found) + "</b> &middot; <b>" + q.ok + "</b> complete &middot; " + fw + " <b>" + R.f2.length + "</b> files (" + esc(tl.sort().join(", ") || "none") + ") &middot; expected about <b>" + q.expect + "</b>" + (R.f2.length == q.expect ? ' <span class="ok">&#10004; count matches</span>' : ' <span class="warn">(' + (R.f2.length > q.expect ? "+" : "") + (R.f2.length - q.expect) + ")</span>");
-  acts();
-  
+  acts(); drawPg(); var fl = ""; for (var fc = 0; fc < CARDS.length; fc++) if (CARDS[fc][0] == filter) fl = CARDS[fc][1]; $("resH").innerHTML = filter == "all" ? "every line" : "showing: " + fl;
   if (cfg.gBy && filter != "extra") { var xs = []; for (var gi = 0; gi < R.rows.length; gi++) if (inCard(R.rows[gi], filter)) xs.push(R.rows[gi]);
-    LT.grpRender($("res"), xs, { by: cfg.gBy, cols: R.hasF1 ? 8 : 7, open: GOPEN, noneLabel: "Not in the MIDP",
-      head: '<table class="grid nofit"><tr><th>Drawing</th>' + LT.dwgHead() + "<th>Rev wanted</th><th>Found</th><th>Types</th><th>Result</th><th>Notes</th>" + (R.hasF1 ? "<th>Folder 1</th>" : "") + "</tr>",
+    LT.grpRender($("res"), xs, { by: cfg.gBy, cols: R.hasF1 ? 7 : 6, open: GOPEN, noneLabel: "Not in the MIDP",
+      head: '<table class="grid nofit"><tr><th>Drawing</th>' + "<th>Rev wanted</th><th>Found</th><th>Types</th><th>Result</th><th>Notes</th>" + (R.hasF1 ? "<th>Folder 1</th>" : "") + "</tr>",
       info: function (x) { var f = LT.dwgInfo(x.it.base) || LT.dwgInfo(x.it.num); return f ? { tower: f.tower, typo: f.typo, model: f.model } : { none: true }; },
       st: function (x) { return x.lv == 0 ? "ok" : x.lv == 1 ? "warn" : "bad"; },
-      row: function (x) { return '<tr><td style="padding-left:40px"><b>' + esc(x.it.num) + "</b>" + (x.it.title ? '<div class="muted" style="font-size:.85em">' + esc(x.it.title) + "</div>" : "") + "</td>" + LT.dwgCells(x.it.base) + "<td>" + esc(x.it.rev || "(latest)") + "</td><td>" + esc(x.rev) + revsMore(x) + "</td><td>" + esc(x.types.join(", ")) + '</td><td class="st ' + (x.lv == 0 ? "ok" : x.lv == 1 ? "warn" : "bad") + '">' + (x.lv == 0 ? "&#10004; " : x.lv == 1 ? "&#9888; " : "&#10006; ") + esc(stTxt(x)) + '</td><td class="muted">' + esc(x.notes.join(" \u00b7 ")) + "</td>" +
+      row: function (x) { return '<tr><td style="padding-left:40px"><b>' + esc(x.it.num) + "</b>" + (x.it.title ? '<div class="muted" style="font-size:.85em">' + esc(x.it.title) + "</div>" : "") + "</td>" + "<td>" + esc(x.it.rev || "(latest)") + "</td><td>" + esc(x.rev) + revsMore(x) + "</td><td>" + esc(x.types.join(", ")) + '</td><td class="st ' + (x.lv == 0 ? "ok" : x.lv == 1 ? "warn" : "bad") + '">' + (x.lv == 0 ? "&#10004; " : x.lv == 1 ? "&#9888; " : "&#10006; ") + esc(stTxt(x)) + '</td><td class="muted">' + esc(x.notes.join(" \u00b7 ")) + "</td>" +
         (R.hasF1 ? "<td>" + (x.f1 && x.f1.length ? esc(x.f1rev || "-") : '<span class="muted">&ndash;</span>') + "</td>" : "") + "</tr>"; },
       empty: '<div class="ok" style="padding:24px;font-weight:bold">&#10004; Nothing here.</div>' });
     if (filter == "all" && R.extra.length) $("res").insertAdjacentHTML("beforeend", '<div class="muted" style="padding:10px 4px 4px"><b>&#10133; ' + R.extra.length + " file(s) not on the checklist</b> &ndash; the card &ldquo;Not on the checklist&rdquo; lists them</div>");
     return; }
-  var t = ['<table class="grid"><tr><th>Drawing</th>' + LT.dwgHead() + "<th>Rev wanted</th><th>Found</th><th>Types</th><th>Result</th><th>Notes</th>" + (R.hasF1 ? "<th>Folder 1</th>" : "") + "</tr>"], shown = 0;
+  var t = ['<table class="grid"><tr><th>Drawing</th>' + "<th>Rev wanted</th><th>Found</th><th>Types</th><th>Result</th><th>Notes</th>" + (R.hasF1 ? "<th>Folder 1</th>" : "") + "</tr>"], shown = 0;
   if (filter != "extra") for (var r = 0; r < R.rows.length; r++) { var x = R.rows[r]; if (!inCard(x, filter)) continue; shown++;
-    t.push("<tr><td><b>" + esc(x.it.num) + "</b>" + (x.it.title ? '<div class="muted" style="font-size:.85em">' + esc(x.it.title) + "</div>" : "") + "</td>" + LT.dwgCells(x.it.base) + "<td>" + esc(x.it.rev || "(latest)") + "</td><td>" + esc(x.rev) + revsMore(x) + "</td><td>" + esc(x.types.join(", ")) + '</td><td class="st ' + (x.lv == 0 ? "ok" : x.lv == 1 ? "warn" : "bad") + '">' + (x.lv == 0 ? "&#10004; " : x.lv == 1 ? "&#9888; " : "&#10006; ") + esc(stTxt(x)) + "</td><td class=\"muted\">" + esc(x.notes.join(" · ")) + "</td>" +
+    t.push("<tr><td><b>" + esc(x.it.num) + "</b>" + (x.it.title ? '<div class="muted" style="font-size:.85em">' + esc(x.it.title) + "</div>" : "") + "</td>" + "<td>" + esc(x.it.rev || "(latest)") + "</td><td>" + esc(x.rev) + revsMore(x) + "</td><td>" + esc(x.types.join(", ")) + '</td><td class="st ' + (x.lv == 0 ? "ok" : x.lv == 1 ? "warn" : "bad") + '">' + (x.lv == 0 ? "&#10004; " : x.lv == 1 ? "&#9888; " : "&#10006; ") + esc(stTxt(x)) + "</td><td class=\"muted\">" + esc(x.notes.join(" · ")) + "</td>" +
       (R.hasF1 ? "<td>" + (x.f1 && x.f1.length ? esc(x.f1rev || "-") + (x.collect && x.collect.length && x.lv ? ' <span class="ok">&#128229; ' + x.collect.length + "</span>" : "") : '<span class="muted">&ndash;</span>') + "</td>" : "") + "</tr>"); }
   if (filter == "all" || filter == "extra" || filter == "name" || filter == "nm") for (var e = 0; e < R.extra.length; e++) { var f = R.extra[e], np = f.probs && f.probs.length; if (filter == "name" && !np || filter == "nm" && !f.amb || filter == "extra" && f.amb) continue; shown++;
     var ab = f.amb ? "Incorrect name \u2013 could be: " + f.amb.map(function (y) { return y.base; }).join(" or ") : "";
-    t.push("<tr><td>" + esc(f.name) + "</td>" + LT.dwgCells(f.base) + "<td></td><td>" + esc(f.rev) + "</td><td>" + esc(f.ext) + '</td><td class="st warn">' + (f.amb ? "&#9998; Which drawing?" : R.noList ? "&#10133; Not a drawing number" : R.midp ? "&#10133; Not in the MIDP" : "&#10133; Not on the checklist") + '</td><td class="muted">' + esc((f.rel ? f.rel + " \u00b7 " : "") + (ab ? ab + (np ? " \u00b7 " : "") : "") + (np ? "Name: " + f.probs[0] : "")) + "</td>" + (R.hasF1 ? "<td></td>" : "") + "</tr>"); }
+    t.push("<tr><td>" + esc(f.name) + "</td>" + "<td></td><td>" + esc(f.rev) + "</td><td>" + esc(f.ext) + '</td><td class="st warn">' + (f.amb ? "&#9998; Which drawing?" : R.noList ? "&#10133; Not a drawing number" : R.midp ? "&#10133; Not in the MIDP" : "&#10133; Not on the checklist") + '</td><td class="muted">' + esc((f.rel ? f.rel + " \u00b7 " : "") + (ab ? ab + (np ? " \u00b7 " : "") : "") + (np ? "Name: " + f.probs[0] : "")) + "</td>" + (R.hasF1 ? "<td></td>" : "") + "</tr>"); }
   if (R.hasPrev && (filter == "all" || filter == "crem")) for (var g0 = 0; g0 < R.removed.length; g0++) { var G0 = R.removed[g0]; shown++;
-    t.push("<tr><td><b>" + esc(G0.base) + "</b></td>" + LT.dwgCells(G0.base) + "<td></td><td>" + esc(G0.rev) + "</td><td>" + esc(G0.files.map(function (z) { return z.ext; }).join(", ")) + '</td><td class="st warn">&#10134; Gone since the earlier one</td><td class="muted">was in ' + esc(fso.GetFileName(cfg.prev)) + "</td>" + (R.hasF1 ? "<td></td>" : "") + "</tr>"); }
+    t.push("<tr><td><b>" + esc(G0.base) + "</b></td>" + "<td></td><td>" + esc(G0.rev) + "</td><td>" + esc(G0.files.map(function (z) { return z.ext; }).join(", ")) + '</td><td class="st warn">&#10134; Gone since the earlier one</td><td class="muted">was in ' + esc(fso.GetFileName(cfg.prev)) + "</td>" + (R.hasF1 ? "<td></td>" : "") + "</tr>"); }
   t.push("</table>");
   $("res").innerHTML = shown ? t.join("") : '<div class="ok" style="padding:24px;font-weight:bold">&#10004; Nothing here.</div>';
 }
@@ -369,7 +390,38 @@ function acts() {
   if (nOld) o += '<option value="old">&#128465; Move ' + nOld + " old revision" + (nOld == 1 ? "" : "s") + " out (_Superseded)</option>";
   o += '<option value="copygrp">&#128194; Sort into folders (Tower, Typology, file type, series, scope...)&hellip;</option><option disabled>&mdash; Report &mdash;</option><option value="copy">&#128203; Copy the result (email / Teams)</option><option value="xlsx">Excel report</option><option value="csv">CSV of every line</option><option value="log">&#128232; Log the complete drawings to Transmittal</option><option disabled>&mdash;</option><option value="save">&#9733; Save this check&hellip;</option>';
   $("actSel").innerHTML = o; $("acts").style.display = "flex";
+  var b = []; if (nFix) b.push('<button class="btn wide" data-act="fix">&#9998; Fix ' + nFix + " name" + (nFix == 1 ? "" : "s") + "</button>"); if (R.hasF1 && nCan) b.push('<button class="btn wide" data-act="collect">&#128229; Collect ' + nCan + " from Folder 1</button>");
+  if (nOld) b.push('<button class="btn wide" data-act="old">&#128465; Move ' + nOld + " old revision" + (nOld == 1 ? "" : "s") + " to _Superseded</button>");
+  $("fixBox").innerHTML = (b.length ? b.join("") : '<div class="ok small">&#10004; nothing to fix here</div>') + '<div class="row"><button class="btn small" data-act="copy">&#128203; Copy the result</button><button class="btn small" data-act="xlsx" style="margin-left:6px">Excel report</button></div>';
 }
+/* ---------- the right card: green = in the folder (any revision), red = still to come; 5/8 per Tower / Typology / Model ---------- */
+var OPENG = {};
+function segOn() { var sp = $("gSeg").getElementsByTagName("span"); for (var i = 0; i < sp.length; i++) sp[i].className = sp[i].getAttribute("data-v") == (cfg.grp || "") ? "on" : ""; }
+function grpOf(b) { if (!cfg.grp) return ""; var d = null; try { d = LT.dwgInfo(b); } catch (e) { } var v = d ? d[cfg.grp == "model" ? "short" : cfg.grp] : ""; return v || "(not in the MIDP)"; }
+function drawPg() { var G = {}, gord = [], D = 0, T = R.rows.length, i, h = [];
+  for (i = 0; i < R.rows.length; i++) { var r = R.rows[i], g = grpOf(r.it.base); if (!G[g]) { G[g] = { d: 0, t: 0, dn: [], td: [] }; gord.push(g); } G[g].t++; if (r.st == "Missing") G[g].td.push(r); else { G[g].d++; D++; G[g].dn.push(r); } }
+  gord.sort(function (p, q) { return /^\(/.test(p) ? 1 : /^\(/.test(q) ? -1 : p < q ? -1 : p > q ? 1 : 0; });
+  if (T) h.push('<div class="pbig">' + LT.pbar(D, T) + '<div class="pt"><b>All</b><span class="pgn' + (D == T ? " full" : "") + '">' + D + "/" + T + '</span><span class="pgp">' + LT.pct(D, T) + "%</span></div></div>");
+  if (cfg.grp && gord.length > 1) { h.push('<div style="margin-bottom:4px">'); for (i = 0; i < gord.length; i++) h.push('<span class="pch" data-gj="' + esc(gord[i]) + '">' + LT.pbar(G[gord[i]].d, G[gord[i]].t) + '<span class="pt">' + esc(gord[i]) + " <b>" + G[gord[i]].d + "/" + G[gord[i]].t + "</b></span></span>"); h.push("</div>"); }
+  var line = function (x, dn) { var tg = x.st == "OK" ? "" : x.st == "Missing" ? '<span class="why">still to come</span>' : '<span class="tag t-warn">' + esc(x.st) + "</span>";
+    return '<div class="pl2 ' + (dn ? "dn" : "td") + '" title="' + esc(x.it.title || "") + '">' + (dn ? "&#10004; " : "&#10006; ") + '<span class="n">' + esc(x.it.num) + "</span>" + (x.rev ? " <b>" + esc(x.rev) + "</b>" : "") + tg + "</div>"; };
+  for (i = 0; i < gord.length; i++) { var gn = gord[i], c = G[gn], op = !!OPENG[gn];
+    if (cfg.grp) h.push(LT.pgHead((cfg.grp == "tower" ? "Tower " : cfg.grp == "typo" ? "Typology " : "Model ") + esc(gn), c.d, c.t, ' data-g="' + esc(gn) + '"'));
+    for (var j = 0; j < c.td.length; j++) h.push(line(c.td[j], false));
+    var bad = [], okk = []; for (var q = 0; q < c.dn.length; q++) (c.dn[q].lv ? bad : okk).push(c.dn[q]);
+    for (q = 0; q < bad.length; q++) h.push(line(bad[q], true));
+    var show = op || !cfg.grp ? okk.length : 0; for (q = 0; q < show; q++) h.push(line(okk[q], true));
+    if (okk.length > show) h.push('<div class="pmore" data-g="' + esc(gn) + '">&#10004; ' + (okk.length - show) + " more OK &ndash; show</div>"); }
+  if (R.extra.length) { h.push('<div class="sl" style="margin-top:12px"><b>&#10133; ' + R.extra.length + " file(s) not on the checklist</b></div><div id=\"xL\">");
+    for (i = 0; i < R.extra.length && i < 400; i++) { var f = R.extra[i]; h.push('<div class="dl"><div class="l1">' + esc(f.name) + (f.amb ? '<span class="tag t-warn">which drawing?</span>' : "") + '</div><div class="l2">' + esc((f.rel ? f.rel + " \u00b7 " : "") + (f.amb ? "could be " + f.amb.map(function (y) { return y.base; }).join(" or ") : f.probs && f.probs.length ? "Name: " + f.probs[0] : R.midp ? "not in the MIDP" : "not on the checklist")) + "</div></div>"); }
+    h.push("</div>"); }
+  $("pgL").innerHTML = h.join("") || '<div class="muted" style="padding:14px 6px">Nothing on the list.</div>';
+  $("pgF").innerHTML = T ? "<b>" + D + "/" + T + "</b> of the list in the folder" + (T - D ? " &middot; <b>" + (T - D) + "</b> still to come" : " &middot; &#10004; all there") : ""; }
+$("gSeg").onclick = function (e) { e = e || window.event; var t = e.target || e.srcElement, v = t.getAttribute && t.getAttribute("data-v"); if (v == null) return; cfg.grp = v; OPENG = {}; save(); segOn(); if (R) drawPg(); };
+$("pgL").onclick = function (e) { e = e || window.event; var t = e.target || e.srcElement, g = LT.up(t, "data-g"), jj = LT.up(t, "data-gj");
+  if (jj) { var all = $("pgL").getElementsByTagName("div"), v = jj.getAttribute("data-gj"); for (var i = 0; i < all.length; i++) if (all[i].className == "pgh" && all[i].getAttribute("data-g") == v) { all[i].scrollIntoView(); break; } return; }
+  if (g) { var gv = g.getAttribute("data-g"); OPENG[gv] = !OPENG[gv]; drawPg(); } };
+$("fixBox").onclick = function (e) { e = e || window.event; var t = LT.up(e.target || e.srcElement, "data-act"); if (t) doAction(t.getAttribute("data-act")); };
 /* rename the near-match files to the drawing number (+ the revision when the name had one) */
 function fixNames() {
   if (!R) return; var todo = []; for (var i = 0; i < R.rows.length; i++) for (var k = 0; k < R.rows[i].near.length; k++) todo.push(R.rows[i].near[k]);
@@ -469,7 +521,7 @@ $("cards").onclick = function (e) { var c = LT.up(e ? e.target : window.event.sr
 $("bSaved").onclick = function (e) { var a2 = at(this); savedMenu(a2[0] - 120, a2[1]); (e || window.event).cancelBubble = true; };
 $("pCancel").onclick = function () { $("pasteDlg").style.display = "none"; };
 $("pOk").onclick = function () { var ls = $("pText").value.split(/\r?\n/), o = []; for (var i = 0; i < ls.length; i++) if (LT.trim(ls[i])) o.push(LT.trim(ls[i])); if (!o.length) return; cfg.src = { kind: "paste", lines: o }; save(); show(); $("pasteDlg").style.display = "none"; };
-function look() { LT.applyLook(LT.GRP_CSS.concat(["#busy{background:{panel};border:1px solid {line};border-radius:{r2}px;box-shadow:0 10px 30px rgba(0,0,0,.18)}#busy .bsp{border-color:{line};border-top-color:{accent}}#busyF{color:{muted};border-top:1px solid {line}}", ".num{background:{accent};color:{accText};border-radius:{rc}px}", "#res{background:{panel}}", "#qty{border-bottom:1px solid {line}}", ".pill{background:{panel};border:1px solid {line};color:{text}}.pill:hover{border-color:{accent}}.pill.ghost{background:transparent}.tb{border-bottom:1px solid {line}}.tb2{border-bottom:1px solid {line};background:{panel}}.tb2 select{border:1px solid {line};background:{bg}}", "#cards .cd b{color:{text}}#cards .cd.c-bad b{color:{bad}}#cards .cd.c-warn b{color:{warn}}#cards .cd.c-ok b{color:{ok}}#cards .cd.on{color:{accent}}",
+function look() { LT.applyLook(LT.VIEW_LOOK.concat(LT.GRP_CSS, ["#busy{background:{panel};border:1px solid {line};border-radius:{r2}px;box-shadow:0 10px 30px rgba(0,0,0,.18)}#busy .bsp{border-color:{line};border-top-color:{accent}}#busyF{color:{muted};border-top:1px solid {line}}", ".num{background:{accent};color:{accText};border-radius:{rc}px}",  ".pill{background:{panel};border:1px solid {line};color:{text}}.pill:hover{border-color:{accent}}.pill.ghost{background:transparent}.tb2{border:1px solid {line};border-radius:{r2}px;background:{panel}}.tb2 select{border:1px solid {line};background:{bg}}", "#cards .cd b{color:{text}}#cards .cd.c-bad b{color:{bad}}#cards .cd.c-warn b{color:{warn}}#cards .cd.c-ok b{color:{ok}}#cards .cd.on{color:{accent}}",
   "#saved .sv{display:inline-block;margin:0 8px 6px 0;padding:5px 8px 5px 14px;border-radius:99px;cursor:pointer;font-weight:600;background:{panel};border:1px solid {line};vertical-align:middle}#saved .sv:hover{border-color:{accent}}#saved .sv.on{background:{pill};color:{pillText};border-color:{pill}}#saved .sv small{font-weight:400;opacity:.75;margin-left:6px}#saved .sv i{font-style:normal;margin-left:8px;opacity:.45;font-size:.85em;padding:0 4px}#saved .sv i:hover{opacity:1;color:{bad}}",
   ".cd{background:{panel};border:{bw}px solid {line};border-radius:{r}px}.cd:hover{border-color:{accent}}.cd.on{box-shadow:inset 0 -3px 0 {accent};border-color:{accent}}.cd.c-ok b{color:{ok}}.cd.c-bad b{color:{bad}}.cd.c-warn b{color:{warn}}.cd.c-zero b{color:{muted}}"])); }
 window.ltTheme = function () { look(); render(); };

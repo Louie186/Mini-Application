@@ -886,8 +886,12 @@ var LT = (function () {
     return o; };
 
   /* ---------- version + "What's new" (shown once after an update; newest first) ---------- */
-  L.VERSION = "2026.12.45";
+  L.VERSION = "2026.12.46";
   L.WHATS_NEW = [
+    { v: "2026.12.46", items: [
+      "Check: new layout like Sort & copy - steps 1 to 4 on the left (folders, checklist, options + Check, fix & report), the checklist card in the middle",
+      "Check: right card \"In the folder\" - green / red bars with 5/8 and % by Tower | Typology | Model | None; red = still to come, wrong revision / missing type flagged on the green lines, the OK ones fold away; files not on the checklist listed below",
+      "Check: step 4 has the fix buttons (Fix names, Collect from Folder 1, old revisions to _Superseded) + Copy the result / Excel report; the table lost its Tower · Typology · Model column (the bars show it) so Result and Notes fit"] },
     { v: "2026.12.45", items: [
       "Quick check: new layout like Sort & copy - steps 1 to 4 on the left (folders, check against, what to check, tidy up), two cards on the right",
       "Quick check: right card = the MIDP / My set with green / red bars and 5/8 + % - switch Tower | Typology | Model | None; red = still to come, the done ones fold away (click to show)",

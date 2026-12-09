@@ -886,8 +886,12 @@ var LT = (function () {
     return o; };
 
   /* ---------- version + "What's new" (shown once after an update; newest first) ---------- */
-  L.VERSION = "2026.12.43";
+  L.VERSION = "2026.12.44";
   L.WHATS_NEW = [
+    { v: "2026.12.44", items: [
+      "Sort & copy: From card \"Files | Drawings\" - one line per drawing: its file types (DWG NWC PDF), how many revisions (\"3 revs T0 · T1 · T2\", the latest in green) and how many files; click a drawing = all its files",
+      "Sort & copy: progress bars - green = the drawing is already in the Into folder, red = still to come; every folder (Tower / Typology / Model...) shows 5/8 and the %",
+      "Sort & copy: step 3 \"Progress against\": the drawings in From, a My set, a pasted list (or no bars); lists you sort by count too. Chips at the top (1BRA 7/8 · All 12/19)"] },
     { v: "2026.12.43", items: [
       "Find: pick the files to copy like My sets - click a file, Ctrl+click to add, Shift+click for a range, click a drawing for all its files; Ctrl+A all, Esc none",
       "Find: the button copies the picked files (\"Copy the 5 picked files\"); nothing picked = all the files shown"] },
@@ -1277,6 +1281,16 @@ var LT = (function () {
   L.grpAll = function (box, open) { var O = box.__grpO || (box.__grpO = {}), rows = box.getElementsByTagName("tr"); for (var i = 0; i < rows.length; i++) { var k = rows[i].getAttribute("data-gk"); if (k) O[k] = !!open; } L.grpShow(box); };
   L.GRP_CSS = ["tr.grow td{cursor:pointer;background:{panel}}tr.grow.lv0 td{background:{accSoft}}tr.grow:hover td{color:{accent}}tr.grow.gmiss td{background:{warnSoft}}.gar{display:inline-block;width:16px;color:{accent};font-size:11px}.gkd{font-size:11px;color:{muted}}.gct{font-size:12px;color:{muted};margin:0 6px}",
     ".gbar2{display:inline-block;width:90px;height:7px;border-radius:4px;background:{chip};vertical-align:middle;overflow:hidden;margin-right:6px}.gbar2 i{display:block;height:100%;background:{ok}}.gok2{color:{ok};font-weight:bold;font-size:12px}.gw2{color:{warn};font-weight:bold;font-size:12px}.gb2{color:{bad};font-weight:bold;font-size:12px}"];
+  /* the Folder Check layout (core/lt-view.css): side panel + cards + green/red bars with 5/8 */
+  L.VIEW_LOOK = [".vw .sc,.vw .card2{background:{panel};border:1px solid {line};border-radius:{r2}px}.vw .num{background:{accent};color:{accText};border-radius:{rc}px}.vw .ch{background:{bg};border-bottom:1px solid {line}}.vw .cf{border-top:1px solid {line};color:{muted}}.vw .sl{color:{muted}}",
+    ".vw .dl{border-bottom:1px solid {line}}.vw .dl.sel{background:{accSoft}}.vw .dl .l2{color:{muted}}.vw .tag{border-radius:{rc}px}.vw .t-ok{background:{okSoft};color:{ok}}.vw .t-warn{background:{warnSoft};color:{warn}}.vw .t-bad{background:{badSoft};color:{bad}}.vw .t-mu{background:{chip};color:{muted}}.vw .dwt{border-radius:{r}px;background:{chip};color:{muted}}.vw .dwt.no{background:{badSoft};color:{bad}}",
+    ".vw .pbg{background:{panel}}.vw .pbg b{background:{bad};opacity:.16}.vw .pbg i{background:{ok};opacity:.26}.vw .pgh{border:1px solid {line};border-radius:{r}px}.vw .pgh .ct{color:{muted}}.vw .pgn.full{color:{ok}}.vw .pbig,.vw .pch{border:1px solid {line};border-radius:{r}px}.vw .pch.all{border-color:{text};font-weight:bold}",
+    ".vw .pl2.dn,.vw .pl2.dn .n{color:{ok}}.vw .pl2.td,.vw .pl2.td .n{color:{bad}}.vw .pl2 .why{color:{muted}}.vw .pmore{color:{ok}}.vw .pmore:hover{text-decoration:underline}.vw .vseg{border:1px solid {line};border-radius:{r}px}.vw .vseg span.on{background:{accent};color:{accText};font-weight:bold}"];
+  /* the bar behind a row: d of t done -> green d/t, red the rest */
+  L.pbar = function (d, t) { var p = t ? Math.round(d * 100 / t) : 0; return '<span class="pbg"><b style="left:' + p + '%"></b><i style="width:' + p + '%"></i></span>'; };
+  L.pct = function (d, t) { return t ? Math.round(d * 100 / t) : 0; };
+  /* a heading row with its bar: name, "8 drawings", 5/8 and % */
+  L.pgHead = function (name, d, t, attrs) { return '<div class="pgh"' + (attrs || "") + ">" + L.pbar(d, t) + '<span class="nm">' + name + '</span><span class="ct">' + t + " drawing" + (t == 1 ? "" : "s") + '</span><span class="pgn' + (t && d == t ? " full" : "") + '">' + d + "/" + t + '</span><span class="pgp">' + L.pct(d, t) + "%</span></div>"; };
   L.dwgInfo = function (name) {
     var now = L.now(); if (!DWG || now - DWG.at > 4000) { var R = null; try { R = L.register(); } catch (e) { } DWG = { R: R, at: now, c: {} }; }
     if (!DWG.R || !name) return null; var k = ("" + name).toUpperCase(); if (DWG.c.hasOwnProperty(k)) return DWG.c[k];

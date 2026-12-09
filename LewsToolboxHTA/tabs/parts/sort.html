@@ -67,6 +67,15 @@
 .ddm .btn{display:block;width:100%;text-align:left;margin:2px 0;border:0;background:transparent;box-shadow:none}
 #tree{font-size:.95em}
 .tf{padding:3px 0;white-space:nowrap}
+.tf.pg{display:flex;align-items:center;position:relative;z-index:0;margin:3px 0;padding:3px 8px 3px 0}.tf.pg>.pbg{position:absolute;top:0;bottom:0;right:0;z-index:-1}
+.pbg{overflow:hidden}.pbg b,.pbg i{position:absolute;left:0;top:0;bottom:0}.pbg b{right:0;left:0}.pgn{font-weight:bold;margin-left:auto;padding-left:10px;font-family:"Segoe UI",Arial,sans-serif}.pgp{font-size:11px;width:38px;text-align:right;flex:none}
+.tcm{padding:1px 0;white-space:nowrap;font-family:Consolas,monospace;font-size:.88em}.tcm .why{font-family:"Segoe UI",Arial,sans-serif;font-size:.85em;margin-left:6px}
+#pgTop{padding:2px 0 4px}#pgTop .pgl{font-size:.85em;margin-bottom:4px}.pch{display:inline-block;position:relative;margin:0 6px 4px 0;font-size:12px;white-space:nowrap;overflow:hidden}.pch .pbg{position:absolute;left:0;top:0;bottom:0;right:0}.pch .pt{position:relative;padding:3px 10px;display:inline-block}
+.pbig{position:relative;margin:4px 0 6px;overflow:hidden}.pbig .pbg{position:absolute;left:0;top:0;bottom:0;right:0}.pbig .pt{position:relative;display:flex;align-items:center;padding:6px 10px}.pbig .pt .nm{flex:1 1 0px;width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vseg{display:inline-flex;flex:none;margin-right:6px;overflow:hidden}.vseg span{padding:2px 9px;cursor:pointer;font-size:12px;white-space:nowrap}
+.ff.dw .fn{display:flex;align-items:center}.ff.dw .fn .nm{flex:1 1 0px;width:0;overflow:hidden;text-overflow:ellipsis;font-weight:bold}
+.dwt{display:inline-block;flex:none;min-width:28px;text-align:center;font-size:10px;font-weight:bold;text-transform:uppercase;padding:0 5px;margin-left:4px;font-family:"Segoe UI",Arial,sans-serif}
+.rvl{font-size:.8em;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tf .ar{display:inline-block;width:16px;cursor:pointer;text-align:center;font-size:11px}
 .tf input.fnm{height:24px;width:260px;margin:0 6px 0 0;font-family:Consolas,monospace}
 .tf .cnt{font-size:.85em}
@@ -115,6 +124,7 @@
         <button class="btn" id="bDest">&#128194; Pick a folder...</button>
         <button class="btn" id="bHere" title="Make the folders inside the folder you sort (Move tidies it, Copy keeps the files at the top too)">&#8627; Here, in the same folder</button></span></span>
       <div class="path" id="destLbl" style="margin:0 0 0 8px;flex:1 1 auto"></div></div>
+    <div class="row"><span class="muted small" style="margin-right:6px;flex:none">Progress against:</span><button class="btn small" id="bTgt" title="Which drawings should end up in the Into folder - green = there already, red = still to come" style="flex:1 1 0px;width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left"></button></div>
     <div class="row seg"><label id="lCopy"><input type="radio" name="mv" id="mCopy" checked> Copy <span class="muted small">(safe)</span></label><label id="lMove"><input type="radio" name="mv" id="mMove"> Move</label></div>
     <button class="btn primary wide" id="bGo">&#9654; Check, then copy</button>
     <button class="btn wide" id="bUndo" style="display:none;margin-top:6px">&#8630; Undo last run</button>
@@ -126,13 +136,13 @@
       <button class="btn" id="bOpenAll">&#9662; Open all folders</button><button class="btn" id="bShutAll">&#9656; Close all folders</button>
       <button class="btn" id="bNames" title="Every folder name back to its value">&#8634; Names back to normal</button><button class="btn" id="bUnpin" style="display:none" title="Files you dragged go back to the sorting"></button></span></span></div>
   <div id="cards">
-    <div class="card2" id="cF" data-card="F"><div class="ch"><b>From</b><span class="path" id="fromLbl"></span><input type="text" id="flt" placeholder="filter..."></div><div class="cl" id="fromL"></div><div class="cf muted" id="fromF"></div></div>
+    <div class="card2" id="cF" data-card="F"><div class="ch"><b>From</b><span class="path" id="fromLbl"></span><span class="vseg" id="fromSeg" title="One line per file, or one line per drawing (all its file types and revisions)"><span data-v="0">Files</span><span data-v="1">Drawings</span></span><input type="text" id="flt" placeholder="filter..."></div><div class="cl" id="fromL"></div><div class="cf muted" id="fromF"></div></div>
     <div id="mid">
       <button class="btn primary" data-op="copy|F">Copy &rarr;</button><button class="btn" data-op="move|F">Move &rarr;</button>
       <div id="midBack"><div style="height:14px"></div><button class="btn" data-op="copy|I">&larr; Copy</button><button class="btn" data-op="move|I">&larr; Move</button></div>
       <div class="muted small" style="text-align:center;margin-top:8px">or drag across</div>
     </div>
-    <div class="card2" id="cI" data-card="I"><div class="ch"><b>Into</b><span class="path" id="intoLbl"></span><button class="btn small" id="bUpI" title="One folder up">&#8593;</button><button class="btn small" id="bDestI" title="Pick the folder">&#128194;</button></div><div class="cl" id="res"><div id="tree"></div></div><div class="cf muted" id="intoF"></div></div>
+    <div class="card2" id="cI" data-card="I"><div class="ch"><b>Into</b><span class="path" id="intoLbl"></span><button class="btn small" id="bUpI" title="One folder up">&#8593;</button><button class="btn small" id="bDestI" title="Pick the folder">&#128194;</button></div><div class="cl" id="res"><div id="pgTop"></div><div id="tree"></div></div><div class="cf muted" id="intoF"></div></div>
   </div>
   <div id="plan"><div id="planH"></div><div id="planL"></div></div>
  </div>
@@ -197,7 +207,7 @@ function ruleOf(C, f) { var n = U(f.name); for (var i = 0; i < (C.rules || []).l
 
 /* ---------- read the folder (a little at a time, with the "still working" box) ---------- */
 function splitRev(stem) { var m = /^(.*?)[-_ ]((?:[A-Z]{1,2}\d{1,3})|(?:\d{2}))$/i.exec(stem); return m && /\d/.test(m[1]) && /[-_]/.test(m[1]) ? { base: m[1], rev: m[2].toUpperCase() } : { base: stem, rev: "" }; }
-function read() { if (scanning) return; FILES = []; LCACHE = {}; SEL = {}; DIRC = {}; if (!cfg.folder || !fso.FolderExists(cfg.folder)) { draw(); return; }
+function read() { if (scanning) return; FILES = []; LCACHE = {}; SEL = {}; DIRC = {}; DONEC = null; if (!cfg.folder || !fso.FolderExists(cfg.folder)) { draw(); return; }
   scanning = true; stopNow = false; busy.t0 = LT.now(); var queue = [{ d: cfg.folder, rel: "" }], nD = 0;
   var step = function () { var t = LT.now(), q = null;
     while (queue.length && LT.now() - t < 150) { q = queue[0];
@@ -231,10 +241,12 @@ function picked() { var ty = {}, any = false, a = (LT.trim($("types").value) || 
   var o = []; for (i = 0; i < L.length; i++) if (best[key(L[i])] === L[i]) o.push(L[i]); return o; }
 function folderName(lv, val, G) { var k = lv.id + (lv.opt != null ? "/" + lv.opt : "") + ":" + val, c = cfg.names[k]; return clean(c != null && c !== "" ? c : val || G.none || "Others"); }
 function pathOf(f) { var pn = pinOf(f); if (pn) { var o = []; for (var z = 0; z < pn.length; z++) o.push({ lv: { id: "pin" }, val: pn[z], name: pn[z], pin: true }); return o; } var p = []; for (var i = 0; i < cfg.levels.length; i++) { var lv = cfg.levels[i], G = gById(lv.id); if (!G) continue; var v = LT.trim("" + (G.get(f, lv.opt) || "")); p.push({ lv: lv, val: v, name: folderName(lv, v, G) }); } return p; }
-function tree() { var root = { kids: {}, order: [], files: [], n: 0 }, L = picked();
+function tree(PG) { var root = { kids: {}, order: [], files: [], n: 0 }, L = picked();
   for (var i = 0; i < L.length; i++) { var p = pathOf(L[i]), node = root; node.n++;
     for (var j = 0; j < p.length; j++) { var nm = p[j].name, key = nm.toUpperCase(); if (!node.kids[key]) { node.kids[key] = { name: nm, val: p[j].val, lv: p[j].lv, kids: {}, order: [], files: [], n: 0, path: (node.path ? node.path + "\\" : "") + nm }; node.order.push(key); } node = node.kids[key]; node.n++; }
     node.files.push(L[i]); }
+  if (PG) for (var pi = 0; pi < PG.items.length; pi++) { var it = PG.items[pi]; if (it.f) continue; var pp = pathOf(it.ps), nn = root;
+      for (var pj = 0; pj < pp.length; pj++) { var pk = pp[pj].name.toUpperCase(); if (!nn.kids[pk]) { nn.kids[pk] = { name: pp[pj].name, val: pp[pj].val, lv: pp[pj].lv, kids: {}, order: [], files: [], n: 0, path: (nn.path ? nn.path + "\\" : "") + pp[pj].name }; nn.order.push(pk); } nn = nn.kids[pk]; } }
   var X = cfg.extra || []; for (var e = 0; e < X.length; e++) { var ps = X[e].split("\\"), nd = root; for (var y = 0; y < ps.length; y++) { var ky = ps[y].toUpperCase(); if (!nd.kids[ky]) { nd.kids[ky] = { name: ps[y], val: ps[y], lv: { id: "pin" }, kids: {}, order: [], files: [], n: 0, path: (nd.path ? nd.path + "\\" : "") + ps[y], mine: true }; nd.order.push(ky); } nd = nd.kids[ky]; } }
   var srt = function (n) { n.order.sort(function (a, b) { var x = n.kids[a].name, y = n.kids[b].name, nx = parseFloat(x), ny = parseFloat(y); if (!isNaN(nx) && !isNaN(ny) && nx != ny) return nx - ny; return x < y ? -1 : x > y ? 1 : 0; }); for (var i = 0; i < n.order.length; i++) srt(n.kids[n.order[i]]); }; srt(root);
   return root; }
@@ -261,18 +273,104 @@ function draw() { var A = allGroupings(), on = {}, i, h = []; DIRC = {};
   $("bUndo").style.display = (cfg.last || []).length ? "" : "none";
   drawTree(); }
 var NF = 0;
-function drawSorted() { NF = 0;
-  if (!cfg.folder || !FILES.length) { $("tree").innerHTML = '<div class="muted" style="padding:20px;line-height:1.7">The folders to be made show here.</div>'; return; }
-  var R = tree(), h = [], nF = 0;
+function drawSorted() { NF = 0; var PG = progress();
+  if (!cfg.folder || (!FILES.length && !(PG && PG.items.length))) { $("tree").innerHTML = '<div class="muted" style="padding:20px;line-height:1.7">The folders to be made show here.</div>'; return; }
+  var R = tree(PG), h = [], nF = 0;
   var walk = function (n, dep) { for (var i = 0; i < n.order.length; i++) { var k = n.kids[n.order[i]], op = OPEN[k.path] !== false && (OPEN[k.path] || dep < 1); nF++;
       var dflt = clean(k.val || (gById(k.lv.id) || {}).none || "Others");
       var byHand = k.lv.id == "pin";
-      h.push('<div class="tf" data-path="' + esc(k.path) + '" style="padding-left:' + (dep * 22) + 'px"><span class="ar" data-op2="' + esc(k.path) + '">' + (op ? "&#9660;" : "&#9654;") + '</span>&#128193; <input type="text" class="fnm" ' + (byHand ? 'readonly title="Your own folder (by hand)"' : 'data-nm="' + esc(k.lv.id + (k.lv.opt != null ? "/" + k.lv.opt : "") + ":" + k.val) + '" title="Type to rename this folder (' + esc(dflt) + ')"') + ' value="' + esc(k.name) + '"><span class="cnt muted">' + k.n + " file" + (k.n == 1 ? "" : "s") + '</span> <span class="tfa" data-add="' + esc(k.path) + '" title="A new folder inside this one">&#10010;</span>' + (k.mine ? ' <span class="tfa" data-xf="' + esc(k.path) + '" title="Remove this folder of yours (files dragged into it go back to the sorting)">&#10005;</span>' : "") + "</div>");
-      if (op) { walk(k, dep + 1); fileRows(k.files, dep + 1); } } };
-  var fileRows = function (fs, dep) { for (var j = 0; j < fs.length && j < 200; j++) { var fj = fs[j], pj = !!pinOf(fj), tg = tagOf(fj); h.push('<div class="tfl' + (SEL[fj.full] ? " sel" : "") + (pj ? " pin" : "") + '" data-fp="' + esc(fj.full) + '" style="padding-left:' + (dep * 22 + 22) + 'px" title="Drag onto a folder (Ctrl / Shift for many)">' + (pj ? '<span data-unpin="1" title="Put by hand - click to give it back to the sorting">&#9995;</span> ' : "") + esc(fj.name) + (tg ? '<span class="tg t-' + tg.c + '">' + tg.t + "</span>" : "") + "</div>"); } if (fs.length > 200) h.push('<div class="tfl muted" style="padding-left:' + (dep * 22 + 22) + 'px">... and ' + (fs.length - 200) + " more</div>"); };
-  walk(R, 0); if (R.files.length && R.order.length) h.push('<div class="tf muted small" style="padding-top:8px">Not in a folder &ndash; straight into ' + esc(fso.GetFileName(cfg.dest || "") || "the folder") + ":</div>"); fileRows(R.files, 0);
+      var pc = PG && PG.nodes[k.path.toUpperCase()], pct = pc ? Math.round(pc.d * 100 / pc.t) : 0;
+      h.push('<div class="tf' + (pc ? " pg" : "") + '" data-path="' + esc(k.path) + '" style="padding-left:' + (dep * 22 + (pc ? 6 : 0)) + 'px"' + (pc ? ' title="' + pc.d + " of " + pc.t + ' drawings already in the Into folder"' : "") + '>' + (pc ? '<span class="pbg" style="left:' + (dep * 22) + 'px"><b style="left:' + pct + '%"></b><i style="width:' + pct + '%"></i></span>' : "") + '<span class="ar" data-op2="' + esc(k.path) + '">' + (op ? "&#9660;" : "&#9654;") + '</span>&#128193; <input type="text" class="fnm" ' + (byHand ? 'readonly title="Your own folder (by hand)"' : 'data-nm="' + esc(k.lv.id + (k.lv.opt != null ? "/" + k.lv.opt : "") + ":" + k.val) + '" title="Type to rename this folder (' + esc(dflt) + ')"') + ' value="' + esc(k.name) + '"><span class="cnt muted">' + k.n + " file" + (k.n == 1 ? "" : "s") + '</span> <span class="tfa" data-add="' + esc(k.path) + '" title="A new folder inside this one">&#10010;</span>' + (k.mine ? ' <span class="tfa" data-xf="' + esc(k.path) + '" title="Remove this folder of yours (files dragged into it go back to the sorting)">&#10005;</span>' : "") + (pc ? '<span class="pgn' + (pc.d == pc.t ? " full" : "") + '">' + pc.d + "/" + pc.t + '</span><span class="pgp muted">' + pct + "%</span>" : "") + "</div>");
+      if (op) { walk(k, dep + 1); fileRows(k.files, dep + 1); comeRows(k.path, dep + 1); } } };
+  var comeRows = function (path, dep) { var L = PG && PG.leaf[path.toUpperCase()]; if (!L) return; var nd = 0;
+    for (var c = 0; c < L.length; c++) { var it = L[c]; if (it.f) continue; if (it.done) { nd++; continue; } h.push('<div class="tcm td" style="padding-left:' + (dep * 22 + 22) + 'px">&#10006; ' + esc(it.num) + '<span class="why">still to come</span></div>'); }
+    if (nd) h.push('<div class="tcm dn" style="padding-left:' + (dep * 22 + 22) + 'px">&#10004; ' + nd + ' more of the list already there</div>'); };
+  var fileRows = function (fs, dep) { for (var j = 0; j < fs.length && j < 200; j++) { var fj = fs[j], pj = !!pinOf(fj), tg = tagOf(fj); h.push('<div class="tfl' + (SEL[fj.full] ? " sel" : "") + (pj ? " pin" : "") + (PG ? (PG.D.hasOwnProperty(fileDk(fj)) ? " dn" : " td") : "") + '" data-fp="' + esc(fj.full) + '" style="padding-left:' + (dep * 22 + 22) + 'px" title="Drag onto a folder (Ctrl / Shift for many)">' + (pj ? '<span data-unpin="1" title="Put by hand - click to give it back to the sorting">&#9995;</span> ' : "") + esc(fj.name) + (tg ? '<span class="tg t-' + tg.c + '">' + tg.t + "</span>" : "") + "</div>"); } if (fs.length > 200) h.push('<div class="tfl muted" style="padding-left:' + (dep * 22 + 22) + 'px">... and ' + (fs.length - 200) + " more</div>"); };
+  walk(R, 0); comeRows("", 0); if (R.files.length && R.order.length) h.push('<div class="tf muted small" style="padding-top:8px">Not in a folder &ndash; straight into ' + esc(fso.GetFileName(cfg.dest || "") || "the folder") + ":</div>"); fileRows(R.files, 0);
   $("tree").innerHTML = h.join(""); var np = 0; for (var pk in (cfg.pins || {})) if (cfg.pins.hasOwnProperty(pk)) np++; $("bUnpin").style.display = np ? "" : "none"; $("bUnpin").innerHTML = "&#9995; " + np + " by hand &ndash; clear";
   NF = nF; }
+
+/* ---------- progress: the drawings that should end up in Into - green = there already (any revision), red = still to come; bars with 5/8 on every folder ---------- */
+var DONEC = null, PGL = null;
+function dkey(s) { return U(s).replace(/[^A-Z0-9]/g, ""); }
+function fileDk(f) { return dkey(f.base); }
+/* every drawing already in the Into folder (and its folders - not the _Superseded ones) */
+function doneIdx() { if (!cfg.dest) return {}; if (DONEC && DONEC.dest == cfg.dest) return DONEC.m; var m = {}, q = [cfg.dest], n = 0;
+  try { while (q.length && n < 30000) { var d = q.shift(); if (!fso.FolderExists(d)) continue; var fo = fso.GetFolder(d);
+      for (var e = new Enumerator(fo.Files); !e.atEnd(); e.moveNext()) { var nm = "" + e.item().Name, i = nm.lastIndexOf("."), sp = splitRev(i > 0 ? nm.substring(0, i) : nm), k = dkey(sp.base); n++; if (!m[k]) m[k] = []; if (sp.rev && m[k].indexOf(sp.rev) < 0) m[k].push(sp.rev); }
+      for (var sf = new Enumerator(fo.SubFolders); !sf.atEnd(); sf.moveNext()) { var x = sf.item(); if (!(x.Attributes & 2) && !/^_/.test("" + x.Name)) q.push("" + x.Path); } } } catch (er) { }
+  DONEC = { dest: cfg.dest, m: m }; return m; }
+/* the numbers of a "Folders from lists" grouping */
+function listNums(C) { var o = [], rs = setsNow();
+  for (var i = 0; i < (C.lists || []).length; i++) { var Lx = C.lists[i];
+    if (Lx.set && rs) { for (var j = 0; j < rs.S.length; j++) if (rs.S[j].id == Lx.set) { var ks = rs.S[j].keys || []; for (var q = 0; q < ks.length; q++) { var d = null; try { d = rs.R.find(ks[q]); } catch (e) { } o.push(d ? d.number : ks[q]); } } }
+    else o = o.concat(Lx.nums || []); } return o; }
+/* your list: the checklist picked in step 3, and the drawings of any list grouping you sort by; none = the drawings in From */
+function tgtNums() { var t = cfg.target || {}, o = { nums: [], names: [] };
+  if (t.kind == "none") return null;
+  if (t.kind == "set") { var rs = setsNow(); if (rs) for (var j = 0; j < rs.S.length; j++) if (rs.S[j].id == t.set) { var ks = rs.S[j].keys || []; for (var q = 0; q < ks.length; q++) { var d = null; try { d = rs.R.find(ks[q]); } catch (e) { } o.nums.push(d ? d.number : ks[q]); } o.names.push("My set \u201c" + rs.S[j].name + "\u201d"); } }
+  else if (t.kind == "nums" && (t.nums || []).length) { o.nums = t.nums.slice(0); o.names.push("your pasted list"); }
+  for (var i = 0; i < cfg.levels.length; i++) for (var c = 0; c < cfg.custom.length; c++) if (cfg.custom[c].id == cfg.levels[i].id && cfg.custom[c].kind == "list") { o.nums = o.nums.concat(listNums(cfg.custom[c])); o.names.push("the lists of \u201c" + cfg.custom[c].name + "\u201d"); }
+  return o; }
+function progress() { PGL = null; if (!cfg.dest || (!sortMode() && isHere())) return null; var T = tgtNums(); if (!T) return null;
+  var D = doneIdx(), Lp = picked(), byk = {}, seen = {}, items = [], i;
+  for (i = 0; i < Lp.length; i++) { var k0 = fileDk(Lp[i]); if (!byk[k0]) byk[k0] = Lp[i]; }
+  var add = function (num, f) { var k = f ? fileDk(f) : dkey(nk(num)); if (!k || seen[k]) return; seen[k] = 1; var fx = f || byk[k] || null;
+    var ps = fx || { name: num, stem: num, base: nk(num), ext: "", rev: "", info: LT.dwgInfo(num), full: "" };
+    items.push({ k: k, num: fx ? (fx.info && fx.info.number) || fx.base : LT.trim(num), f: fx, ps: ps, done: D.hasOwnProperty(k), revs: D[k] || [] }); };
+  var fromList = T.nums.length > 0;
+  if (fromList) for (i = 0; i < T.nums.length; i++) add(T.nums[i]); else for (i = 0; i < Lp.length; i++) add(null, Lp[i]);
+  var nodes = {}, leaf = {}, d = 0;
+  for (i = 0; i < items.length; i++) { var it = items[i], p = sortMode() ? pathOf(it.ps) : [], a = ""; if (it.done) d++;
+    for (var j = 0; j < p.length; j++) { a = a ? a + "\\" + p[j].name : p[j].name; var K = a.toUpperCase(), nd = nodes[K] || (nodes[K] = { d: 0, t: 0, name: p[j].name, dep: j }); nd.t++; if (it.done) nd.d++; }
+    (leaf[a.toUpperCase()] || (leaf[a.toUpperCase()] = [])).push(it); }
+  return (PGL = { items: items, nodes: nodes, leaf: leaf, d: d, t: items.length, D: D, fromList: fromList, name: fromList ? T.names.join(" + ") : "the drawings in From" }); }
+function pbar(d, t) { var p = t ? Math.round(d * 100 / t) : 0; return '<span class="pbg"><b style="left:' + p + '%"></b><i style="width:' + p + '%"></i></span>'; }
+/* the top of the Into card: your list, a chip per folder of the first level, All */
+function drawPg() { var PG = PGL, b = $("pgTop"); if (!PG || !PG.t) { b.innerHTML = ""; b.style.display = "none"; return; } b.style.display = "";
+  var pct = Math.round(PG.d * 100 / PG.t), dn = esc(fso.GetFileName(cfg.dest) || cfg.dest), h = ['<div class="pgl muted">Your list: <b class="tx">' + esc(PG.name) + "</b> &middot; " + PG.t + " drawing" + (PG.t == 1 ? "" : "s") + " &middot; green = already in " + dn + ", red = still to come</div>"];
+  if (sortMode()) { var top = []; for (var k in PG.nodes) if (PG.nodes.hasOwnProperty(k) && !PG.nodes[k].dep) top.push(PG.nodes[k]); top.sort(function (a, c) { return a.name < c.name ? -1 : 1; });
+    h.push("<div>"); for (var i = 0; i < top.length && i < 30; i++) h.push('<span class="pch" title="' + top[i].d + " of " + top[i].t + ' already there">' + pbar(top[i].d, top[i].t) + '<span class="pt"><b>' + esc(top[i].name) + "</b> " + top[i].d + "/" + top[i].t + "</span></span>");
+    h.push('<span class="pch all"><span class="pt"><b>All</b> ' + PG.d + "/" + PG.t + " &middot; " + pct + "%</span></span></div>"); }
+  else { h.push('<div class="pbig">' + pbar(PG.d, PG.t) + '<span class="pt"><span class="nm">&#128193; <b>' + dn + "</b></span><b class=\"pgn" + (PG.d == PG.t ? " full" : "") + '">' + PG.d + "/" + PG.t + '</b><span class="pgp muted">' + pct + "%</span></span></div>");
+    var miss = []; for (var j = 0; j < PG.items.length; j++) if (!PG.items[j].done) miss.push(PG.items[j]);
+    for (var m = 0; m < miss.length && m < 60; m++) h.push('<div class="tcm td">&#10006; ' + esc(miss[m].num) + '<span class="why">still to come' + (miss[m].f ? " &middot; in From" : "") + "</span></div>");
+    if (miss.length > 60) h.push('<div class="tcm muted">&hellip; and ' + (miss.length - 60) + " more</div>"); }
+  b.innerHTML = h.join(""); }
+function pgFoot() { var x = $("intoF"); if (!x) return; x.innerHTML = x.innerHTML.replace(/\s*<span class="pgf">[\s\S]*$/i, "");
+  if (PGL && PGL.t) x.innerHTML += ' <span class="pgf">' + (x.innerHTML ? "&middot; " : "") + "<b>" + PGL.d + "/" + PGL.t + "</b> of your list already there &middot; " + (PGL.t - PGL.d) + " still to come</span>"; }
+function tgtLabel() { var t = cfg.target || {}, T = tgtNums(); return t.kind == "none" ? "No bars" : T && T.nums.length ? "&#128203; " + esc(T.names.join(" + ")) + " (" + T.nums.length + ")" : "The drawings in From"; }
+function tgtMenu(e) { var r = $("bTgt").getBoundingClientRect(), rs = setsNow(), S = rs ? rs.S : [], m = [];
+  var setT = function (t) { cfg.target = t; save(); draw(); };
+  m.push({ label: "The drawings in From <span class=\"muted\">(how many are already in Into)</span>", fn: function () { setT({}); } });
+  m.push({ label: "&#9998; Paste a list of drawing numbers...", fn: function () { var cur = (cfg.target && cfg.target.kind == "nums" ? cfg.target.nums : []).join("\r\n"), v = prompt("Drawing numbers, one a line (or separated by commas) - with or without the revision:", cur); if (v == null) return; var L = listLines(("" + v).replace(/[,;]+/g, "\n")); if (L.length) setT({ kind: "nums", nums: L }); } });
+  if (S.length) { m.push("-"); for (var i = 0; i < S.length; i++) (function (x) { m.push({ label: "&#9733; My set: " + esc(x.name) + ' <span class="muted">' + (x.keys || []).length + "</span>", fn: function () { setT({ kind: "set", set: x.id }); } }); })(S[i]); }
+  m.push("-"); m.push({ label: '<span class="muted">No bars</span>', fn: function () { setT({ kind: "none" }); } });
+  LT.menu(r.left, r.bottom + 2, m); (e || window.event).cancelBubble = true; }
+
+/* ---------- From, one line per drawing: its file types, how many revisions (the latest in green), how many files ---------- */
+var REVS = null;
+function revsOf(k) { if (!REVS) { REVS = {}; for (var i = 0; i < FILES.length; i++) { var f = FILES[i], kk = fileDk(f), r = REVS[kk] || (REVS[kk] = []); if (f.rev && r.indexOf(f.rev) < 0) r.push(f.rev); } for (var x in REVS) if (REVS.hasOwnProperty(x)) REVS[x].sort(LT.revCmp); } return REVS[k] || []; }
+function dwgGroups(L) { var g = {}, o = []; for (var i = 0; i < L.length; i++) { var k = fileDk(L[i]); if (!g[k]) { g[k] = { k: k, files: [], f: L[i] }; o.push(g[k]); } g[k].files.push(L[i]); } return o; }
+var TGP = { look: 5, newrev: 4, newer: 3, ok: 2, same: 1 };
+function drawDwg(L) { var G = dwgGroups(L), h = [], MAX = 1500;
+  for (var i = 0; i < G.length && i < MAX; i++) { var g = G[i], ty = {}, tl = [], best = null, on = true;
+    for (var j = 0; j < g.files.length; j++) { var f = g.files[j], t = tagOf(f); ty[f.ext] = 1; if (!SEL[f.full]) on = false; if (t && (!best || TGP[t.g] > TGP[best.g])) best = t; }
+    for (var e in ty) if (ty.hasOwnProperty(e)) tl.push(e); tl.sort();
+    var rv = revsOf(g.k), last = rv[rv.length - 1], nm = (g.f.info && g.f.info.number) || g.f.base;
+    h.push('<div class="ff dw' + (on ? " sel" : "") + '" data-dk="' + esc(g.k) + '" title="' + esc(g.files.map(function (x) { return x.name; }).join("\n")) + '"><div class="fn"><span class="nm">' + esc(nm) + "</span>" + tl.map(function (x) { return '<span class="dwt">' + esc(x || "?") + "</span>"; }).join("") + "</div>" +
+      '<div class="rvl">' + (rv.length ? '<b class="rvn">' + rv.length + " rev" + (rv.length == 1 ? "" : "s") + "</b> " + rv.map(function (r) { return r == last ? '<b class="lt">' + esc(r) + "</b>" : esc(r); }).join(" &middot; ") : '<span class="muted">no revision in the name</span>') +
+      ' <span class="muted">&middot; ' + g.files.length + " file" + (g.files.length == 1 ? "" : "s") + "</span>" + (best ? '<span class="tg t-' + best.c + '">' + best.t + "</span>" : "") + "</div>" + midpLine(g.f) + "</div>"); }
+  if (G.length > MAX) h.push('<div class="muted small" style="padding:8px">... and ' + (G.length - MAX) + " more (use the filter)</div>");
+  return h; }
+function dkFiles(k) { var o = [], L = shownFrom(); for (var i = 0; i < L.length; i++) if (fileDk(L[i]) == k) o.push(L[i].full); return o; }
+function dwgClick(e, k) { if (DRG && DRG.was) return; ACT = "F"; SELR = {}; var fs = dkFiles(k), i, all = fs.length > 0;
+  for (i = 0; i < fs.length; i++) if (!SEL[fs[i]]) all = false;
+  if (e.shiftKey && SLASTD) { var r = $("fromL").querySelectorAll("[data-dk]"), v = []; for (i = 0; i < r.length; i++) v.push(r[i].getAttribute("data-dk")); var a = v.indexOf(SLASTD), b = v.indexOf(k); if (a < 0) a = b; if (!e.ctrlKey) SEL = {}; for (i = Math.min(a, b); i <= Math.max(a, b); i++) { var f2 = dkFiles(v[i]); for (var q = 0; q < f2.length; q++) SEL[f2[q]] = 1; } }
+  else if (e.ctrlKey) { for (i = 0; i < fs.length; i++) { if (all) delete SEL[fs[i]]; else SEL[fs[i]] = 1; } SLASTD = k; }
+  else { SEL = {}; for (i = 0; i < fs.length; i++) SEL[fs[i]] = 1; SLASTD = k; }
+  paintSel(); }
+var SLASTD = null;
 
 /* ---------- the two cards: From (your files, with Tower · Typology · Model when the MIDP knows them) | Into (the sorted folders, or the folder as it is) ---------- */
 var SELR = {}, SLASTR = null, ACT = "F", DIRC = {}, PLAN = null;
@@ -317,15 +415,18 @@ function shownFrom() { var q = LT.trim($("flt").value || "").toLowerCase(), L = 
 function drawFrom() { var L = shownFrom(), h = [], MAX = 1500;
   $("fromLbl").innerHTML = cfg.folder ? esc(cfg.folder) : '<span class="muted" style="font-weight:normal">pick the folder (1)</span>'; $("fromLbl").title = cfg.folder || "";
   if (!cfg.folder) h.push('<div class="muted" style="padding:16px;line-height:1.8"><b>Copy or move files &ndash; straight in, or sorted into folders.</b><br>1. Pick the folder with the files<br>2. Tick how to sort (or nothing: straight into the folder)<br>3. Pick where they go, then &#9654; Check &ndash; every file is checked first.<br>Or pick files here and drag them across.</div>');
+  if (cfg.byDwg && cfg.folder) h = h.concat(drawDwg(L)); else
   for (var i = 0; i < L.length && i < MAX; i++) { var f = L[i], tg = tagOf(f);
     h.push('<div class="ff' + (SEL[f.full] ? " sel" : "") + '" data-fp="' + esc(f.full) + '" title="' + esc(f.full) + '"><div class="fn">' + esc(f.name) + (tg ? '<span class="tg t-' + tg.c + '">' + tg.t + "</span>" : "") + "</div>" + midpLine(f) + "</div>"); }
-  if (L.length > MAX) h.push('<div class="muted small" style="padding:8px">... and ' + (L.length - MAX) + " more (use the filter)</div>");
+  if (L.length > MAX && !cfg.byDwg) h.push('<div class="muted small" style="padding:8px">... and ' + (L.length - MAX) + " more (use the filter)</div>");
+  var sg = $("fromSeg").getElementsByTagName("span"); for (var s2 = 0; s2 < sg.length; s2++) sg[s2].className = (+sg[s2].getAttribute("data-v") == (cfg.byDwg ? 1 : 0)) ? "on" : "";
   if (cfg.folder && !L.length) h.push('<div class="muted" style="padding:14px">' + (scanning ? "Reading..." : FILES.length ? "Nothing matches." : "No files here.") + "</div>");
   $("fromL").innerHTML = h.join(""); foot(); }
 function foot() { var L = shownFrom(), n = 0, b = 0; for (var i = 0; i < L.length; i++) if (SEL[L[i].full]) { n++; b += L[i].size || 0; }
-  $("fromF").innerHTML = cfg.folder ? L.length + " file(s)" + (n ? " &middot; <b>" + n + " selected</b> &middot; " + size(b) : " &middot; click, Ctrl / Shift for more, Ctrl+A for all") : "";
+  var nd = 0, ndS = 0; if (cfg.byDwg) { var G = dwgGroups(L); nd = G.length; for (var g = 0; g < G.length; g++) { var all = true; for (var q = 0; q < G[g].files.length; q++) if (!SEL[G[g].files[q].full]) all = false; if (all) ndS++; } }
+  $("fromF").innerHTML = !cfg.folder ? "" : cfg.byDwg ? nd + " drawing(s) (" + L.length + " files)" + (n ? " &middot; <b>" + ndS + " selected</b> = " + n + " file(s) &middot; " + size(b) : " &middot; click, Ctrl / Shift for more, Ctrl+A for all") : L.length + " file(s)" + (n ? " &middot; <b>" + n + " selected</b> &middot; " + size(b) : " &middot; click, Ctrl / Shift for more, Ctrl+A for all");
   if (sortMode() || !cfg.dest) return; var T = listDir(cfg.dest), m = 0; for (var j = 0; j < T.length; j++) if (SELR[T[j].path]) m++;
-  $("intoF").innerHTML = T.length + " file(s)" + (m ? " &middot; <b>" + m + " selected</b>" : ""); }
+  $("intoF").innerHTML = T.length + " file(s)" + (m ? " &middot; <b>" + m + " selected</b>" : ""); pgFoot(); }
 /* Into, when nothing is ticked: the folder as it is (pick files there to copy them back) */
 function drawPlain() { var h = [];
   if (!cfg.dest) { $("tree").innerHTML = '<div class="muted" style="padding:20px;line-height:1.7">Pick where the files go: &#128194; above, or <b>Into &#9662;</b> (3).<br>Tick <b>Sort by</b> (2) to sort them into new folders &ndash; or leave it empty to copy them straight in.</div>'; $("intoF").innerHTML = ""; return; }
@@ -346,7 +447,7 @@ function drawSum() { var L = picked(), c = { ok: 0, newer: 0, newrev: 0, same: 0
   var tags = cfg.dest && !(isHere() && !sortMode()) ? (c.ok ? '<span class="tg t-ok">&#10004; ' + c.ok + " new</span>" : "") + (c.newrev ? '<span class="tg t-acc">&#8635; ' + c.newrev + " newer revision (old one to _Superseded)</span>" : "") + (c.newer ? '<span class="tg t-ok">&#8679; ' + c.newer + " newer than there</span>" : "") + (c.same ? '<span class="tg t-mu">= ' + c.same + " already there</span>" : "") + (c.look ? '<span class="tg t-warn">&#9888; ' + c.look + " to look at</span>" : "") : "";
   if (sortMode()) $("intoF").innerHTML = tags || (cfg.dest ? "" : "pick where the folders go");
   $("sum").innerHTML = !cfg.folder ? "" : "<b>" + L.length + "</b> file(s) " + (sortMode() ? "into <b>" + NF + "</b> folder(s)" : "straight into the folder") + ' <span class="muted small">&middot; ' + (sortMode() ? "drag files onto a folder to put them there yourself" : "nothing ticked in Sort by") + "</span>" + (isHere() ? ' &middot; <span class="warn">here, in the same folder</span>' : "") + (sortMode() ? "" : " " + tags); }
-function drawTree() { var sc = $("res").scrollTop; drawFrom(); if (sortMode()) drawSorted(); else drawPlain(); $("res").scrollTop = sc; drawSum(); foot(); }
+function drawTree() { var sc = $("res").scrollTop; REVS = null; if (sortMode()) drawSorted(); else { progress(); drawPlain(); } drawPg(); drawFrom(); $("res").scrollTop = sc; drawSum(); foot(); pgFoot(); $("bTgt").innerHTML = tgtLabel(); }
 
 /* ---------- the plan: every file checked first (like Two folders), then Run; what can't go is skipped ---------- */
 function selFrom() { var o = [], L = picked(); for (var i = 0; i < L.length; i++) if (SEL[L[i].full]) o.push(L[i]); return o; }
@@ -445,7 +546,7 @@ function run() { if (!PLAN || WORK) return; var mv = PLAN.op == "move", done = [
     WORK = false; busyHide(); finish(); };
   var finish = function () {
   /* after: older revisions of what just went in, still there next to it? */
-  DIRC = {}; var left = [];
+  DIRC = {}; DONEC = null; var left = [];
   for (var dk in dirs) if (dirs.hasOwnProperty(dk)) { var T = listDir(dirs[dk]); for (var k = 0; k < T.length; k++) { var g = T[k], kk = dk + "|" + g.key; if (!put[g.path.toLowerCase()] && keys.hasOwnProperty(kk) && LT.revCmp(g.rv, keys[kk]) < 0) left.push({ dir: dirs[dk], f: g }); } }
   if (left.length && confirm(left.length + " older revision(s) are still next to the new ones:\n\n" + left.slice(0, 8).map(function (x) { return x.f.name; }).join("\n") + (left.length > 8 ? "\n..." : "") + "\n\nMove them to _Superseded too? (Undo moves them back)")) {
     var ex = { op: "none", sups: [] }; for (var m = 0; m < left.length; m++) try { ex.sups.push(supersede(left[m].dir, left[m].f)); nSup++; } catch (e3) { skip.push(left[m].f.name + " (couldn't move to _Superseded)"); } if (ex.sups.length) Ux.push(ex); }
@@ -532,13 +633,17 @@ function dropMenu(e, d) { var n = d.list.length, back = d.kind == "dst", fs = []
   if (document.addEventListener) { document.addEventListener("mousemove", mv, false); document.addEventListener("mouseup", up, false); document.addEventListener("keydown", key, false); } else { document.attachEvent("onmousemove", mv); document.attachEvent("onmouseup", up); document.attachEvent("onkeydown", key); } })();
 /* press on a file (From, or a file in the sorted folders, or a file of the Into folder) and drag */
 $("cards").onmousedown = function (e) { e = e || window.event; if ((e.button || 0) > 1) return; var t = e.target || e.srcElement; if (/INPUT|SELECT|BUTTON|OPTION/.test(t.tagName || "") || t.getAttribute("data-unpin") != null) return;
-  var r = LT.up(t, "data-fp"), rr = LT.up(t, "data-rp"), L = [], k;
-  if (r) { var fp = r.getAttribute("data-fp"); if (!SEL[fp] && !e.ctrlKey && !e.shiftKey) { SEL = {}; SEL[fp] = 1; SLAST = fp; SELR = {}; paintSel(); } for (k in SEL) if (SEL.hasOwnProperty(k)) L.push(k); if (!L.length) L = [fp];
+  var r = LT.up(t, "data-fp"), rr = LT.up(t, "data-rp"), dr = LT.up(t, "data-dk"), L = [], k;
+  if (dr && !r) { var dk = dr.getAttribute("data-dk"), fs0 = dkFiles(dk), alls = fs0.length > 0; for (k = 0; k < fs0.length; k++) if (!SEL[fs0[k]]) alls = false;
+    if (!alls && !e.ctrlKey && !e.shiftKey) { SEL = {}; for (k = 0; k < fs0.length; k++) SEL[fs0[k]] = 1; SLASTD = dk; SELR = {}; paintSel(); } for (k in SEL) if (SEL.hasOwnProperty(k)) L.push(k); if (!L.length) L = fs0;
+    DRG = { x: e.clientX, y: e.clientY, on: false, list: L, hot: null, kind: "src" }; }
+  else if (r) { var fp = r.getAttribute("data-fp"); if (!SEL[fp] && !e.ctrlKey && !e.shiftKey) { SEL = {}; SEL[fp] = 1; SLAST = fp; SELR = {}; paintSel(); } for (k in SEL) if (SEL.hasOwnProperty(k)) L.push(k); if (!L.length) L = [fp];
     DRG = { x: e.clientX, y: e.clientY, on: false, list: L, hot: null, kind: /\btfl\b/.test(r.className) ? "tree" : "src" }; }
   else if (rr) { var rp = rr.getAttribute("data-rp"); if (!SELR[rp] && !e.ctrlKey && !e.shiftKey) { SELR = {}; SELR[rp] = 1; SLASTR = rp; SEL = {}; paintSel(); } for (k in SELR) if (SELR.hasOwnProperty(k)) L.push(k); if (!L.length) L = [rp];
     DRG = { x: e.clientX, y: e.clientY, on: false, list: L, hot: null, kind: "dst" }; }
   else return; if (e.preventDefault) e.preventDefault(); e.returnValue = false; };
 function paintSel() { var r = $("cards").querySelectorAll("[data-fp]"), i; for (i = 0; i < r.length; i++) { var on = !!SEL[r[i].getAttribute("data-fp")]; r[i].className = r[i].className.replace(/\s*\bsel\b/g, "") + (on ? " sel" : ""); }
+  r = $("cards").querySelectorAll("[data-dk]"); for (i = 0; i < r.length; i++) { var fs = dkFiles(r[i].getAttribute("data-dk")), al = fs.length > 0; for (var q = 0; q < fs.length; q++) if (!SEL[fs[q]]) al = false; r[i].className = r[i].className.replace(/\s*\bsel\b/g, "") + (al ? " sel" : ""); }
   r = $("cards").querySelectorAll("[data-rp]"); for (i = 0; i < r.length; i++) { var o2 = !!SELR[r[i].getAttribute("data-rp")]; r[i].className = r[i].className.replace(/\s*\bsel\b/g, "") + (o2 ? " sel" : ""); } foot(); }
 function fileClick(e, fp, box) { if (DRG && DRG.was) return; ACT = "F"; SELR = {};
   if (e.shiftKey && SLAST) { var v = visFiles(box), a = v.indexOf(SLAST), b = v.indexOf(fp); if (a < 0) a = b; if (!e.ctrlKey) SEL = {}; for (var i = Math.min(a, b); i <= Math.max(a, b); i++) SEL[v[i]] = 1; }
@@ -559,13 +664,16 @@ function ddClose(except) { var d = document.querySelectorAll(".dd.open"); for (v
 $("bFolder").onclick = function () { var f = LT.pickFolder("Pick the folder to sort"); if (f) { cfg.folder = f; OPEN = {}; save(); draw(); read(); } };
 $("subs").onclick = function () { cfg.subs = this.checked; save(); read(); };
 $("bRead").onclick = read; $("busyStop").onclick = function () { stopNow = true; };
-$("bDest").onclick = $("bDestI").onclick = function () { var f = LT.pickFolder("Where should the files go?"); if (f) { cfg.dest = f; SELR = {}; save(); draw(); } };
+$("bDest").onclick = $("bDestI").onclick = function () { var f = LT.pickFolder("Where should the files go?"); if (f) { cfg.dest = f; DONEC = null; SELR = {}; save(); draw(); } };
 $("bUpI").onclick = function () { if (!cfg.dest) return; var p = fso.GetParentFolderName(cfg.dest); if (p) { cfg.dest = p; SELR = {}; save(); draw(); } };
 $("bGo").onclick = function () { planFwd(cfg.move ? "move" : "copy", picked()); };
 $("flt").onkeyup = function () { drawFrom(); };
 $("mid").onclick = function (e) { e = e || window.event; var b = LT.up(e.target || e.srcElement, "data-op"); if (!b) return; var a = b.getAttribute("data-op").split("|"); if (a[1] == "F") planFwd(a[0], selFrom()); else planBack(a[0], selInto()); };
-$("fromL").onclick = function (e) { e = e || window.event; var r = LT.up(e.target || e.srcElement, "data-fp"); if (r) fileClick(e, r.getAttribute("data-fp"), "fromL"); };
-$("cards").ondblclick = function (e) { e = e || window.event; var t = e.target || e.srcElement, d = LT.up(t, "data-dir"), r = LT.up(t, "data-fp") || LT.up(t, "data-rp");
+$("fromL").onclick = function (e) { e = e || window.event; var t = e.target || e.srcElement, r = LT.up(t, "data-fp"), d = LT.up(t, "data-dk"); if (r) fileClick(e, r.getAttribute("data-fp"), "fromL"); else if (d) dwgClick(e, d.getAttribute("data-dk")); };
+$("fromSeg").onclick = function (e) { e = e || window.event; var t = e.target || e.srcElement, v = t.getAttribute && t.getAttribute("data-v"); if (v == null) return; cfg.byDwg = v == "1"; save(); drawFrom(); foot(); };
+$("bTgt").onclick = tgtMenu;
+$("cards").ondblclick = function (e) { e = e || window.event; var t = e.target || e.srcElement, d = LT.up(t, "data-dir"), r = LT.up(t, "data-fp") || LT.up(t, "data-rp"), dd = LT.up(t, "data-dk");
+  if (dd && !r) { var fz = dkFiles(dd.getAttribute("data-dk")); if (fz.length) try { LT.showInFolder(fz[0]); } catch (x0) { } return; }
   if (d) { cfg.dest = d.getAttribute("data-dir"); SELR = {}; save(); draw(); return; }
   if (r) try { LT.open(r.getAttribute("data-fp") || r.getAttribute("data-rp")); } catch (x) { } };
 $("cards").oncontextmenu = function (e) { e = e || window.event; var t = e.target || e.srcElement, r = LT.up(t, "data-fp") || LT.up(t, "data-rp"); if (!r) return true; var p = r.getAttribute("data-fp") || r.getAttribute("data-rp");
@@ -629,6 +737,8 @@ $("bPre").onclick = function (e) { var r = this.getBoundingClientRect(), m = [];
 function look() { LT.applyLook([".sc{background:{panel};border:1px solid {line};border-radius:{r2}px}.ddm{background:{panel};border:1px solid {line};border-radius:{r}px;box-shadow:0 8px 24px rgba(0,0,0,.16)}.ddm .btn:hover{background:{accSoft};color:{accent}}.seg{border:1px solid {line};border-radius:{r}px;overflow:hidden;margin-top:10px}.seg label+label{border-left:1px solid {line}}.seg label.on{background:{accSoft};color:{accent};font-weight:600}.card2{background:{panel};border:1px solid {line};border-radius:{r2}px}.ch{background:{bg};border-bottom:1px solid {line}}.cf{border-top:1px solid {line}}.card2.dghot{outline-color:{accent}}.ff{border-bottom:1px solid {line}}.ff.sel,.ir.sel{background:{accSoft};color:{accent}}.fi{color:{accent}}.fi .muted{color:{muted}}.cgh{color:{muted}}", "#dgGhost{background:{panel};border:2px solid {accent};border-radius:{r}px;color:{accent};box-shadow:0 6px 18px rgba(0,0,0,.2)}.tfl.sel{background:{accSoft};color:{accent}}.tfl.pin{color:{text}}.tf.dghot{background:{accSoft};outline:2px dashed {accent}}.tfa{color:{muted}}.tfa:hover{color:{accent}}#clRows .clr{border-bottom:1px solid {line}}", ".num{background:{accent};color:{accText};border-radius:{rc}px}", ".gch{border:1px solid {line};border-radius:{rc}px;background:{panel}}.gch.on{background:{accSoft};border-color:{accent};color:{accent}}",
   ".lvp{background:{accSoft};color:{accent};border-radius:{rc}px}.lvp .mv:hover{color:{text}}.sep{color:{muted}}.tf .ar{color:{muted}}.tf input.fnm{background:transparent;border:1px solid transparent}.tf input.fnm:hover,.tf input.fnm:focus{border-color:{line};background:{panel}}",
   ".tag,.tg{border-radius:{rc}px}.t-ok{background:{okSoft};color:{ok}}.t-warn{background:{warnSoft};color:{warn}}.t-bad{background:{badSoft};color:{bad}}.t-mu{background:{chip};color:{muted}}.t-acc{background:{accSoft};color:{accent}}#plan{border:1px solid {line};border-radius:{r2}px;background:{panel};overflow:hidden}#planH{background:{bg};border-bottom:1px solid {line}}#planL td{border-bottom:1px solid {line}}#planL tr.pg td{background:{bg};border-top:1px solid {line}}#planL tr.pg:hover td{background:{accSoft}}",
+  ".pbg{border-radius:{r}px;background:{panel}}.pbg b{background:{bad};opacity:.16}.pbg i{background:{ok};opacity:.26}.pgn.full{color:{ok}}.tfl.dn,.tcm.dn{color:{ok}}.tfl.td,.tcm.td{color:{bad}}.tfl.sel{color:{accent}}.pch{border:1px solid {line};border-radius:{rc}px}.pch .pbg{border-radius:0}.pch.all{background:{text};color:{panel};border-color:{text}}.pbig{border:1px solid {line};border-radius:{r}px}.pbig .pbg{border-radius:0}.tf.pg>.pbg{border:1px solid {line}}#pgTop .tx{color:{text}}",
+  ".vseg{border:1px solid {line};border-radius:{r}px}.vseg span.on{background:{accent};color:{accText};font-weight:bold}.dwt{border-radius:{r}px;background:{chip};color:{muted}}.rvn{color:{warn}}.rvl b.lt{color:{ok}}.ff.dw{border-bottom:1px solid {line}}",
   "#busy{background:{panel};border:1px solid {line};border-radius:{r2}px;box-shadow:0 10px 30px rgba(0,0,0,.18)}#busy .bsp{border-color:{line};border-top-color:{accent}}#busyF{color:{muted};border-top:1px solid {line}}"]); }
 window.ltTheme = look; window.ltReload = function () { load(); draw(); read(); };
 window.ltSort = { plan: planFwd, back: planBack, check: check, run: run, split: split, tagOf: tagOf };   // (tests)

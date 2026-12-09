@@ -46,13 +46,16 @@
 - Choosing items in a list: **row selection like My sets** (click = one, Ctrl+click = add, Shift+click = range, Ctrl+A, Esc; highlighted rows) – Lew prefers this to tick boxes
 - File operations: **check first (a plan), then Run**; never overwrite silently; old revisions → `_Superseded`; **Undo** + CSV log
 
-## Where things stand (2026.12.43)
+## Where things stand (2026.12.44)
 - **⇄ Sort & copy** (`tabs/parts/sort.html`) = Sort into folders + Two folders merged (Two folders' page is gone; an old "twin" view opens this one)
   - Left: 1 From · 2 Sort by (optional) · 3 Into. Right: From card | Copy/Move | Into card; drag across or onto a folder
   - From card shows Tower · Typology · Model from the MIDP; each file tagged (✔ new / ↻ replaces T1 / = already there…)
   - Same file = name + size + date within 3 s. Newer revision → old one to `_Superseded`
   - "The latest revision only" + file types are in step 1 (*Which files*)
+  - From card **Files | Drawings** toggle (`cfg.byDwg`): one line per drawing (types, "3 revs T0 · T1 · T2", files); rows `data-dk`
+  - **Progress bars** (Lew's idea): green = drawing already in Into (any rev, recursive, `_` folders skipped), red = still to come, **"5/8" + %** on every folder + chips at the top. "Progress against" (step 3, `cfg.target`): From drawings (default) / My set / pasted list / none; list groupings count too
   - Not carried over: Folder pairs, the "compare" tick box (offer to bring back if Lew asks)
+- **Folder Check redesign (Lew said GO, 9 Dec):** every view gets the Sort & copy layout – side panel with numbered steps + result cards, green/red bars with 5/8, Tower | Typology | Model switch, row picking (no tick boxes). Order: Sort & copy bars (done .44) → Quick check → Check → Contents → Review → Names → Replace by file type; one zip after each. Mock-ups were approved (Review: tick boxes replaced by picking rows + ✔ OK (Space) / ⚠ Has comments (C))
 - **🔎 Find** (`tabs/find.html`) – its **own tab** (FILES group), **READ-ONLY** for the searched folders (company library / history – Lew must never edit them by accident)
   - Lew picks what to copy by **row selection like My sets** (click / Ctrl+click / Shift+click, click a drawing = its files, Ctrl+A, Esc) – **NO tick boxes** (Lew said no). Nothing picked = all shown
   - The only file action: **Copy the files to a folder…** (the picked files) → one folder of Lew's (a folder inside a searched folder is refused) → then "Sort them now?" → Sort & copy

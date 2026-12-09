@@ -14,18 +14,30 @@ module.exports = async ({ page, out }) => {
   ok(await r.evaluate(() => lines.length == 4 && lines.map(l => l.name).join() == 'A-101-P02,A-102-P01,A-103-P01,A-201-P01' && lines[0].types.join() == 'pdf,dwg'), 'one line per drawing (pdf + dwg together), subfolders included');
   ok(/0 of 4 reviewed/.test(await r.evaluate(() => $('sum').innerText)), '0 of 4 reviewed');
   const ix = n => r.evaluate(n => shown.findIndex(l => l.name == n), n);
-  await r.click('tr[data-r="' + await ix('A-101-P02') + '"] .sb[data-v="ok"]');
-  ok(await r.evaluate(() => shown[shown.length - 1].name == 'A-101-P02' && /Reviewed \(1\)/.test($('res').innerText)), 'Checked: it moves down to Reviewed');
-  await r.click('tr[data-r="' + await ix('A-101-P02') + '"] .sb[data-v="no"]');
-  const ni = await ix('A-101-P02'); await r.fill('[data-note="' + ni + '"]', 'Door swing wrong on grid C'); await r.press('[data-note="' + ni + '"]', 'Enter'); await page.waitForTimeout(100);
+  await r.click('tr[data-r="' + await ix('A-101-P02') + '"] td.nm'); await page.keyboard.press('Space'); await page.waitForTimeout(100);
+  ok(await r.evaluate(() => shown[shown.length - 1].name == 'A-101-P02' && /Reviewed \(1\)/.test($('res').innerText)), 'click a row + Space = Checked: it moves down to Reviewed');
+  ok(await r.evaluate(() => SEL[lines.find(l => l.name == 'A-101-P02').key] && /A-101-P02/.test($('pk').innerText) && /Space/.test($('pk').innerText)), 'the picked drawing shows in the right card with its keys');
+  await page.keyboard.press('x'); await page.waitForTimeout(100);
+  await r.fill('#pNote', 'Door swing wrong on grid C'); await r.evaluate(() => { $('pNote').dispatchEvent(new Event('change', { bubbles: true })); }); await page.waitForTimeout(100);
   const it = await r.evaluate(() => { var L = lines.find(l => l.name == 'A-101-P02'); return R.items[L.key]; });
-  ok(it.st == 'no' && it.note == 'Door swing wrong on grid C' && it.by == 'lew' && /^\d{4}-\d\d-\d\d \d\d:\d\d$/.test(it.at), 'Not OK + note, with who and when');
-  // keyboard: Space = Checked
-  await r.evaluate(() => { cur = 0; mark(); document.activeElement && document.activeElement.blur(); }); await page.keyboard.press('Space'); await page.waitForTimeout(100);
-  ok(/2 of 4 reviewed/.test(await r.evaluate(() => $('sum').innerText)), 'Space marks the picked line Checked');
+  ok(it.st == 'no' && it.note == 'Door swing wrong on grid C' && it.by == 'lew' && /^\d{4}-\d\d-\d\d \d\d:\d\d$/.test(it.at), 'X = Not OK + note in the right card, with who and when');
+  // keyboard: arrows move the pick, Space = Checked
+  await r.evaluate(() => { document.activeElement && document.activeElement.blur(); SEL = {}; cur = -1; curKey = ''; paintSel(); }); await page.keyboard.press('ArrowDown'); await page.keyboard.press('Space'); await page.waitForTimeout(100);
+  ok(/2 of 4 reviewed/.test(await r.evaluate(() => $('sum').innerText)), 'Down + Space marks the picked line Checked');
   // a note on an unmarked line marks it "Comments"
-  await r.evaluate(() => { var i = shown.findIndex(l => !(R.items[l.key] || {}).st); var inp = $('res').querySelector('[data-note="' + i + '"]'); inp.value = 'Missing north arrow'; inp.dispatchEvent(new Event('change', { bubbles: true })); });
+  await r.evaluate(() => { var L = shown.find(l => !(R.items[l.key] || {}).st); SEL = {}; SEL[L.key] = 1; paintSel(); var inp = $('pNote'); inp.value = 'Missing north arrow'; inp.dispatchEvent(new Event('change', { bubbles: true })); });
   ok(/3 of 4 reviewed/.test(await r.evaluate(() => $('sum').innerText)) && await r.evaluate(() => Object.values(R.items).some(x => x.st == 'cm' && x.note == 'Missing north arrow')), 'typing a note on an unmarked line = Comments');
+  // several at once: Ctrl+A then C = Comments for all; Space again = all Checked; Esc = none
+  await r.evaluate(() => { document.activeElement && document.activeElement.blur(); }); await page.keyboard.press('Control+a');
+  ok(await r.evaluate(() => Object.keys(SEL).length == shown.length && $('res').querySelectorAll('tr.rsel').length == shown.length && /4 drawings picked/.test($('pk').innerText)), 'Ctrl+A picks every line (highlighted), the card says "4 drawings picked"');
+  await page.keyboard.press('Escape');
+  ok(await r.evaluate(() => !Object.keys(SEL).length && !$('res').querySelector('tr.rsel')), 'Esc: nothing picked');
+  // Ctrl+click and Shift+click
+  await r.click('tr[data-r="0"] td.nm'); await r.click('tr[data-r="2"] td.nm', { modifiers: ['Shift'] });
+  ok(await r.evaluate(() => Object.keys(SEL).length == 3), 'Shift+click: a range of 3');
+  await r.click('tr[data-r="1"] td.nm', { modifiers: ['Control'] });
+  ok(await r.evaluate(() => Object.keys(SEL).length == 2), 'Ctrl+click takes one off');
+  await r.evaluate(() => { SEL = {}; paintSel(); });
   ok(await r.evaluate(() => $('remTop').checked && !(R.items[shown[0].key] || {}).st && /To check \(1\)/.test($('res').innerText)), 'To check on top, under its own heading');
   await page.screenshot({ path: out + '/r_review.png' });
   // a new file arrives, one goes; read again

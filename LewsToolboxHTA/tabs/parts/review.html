@@ -4,7 +4,7 @@
 <meta http-equiv="x-ua-compatible" content="ie=edge">
 <meta charset="utf-8">
 <title>Review</title>
-<meta name="lt-desc" content="The folder is the checklist: every drawing in it becomes a line you tick off as you check it - checked, has comments, or not OK - with your notes. Remembered, so you can stop and carry on later.">
+<meta name="lt-desc" content="The folder is the checklist: every drawing in it becomes a line: pick lines (click, Ctrl, Shift) and mark them Checked (Space), Comments (C) or Not OK (X), with your notes. Remembered, so you can stop and carry on later.">
 <!--
   Lew's Toolbox - (a view inside the Folder Check tab) Review: someone sends you drawings to check; the folder's own contents become your checklist.
   One line per drawing (its pdf / dwg / ... with the same name together) or per file. Each line: To check / Checked / Comments / Not OK, a note, who and when.
@@ -12,19 +12,25 @@
   Data: review.json in the data folder { reviews: { "<folder, lower case>": { folder, from, title, made, by: "drawing" | "file", subs, items: { key: { st, note, by, at } }, seen: { key: time } } } }
 -->
 <style>
-#app{display:flex;flex-direction:column;height:100%}
-.step{flex:none;padding:10px 14px 4px}
-#res{flex:1 1 auto;overflow:auto;min-height:0}
+.vw #res{padding:0}
+.vw .card2.pgc{flex:none;width:360px}.vw .pgc .vseg span{padding:2px 6px}
+#app.vw #side{width:290px}
+#res tr[data-r]{cursor:default;-ms-user-select:none;user-select:none}
+.stt{display:inline-block;padding:1px 8px;font-size:.85em;font-weight:bold;white-space:nowrap}
+#pk{padding:2px 2px 10px}#pk .pn{font-family:Consolas,monospace;font-weight:bold;word-break:break-all}
+#pk .kb{display:block;width:100%;text-align:left;margin:4px 0 0;box-sizing:border-box}#pk .kb kbd{float:right;font-size:.8em;padding:0 5px;font-family:inherit}
+#pNote{width:100%;box-sizing:border-box;height:64px;margin-top:6px;font:inherit}
+.pf{display:block;padding:1px 0;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:.9em}.pf:hover{text-decoration:underline}
 .num{display:inline-block;width:24px;height:24px;line-height:24px;text-align:center;font-weight:bold;margin:0 8px 6px 0;vertical-align:middle}
 .lbl{display:inline-block;margin:0 8px 6px 0;vertical-align:middle}
 .big{font-weight:bold}
 .path{display:inline-block;max-width:420px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:middle;margin:0 8px 6px 0}
-#sum{flex:none;padding:8px 14px}
+#sum{flex:none;padding:0 4px 8px}
 #bar{height:12px;overflow:hidden;margin:6px 0 8px;max-width:640px}#bar i{display:block;height:100%;float:left}
 #chips .cbtn{display:inline-block;padding:4px 11px;margin:0 6px 4px 0;font-weight:bold;cursor:pointer}
 .sb{display:inline-block;padding:2px 8px;margin:0 2px 0 0;font-size:.85em;font-weight:bold;cursor:pointer;white-space:nowrap}
-td.stc{white-space:nowrap;width:300px}
-td.nt input{width:100%;height:24px}
+td.stc{white-space:nowrap;width:1px}
+td.nt{max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ty{display:inline-block;padding:0 6px;margin:0 3px 0 0;font-size:.82em;font-weight:bold;cursor:pointer}
 .tag{display:inline-block;padding:0 6px;margin-left:6px;font-size:.78em;font-weight:bold}
 tr.grp td{font-weight:bold;padding-top:10px}
@@ -34,33 +40,45 @@ tr.gone td{opacity:.55}
 td.ti{font-size:.82em;white-space:nowrap;width:1px;padding-left:4px;padding-right:4px}
 td.ti.mo{max-width:150px;overflow:hidden;text-overflow:ellipsis}.mlk{cursor:pointer;text-decoration:underline}
 </style>
+<link rel="stylesheet" href="../../core/lt-view.css">
 <script src="../../core/lt-core.js"></script>
 <script src="../../core/lt-transmittal.js"></script>
 </head>
 <body>
-<div id="app">
-  <div class="step bar">
-    <span class="num">1</span><button class="btn primary" id="bFolder">&#128194; Folder to review...</button><span class="path big" id="folderLbl"></span>
-    <button class="btn small" id="bRecent">Recent &#9662;</button>
-    <label class="lbl"><input type="checkbox" id="subs" checked style="height:auto"> include subfolders</label>
-    <label class="lbl" title="A pdf and a dwg with the same name are one drawing (one line)"><input type="checkbox" id="byDwg" checked style="height:auto"> one line per drawing</label>
-    <button class="btn small" id="bRescan">&#8635; Read again</button>
+<div id="app" class="vw">
+ <div id="side">
+  <div class="sc"><div class="sh"><span class="num">1</span>The folder to review</div>
+    <button class="btn primary wide" id="bFolder" style="margin-top:0">&#128194; Folder to review...</button>
+    <div class="path big" id="folderLbl" style="display:block;max-width:none;white-space:normal;word-break:break-all;margin:6px 0"></div>
+    <div class="row" style="margin-top:0"><button class="btn small" id="bRecent">Recent &#9662;</button><span class="sp"></span><button class="btn small" id="bRescan">&#8635; Read again</button></div>
+    <div class="row"><label><input type="checkbox" id="subs" checked style="height:auto"> include subfolders</label></div>
+    <div class="row" style="margin-top:4px"><label title="A pdf and a dwg with the same name are one drawing (one line)"><input type="checkbox" id="byDwg" checked style="height:auto"> one line per drawing</label></div>
   </div>
-  <div class="step bar" id="info" style="display:none">
-    <span class="num">2</span><span class="lbl">From:</span><input type="text" id="from" style="width:170px;margin:0 8px 6px 0" placeholder="who sent it">
-    <span class="lbl">About:</span><input type="text" id="about" style="width:260px;margin:0 8px 6px 0" placeholder="e.g. Tower 1 GA plans for comment">
-    <span class="lbl">Show:</span><select id="show" style="width:150px;height:26px;margin:0 8px 6px 0"><option value="all">Everything</option><option value="left">To check</option><option value="done">Checked</option><option value="cm">Comments + Not OK</option></select>
-    <label class="lbl"><input type="checkbox" id="remTop" checked style="height:auto"> To check on top</label>
-    <input type="text" id="search" placeholder="Search" style="width:150px;margin:0 8px 6px 0">
-    <span style="float:right"><button class="btn" id="bReport">Report &#9662;</button></span>
+  <div id="info" style="display:none">
+  <div class="sc"><div class="sh"><span class="num">2</span>About it</div>
+    <div class="sl" style="margin-top:0">From:</div><input type="text" id="from" style="width:100%;box-sizing:border-box" placeholder="who sent it">
+    <div class="sl">About:</div><input type="text" id="about" style="width:100%;box-sizing:border-box" placeholder="e.g. Tower 1 GA plans for comment">
   </div>
+  <div class="sc"><div class="sh"><span class="num">3</span>Show</div>
+    <select id="show" style="width:100%;height:28px"><option value="all">Everything</option><option value="left">To check</option><option value="done">Checked</option><option value="cm">Comments + Not OK</option></select>
+    <div class="row"><label><input type="checkbox" id="remTop" checked style="height:auto"> To check on top</label></div>
+    <input type="text" id="search" placeholder="Search" style="width:100%;box-sizing:border-box;margin-top:8px">
+    <div class="row"><button class="btn" id="bReport">Report &#9662;</button></div>
+  </div>
+  </div>
+ </div>
+ <div id="mainp">
   <div id="sum" class="muted"></div>
-  <div id="res"></div>
+  <div class="two">
+    <div class="card2"><div class="ch"><b>&#128221; The drawings</b><span class="path muted" id="resH">click = pick &middot; Ctrl / Shift = more &middot; Ctrl+A all &middot; Esc none</span></div><div class="cl" id="res"></div></div>
+    <div class="card2 pgc"><div class="ch"><b>Picked</b><span class="sp"></span><span class="vseg" id="gSeg" title="Group the bars by"><span data-v="tower">Tower</span><span data-v="typo">Typology</span><span data-v="model">Model</span><span data-v="">None</span></span></div><div class="cl" id="pgL"><div id="pk"></div><div id="pgB"></div></div><div class="cf" id="pgF"></div></div>
+  </div>
+ </div>
 </div>
 <script>
 var $ = LT.$, esc = LT.esc, fso = LT.fso;
 var ST = [["", "To check"], ["ok", "Checked"], ["cm", "Comments"], ["no", "Not OK"]];
-var cfg = {}, store = {}, R = null, lines = [], shown = [], cur = -1, offer = "";
+var cfg = {}, store = {}, R = null, lines = [], shown = [], cur = -1, offer = "", SEL = {}, curKey = "", OPENG = {};
 function FILE() { return LT.dataPath("review.json"); }
 function load() { store = LT.readJson(FILE(), null) || {}; store.reviews = store.reviews || {}; cfg = { folder: store.last || "" }; }
 function save() { try { LT.saveJson(FILE(), store); } catch (e) { alert("Couldn't save the review:\n" + FILE()); } }
@@ -73,7 +91,7 @@ function open(dir) {
   if (!dir || !fso.FolderExists(dir)) return;
   var k = dir.toLowerCase();
   R = store.reviews[k] || (store.reviews[k] = { folder: dir, from: "", title: "", made: LT.today(), by: "drawing", subs: true, items: {}, seen: {} });
-  R.folder = dir; store.last = dir; cfg.folder = dir;
+  R.folder = dir; store.last = dir; cfg.folder = dir; SEL = {}; cur = -1; curKey = "";
   $("subs").checked = R.subs !== false; $("byDwg").checked = R.by != "file"; $("from").value = R.from || ""; $("about").value = R.title || "";
   $("folderLbl").innerHTML = esc(dir); $("folderLbl").title = dir; $("info").style.display = "";
   read(); save(); render();
@@ -114,7 +132,7 @@ function pass(L) {
 }
 function render() {
   if (!R) { $("sum").innerHTML = ""; $("res").innerHTML = '<div id="empty"><h2>Review a folder</h2>' + (offer ? '<button class="btn primary" id="bStart" style="margin-bottom:12px">&#128221; Review this folder: ' + esc(fso.GetFileName(offer)) + "</button>" : "") + '<div class="muted">Someone sent you drawings to check? Pick their folder: <b>every drawing in it becomes a line on your checklist</b>.<br>' +
-    "&bull; Mark each one <b>Checked</b>, <b>Comments</b> or <b>Not OK</b>, and type a note<br>&bull; Double-click a line to open the drawing &middot; keys: &uarr; &darr; move, <b>Space</b> = Checked, <b>Enter</b> = open, <b>N</b> = note<br>" +
+    "&bull; Pick lines like My sets (click, Ctrl+click, Shift+click, Ctrl+A) and mark them: <b>Space</b> = Checked, <b>C</b> = Comments, <b>X</b> = Not OK, <b>N</b> = note<br>&bull; Double-click a line (or Enter) to open the drawing &middot; &uarr; &darr; move<br>" +
     "&bull; It's remembered: stop any time and carry on later (<b>Recent &#9662;</b>). Files that arrive later show as <b>NEW</b><br>&bull; <b>Report &#9662;</b>: copy the comments for an email, Excel, or a tidy HTML report</div></div>"; return; }
   var n = counts(), done = n.ok + n.cm + n.no, pct = n.all ? Math.round(done * 100 / n.all) : 0;
   var bar = '<div id="bar" title="' + pct + '% reviewed">' + (n.all ? '<i class="b-ok" style="width:' + (n.ok * 100 / n.all) + '%"></i><i class="b-cm" style="width:' + (n.cm * 100 / n.all) + '%"></i><i class="b-no" style="width:' + (n.no * 100 / n.all) + '%"></i>' : "") + "</div>";
@@ -122,17 +140,54 @@ function render() {
     '<div id="chips"><span class="cbtn c-left" data-sh="left">To check ' + n.left + '</span><span class="cbtn c-ok" data-sh="done">&#10004; Checked ' + n.ok + '</span><span class="cbtn c-cm" data-sh="cm">&#9998; Comments ' + n.cm + '</span><span class="cbtn c-no" data-sh="cm">&#10006; Not OK ' + n.no + '</span><span class="cbtn" data-sh="all">Everything ' + n.all + "</span></div>";
   shown = []; for (var i = 0; i < lines.length; i++) if (pass(lines[i])) shown.push(lines[i]);
   if ($("remTop").checked) { var a = [], b = []; for (var j = 0; j < shown.length; j++) ((R.items[shown[j].key] || {}).st || shown[j].gone ? b : a).push(shown[j]); shown = a.concat(b); var split = a.length && b.length ? a.length : -1; }
+  if (curKey) { cur = -1; for (var c0 = 0; c0 < shown.length; c0++) if (shown[c0].key == curKey) cur = c0; }
   var h = ['<table class="grid" id="tbl"><tr><th>Drawing / file</th><th title="Tower · Typology · Model (Drawing Register) - the model opens with a click">Tower &middot; Typology &middot; Model</th><th>Type</th><th>Review</th><th>Note</th><th>By / when</th><th>Folder</th></tr>'];
   for (var r = 0; r < shown.length; r++) { var L = shown[r], it = R.items[L.key] || {}, st = it.st || "";
     if ($("remTop").checked && r == 0 && split > 0) h.push('<tr class="grp"><td colspan="7">To check (' + split + ")</td></tr>");
     if ($("remTop").checked && r == split) h.push('<tr class="grp"><td colspan="7">Reviewed (' + (shown.length - split) + ")</td></tr>");
     var tys = ""; for (var t = 0; t < L.types.length; t++) tys += '<span class="ty" data-op="' + r + '" data-ext="' + L.types[t] + '" title="Open the ' + L.types[t] + '">' + esc(L.types[t]) + "</span>";
-    var bs = ""; for (var s = 1; s < ST.length; s++) bs += '<span class="sb' + (st == ST[s][0] ? " on s-" + ST[s][0] : "") + '" data-set="' + r + '" data-v="' + ST[s][0] + '">' + (s == 1 ? "&#10004; " : s == 2 ? "&#9998; " : "&#10006; ") + ST[s][1] + "</span>";
-    h.push('<tr data-r="' + r + '" class="' + (L.gone ? "gone " : "") + (r == cur ? "cur" : "") + '"><td class="nm"><b>' + esc(L.name) + "</b>" + (L.isNew ? '<span class="tag t-new">NEW</span>' : "") + (L.gone ? '<span class="tag t-gone">not in the folder now</span>' : "") + "</td>" + infoCells(L) + "<td>" + tys + '</td><td class="stc">' + bs +
-      '</td><td class="nt"><input type="text" data-note="' + r + '" value="' + esc(it.note || "") + '" placeholder="note..."></td><td class="who muted">' + (st ? esc((it.by ? it.by + " · " : "") + LT.fmtDate(it.at) + " " + (it.at || "").substring(11)) : "") + '</td><td class="muted">' + esc(L.rel) + "</td></tr>"); }
+    var bs = '<span class="stt s-' + (st || "to") + '">' + (st == "ok" ? "&#10004; " : st == "cm" ? "&#9998; " : st == "no" ? "&#10006; " : "") + stName(st) + "</span>";
+    h.push('<tr data-r="' + r + '" class="' + (L.gone ? "gone " : "") + (r == cur ? "cur " : "") + (SEL[L.key] ? "rsel" : "") + '"><td class="nm"><b>' + esc(L.name) + "</b>" + (L.isNew ? '<span class="tag t-new">NEW</span>' : "") + (L.gone ? '<span class="tag t-gone">not in the folder now</span>' : "") + "</td>" + infoCells(L) + "<td>" + tys + '</td><td class="stc">' + bs +
+      '</td><td class="nt" title="' + esc(it.note || "") + '">' + esc(it.note || "") + '</td><td class="who muted">' + (st ? esc((it.by ? it.by + " · " : "") + LT.fmtDate(it.at) + " " + (it.at || "").substring(11)) : "") + '</td><td class="muted">' + esc(L.rel) + "</td></tr>"); }
   h.push("</table>");
   $("res").innerHTML = shown.length ? h.join("") : '<div class="muted" style="padding:24px">' + (lines.length ? "Nothing here with this filter." : "No files in this folder.") + "</div>";
+  side();
 }
+/* ---------- picking rows (like My sets): click = one, Ctrl = add, Shift = range, Ctrl+A, Esc ---------- */
+function picked() { var o = []; for (var i = 0; i < lines.length; i++) if (SEL[lines[i].key]) o.push(lines[i]); if (!o.length && cur >= 0 && shown[cur]) o.push(shown[cur]); return o; }
+function nSel() { var n = 0; for (var k in SEL) if (SEL.hasOwnProperty(k)) n++; return n; }
+function paintSel() { var trs = $("res").getElementsByTagName("tr"); for (var i = 0; i < trs.length; i++) { var r = trs[i].getAttribute("data-r"); if (r == null) continue; var L = shown[+r]; trs[i].className = (L.gone ? "gone " : "") + (+r == cur ? "cur " : "") + (SEL[L.key] ? "rsel" : ""); } side(); }
+function pickRow(e, r) { var L = shown[r]; if (!L) return;
+  if (e.shiftKey && cur >= 0) { if (!e.ctrlKey) SEL = {}; var a = Math.min(cur, r), b = Math.max(cur, r); for (var i = a; i <= b; i++) SEL[shown[i].key] = 1; }
+  else if (e.ctrlKey) { if (SEL[L.key]) delete SEL[L.key]; else SEL[L.key] = 1; cur = r; }
+  else { SEL = {}; SEL[L.key] = 1; cur = r; }
+  curKey = shown[cur] ? shown[cur].key : ""; paintSel(); }
+function setMany(v) { var P = picked(), all = true, i; if (!P.length) return;
+  for (i = 0; i < P.length; i++) if (((R.items[P[i].key] || {}).st || "") != v) all = false;
+  var to = all && v ? "" : v;
+  for (i = 0; i < P.length; i++) { var L = P[i]; if (L.gone && !to) continue; var it = item(L); it.st = to; it.by = to ? me() : ""; it.at = to ? stamp() : ""; }
+  save(); render(); }
+/* the right card: the picked drawing(s) - files, mark, note - and the bars (reviewed / still to check) */
+function segOn() { var sp = $("gSeg").getElementsByTagName("span"); for (var i = 0; i < sp.length; i++) sp[i].className = sp[i].getAttribute("data-v") == (store.grp == null ? "typo" : store.grp) ? "on" : ""; }
+function side() { segOn(); if (!R) { $("pk").innerHTML = ""; $("pgB").innerHTML = ""; $("pgF").innerHTML = ""; return; }
+  var P = picked(), h = [];
+  if (!P.length) h.push('<div class="muted small" style="padding:6px 2px;line-height:1.6">Click a drawing to pick it (Ctrl / Shift for more), then <b>Space</b> = &#10004; Checked, <b>C</b> = &#9998; Comments, <b>X</b> = &#10006; Not OK.</div>');
+  else { if (P.length == 1) { var L = P[0], f = info(L), it = R.items[L.key] || {};
+      h.push('<div class="pn">' + esc(L.name) + "</div>" + (f ? '<div class="muted small">' + esc([f.tower, f.typo, f.title].filter(function (v) { return v; }).join(" \u00b7 ")) + "</div>" : ""));
+      for (var i = 0; i < L.files.length; i++) h.push('<span class="pf" data-pf="' + i + '" title="Open it">&#128196; ' + esc(fso.GetFileName(L.files[i])) + "</span>");
+      if (it.st) h.push('<div class="muted small">' + esc(stName(it.st) + (it.by ? " \u00b7 " + it.by : "") + " \u00b7 " + (it.at || "")) + "</div>"); }
+    else h.push('<div class="pn">' + P.length + " drawings picked</div>");
+    var st1 = P.length == 1 ? (R.items[P[0].key] || {}).st || "" : "";
+    h.push('<button class="btn kb' + (st1 == "ok" ? " primary" : "") + '" data-k="ok">&#10004; Checked<kbd>Space</kbd></button><button class="btn kb' + (st1 == "cm" ? " primary" : "") + '" data-k="cm">&#9998; Comments<kbd>C</kbd></button><button class="btn kb' + (st1 == "no" ? " primary" : "") + '" data-k="no">&#10006; Not OK<kbd>X</kbd></button><button class="btn kb" data-k="">&#8634; Back to To check</button>');
+    h.push('<textarea id="pNote" placeholder="Note' + (P.length > 1 ? " (for all " + P.length + ")" : "") + '... (N)">' + esc(P.length == 1 ? (R.items[P[0].key] || {}).note || "" : "") + "</textarea>"); }
+  $("pk").innerHTML = h.join(""); bars(); }
+function grpOf(L) { var g = store.grp == null ? "typo" : store.grp; if (!g) return ""; var f = info(L); if (!f) return "not in the register"; var v = g == "model" ? (f.model.split("-").length > 3 ? f.model.split("-").slice(-2).join("-") : f.model) : f[g]; return v || "(not set)"; }
+function bars() { var g = store.grp == null ? "typo" : store.grp, G = {}, gord = [], D = 0, T = 0, i, h = [];
+  for (i = 0; i < lines.length; i++) { var L = lines[i]; if (L.gone) continue; var k = grpOf(L); if (!G[k]) { G[k] = { d: 0, t: 0 }; gord.push(k); } G[k].t++; T++; if ((R.items[L.key] || {}).st) { G[k].d++; D++; } }
+  gord.sort(function (p, q) { return p == "not in the register" || p == "(not set)" ? 1 : q == "not in the register" || q == "(not set)" ? -1 : p < q ? -1 : p > q ? 1 : 0; });
+  h.push('<div class="sl" style="margin-top:4px"><b>Reviewed</b> &ndash; green = done, red = still to check</div><div class="pbig">' + LT.pbar(D, T) + '<div class="pt"><b>All</b><span class="pgn' + (D == T && T ? " full" : "") + '">' + D + "/" + T + '</span><span class="pgp">' + LT.pct(D, T) + "%</span></div></div>");
+  if (g) for (i = 0; i < gord.length; i++) h.push(LT.pgHead((/^not in|^\(/.test(gord[i]) ? "" : g == "tower" ? "Tower " : g == "typo" ? "Typology " : "Model ") + esc(gord[i]), G[gord[i]].d, G[gord[i]].t, ' data-g="' + esc(gord[i]) + '" title="Search for it"'));
+  $("pgB").innerHTML = h.join(""); $("pgF").innerHTML = "<b>" + D + "/" + T + "</b> reviewed" + (T - D ? " &middot; <b>" + (T - D) + "</b> still to check" : " &middot; &#10004; all done"); }
 function infoCells(L) { var f = info(L); if (!f) return '<td class="ti muted" title="Not in the Drawing Register">&ndash;</td>';   // one compact cell: T1 · 1BRA · model (the end of the model number; full name on hover)
   var ps = f.model.split("-"), sh = ps.length > 3 ? ps.slice(-2).join("-") : f.model, bits = [f.tower, f.typo].filter(function (v) { return v; }).map(esc);
   if (f.model) bits.push(f.link ? '<span class="mlk" data-ml="' + esc(f.link) + '" title="' + esc(f.model) + ' - click to open">&#128279; ' + esc(sh) + "</span>" : '<span title="' + esc(f.model) + '">' + esc(sh) + "</span>");
@@ -142,7 +197,7 @@ function setSt(L, v, toggle) {
   it.st = toggle && it.st == v ? "" : v; it.by = it.st ? me() : ""; it.at = it.st ? stamp() : "";
   save(); var keep = cur; render(); cur = keep; mark();
 }
-function mark() { var trs = $("res").getElementsByTagName("tr"); for (var i = 0; i < trs.length; i++) { var r = trs[i].getAttribute("data-r"); if (r != null) trs[i].className = trs[i].className.replace(/ ?cur/g, "") + (+r == cur ? " cur" : ""); } }
+function mark() { curKey = shown[cur] ? shown[cur].key : ""; paintSel(); }
 function openLine(L, ext) {
   if (!L || !L.files.length) return; var f = L.files[0];
   if (ext) { for (var i = 0; i < L.files.length; i++) if (L.files[i].toLowerCase().lastIndexOf("." + ext) == L.files[i].length - ext.length - 1) f = L.files[i]; }
@@ -209,32 +264,43 @@ $("show").onchange = render; $("remTop").onclick = render; $("search").onkeyup =
 $("sum").onclick = function (e) { var c = LT.up(e.target || e.srcElement, "data-sh"); if (c) { $("show").value = c.getAttribute("data-sh"); render(); } };
 $("res").onclick = function (e) { var t0 = e.target || e.srcElement; if (t0.id == "bStart") { var f0 = offer; offer = ""; open(f0); return; }
   if (LT.up(t0, "data-ml")) return;   // a model link: opened by lt-core
-  var t = e.target || e.srcElement, s = LT.up(t, "data-set"), o = LT.up(t, "data-op"), tr = LT.up(t, "data-r");
-  if (tr) { cur = +tr.getAttribute("data-r"); mark(); }
-  if (s) { var L = shown[+s.getAttribute("data-set")], v = s.getAttribute("data-v"); setSt(L, v, true); if ((v == "cm" || v == "no") && (item(L).st == v) && !item(L).note) { var inp = $("res").querySelector ? $("res").querySelector('[data-note="' + shown.indexOf(L) + '"]') : null; try { if (inp) inp.focus(); } catch (x) { } } }
-  else if (o) openLine(shown[+o.getAttribute("data-op")], o.getAttribute("data-ext")); };
-$("res").ondblclick = function (e) { var t = e.target || e.srcElement; if (t.tagName == "INPUT" || LT.up(t, "data-set")) return; var tr = LT.up(t, "data-r"); if (tr) openLine(shown[+tr.getAttribute("data-r")]); };
-$("res").onchange = function (e) { var t = e.target || e.srcElement, n = t.getAttribute && t.getAttribute("data-note"); if (n == null) return; var L = shown[+n], it = item(L); it.note = LT.trim(t.value); if (it.note && !it.st) { it.st = "cm"; it.by = me(); it.at = stamp(); } save(); var keep = cur; render(); cur = keep; mark(); };
+  var t = e.target || e.srcElement, o = LT.up(t, "data-op"), tr = LT.up(t, "data-r");
+  if (o) { openLine(shown[+o.getAttribute("data-op")], o.getAttribute("data-ext")); return; }
+  if (tr) pickRow(e, +tr.getAttribute("data-r")); };
+$("res").onmousedown = function (e) { e = e || window.event; if (e.shiftKey || e.ctrlKey) { if (e.preventDefault) e.preventDefault(); return false; } };
+$("pk").onclick = function (e) { e = e || window.event; var t = e.target || e.srcElement, b = LT.up(t, "data-k"), f = LT.up(t, "data-pf");
+  if (b) { var v = b.getAttribute("data-k"); setMany(v); if ((v == "cm" || v == "no") && picked().length) { try { var P = picked(); if (P.length == 1 && (R.items[P[0].key] || {}).st == v && !(R.items[P[0].key] || {}).note) $("pNote").focus(); } catch (x) { } } return; }
+  if (f) { var P2 = picked(); if (P2.length == 1) try { LT.open(P2[0].files[+f.getAttribute("data-pf")]); } catch (x2) { } } };
+$("pk").onchange = function (e) { var t = e.target || e.srcElement; if (t.id != "pNote") return; var P = picked(), v = LT.trim(t.value);
+  for (var i = 0; i < P.length; i++) { var it = item(P[i]); it.note = v; if (v && !it.st) { it.st = "cm"; it.by = me(); it.at = stamp(); } } save(); render(); };
+$("gSeg").onclick = function (e) { e = e || window.event; var t = e.target || e.srcElement, v = t.getAttribute && t.getAttribute("data-v"); if (v == null || !R) return; store.grp = v; save(); side(); };
+$("pgB").onclick = function (e) { var g = LT.up(e.target || e.srcElement, "data-g"); if (g && !/^not in|^\(/.test(g.getAttribute("data-g"))) { $("search").value = g.getAttribute("data-g"); render(); } };
+$("res").ondblclick = function (e) { var t = e.target || e.srcElement; if (t.tagName == "INPUT") return; var tr = LT.up(t, "data-r"); if (tr) openLine(shown[+tr.getAttribute("data-r")]); };
 $("res").oncontextmenu = function (e) { e = e || window.event; var tr = LT.up(e.target || e.srcElement, "data-r"); if (!tr) return true; var L = shown[+tr.getAttribute("data-r")], m = [];
   for (var i = 0; i < L.files.length; i++) (function (f) { m.push({ label: "Open " + esc(fso.GetFileName(f)), fn: function () { try { LT.open(f); } catch (x) { } } }); })(L.files[i]);
   if (L.files.length) m.push({ label: "Show in Explorer", fn: function () { try { LT.showInFolder(L.files[0]); } catch (x) { } } }, "-");
-  for (var s = 0; s < ST.length; s++) (function (v) { m.push({ label: stName(v), on: ((R.items[L.key] || {}).st || "") == v, fn: function () { setSt(L, v, false); } }); })(ST[s][0]);
+  if (!SEL[L.key]) { SEL = {}; SEL[L.key] = 1; cur = +tr.getAttribute("data-r"); curKey = L.key; paintSel(); }
+  for (var s = 0; s < ST.length; s++) (function (v) { m.push({ label: stName(v) + (nSel() > 1 ? " (" + nSel() + " picked)" : ""), on: ((R.items[L.key] || {}).st || "") == v, fn: function () { var P = picked(); for (var q = 0; q < P.length; q++) { var it = item(P[q]); if (P[q].gone && !v) continue; it.st = v; it.by = v ? me() : ""; it.at = v ? stamp() : ""; } save(); render(); } }); })(ST[s][0]);
   LT.menu(e.clientX, e.clientY, m); if (e.preventDefault) e.preventDefault(); e.returnValue = false; return false; };
-/* keys: up / down = move, Space = Checked, Enter = open, N = note */
-document.onkeydown = function (e) { e = e || window.event; var tg = (e.target || e.srcElement).tagName; if (!R || tg == "INPUT" || tg == "SELECT" || tg == "TEXTAREA") { if (tg == "INPUT" && e.keyCode == 13 && (e.target || e.srcElement).getAttribute("data-note") != null) { (e.target || e.srcElement).blur(); return false; } return; }
+/* keys: up / down = move (Shift = more), Space = Checked, C = Comments, X = Not OK, N = note, Enter = open, Ctrl+A = all, Esc = none */
+document.onkeydown = function (e) { e = e || window.event; var tg = (e.target || e.srcElement).tagName; if (!R || tg == "INPUT" || tg == "SELECT" || tg == "TEXTAREA") { if (tg == "TEXTAREA" && e.keyCode == 27) { (e.target || e.srcElement).blur(); return false; } return; }
   var k = e.keyCode;
-  if (k == 40 || k == 38) { cur = Math.max(0, Math.min(shown.length - 1, cur + (k == 40 ? 1 : -1))); mark(); try { $("res").querySelector('tr[data-r="' + cur + '"]').scrollIntoView(false); } catch (x) { } return false; }
-  if (cur < 0 || !shown[cur]) return;
-  if (k == 32) { var L = shown[cur]; setSt(L, "ok", true); return false; }
-  if (k == 13) { openLine(shown[cur]); return false; }
-  if (k == 78) { try { $("res").querySelector('[data-note="' + cur + '"]').focus(); } catch (x) { } return false; } };
+  if (k == 65 && e.ctrlKey) { SEL = {}; for (var i = 0; i < shown.length; i++) SEL[shown[i].key] = 1; paintSel(); return false; }
+  if (k == 27) { SEL = {}; paintSel(); return false; }
+  if (k == 40 || k == 38) { var n2 = Math.max(0, Math.min(shown.length - 1, cur + (k == 40 ? 1 : -1))); if (!shown[n2]) return false; if (e.shiftKey) SEL[shown[n2].key] = 1; else { SEL = {}; SEL[shown[n2].key] = 1; } cur = n2; curKey = shown[n2].key; paintSel(); try { $("res").querySelector('tr[data-r="' + cur + '"]').scrollIntoView(false); } catch (x) { } return false; }
+  if (!picked().length) return;
+  if (k == 32) { setMany("ok"); return false; }
+  if (k == 67) { setMany("cm"); try { $("pNote").focus(); } catch (x2) { } return false; }
+  if (k == 88) { setMany("no"); return false; }
+  if (k == 13) { openLine(picked()[0]); return false; }
+  if (k == 78) { try { $("pNote").focus(); } catch (x3) { } return false; } };
 
-function look() { LT.applyLook([".num{background:{accent};color:{accText};border-radius:{rc}px}", "#sum{border-bottom:1px solid {line}}", "#res{background:{panel}}",
+function look() { LT.applyLook(LT.VIEW_LOOK.concat([".stt{border-radius:{rc}px}.stt.s-to{background:{chip};color:{muted}}.stt.s-ok{background:{okSoft};color:{ok}}.stt.s-cm{background:{warnSoft};color:{warn}}.stt.s-no{background:{badSoft};color:{bad}}#res tr.rsel td{background:{accSoft}!important}#pk kbd{background:{chip};color:{muted};border-radius:{r}px}#pk .pf{color:{accent}}",
   "#bar{background:{chip};border-radius:{r}px}#bar .b-ok{background:{ok}}#bar .b-cm{background:{warn}}#bar .b-no{background:{bad}}",
   "#chips .cbtn{border-radius:{r}px;background:{chip};color:{text}}#chips .c-ok{color:{ok}}#chips .c-cm{color:{warn}}#chips .c-no{color:{bad}}#chips .cbtn:hover{outline:1px solid {accent}}",
   ".sb{border:{bw}px solid {line};border-radius:{r}px;color:{muted};background:{bg}}.sb:hover{border-color:{accent};color:{text}}.sb.on.s-ok{background:{okSoft};color:{ok};border-color:{ok}}.sb.on.s-cm{background:{warnSoft};color:{warn};border-color:{warn}}.sb.on.s-no{background:{badSoft};color:{bad};border-color:{bad}}",
   ".ty{background:{chip};color:{text};border-radius:{r}px}.ty:hover{background:{accent};color:{accText}}", ".mlk{color:{accent}}.mlk:hover{color:{text}}td.ti{color:{text}}", ".tag{border-radius:{r}px}.t-new{background:{accent};color:{accText}}.t-gone{background:{chip};color:{muted}}",
-  "tr.grp td{color:{muted};background:{bg}}", "#res tr.cur td{background:{hover}}", "#res tr.cur td:first-child{box-shadow:inset 3px 0 0 {accent}}"]); }
+  "tr.grp td{color:{muted};background:{bg}}", "#res tr.cur td{background:{hover}}", "#res tr.cur td:first-child{box-shadow:inset 3px 0 0 {accent}}"])); }
 window.ltTheme = function () { look(); render(); };
 window.ltReload = function () { load(); if (cfg.folder && fso.FolderExists(cfg.folder)) open(cfg.folder); else render(); };
 /* from Folder Check: the folder picked in another view */

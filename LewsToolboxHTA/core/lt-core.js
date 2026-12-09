@@ -886,8 +886,12 @@ var LT = (function () {
     return o; };
 
   /* ---------- version + "What's new" (shown once after an update; newest first) ---------- */
-  L.VERSION = "2026.12.47";
+  L.VERSION = "2026.12.48";
   L.WHATS_NEW = [
+    { v: "2026.12.48", items: [
+      "Review: no more buttons on every row - pick lines like My sets (click, Ctrl+click, Shift+click, Ctrl+A, Esc) and mark every picked line at once: Space = Checked, C = Comments, X = Not OK, N = note",
+      "Review: new layout like Sort & copy - steps 1 to 3 on the left; the right card shows the picked drawing (its files to open, Tower / Typology, the note) and green / red \"reviewed\" bars with 5/8 by Tower | Typology | Model",
+      "Folder Check: narrower windows get a slimmer side panel and right card"] },
     { v: "2026.12.47", items: [
       "Contents: new layout like Sort & copy - steps 1 to 3 on the left (the folder, checklist, show), the folder list in the middle",
       "Contents: right card \"Checklist\" - green / red bars with 5/8 and % by Tower | Typology | Model | None; red = still to come, a missing file type is tagged on the green line (no dwg), the done ones fold away"] },

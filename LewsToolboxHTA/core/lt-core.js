@@ -890,8 +890,11 @@ var LT = (function () {
     return o; };
 
   /* ---------- version + "What's new" (shown once after an update; newest first) ---------- */
-  L.VERSION = "2026.12.55";
+  L.VERSION = "2026.12.56";
   L.WHATS_NEW = [
+    { v: "2026.12.56", items: [
+      "Superseded: choose which revision stays. Click \u2605 Keep on any row (or pick it and press K) when the right one is not the latest (e.g. keep T0 not T1, D2 not T0) - the others move, and your choice is remembered next time (forget them in step 2).",
+      "Superseded: new option in step 2 - keep the revision in the MIDP (else the latest). Each drawing says why it is kept (your choice / as the MIDP / MIDP revision not here); a newer revision that will move is flagged."] },
     { v: "2026.12.55", items: [
       "Folder Check: group the bars by more than one thing - click Tower, Typology and/or Model together (e.g. Tower T1 \u00b7 Typology 1BRA \u00b7 Model INT-21000), so the same typology in different towers / models is never mixed up. Click one again to take it off; None = no groups. In Quick check, Check, Contents, Review, Names, Superseded and Compare.",
       "Quick check: every drawing in the left card (In the folder, Missing, Revision not as the MIDP...) now shows small Tower / Typology / Model tags; Check and Superseded too."] },

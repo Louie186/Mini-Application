@@ -11,20 +11,18 @@
   Read-only except "Keep the latest" (moves the older duplicates into a _Superseded folder next to them; Undo moves them back).
 -->
 <style>
-#app{display:flex;flex-direction:column;height:100%}
-.qbar{flex:none;padding:10px 14px 6px;display:flex;flex-wrap:wrap;align-items:center}
-.pl{display:inline-block;padding:5px 12px;margin:0 6px 6px 0;cursor:pointer;white-space:nowrap;max-width:420px;overflow:hidden;text-overflow:ellipsis;vertical-align:middle}
+.pl{display:inline-block;padding:5px 12px;margin:0 6px 6px 0;cursor:pointer;white-space:nowrap;max-width:100%;box-sizing:border-box;overflow:hidden;text-overflow:ellipsis;vertical-align:middle}
+.pl.blk{display:block;margin-right:0}
 .pl b{font-weight:600}
 .tg{display:inline-flex;align-items:center;cursor:pointer;margin:0 8px 6px 2px;white-space:nowrap}.tg i{display:inline-block;width:30px;height:16px;border-radius:9px;position:relative;margin-right:6px}.tg i:after{content:"";position:absolute;top:2px;left:2px;width:12px;height:12px;border-radius:50%}
 .tg.on i:after{left:16px}
-#bRun{margin:0 8px 6px 0;min-width:96px}
-#cards{flex:none;display:flex;padding:4px 14px 8px}
-.qc{flex:1 1 25%;margin-right:10px;padding:10px 12px;cursor:default;min-width:0}.qc:last-child{margin-right:0}
+#cards{flex:none;display:flex;padding:0 0 10px}
+.qc{flex:1 1 0px;width:0;margin-right:10px;padding:8px 12px;cursor:default;min-width:0;overflow:hidden}.qc:last-child{margin-right:0}
 .qc h4{margin:0 0 6px;font-size:.92em}.qc .bg{font-size:1.7em;font-weight:bold;line-height:1.1}
 .ql{cursor:pointer;padding:1px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ql:hover{text-decoration:underline}.ql.sel{font-weight:bold}
 .qt{border-collapse:collapse;width:100%}.qt td,.qt th{padding:2px 6px;text-align:left;font-size:.9em}.qt tr.ql td{cursor:pointer}
-#lst{flex:1 1 auto;overflow:auto;min-height:0;padding:0 14px 14px}
-#lst h3{font-size:1em;margin:6px 0 6px}
+#lst .emp{padding:20px;line-height:1.8}
+.dl{cursor:default}
 .qr td{vertical-align:top}.qr .n{font-family:Consolas,monospace;font-weight:bold;white-space:nowrap}.qf{white-space:nowrap}.qf .d{font-size:.85em}
 .tag{display:inline-block;padding:0 7px;font-size:.8em;margin-right:4px;white-space:nowrap}
 #pop{display:none;position:absolute;z-index:40;padding:10px 12px;min-width:220px}
@@ -34,24 +32,43 @@
 #busyW{font-weight:bold;font-size:1.08em}#busyN{margin-top:4px}#busyF{font-size:.85em;margin-top:6px;word-wrap:break-word;font-family:Consolas,monospace;clear:both;padding-top:6px}#busy .acts{margin-top:10px;text-align:right}
 #pp .card{width:460px}#pp select{width:100%;margin-bottom:8px}
 </style>
+<link rel="stylesheet" href="../../core/lt-view.css">
 <script src="../../core/lt-core.js"></script>
 <script src="../../core/lt-transmittal.js"></script>
 </head>
 <body>
 <div id="busy" role="status"><div class="bsp"></div><div id="busyW"></div><div id="busyN"></div><div id="busyF"></div><div class="acts"><button class="btn" id="busyStop">Stop</button></div></div>
 <div id="pop"></div>
-<div id="app">
-  <div class="qbar">
-    <span class="pl" id="pFold" title="The folder(s) to check"></span>
-    <span class="pl" id="pAg" title="What the folder(s) should hold"></span>
-    <span class="pl" id="pTy" title="The file types every drawing should have"></span>
-    <span class="tg" id="tRev" title="On: only the drawing number has to match the MIDP. Off: the revision has to match the MIDP too"><i></i>ignore revision</span>
-    <button class="btn primary" id="bRun">&#9654; Check</button>
-    <span class="pl" id="pSaved">&#9733; Saved &#9662;</span><span class="pl" id="pExp">Export &#9662;</span>
-    <span class="lbl muted small" id="when"></span>
+<div id="app" class="vw">
+ <div id="side">
+  <div class="sc">
+    <div class="sh"><span class="num">1</span>The folder(s) to check</div>
+    <span class="pl blk" id="pFold" title="The folder(s) to check"></span>
   </div>
+  <div class="sc">
+    <div class="sh"><span class="num">2</span>Check against</div>
+    <span class="pl blk" id="pAg" title="What the folder(s) should hold"></span>
+  </div>
+  <div class="sc">
+    <div class="sh"><span class="num">3</span>What to check</div>
+    <span class="pl blk" id="pTy" title="The file types every drawing should have"></span>
+    <span class="tg" id="tRev" title="On: only the drawing number has to match the MIDP. Off: the revision has to match the MIDP too"><i></i>ignore revision</span>
+    <button class="btn primary wide" id="bRun">&#9654; Check</button>
+    <div class="row"><span class="pl" id="pSaved">&#9733; Saved &#9662;</span><span class="pl" id="pExp">Export &#9662;</span></div>
+    <div class="muted small" id="when"></div>
+  </div>
+  <div class="sc">
+    <div class="sh"><span class="num">4</span>Tidy up <span class="muted small" style="font-weight:normal;margin-left:6px">(optional)</span></div>
+    <div id="tidy" class="small muted">Check first.</div>
+  </div>
+ </div>
+ <div id="mainp">
   <div id="cards"></div>
-  <div id="lst"></div>
+  <div class="two">
+    <div class="card2"><div class="ch"><b>&#128194; In the folder</b><span class="path muted" id="lH"></span></div><div class="cl" id="lst"></div><div class="cf" id="lF"></div></div>
+    <div class="card2"><div class="ch"><b id="rT">Against</b><span class="sp"></span><span class="vseg" id="gSeg" title="Group the list by"><span data-v="tower">Tower</span><span data-v="typo">Typology</span><span data-v="model">Model</span><span data-v="">None</span></span></div><div class="cl" id="pgL"></div><div class="cf" id="pgF"></div></div>
+  </div>
+ </div>
 </div>
 <div class="ov" id="pp"><div class="card">
   <h3>Part of the MIDP</h3><div class="muted small" style="margin-bottom:8px">Only the drawings that fit every choice (All = any).</div>
@@ -62,7 +79,7 @@
 var $ = LT.$, esc = LT.esc, fso = LT.fso, cfg, FL = [], M = null, SEL = "", scanning = false, stopNow = false, busy = { t0: 0, on: false, k: 0 };
 var TYPES = ["pdf", "dwg", "ifc", "dwf", "dxf", "rvt", "nwc", "xlsx"];
 function FILE() { return LT.dataPath("quick.json"); }
-function load() { cfg = LT.readJson(FILE(), null) || {}; cfg.folders = cfg.folders || []; if (cfg.subs == null) cfg.subs = true; cfg.against = cfg.against || { kind: "midp" }; cfg.types = cfg.types || ["pdf", "dwg"]; if (cfg.ignoreRev == null) cfg.ignoreRev = true; cfg.presets = cfg.presets || []; }
+function load() { cfg = LT.readJson(FILE(), null) || {}; cfg.folders = cfg.folders || []; if (cfg.subs == null) cfg.subs = true; cfg.against = cfg.against || { kind: "midp" }; cfg.types = cfg.types || ["pdf", "dwg"]; if (cfg.ignoreRev == null) cfg.ignoreRev = true; cfg.presets = cfg.presets || []; if (cfg.grp == null) cfg.grp = "typo"; }
 function save() { try { LT.saveJson(FILE(), cfg); } catch (e) { } }
 function U(x) { return LT.trim("" + (x || "")).toUpperCase(); }
 function reg() { try { return LT.register(); } catch (e) { return null; } }
@@ -178,9 +195,9 @@ function analyse() { var R = reg(), a = cfg.against, E = {}, order = [], i, k;
 
 /* ---------- draw: four cards + the list ---------- */
 function L1(q, cls, html, n) { return '<div class="ql' + (SEL == q ? " sel" : "") + '" data-q="' + q + '"><span class="' + cls + '">' + html + "</span></div>"; }
-function draw() { bar(); if (!M) { $("cards").innerHTML = ""; $("lst").innerHTML = '<div class="muted" style="padding:20px;line-height:1.8"><b>Quick check</b> &ndash; pick the folder(s), what they should hold and the file types, then <b>&#9654; Check</b>.<br>You get: drawing numbers vs the MIDP &middot; quantity per file type &middot; duplicates &middot; and the rest (missing pairs, empty files, files that aren&rsquo;t drawings, names not as the rule).</div>'; return; }
+function draw() { bar(); segOn(); if (!M) { $("cards").innerHTML = ""; $("lH").innerHTML = ""; $("lF").innerHTML = ""; $("pgL").innerHTML = ""; $("pgF").innerHTML = ""; $("rT").innerHTML = "Against"; $("tidy").innerHTML = "Check first."; $("lst").innerHTML = '<div class="muted emp"><b>Quick check</b> &ndash; pick the folder(s), what they should hold and the file types, then <b>&#9654; Check</b> (steps 1 to 3 on the left).<br>You get: drawing numbers vs the MIDP &middot; quantity per file type &middot; duplicates &middot; and the rest (missing pairs, empty files, files that aren&rsquo;t drawings, names not as the rule).</div>'; return; }
   var o = M, n = o.order.length, h = [];
-  h.push('<div class="qc"><h4>1 &middot; Drawing numbers' + (cfg.against.kind == "folder" ? "" : " vs " + (cfg.against.kind == "set" ? "the set" : "the MIDP")) + '</h4><div class="bg ' + (o.ok.length == n && !o.notList.length ? "ok" : "") + '" data-q="num" style="cursor:pointer">' + o.ok.length + ' <span class="muted" style="font-size:.55em">of ' + n + " OK</span></div>" +
+  h.push('<div class="qc"><h4>1 &middot; Drawing numbers' + (cfg.against.kind == "folder" ? "" : " vs " + (cfg.against.kind == "set" ? "the set" : "the MIDP")) + '</h4><div class="bg ' + (o.ok.length == n && !o.notList.length ? "ok" : "") + '" data-q="num" style="cursor:pointer">' + o.ok.length + ' <span class="muted" style="font-size:.55em">of ' + n + " OK</span></div>" + L1("all", "", "&#128194; all " + nDw() + " drawing(s) in the folder") +
     (o.miss.length ? L1("miss", "bad", "&#10006; " + o.miss.length + " missing") : "") + (o.notList.length ? L1("notlist", "bad", "&#10006; " + o.notList.length + " not on the list / not in the MIDP") : "") +
     (cfg.ignoreRev ? '<div class="muted small">revision ignored</div>' : o.rev.length ? L1("rev", "warn", "&#9888; " + o.rev.length + " revision &ne; MIDP") : '<div class="ok small">&#10004; revisions as the MIDP</div>') + "</div>");
   var tb = '<table class="qt"><tr><th></th><th>expected</th><th>drawings</th><th>files</th></tr>';
@@ -189,13 +206,14 @@ function draw() { bar(); if (!M) { $("cards").innerHTML = ""; $("lst").innerHTML
   if (o.other) tb += '<tr class="ql" data-q="other"><td class="muted">other</td><td></td><td></td><td class="warn">' + o.other + "</td></tr>";
   h.push('<div class="qc"><h4>2 &middot; Quantity per file type</h4>' + tb + "</table></div>");
   h.push('<div class="qc"><h4>3 &middot; Duplicates</h4><div class="bg ' + (o.dup.length ? "bad" : "ok") + '" data-q="dup" style="cursor:pointer">' + o.dup.length + '</div><div class="small">' + (o.dup.length ? "the same drawing + type more than once" : "&#10004; none") + "</div>" +
-    (o.dup.length ? '<button class="btn small" id="bKeep" title="For every duplicate: keep the latest revision; the others go into a _Superseded folder next to them (Undo moves them back)" style="margin-top:6px">Keep the latest &rarr; old ones to _Superseded</button>' : "") +
-    ((cfg.moved || []).length ? ' <button class="btn small" id="bUnKeep" style="margin-top:6px">&#8630; Undo</button>' : "") + "</div>");
+    (o.dup.length ? '<div class="small muted">tidy them up: step 4</div>' : "") + "</div>");
+  $("tidy").innerHTML = (o.dup.length ? '<div class="small" style="margin-bottom:6px">' + o.dup.length + ' duplicate(s): keep the latest revision of each, the older ones go into a <b>_Superseded</b> folder next to them.</div><button class="btn wide" id="bKeep" title="For every duplicate: keep the latest revision; the others go into a _Superseded folder next to them (Undo moves them back)">Keep the latest &rarr; old ones to _Superseded</button>' : '<div class="ok small">&#10004; no duplicates to tidy</div>') +
+    ((cfg.moved || []).length ? '<button class="btn wide" id="bUnKeep">&#8630; Undo (' + cfg.moved.length + ' file(s) back)</button>' : "");
   var a4 = (o.pair.length ? L1("pair", "warn", "&#9888; " + o.pair.length + " missing one of its types (e.g. PDF without DWG)") : "") + (o.empty.length ? L1("empty", "bad", "&#10006; " + o.empty.length + " empty / 0 KB file(s)") : "") +
     (o.loose.length ? L1("loose", "warn", "&#9888; " + o.loose.length + " named differently (e.g. MARKUP ...)") : "") + (o.notDwg.length ? L1("notdwg", "warn", "&#9888; " + o.notDwg.length + " not a drawing") : "") + (o.name.length ? L1("name", "warn", "&#9888; " + o.name.length + " name not as the naming rule") : "");
   h.push('<div class="qc"><h4>4 &middot; Also checked</h4>' + (a4 || '<div class="ok">&#10004; nothing else to flag</div>') + "</div>");
   $("cards").innerHTML = h.join(""); $("when").innerHTML = o.files + " file(s) read &middot; " + LT.pad(new Date(o.at).getHours()) + ":" + LT.pad(new Date(o.at).getMinutes());
-  drawList(); }
+  drawList(); drawPg(); }
 function fcell(fs) { var h = []; for (var i = 0; i < fs.length; i++) h.push('<div class="qf">' + esc(fs[i].name) + (fs[i].rel ? ' <span class="d muted">' + esc(fs[i].rel) + "</span>" : "") + "</div>"); return h.join(""); }
 function listOf(q) { var o = M; if (!o) return null;
   if (q == "num") return { t: "Drawing numbers &ndash; what needs a look", rows: o.miss.map(function (x) { return [x.e.num, "", '<span class="tag bad">missing</span>', esc(x.e.title || "")]; }).concat(o.notList.map(function (x) { return [x.fs[0].num, "", '<span class="tag bad">' + x.why + "</span>", fcell(x.fs)]; })).concat(o.rev.map(function (x) { return [x.e.num, "", '<span class="tag warn">rev ' + esc(x.revs.join(", ")) + " &ne; MIDP " + esc(x.e.rev) + "</span>", fcell(x.fs)]; })) };
@@ -213,13 +231,56 @@ function listOf(q) { var o = M; if (!o) return null;
     for (var j = 0; j < o.dup.length; j++) if (o.dup[j].ext == ty && o.E[o.dup[j].k]) rr.push([o.dup[j].fs[0].num, ty.toUpperCase(), '<span class="tag warn">&times;' + o.dup[j].fs.length + " files</span>", fcell(o.dup[j].fs)]);
     return { t: ty.toUpperCase() + " &ndash; " + c.dw + " of " + c.exp + " drawings, " + c.files + " file(s)", rows: rr }; }
   return null; }
-function drawList() { var L = listOf(SEL); if (!L) { $("lst").innerHTML = ""; return; }
-  var h = ["<h3>" + L.t + ' <span class="muted small">(' + L.rows.length + ")</span></h3>"];
-  if (!L.rows.length) h.push('<div class="ok" style="padding:6px 0">&#10004; Nothing here.</div>');
-  else { h.push('<table class="grid nofit nonum qr"><tr><th style="width:290px">Drawing</th><th style="width:60px">Type</th><th style="width:260px">What</th><th>File(s) / title</th></tr>'); for (var i = 0; i < L.rows.length && i < 1500; i++) h.push('<tr><td class="n">' + esc(L.rows[i][0]) + "</td><td>" + esc(L.rows[i][1]) + "</td><td>" + L.rows[i][2] + "</td><td>" + L.rows[i][3] + "</td></tr>"); h.push("</table>"); }
-  $("lst").innerHTML = h.join(""); }
+function drawList() { var L = SEL == "all" ? allList() : listOf(SEL); if (!L) { $("lst").innerHTML = ""; $("lH").innerHTML = ""; $("lF").innerHTML = ""; return; }
+  $("lH").innerHTML = L.t + ' <span class="muted">(' + L.rows.length + ")</span>"; var h = [];
+  if (!L.rows.length) h.push('<div class="ok" style="padding:10px 6px">&#10004; Nothing here.</div>');
+  for (var i = 0; i < L.rows.length && i < 1500; i++) { var r = L.rows[i], f2 = ("" + r[3]).replace(/<\/div><div class="qf">/g, " &middot; ").replace(/<\/?div[^>]*>/g, "");
+    h.push('<div class="dl"><div class="l1"><span class="n">' + esc(r[0] || "\u2014") + "</span>" + (r[1] ? '<span class="dwt">' + esc(r[1]) + "</span>" : "") + r[2] + '</div><div class="l2">' + (f2 || "&nbsp;") + "</div></div>"); }
+  if (L.rows.length > 1500) h.push('<div class="muted small" style="padding:6px">&hellip; and ' + (L.rows.length - 1500) + " more (Export has them all)</div>");
+  $("lst").innerHTML = h.join(""); $("lF").innerHTML = M.files + " file(s) read &middot; " + nDw() + " drawing(s) &middot; click a line in the boxes above to change this list"; }
+/* every drawing in the folder: one line each - file types, revisions, what's wrong */
+function nDw() { var n = 0, s = {}; for (var i = 0; i < FL.length; i++) if (FL[i].key && !s[FL[i].key]) { s[FL[i].key] = 1; n++; } return n; }
+function allList() { var by = {}, ord = [], i, k, rows = [];
+  for (i = 0; i < FL.length; i++) { k = FL[i].key; if (!k) continue; if (!by[k]) { by[k] = []; ord.push(k); } by[k].push(FL[i]); }
+  ord.sort(); var bad = {}, add = function (L, why, cls) { for (var j = 0; j < L.length; j++) { var kk = L[j].k; (bad[kk] = bad[kk] || []).push('<span class="tag ' + cls + '">' + why(L[j]) + "</span>"); } };
+  add(M.notList, function (x) { return esc(x.why); }, "t-bad"); if (!cfg.ignoreRev) add(M.rev, function (x) { return "rev &ne; MIDP " + esc(x.e.rev); }, "t-warn");
+  add(M.pair, function (x) { return esc(x.why); }, "t-warn"); add(M.dup, function (x) { return "&times;" + x.fs.length + " " + esc(x.ext.toUpperCase()); }, "t-warn");
+  for (i = 0; i < ord.length; i++) { k = ord[i]; var fs = by[k], ty = {}, tl = [], rv = {}, rl = [];
+    for (var z = 0; z < fs.length; z++) { if (!ty[fs[z].ext]) { ty[fs[z].ext] = 1; tl.push(fs[z].ext); } var r0 = fs[z].rev || ""; if (r0 && !rv[r0]) { rv[r0] = 1; rl.push(r0); } }
+    tl.sort(); rl.sort(LT.revCmp); var miss = []; for (var t = 0; t < cfg.types.length; t++) if (!ty[cfg.types[t]]) miss.push(cfg.types[t]);
+    var badges = tl.map(function (x) { return '<span class="dwt">' + esc(x) + "</span>"; }).join("") + miss.map(function (x) { return '<span class="dwt no" title="no ' + esc(x.toUpperCase()) + '">' + esc(x) + "</span>"; }).join("");
+    var rvt = rl.length ? '<b class="' + (rl.length > 1 ? "warn" : "") + '">' + rl.length + " rev" + (rl.length == 1 ? "" : "s") + "</b> " + rl.map(function (x, q) { return q == rl.length - 1 ? '<b class="ok">' + esc(x) + "</b>" : esc(x); }).join(" &middot; ") : "no revision in the name";
+    rows.push([fs[0].num, "", badges + (bad[k] || ['<span class="tag t-ok">&#10004;</span>']).join(""), rvt + " &middot; " + fs.length + " file" + (fs.length == 1 ? "" : "s")]); }
+  return { t: "All the drawings in the folder", rows: rows }; }
+/* ---------- the right card: the list it should hold, with green / red bars and 5/8 ---------- */
+var OPENG = {};
+function segOn() { var sp = $("gSeg").getElementsByTagName("span"); for (var i = 0; i < sp.length; i++) sp[i].className = sp[i].getAttribute("data-v") == (cfg.grp || "") ? "on" : ""; }
+function grpOf(num) { if (!cfg.grp) return ""; var d = null; try { d = LT.dwgInfo(num); } catch (e) { } var v = d ? d[cfg.grp == "model" ? "short" : cfg.grp] : ""; return v || "(not set)"; }
+function drawPg() { var o = M, a = cfg.against, miss = {}, i, k;
+  $("rT").innerHTML = a.kind == "set" ? "&#128193; My set: " + esc(a.setName || "?") : a.kind == "folder" ? "&#128194; Only what&rsquo;s in the folder" : "&#128216; " + agText().replace(/^against\s*/, "").replace(/\s*&#9662;$/, "");
+  for (i = 0; i < o.miss.length; i++) miss[o.miss[i].k] = 1;
+  var G = {}, gord = [], D = 0, T = o.order.length;
+  for (i = 0; i < o.order.length; i++) { k = o.order[i]; var g = grpOf(o.E[k].num); if (!G[g]) { G[g] = { d: 0, t: 0, dn: [], td: [] }; gord.push(g); } var x = G[g]; x.t++; if (miss[k]) x.td.push(k); else { x.d++; D++; x.dn.push(k); } }
+  gord.sort(function (p, q) { return p == "(not set)" ? 1 : q == "(not set)" ? -1 : p < q ? -1 : p > q ? 1 : 0; });
+  var h = [], hv = {}; for (i = 0; i < o.ok.length; i++) hv[o.ok[i].k] = o.ok[i].fs; for (i = 0; i < o.rev.length; i++) hv[o.rev[i].k] = o.rev[i].fs;
+  if (!T) { $("pgL").innerHTML = '<div class="muted" style="padding:14px 6px">' + (a.kind == "folder" ? "No drawings found in the folder." : "Nothing on this list &ndash; is the MIDP loaded (Drawing Register)?") + "</div>"; $("pgF").innerHTML = ""; return; }
+  h.push('<div class="pbig">' + LT.pbar(D, T) + '<div class="pt"><b>All</b><span class="pgn' + (D == T ? " full" : "") + '">' + D + "/" + T + '</span><span class="pgp">' + LT.pct(D, T) + "%</span></div></div>");
+  if (cfg.grp && gord.length > 1) { h.push('<div style="margin-bottom:4px">'); for (i = 0; i < gord.length; i++) { var c = G[gord[i]]; h.push('<span class="pch" data-gj="' + esc(gord[i]) + '">' + LT.pbar(c.d, c.t) + '<span class="pt">' + esc(gord[i]) + " <b>" + c.d + "/" + c.t + "</b></span></span>"); } h.push("</div>"); }
+  var line = function (kk, dn) { var e = o.E[kk], fs = hv[kk] || [], rv = {}, rl = []; for (var z = 0; z < fs.length; z++) if (fs[z].rev && !rv[fs[z].rev]) { rv[fs[z].rev] = 1; rl.push(fs[z].rev); } rl.sort(LT.revCmp);
+    return '<div class="pl2 ' + (dn ? "dn" : "td") + '" title="' + esc(e.title || "") + '">' + (dn ? "&#10004; " : "&#10006; ") + '<span class="n">' + esc(e.num) + "</span>" + (dn ? (rl.length ? ' <b>' + esc(rl[rl.length - 1]) + "</b>" : "") : '<span class="why">still to come</span>') + (e.title ? '<span class="why">' + esc(e.title) + "</span>" : "") + "</div>"; };
+  for (i = 0; i < gord.length; i++) { var gn = gord[i], c2 = G[gn], op = !!OPENG[gn];
+    if (cfg.grp) h.push(LT.pgHead((cfg.grp == "tower" ? "Tower " : cfg.grp == "typo" ? "Typology " : "Model ") + esc(gn), c2.d, c2.t, ' data-g="' + esc(gn) + '" id="g_' + i + '"'));
+    for (var j = 0; j < c2.td.length; j++) h.push(line(c2.td[j], false));
+    var show = op || !cfg.grp ? c2.dn.length : Math.min(c2.dn.length, c2.td.length ? 0 : 3);
+    for (var q = 0; q < show; q++) h.push(line(c2.dn[q], true));
+    if (c2.dn.length > show) h.push('<div class="pmore" data-g="' + esc(gn) + '">&#10004; ' + (c2.dn.length - show) + " more already there &ndash; show</div>"); }
+  $("pgL").innerHTML = h.join(""); $("pgF").innerHTML = "<b>" + D + "/" + T + "</b> of the list already in the folder" + (T - D ? " &middot; <b>" + (T - D) + "</b> still to come" : " &middot; &#10004; all there"); }
+$("gSeg").onclick = function (e) { e = e || window.event; var t = e.target || e.srcElement, v = t.getAttribute && t.getAttribute("data-v"); if (v == null) return; cfg.grp = v; OPENG = {}; save(); segOn(); if (M) drawPg(); };
+$("pgL").onclick = function (e) { e = e || window.event; var t = e.target || e.srcElement, g = LT.up(t, "data-g"), j = LT.up(t, "data-gj");
+  if (j) { var all = $("pgL").getElementsByTagName("div"), v = j.getAttribute("data-gj"); for (var i = 0; i < all.length; i++) if (all[i].className == "pgh" && all[i].getAttribute("data-g") == v) { all[i].scrollIntoView(); break; } return; }
+  if (g) { var gv = g.getAttribute("data-g"); OPENG[gv] = !OPENG[gv]; drawPg(); } };
+$("tidy").onclick = function (e) { e = e || window.event; var t = e.target || e.srcElement; if (t.id == "bKeep") keepLatest(); else if (t.id == "bUnKeep") unKeep(); };
 $("cards").onclick = function (e) { e = e || window.event; var t = e.target || e.srcElement;
-  if (t.id == "bKeep") { keepLatest(); return; } if (t.id == "bUnKeep") { unKeep(); return; }
   var q = LT.up(t, "data-q"); if (!q) return; SEL = q.getAttribute("data-q"); draw(); };
 
 /* ---------- Keep the latest: the older duplicates into _Superseded next to them ---------- */
@@ -253,9 +314,9 @@ $("pSaved").onclick = function (e) { var r = this.getBoundingClientRect(), m = [
   if (cfg.presets.length) m.push({ label: "Delete a saved check &#9656;", fn: function () { var d = []; for (var k = 0; k < cfg.presets.length; k++) (function (k) { d.push({ label: esc(cfg.presets[k].name), fn: function () { cfg.presets.splice(k, 1); save(); } }); })(k); LT.menu(r.left, r.bottom + 2, d); } });
   LT.menu(r.left, r.bottom + 2, m); (e || window.event).cancelBubble = true; };
 $("bRun").onclick = run; $("busyStop").onclick = function () { stopNow = true; };
-function look() { LT.applyLook([".pl{border:1px solid {line};border-radius:{rc}px;background:{panel}}.pl:hover{border-color:{accent}}.pl b{color:{accent}}.tg i{background:{line}}.tg i:after{background:{panel}}.tg.on i{background:{accent}}",
+function look() { LT.applyLook(LT.VIEW_LOOK.concat([".pl{border:1px solid {line};border-radius:{rc}px;background:{panel}}.pl:hover{border-color:{accent}}.pl b{color:{accent}}.tg i{background:{line}}.tg i:after{background:{panel}}.tg.on i{background:{accent}}",
   ".qc{border:1px solid {line};border-radius:{r2}px;background:{panel}}.qt th{color:{muted};border-bottom:1px solid {line}}.ql.sel{color:{accent}}.tag{border-radius:{rc}px}.tag.bad{background:{badSoft};color:{bad}}.tag.warn{background:{warnSoft};color:{warn}}",
-  "#pop{background:{panel};border:1px solid {line};border-radius:{r}px;box-shadow:0 8px 24px rgba(0,0,0,.15)}#busy{background:{panel};border:1px solid {line};border-radius:{r2}px;box-shadow:0 10px 30px rgba(0,0,0,.18)}#busy .bsp{border-color:{line};border-top-color:{accent}}#busyF{color:{muted};border-top:1px solid {line}}"]); }
+  "#pop{background:{panel};border:1px solid {line};border-radius:{r}px;box-shadow:0 8px 24px rgba(0,0,0,.15)}#busy{background:{panel};border:1px solid {line};border-radius:{r2}px;box-shadow:0 10px 30px rgba(0,0,0,.18)}#busy .bsp{border-color:{line};border-top-color:{accent}}#busyF{color:{muted};border-top:1px solid {line}}"])); }
 window.ltTheme = look; window.ltReload = function () { load(); draw(); };
 window.ltReceive = function (what, value) { if (what == "open-folder" && value && fso.FolderExists(value) && !cfg.folders.length) { cfg.folders = [value]; save(); bar(); } };
 window.ltQuick = { run: run, analyse: analyse };   // (tests)

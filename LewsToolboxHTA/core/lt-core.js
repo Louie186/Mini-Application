@@ -886,8 +886,12 @@ var LT = (function () {
     return o; };
 
   /* ---------- version + "What's new" (shown once after an update; newest first) ---------- */
-  L.VERSION = "2026.12.44";
+  L.VERSION = "2026.12.45";
   L.WHATS_NEW = [
+    { v: "2026.12.45", items: [
+      "Quick check: new layout like Sort & copy - steps 1 to 4 on the left (folders, check against, what to check, tidy up), two cards on the right",
+      "Quick check: right card = the MIDP / My set with green / red bars and 5/8 + % - switch Tower | Typology | Model | None; red = still to come, the done ones fold away (click to show)",
+      "Quick check: left card - \"all the drawings in the folder\", one line each: file types (a missing type crossed out in red), how many revisions, files, what's wrong"] },
     { v: "2026.12.44", items: [
       "Sort & copy: From card \"Files | Drawings\" - one line per drawing: its file types (DWG NWC PDF), how many revisions (\"3 revs T0 · T1 · T2\", the latest in green) and how many files; click a drawing = all its files",
       "Sort & copy: progress bars - green = the drawing is already in the Into folder, red = still to come; every folder (Tower / Typology / Model...) shows 5/8 and the %",

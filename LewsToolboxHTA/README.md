@@ -536,6 +536,9 @@ Five views (pick the folder once – every view uses it), plus **🔧 Tools ▾*
 2. **✅ Checklist** – a checklist (**My set**, Excel / CSV, pasted) against the folder that goes out: remaining, wrong revision, missing file types, extra files, old revisions – and **Collect** – see *Check all*
 3. **🏷 Revisions** – does a folder (or a list) have the revision it should? See *Revisions*
 - **⚡ Quick check** (Folder Check opens on it) – for when you're in a hurry:
+  - **New layout (2026.12.45)** – like Sort & copy: **steps 1–4 on the left** (1 folder(s) · 2 check against · 3 what to check + ▶ Check · 4 tidy up = Keep the latest / Undo), the four summary boxes on top, **two cards**:
+    - **📂 In the folder** (left) – the list you clicked; *all N drawings in the folder* = one line per drawing: file types (a missing type crossed out in red), **3 revs T0 · T1 · T2**, files, what's wrong
+    - **📘 MIDP / My set** (right) – **green / red bars with 5/8 and %**, grouped by **Tower | Typology | Model | None**; red lines = still to come; the done ones fold into *"6 more already there"* (click = show); chips at the top jump to a group
   - **One line:** **📂 Folders ▾** (one or more, with subfolders or not) · **against ▾** (the whole MIDP · part of it by Section / Tower / Typology / Scope · a My set · only what's in the folder) · **expected types ▾** (PDF + DWG…) · **ignore revision** (on = only the number has to match; off = every file at the MIDP's revision) · **▶ Check**
   - **1 · Drawing numbers vs the MIDP** – how many OK, **missing**, **not on the list / not in the MIDP** (or taken out of it), **revision ≠ MIDP**
   - **2 · Quantity per file type** – per type: *expected* · *drawings* (each once) · *files* (every file). Files ≠ drawings = duplicates

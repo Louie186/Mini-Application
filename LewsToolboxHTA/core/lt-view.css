@@ -1,0 +1,40 @@
+/* Lew's Toolbox - the Folder Check layout (like Sort & copy): a side panel with numbered steps + one or two result cards.
+   Colours come from LT.VIEW_LOOK (theme tokens). IE11: every flex box that holds a long list is flex:1 1 0px + width/height 0. */
+#app.vw{display:flex;height:100%;overflow:hidden}
+.vw #side{flex:none;width:330px;overflow-y:auto;padding:10px 6px 10px 14px;box-sizing:border-box}
+.vw #mainp{flex:1 1 0px;width:0;display:flex;flex-direction:column;min-width:0;overflow:hidden;box-sizing:border-box;padding:10px 14px 10px 8px}
+.vw .sc{padding:12px 14px;margin-bottom:10px}
+.vw .sh{display:flex;align-items:center;font-weight:600;margin-bottom:8px}.vw .sh .btn{margin-left:6px}
+.vw .num{display:inline-block;flex:none;width:22px;height:22px;line-height:22px;text-align:center;font-weight:bold;margin:0 8px 0 0;font-size:.9em}
+.vw .sp{flex:1 1 auto}
+.vw .row{display:flex;align-items:center;flex-wrap:wrap;margin-top:8px}
+.vw .wide{display:block;width:100%;box-sizing:border-box;margin-top:8px;white-space:normal}
+.vw .sl{font-size:.8em;margin:10px 0 4px}
+.vw .two{flex:1 1 0px;height:0;display:flex;min-height:0;overflow:hidden}
+.vw .card2{flex:1 1 0px;width:0;display:flex;flex-direction:column;min-width:0;overflow:hidden}
+.vw .card2+.card2{margin-left:10px}
+.vw .ch{flex:none;display:flex;align-items:center;padding:0 10px;height:40px;box-sizing:border-box;overflow:hidden}.vw .ch b{margin-right:8px;white-space:nowrap}
+.vw .ch .path{flex:1 1 0px;width:0;margin:0 6px 0 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vw .cl{flex:1 1 0px;height:0;overflow:auto;min-height:0;padding:4px 8px}
+.vw .cf{flex:none;padding:5px 10px;font-size:.85em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* drawing lines */
+.vw .dl{padding:4px 6px;-ms-user-select:none;user-select:none}
+.vw .dl .l1{display:flex;align-items:center;white-space:nowrap;overflow:hidden}
+.vw .dl .n{font-family:Consolas,monospace;font-weight:bold;font-size:.9em;flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vw .dl .l2{font-size:.8em;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vw .tag{display:inline-block;flex:none;padding:0 8px;font-size:.8em;margin-left:6px;white-space:nowrap}
+.vw .dwt{display:inline-block;flex:none;min-width:28px;text-align:center;font-size:10px;font-weight:bold;text-transform:uppercase;padding:0 5px;margin-left:4px;font-family:"Segoe UI",Arial,sans-serif}
+.vw .dwt.no{text-decoration:line-through}
+/* green / red bars with 5/8 */
+.vw .pbg{overflow:hidden}.vw .pbg b,.vw .pbg i{position:absolute;left:0;top:0;bottom:0}.vw .pbg b{right:0}
+.vw .pgh{display:flex;align-items:center;position:relative;z-index:0;margin:6px 0 2px;padding:4px 8px;cursor:pointer;white-space:nowrap;overflow:hidden}
+.vw .pgh>.pbg{position:absolute;top:0;bottom:0;left:0;right:0;z-index:-1}
+.vw .pgh .nm{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;font-weight:600}
+.vw .pgh .ct{font-size:.8em;margin-left:8px;flex:none}
+.vw .pgn{font-weight:bold;margin-left:auto;padding-left:10px;flex:none}.vw .pgp{font-size:11px;width:38px;text-align:right;flex:none}
+.vw .pbig{position:relative;margin:2px 0 6px;overflow:hidden}.vw .pbig .pbg{position:absolute;left:0;top:0;bottom:0;right:0}
+.vw .pbig .pt{position:relative;display:flex;align-items:center;padding:6px 10px}
+.vw .pch{display:inline-block;position:relative;margin:0 6px 4px 0;font-size:12px;white-space:nowrap;overflow:hidden;cursor:pointer}.vw .pch .pbg{position:absolute;left:0;top:0;bottom:0;right:0}.vw .pch .pt{position:relative;padding:3px 10px;display:inline-block}
+.vw .pl2{padding:2px 6px 2px 18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.vw .pl2 .n{font-family:Consolas,monospace;font-size:.88em}.vw .pl2 .why{font-size:.85em;margin-left:6px}
+.vw .pmore{padding:2px 6px 2px 18px;font-size:.85em;cursor:pointer}
+.vw .vseg{display:inline-flex;flex:none;overflow:hidden}.vw .vseg span{padding:2px 9px;cursor:pointer;font-size:12px;white-space:nowrap}

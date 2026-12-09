@@ -890,8 +890,13 @@ var LT = (function () {
     return o; };
 
   /* ---------- version + "What's new" (shown once after an update; newest first) ---------- */
-  L.VERSION = "2026.12.58";
+  L.VERSION = "2026.12.59";
   L.WHATS_NEW = [
+    { v: "2026.12.59", items: [
+      "Quick check, left list: drag a column heading's edge to change its width (double-click the edge = reset); \u2630 Columns (or right-click a heading) hides the columns you don't need. Saved.",
+      "Quick check: drag the line between the two cards to make either one wider (double-click it = half and half).",
+      "Quick check, right list: smaller group chips. Every problem tag has a \u2714 Accept button - e.g. a new file with no revision yet. Accept for this drawing or for all with the same problem; accepted ones stop counting everywhere (cards, lists, bars), show as a grey tag with \u21b6 undo, and are remembered."
+    ] },
     { v: "2026.12.58", items: [
       "Quick check, right list: Count only | With checks switch. With checks, a drawing that is in the folder but has a problem shows amber with short tags (e.g. \u00d73 PDF, T0 is \u2260 MIDP T1, no DWG, name, 0 KB) and the bars say how many have problems. Pick which checks count.",
       "Quick check: every group folds and opens (click its bar) + Fold all / Open all. Groups at 100% start folded.",

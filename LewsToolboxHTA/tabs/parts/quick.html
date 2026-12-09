@@ -33,10 +33,10 @@
 #pp .card{width:460px}#pp select{width:100%;margin-bottom:8px}
 #qtab{border-collapse:collapse;width:100%;table-layout:fixed;-ms-user-select:none;user-select:none}
 #qtab th,#qtab td{padding:3px 6px;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px;cursor:cell}
-#qtab th{font-weight:600;font-size:11px;cursor:s-resize}#qtab td.n{font-family:Consolas,monospace;font-weight:bold}#qtab td .tag{font-size:11px}
+#qtab th{font-weight:600;font-size:11px;cursor:s-resize;position:relative}#qtab .crz{position:absolute;right:0;top:0;bottom:0;width:6px;cursor:col-resize;z-index:2}#qtab .crz:hover{background:rgba(0,0,0,.15)}.vsp{flex:none;width:10px;cursor:col-resize;position:relative}.vsp:hover,.vsp.on{background:rgba(0,0,0,.06)}#qCols{white-space:nowrap;font-size:12px;cursor:pointer}.acc,.unacc{cursor:pointer;margin-left:5px;padding:0 4px;font-weight:bold}.tag.t-acc{text-decoration:none}#qtab td.n{font-family:Consolas,monospace;font-weight:bold}#qtab td .tag{font-size:11px}
 .vw #lst{padding:0}
 #chkB{flex:none;padding:5px 8px;display:flex;align-items:center;flex-wrap:wrap}
-#chkB .vseg span{padding:2px 8px}.ckc{display:inline-block;padding:1px 8px;margin:2px 0 2px 5px;font-size:11px;cursor:pointer;white-space:nowrap}
+#chkB .vseg span{padding:2px 8px}.ckc{display:inline-block;padding:0 6px;margin:2px 0 2px 4px;font-size:11px;cursor:pointer;white-space:nowrap}
 #chkB .lk{font-size:11px;cursor:pointer;margin-left:8px;white-space:nowrap}#chkB .lk:hover{text-decoration:underline}
 .pl2{cursor:default}.pl2 .tag{font-size:10px;margin-left:4px;padding:0 5px}
 .tyl{display:flex;align-items:center;white-space:nowrap;overflow:hidden;padding:2px 0}.tyl .tyn{width:38px;flex:none}
@@ -76,8 +76,9 @@
  <div id="mainp">
   <div id="cards"></div>
   <div class="two">
-    <div class="card2"><div class="ch"><b>&#128194; In the folder</b><span class="path muted" id="lH"></span></div><div class="cl" id="lst"></div><div class="cf" id="lF"></div></div>
-    <div class="card2"><div class="ch"><b id="rT">Against</b><span class="sp"></span><span class="vseg" id="gSeg" title="Group the list by"><span data-v="tower">Tower</span><span data-v="typo">Typology</span><span data-v="model">Model</span><span data-v="">None</span></span></div><div id="chkB"></div><div class="cl" id="pgL"></div><div class="cf" id="pgF"></div></div>
+    <div class="card2" id="cL"><div class="ch"><b>&#128194; In the folder</b><span class="path muted" id="lH"></span><span class="lk" id="qCols" title="Show or hide columns">&#9776; Columns</span></div><div class="cl" id="lst"></div><div class="cf" id="lF"></div></div>
+    <div class="vsp" id="qSplit" title="Drag: make one card wider (double-click = half and half)"></div>
+    <div class="card2" id="cR"><div class="ch"><b id="rT">Against</b><span class="sp"></span><span class="vseg" id="gSeg" title="Group the list by"><span data-v="tower">Tower</span><span data-v="typo">Typology</span><span data-v="model">Model</span><span data-v="">None</span></span></div><div id="chkB"></div><div class="cl" id="pgL"></div><div class="cf" id="pgF"></div></div>
   </div>
  </div>
 </div>
@@ -90,7 +91,7 @@
 var $ = LT.$, esc = LT.esc, fso = LT.fso, cfg, FL = [], M = null, SEL = "", scanning = false, stopNow = false, busy = { t0: 0, on: false, k: 0 };
 var TYPES = ["pdf", "dwg", "ifc", "dwf", "dxf", "rvt", "nwc", "xlsx"];
 function FILE() { return LT.dataPath("quick.json"); }
-function load() { cfg = LT.readJson(FILE(), null) || {}; cfg.folders = cfg.folders || []; if (cfg.subs == null) cfg.subs = true; cfg.against = cfg.against || { kind: "midp" }; cfg.types = cfg.types || ["pdf", "dwg"]; if (cfg.ignoreRev == null) cfg.ignoreRev = true; cfg.presets = cfg.presets || []; if (cfg.grp == null) cfg.grp = "typo"; cfg.qmode = cfg.qmode || "count"; cfg.chk = cfg.chk || { dup: 1, rev: 1, name: 1, pair: 1, empty: 1 }; }
+function load() { cfg = LT.readJson(FILE(), null) || {}; cfg.folders = cfg.folders || []; if (cfg.subs == null) cfg.subs = true; cfg.against = cfg.against || { kind: "midp" }; cfg.types = cfg.types || ["pdf", "dwg"]; if (cfg.ignoreRev == null) cfg.ignoreRev = true; cfg.presets = cfg.presets || []; if (cfg.grp == null) cfg.grp = "typo"; cfg.qmode = cfg.qmode || "count"; cfg.chk = cfg.chk || { dup: 1, rev: 1, name: 1, pair: 1, empty: 1 }; cfg.acc = cfg.acc || {}; cfg.qhide = cfg.qhide || {}; if (!cfg.split) cfg.split = 50; }
 function save() { try { LT.saveJson(FILE(), cfg); } catch (e) { } }
 function U(x) { return LT.trim("" + (x || "")).toUpperCase(); }
 function reg() { try { return LT.register(); } catch (e) { return null; } }
@@ -200,9 +201,20 @@ function analyse() { var R = reg(), a = cfg.against, E = {}, order = [], i, k;
     for (var ex in g2) if (g2.hasOwnProperty(ex) && g2[ex].length > 1) { var G = g2[ex], rs = {}, nr = 0, cps = 0, names = {}, same = 0; for (var j = 0; j < G.length; j++) { if (!rs[G[j].rev]) { rs[G[j].rev] = 1; nr++; } if (G[j].copy) cps++; if (names[U(G[j].name)]) same++; names[U(G[j].name)] = 1; }
       var why = []; if (nr > 1) why.push("different revisions"); if (cps) why.push(cps + " copy"); if (same) why.push("same file in 2 folders");
       out.dup.push({ k: k, ext: ex, fs: G, why: why.join(", ") || "twice" }); } }
-  out.order = order; out.E = E; out.tys = tys; out.at = LT.now(); M = out;
+  out.order = order; out.E = E; out.tys = tys; out.at = LT.now(); out.raw = { name: out.name, empty: out.empty, dup: out.dup, pair: out.pair, rev: out.rev, ok: out.ok }; M = out; applyAcc();
   if (!SEL || !listOf(SEL)) SEL = out.miss.length || out.notList.length || out.rev.length ? "num" : out.dup.length ? "dup" : "num";
   draw(); }
+
+/* ---------- accepted problems (e.g. a new file with no revision yet): Lew says OK, they no longer count anywhere ---------- */
+function accKey(c, x) { return c == "name" || c == "empty" ? c + "|" + U(x.f.stem) : c == "dup" ? "dup|" + U(x.k) + "|" + x.ext : c == "pair" ? "pair|" + U(x.k) + "|" + x.why : "rev|" + U(x.k) + "|" + U(x.e.rev); }
+function accText(c, x) { return c == "name" ? "name: " + x.why + " (" + x.f.name + ")" : c == "empty" ? "0 KB " + x.f.name : c == "dup" ? "\u00d7" + x.fs.length + " " + x.ext.toUpperCase() : c == "pair" ? x.why : "rev \u2260 " + x.e.rev; }
+function applyAcc() { var o = M; if (!o || !o.raw) return; o.accd = []; var A = cfg.acc || {}, C = ["name", "empty", "dup", "pair", "rev"];
+  o.ok = o.raw.ok.slice(0);
+  for (var i = 0; i < C.length; i++) { var c = C[i], src = o.raw[c], keep = []; for (var j = 0; j < src.length; j++) { var x = src[j], ky = accKey(c, x);
+      if (A[ky]) { o.accd.push({ key: ky, c: c, k: c == "name" || c == "empty" ? x.f.key : x.k, t: accText(c, x) }); if (c == "rev") o.ok.push(x); } else keep.push(x); } o[c] = keep; } }
+function accept(keys) { for (var i = 0; i < keys.length; i++) cfg.acc[keys[i]] = LT.now(); save(); applyAcc(); draw(); LT.toast(keys.length == 1 ? "Accepted - it no longer counts as a problem" : "Accepted " + keys.length + " problems"); }
+function unAccept(keys) { for (var i = 0; i < keys.length; i++) delete cfg.acc[keys[i]]; save(); applyAcc(); draw(); }
+function accOf(k) { var r = []; if (!M || !M.accd) return r; for (var i = 0; i < M.accd.length; i++) if (M.accd[i].k == k) r.push(M.accd[i]); return r; }
 
 /* ---------- draw: four cards + the list ---------- */
 function L1(q, cls, html, n) { return '<div class="ql' + (SEL == q ? " sel" : "") + '" data-q="' + q + '"><span class="' + cls + '">' + html + "</span></div>"; }
@@ -245,13 +257,34 @@ function listOf(q) { var o = M; if (!o) return null;
   return null; }
 var LROWS = [], CS = null, csDrag = false;
 function plain(h) { return LT.trim(("" + (h || "")).replace(/<\/div>|<br>/g, " ").replace(/<[^>]+>/g, " ").replace(/&middot;/g, "\u00b7").replace(/&times;/g, "\u00d7").replace(/&ne;/g, "\u2260").replace(/&ndash;/g, "-").replace(/&#10004;/g, "OK").replace(/&#9888;/g, "").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&[a-z#0-9]+;/g, "").replace(/\s+/g, " ")); }
-var COLS = ["Drawing number", "Rev", "Tower", "Typology", "Model", "Problem", "Files / title"];
+var COLS = ["Drawing number", "Rev", "Tower", "Typology", "Model", "Problem", "Files / title"], CPCT = [30, 7, 6, 9, 11, 17, 20], CPX = [230, 60, 50, 70, 90, 150, 220], VC = [];
+/* columns: hide what you don't need, drag a heading's edge to change its width (saved) */
+function visCols() { VC = []; for (var i = 0; i < COLS.length; i++) if (!cfg.qhide[i]) VC.push(i); if (!VC.length) { cfg.qhide = {}; VC = [0, 1, 2, 3, 4, 5, 6]; } return VC; }
+function colPct(c) { var t = 0; for (var i = 0; i < VC.length; i++) t += CPCT[VC[i]]; return Math.round(CPCT[c] * 1000 / t) / 10; }
+function tabW() { var w = 0; for (var i = 0; i < VC.length; i++) w += cfg.qcw[VC[i]] || CPX[VC[i]]; return w; }
+function colMenu(x, y) { var m = []; for (var i = 0; i < COLS.length; i++) (function (c) { m.push({ label: (cfg.qhide[c] ? "&#9744; " : "&#9745; ") + COLS[c], on: !cfg.qhide[c], fn: function () { if (!cfg.qhide[c] && visCols().length < 2) { LT.toast("Keep at least one column"); return; } if (cfg.qhide[c]) delete cfg.qhide[c]; else cfg.qhide[c] = 1; save(); drawList(); colMenu(x, y); } }); })(i);
+  m.push("-"); m.push({ label: "&#8634; Show all + reset the widths", fn: function () { cfg.qhide = {}; cfg.qcw = null; save(); drawList(); } }); LT.menu(x, y, m); }
+var CRZ = null;
+function crzStart(e, v) { visCols(); var t = $("qtab"), ths = t.getElementsByTagName("th"); if (!cfg.qcw) { cfg.qcw = CPX.slice(0); for (var i = 0; i < VC.length; i++) cfg.qcw[VC[i]] = ths[i].offsetWidth; }
+  CRZ = { x: e.clientX, c: VC[v], v: v, w: cfg.qcw[VC[v]] }; if (e.preventDefault) e.preventDefault(); }
+function crzMove(e) { if (!CRZ) return; if (e.buttons === 0) { crzEnd(); return; } var w = Math.max(30, CRZ.w + e.clientX - CRZ.x), t = $("qtab"); cfg.qcw[CRZ.c] = w; if (!t) return; t.getElementsByTagName("col")[CRZ.v].style.width = w + "px"; t.style.width = tabW() + "px"; }
+function crzEnd() { if (!CRZ) return; CRZ = null; save(); }
+/* the line between the two cards: drag = one card wider */
+var SPL = null;
+function splitPaint() { var s = Math.max(20, Math.min(80, cfg.split || 50)); $("cL").style.flex = s + " 1 0px"; $("cR").style.flex = (100 - s) + " 1 0px"; }
+$("qSplit").onmousedown = function (e) { e = e || window.event; var r = $("qSplit").parentNode.getBoundingClientRect(); SPL = { l: r.left, w: r.right - r.left }; $("qSplit").className = "vsp on"; if (e.preventDefault) e.preventDefault(); return false; };
+$("qSplit").ondblclick = function () { cfg.split = 50; save(); splitPaint(); };
+function splMove(e) { if (!SPL) return; if (e.buttons === 0) { splEnd(); return; } cfg.split = Math.round(Math.max(20, Math.min(80, (e.clientX - SPL.l) * 100 / SPL.w))); splitPaint(); }
+function splEnd() { if (!SPL) return; SPL = null; $("qSplit").className = "vsp"; save(); }
+document.onmousemove = function (e) { e = e || window.event; crzMove(e); splMove(e); };
+$("qCols").onclick = function (e) { e = e || window.event; var r = $("qCols").getBoundingClientRect(); colMenu(r.left, r.bottom + 2); };
 function drawList() { var L = SEL == "all" ? allList() : listOf(SEL); CS = null; LROWS = [];
   if (!L) { $("lst").innerHTML = ""; $("lH").innerHTML = ""; $("lF").innerHTML = ""; return; }
   $("lH").innerHTML = L.t + ' <span class="muted">(' + L.rows.length + ")</span>"; var h = [];
   if (!L.rows.length) { $("lst").innerHTML = '<div class="ok" style="padding:10px 6px">&#10004; Nothing here.</div>'; $("lF").innerHTML = ""; return; }
-  h.push('<table id="qtab"><colgroup><col style="width:30%"><col style="width:7%"><col style="width:6%"><col style="width:9%"><col style="width:11%"><col style="width:17%"><col style="width:20%"></colgroup><tr>');
-  for (var c = 0; c < COLS.length; c++) h.push('<th data-hc="' + c + '" title="Click: pick the whole column (then Ctrl+C)">' + COLS[c] + "</th>"); h.push("</tr>");
+  h.push('<table id="qtab"' + (cfg.qcw ? ' style="width:' + tabW() + 'px"' : "") + "><colgroup>"); visCols();
+  for (var c = 0; c < VC.length; c++) h.push('<col style="width:' + (cfg.qcw ? cfg.qcw[VC[c]] + "px" : colPct(VC[c]) + "%") + '">'); h.push("</colgroup><tr>");
+  for (c = 0; c < VC.length; c++) h.push('<th data-hc="' + c + '" title="Click: pick the whole column (then Ctrl+C) - drag its right edge to change the width (double-click the edge = reset) - right-click: hide columns">' + COLS[VC[c]] + '<span class="crz" data-crz="' + c + '"></span></th>'); h.push("</tr>");
   for (var i = 0; i < L.rows.length && i < 1500; i++) { var r = L.rows[i], fs = r[4] || [], rv = {}, rl = [], d = null; for (var z = 0; z < fs.length; z++) if (fs[z].rev && !rv[fs[z].rev]) { rv[fs[z].rev] = 1; rl.push(fs[z].rev); } rl.sort(LT.revCmp);
     try { d = r[0] ? LT.dwgInfo(r[0]) : null; } catch (e) { }
     var files = SEL == "all" ? plain(r[3]) : fs.length ? fs.map(function (f) { return f.name + (f.rel ? " (" + f.rel + ")" : ""); }).join(" \u00b7 ") : plain(r[3]);
@@ -259,7 +292,7 @@ function drawList() { var L = SEL == "all" ? allList() : listOf(SEL); CS = null;
     var cells = [r[0] || "", rl.join(", "), d ? d.tower : "", d ? d.typo : "", d ? d.short : "", plain(prob), files];
     LROWS.push({ t: cells, fs: fs });
     h.push('<tr data-r="' + i + '">');
-    for (c = 0; c < cells.length; c++) h.push('<td data-c="' + c + '"' + (c == 0 ? ' class="n"' : "") + ' title="' + esc(c == 4 && d ? d.model : cells[c]) + '">' + (c == 5 ? prob : esc(cells[c])) + "</td>");
+    for (var v = 0; v < VC.length; v++) { c = VC[v]; h.push('<td data-c="' + v + '"' + (c == 0 ? ' class="n"' : "") + ' title="' + esc(c == 4 && d ? d.model : cells[c]) + '">' + (c == 5 ? prob : esc(cells[c])) + "</td>"); }
     h.push("</tr>"); }
   h.push("</table>"); if (L.rows.length > 1500) h.push('<div class="muted small" style="padding:6px">&hellip; and ' + (L.rows.length - 1500) + " more (Export has them all)</div>");
   $("lst").innerHTML = h.join(""); $("lF").innerHTML = M.files + " file(s) read &middot; " + nDw() + " drawing(s) &middot; drag over cells to highlight (any direction), <b>Ctrl+C</b> copies &middot; click a heading = whole column &middot; double-click = open its folder"; }
@@ -267,22 +300,23 @@ function csPaint() { var t = $("qtab"); if (!t) return; var tds = t.getElementsB
   for (var i = 0; i < tds.length; i++) { var c = +tds[i].getAttribute("data-c"), r = +tds[i].parentNode.getAttribute("data-r"), on = CS && r >= Math.min(CS.r0, CS.r1) && r <= Math.max(CS.r0, CS.r1) && c >= Math.min(CS.c0, CS.c1) && c <= Math.max(CS.c0, CS.c1);
     var k = tds[i].className.replace(/\s*\bcs\b/g, ""); tds[i].className = on ? k + " cs" : k; } }
 function csText() { if (!CS) return ""; var out = [];
-  for (var r = Math.min(CS.r0, CS.r1); r <= Math.max(CS.r0, CS.r1); r++) { var row = []; for (var c = Math.min(CS.c0, CS.c1); c <= Math.max(CS.c0, CS.c1); c++) row.push(LROWS[r].t[c]); out.push(row.join("\t")); }
+  for (var r = Math.min(CS.r0, CS.r1); r <= Math.max(CS.r0, CS.r1); r++) { var row = []; for (var c = Math.min(CS.c0, CS.c1); c <= Math.max(CS.c0, CS.c1); c++) row.push(LROWS[r].t[VC[c]]); out.push(row.join("\t")); }
   return out.join("\r\n"); }
 function csCopy() { var t = csText(); if (!t) return false; LT.copyText(t); var n = Math.abs(CS.r1 - CS.r0) + 1; LT.toast("Copied " + n + " line" + (n == 1 ? "" : "s")); return true; }
 function cellAt(t) { var td = LT.up(t, "data-c"); if (!td || !td.parentNode.getAttribute("data-r")) return null; return { r: +td.parentNode.getAttribute("data-r"), c: +td.getAttribute("data-c") }; }
 $("lst").onmousedown = function (e) { e = e || window.event; var t = e.target || e.srcElement, hc = LT.up(t, "data-hc");
+  if (t.getAttribute && t.getAttribute("data-crz") != null) { crzStart(e, +t.getAttribute("data-crz")); return false; }
   if (hc && LROWS.length) { var c = +hc.getAttribute("data-hc"); CS = e.shiftKey && CS ? { r0: 0, r1: LROWS.length - 1, c0: CS.c0, c1: c } : { r0: 0, r1: LROWS.length - 1, c0: c, c1: c }; csPaint(); return false; }
   var p = cellAt(t); if (!p || (e.button && e.button != 1 && e.button != 0)) return;
   if (e.shiftKey && CS) { CS.r1 = p.r; CS.c1 = p.c; } else CS = { r0: p.r, c0: p.c, r1: p.r, c1: p.c };
   csDrag = true; csPaint(); if (e.preventDefault) e.preventDefault(); return false; };
 $("lst").onmouseover = function (e) { e = e || window.event; if (!csDrag) return; if (e.buttons === 0) { csDrag = false; return; } var p = cellAt(e.target || e.srcElement); if (!p || !CS) return; if (p.r != CS.r1 || p.c != CS.c1) { CS.r1 = p.r; CS.c1 = p.c; csPaint(); } };
-document.onmouseup = function () { csDrag = false; };
-$("lst").oncontextmenu = function (e) { e = e || window.event; var p = cellAt(e.target || e.srcElement); if (!p) return; if (!CS || p.r < Math.min(CS.r0, CS.r1) || p.r > Math.max(CS.r0, CS.r1)) { CS = { r0: p.r, c0: p.c, r1: p.r, c1: p.c }; csPaint(); }
+document.onmouseup = function () { csDrag = false; crzEnd(); splEnd(); };
+$("lst").oncontextmenu = function (e) { e = e || window.event; if (LT.up(e.target || e.srcElement, "data-hc")) { colMenu(e.clientX, e.clientY); return false; } var p = cellAt(e.target || e.srcElement); if (!p) return; if (!CS || p.r < Math.min(CS.r0, CS.r1) || p.r > Math.max(CS.r0, CS.r1)) { CS = { r0: p.r, c0: p.c, r1: p.r, c1: p.c }; csPaint(); }
   var fs = LROWS[p.r].fs, m = [{ label: "&#128203; Copy (Ctrl+C)", fn: csCopy }];
   if (fs.length) { m.push("-"); for (var i = 0; i < fs.length && i < 8; i++) (function (f) { m.push({ label: "&#128194; Show " + esc(f.name) + " in its folder", fn: function () { showFile(f); } }); })(fs[i]); }
   LT.menu(e.clientX, e.clientY, m); return false; };
-$("lst").ondblclick = function (e) { e = e || window.event; var p = cellAt(e.target || e.srcElement); if (!p) return; openFirst(LROWS[p.r].fs); };
+$("lst").ondblclick = function (e) { e = e || window.event; var t0 = e.target || e.srcElement; if (t0.getAttribute && t0.getAttribute("data-crz") != null) { cfg.qcw = null; save(); drawList(); return; } var p = cellAt(e.target || e.srcElement); if (!p) return; openFirst(LROWS[p.r].fs); };
 /* double-click: File Explorer opens the folder with the file picked (the PDF first) */
 function showFile(f) { try { LT.showInFolder(f.full); } catch (x) { } }
 function openFirst(fs) { if (!fs || !fs.length) { LT.toast("Not in the folder - nothing to show"); return; } var f = fs[0]; for (var i = 0; i < fs.length; i++) if (fs[i].ext == "pdf") { f = fs[i]; break; } showFile(f); }
@@ -306,17 +340,18 @@ function segOn() { LT.grpSeg($("gSeg"), cfg.grp); }
 function grpOf(num) { if (!cfg.grp) return ""; var d = null; try { d = LT.dwgInfo(num); } catch (e) { } return LT.grpKey(cfg.grp, d); }
 function drawChk() { var on = cfg.qmode == "checks", h = ['<span class="vseg" id="mSeg" title="Count only: green = in the folder. With checks: in the folder but with a problem = amber"><span data-m="count"' + (on ? "" : ' class="on"') + '>Count only</span><span data-m="checks"' + (on ? ' class="on"' : "") + ">With checks</span></span>"];
   if (on) for (var i = 0; i < CHK.length; i++) { var k = CHK[i][0], lb = k == "rev" ? "Revision &ne; " + (cfg.against.kind == "set" ? "list" : "MIDP") : CHK[i][1]; h.push('<span class="ckc' + (cfg.chk[k] ? " on" : "") + '" data-ck="' + k + '" title="Click to count this problem or not">' + (cfg.chk[k] ? "&#10004; " : "") + lb + "</span>"); }
+  var na = M && M.accd ? M.accd.length : 0; if (na) h.push('<span class="lk" data-unaccall="1" title="Count all of them as problems again" style="margin-left:8px">&#10004; ' + na + " accepted &middot; undo all</span>");
   h.push('<span class="sp" style="flex:1 1 0px"></span><span class="lk" data-fold="0" title="Hide the drawings under every group">&#9656; Fold all</span><span class="lk" data-fold="1" title="Show the drawings under every group">&#9662; Open all</span>');
   $("chkB").innerHTML = h.join(""); }
 /* every problem of a drawing in the folder: [{c: dup | rev | name | pair | empty, t: short text}] */
-function issues() { var o = M, I = {}, i, add = function (k, c, t) { if (!k) return; (I[k] = I[k] || []).push({ c: c, t: t }); };
-  for (i = 0; i < o.dup.length; i++) add(o.dup[i].k, "dup", "\u00d7" + o.dup[i].fs.length + " " + o.dup[i].ext.toUpperCase());
-  for (i = 0; i < o.pair.length; i++) add(o.pair[i].k, "pair", o.pair[i].why);
-  for (i = 0; i < o.name.length; i++) add(o.name[i].f.key, "name", "name: " + o.name[i].why);
-  for (i = 0; i < o.empty.length; i++) add(o.empty[i].f.key, "empty", "0 KB " + o.empty[i].f.ext.toUpperCase());
-  for (i = 0; i < o.order.length; i++) { var k = o.order[i], e = o.E[k], fs = HV[k] || [], rv = [], bad = false; if (!e.rev || !fs.length) continue;
-    for (var z = 0; z < fs.length; z++) { if (U(fs[z].rev) == U(e.rev)) continue; bad = true; var r0 = fs[z].rev || "no rev"; if (rv.indexOf(r0) < 0) rv.push(r0); }
-    if (bad) { try { rv.sort(LT.revCmp); } catch (e9) { } add(k, "rev", rv.join(", ") + (rv.length > 1 ? " are" : " is") + " \u2260 " + (cfg.against.kind == "set" ? "list " : "MIDP ") + e.rev); } }
+function issues() { var o = M, I = {}, i, add = function (k, c, t, ky) { if (!k) return; (I[k] = I[k] || []).push({ c: c, t: t, key: ky }); };
+  for (i = 0; i < o.dup.length; i++) add(o.dup[i].k, "dup", "\u00d7" + o.dup[i].fs.length + " " + o.dup[i].ext.toUpperCase(), accKey("dup", o.dup[i]));
+  for (i = 0; i < o.pair.length; i++) add(o.pair[i].k, "pair", o.pair[i].why, accKey("pair", o.pair[i]));
+  for (i = 0; i < o.name.length; i++) add(o.name[i].f.key, "name", "name: " + o.name[i].why, accKey("name", o.name[i]));
+  for (i = 0; i < o.empty.length; i++) add(o.empty[i].f.key, "empty", "0 KB " + o.empty[i].f.ext.toUpperCase(), accKey("empty", o.empty[i]));
+  for (i = 0; i < o.order.length; i++) { var k = o.order[i], e = o.E[k], fs = HV[k] || [], rv = [], bad = false, rk = accKey("rev", { k: k, e: e }); if (!e.rev || !fs.length || cfg.acc[rk]) continue;
+    for (var z = 0; z < fs.length; z++) { if (U(fs[z].rev) == U(e.rev) || (!fs[z].rev && cfg.acc["name|" + U(fs[z].stem)])) continue; bad = true; var r0 = fs[z].rev || "no rev"; if (rv.indexOf(r0) < 0) rv.push(r0); }
+    if (bad) { try { rv.sort(LT.revCmp); } catch (e9) { } add(k, "rev", rv.join(", ") + (rv.length > 1 ? " are" : " is") + " \u2260 " + (cfg.against.kind == "set" ? "list " : "MIDP ") + e.rev, rk); } }
   return I; }
 function drawPg() { var o = M, a = cfg.against, miss = {}, i, k, on = cfg.qmode == "checks";
   $("rT").innerHTML = a.kind == "set" ? "&#128193; My set: " + esc(a.setName || "?") : a.kind == "folder" ? "&#128194; Only what&rsquo;s in the folder" : "&#128216; " + agText().replace(/^against\s*/, "").replace(/\s*&#9662;$/, "");
@@ -331,7 +366,8 @@ function drawPg() { var o = M, a = cfg.against, miss = {}, i, k, on = cfg.qmode 
   h.push('<div class="pbig">' + LT.pbar(D, T, A) + '<div class="pt"><b>All</b>' + (A ? '<span class="pa" style="margin-left:10px">&#9888; ' + A + " with problems</span>" : "") + '<span class="pgn' + (D == T && !A ? " full" : "") + '">' + D + "/" + T + '</span><span class="pgp">' + LT.pct(D, T) + "%</span></div></div>");
   if (cfg.grp && gord.length > 1) { h.push('<div style="margin-bottom:4px">'); for (i = 0; i < gord.length; i++) { var c = G[gord[i]]; h.push('<span class="pch" data-gj="' + esc(gord[i]) + '">' + LT.pbar(c.d, c.t, c.a) + '<span class="pt">' + esc(gord[i]) + " <b>" + c.d + "/" + c.t + "</b>" + (c.a ? ' <span class="pa">&#9888;' + c.a + "</span>" : "") + "</span></span>"); } h.push("</div>"); }
   var line = function (kk, st) { var e = o.E[kk], fs = HV[kk] || [], rv = {}, rl = [], P = st == "am" ? act(kk) : []; for (var z = 0; z < fs.length; z++) if (fs[z].rev && !rv[fs[z].rev]) { rv[fs[z].rev] = 1; rl.push(fs[z].rev); } rl.sort(LT.revCmp);
-    var tags = ""; for (z = 0; z < P.length; z++) tags += '<span class="tag t-warn">' + esc(P[z].t) + "</span>";
+    var tags = ""; for (z = 0; z < P.length; z++) tags += '<span class="tag t-warn" data-ik="' + esc(P[z].key) + '" data-it="' + esc(P[z].c + "|" + P[z].t) + '">' + esc(P[z].t) + '<span class="acc" data-acc="' + esc(P[z].key) + '" title="Accept: this is OK (e.g. a new file with no revision yet) - it stops counting as a problem. Right-click: accept all like it">&#10004;</span></span>';
+    if (st != "td") { var AC = accOf(kk); for (z = 0; z < AC.length; z++) tags += '<span class="tag t-acc" title="You accepted this - click &#8630; to count it again">&#10004; ' + esc(AC[z].t) + '<span class="unacc" data-unacc="' + esc(AC[z].key) + '" title="Undo: count it as a problem again">&#8630;</span></span>'; }
     return '<div class="pl2 ' + st + '" data-k="' + esc(kk) + '" title="' + esc((e.title || "") + (fs.length ? "\nDouble-click: open its folder" : "")) + '">' + (st == "dn" ? "&#10004; " : st == "am" ? "&#9888; " : "&#10006; ") + '<span class="n">' + esc(e.num) + "</span>" + (st != "td" ? (rl.length ? ' <b>' + esc(rl[rl.length - 1]) + "</b>" : "") + tags : '<span class="why">still to come</span>') + (e.title ? '<span class="why">' + esc(e.title) + "</span>" : "") + "</div>"; };
   for (i = 0; i < gord.length; i++) { var gn = gord[i], c2 = G[gn], op = !cfg.grp || (OPENG.hasOwnProperty(gn) ? OPENG[gn] : c2.d < c2.t || c2.a > 0);
     if (cfg.grp) h.push(LT.pgHead((op ? "&#9662; " : "&#9656; ") + esc(LT.grpTitle(cfg.grp, gn)), c2.d, c2.t, ' data-g="' + esc(gn) + '" id="g_' + i + '" title="Click: ' + (op ? "fold" : "open") + ' this group"', c2.a));
@@ -341,9 +377,18 @@ function drawPg() { var o = M, a = cfg.against, miss = {}, i, k, on = cfg.qmode 
 $("gSeg").onclick = function (e) { e = e || window.event; var t = e.target || e.srcElement, v = t.getAttribute && t.getAttribute("data-v"); if (v == null) return; cfg.grp = LT.grpToggle(cfg.grp, v); OPENG = {}; save(); segOn(); if (M) drawPg(); };
 $("chkB").onclick = function (e) { e = e || window.event; var t = e.target || e.srcElement, m = LT.up(t, "data-m"), ck = LT.up(t, "data-ck"), fd = LT.up(t, "data-fold");
   if (m) { cfg.qmode = m.getAttribute("data-m"); OPENG = {}; save(); if (M) drawPg(); else drawChk(); return; }
+  if (LT.up(t, "data-unaccall")) { var all = []; for (var q in cfg.acc) if (cfg.acc.hasOwnProperty(q)) all.push(q); unAccept(all); LT.toast("All problems count again"); return; }
   if (ck) { var k = ck.getAttribute("data-ck"); cfg.chk[k] = cfg.chk[k] ? 0 : 1; save(); if (M) drawPg(); else drawChk(); return; }
   if (fd && M) { var hs = $("pgL").getElementsByTagName("div"); for (var i = 0; i < hs.length; i++) if (/\bpgh\b/.test(hs[i].className)) OPENG[hs[i].getAttribute("data-g")] = fd.getAttribute("data-fold") == "1"; drawPg(); } };
+function likeKeys(it) { var I = issues(), r = []; for (var k in I) if (I.hasOwnProperty(k)) for (var z = 0; z < I[k].length; z++) if (I[k][z].c + "|" + I[k][z].t == it && r.indexOf(I[k][z].key) < 0) r.push(I[k][z].key); return r; }
+$("pgL").oncontextmenu = function (e) { e = e || window.event; var tg = LT.up(e.target || e.srcElement, "data-ik"); if (!tg) return; var ky = tg.getAttribute("data-ik"), L = likeKeys(tg.getAttribute("data-it")), tx = tg.getAttribute("data-it").replace(/^[a-z]+\|/, "");
+  var m = [{ label: "&#10004; Accept for this drawing", fn: function () { accept([ky]); } }]; if (L.length > 1) m.push({ label: "&#10004; Accept for all " + L.length + " drawings with &ldquo;" + esc(tx) + "&rdquo;", fn: function () { accept(L); } });
+  LT.menu(e.clientX, e.clientY, m); return false; };
 $("pgL").onclick = function (e) { e = e || window.event; var t = e.target || e.srcElement, g = LT.up(t, "data-g"), j = LT.up(t, "data-gj");
+  if (t.getAttribute && t.getAttribute("data-acc")) { var tg2 = LT.up(t, "data-it"), L2 = likeKeys(tg2.getAttribute("data-it")), k2 = t.getAttribute("data-acc");
+    if (L2.length > 1) { var tx2 = tg2.getAttribute("data-it").replace(/^[a-z]+\|/, ""); LT.menu(e.clientX, e.clientY, [{ label: "&#10004; Accept for this drawing", fn: function () { accept([k2]); } }, { label: "&#10004; Accept for all " + L2.length + " drawings with &ldquo;" + esc(tx2) + "&rdquo;", fn: function () { accept(L2); } }]); }
+    else accept([k2]); return; }
+  if (t.getAttribute && t.getAttribute("data-unacc")) { unAccept([t.getAttribute("data-unacc")]); LT.toast("Counts as a problem again"); return; }
   if (j) { var all = $("pgL").getElementsByTagName("div"), v = j.getAttribute("data-gj"); for (var i = 0; i < all.length; i++) if (/\bpgh\b/.test(all[i].className) && all[i].getAttribute("data-g") == v) { if (!OPENG[v]) { OPENG[v] = true; drawPg(); all = $("pgL").getElementsByTagName("div"); for (var q = 0; q < all.length; q++) if (/\bpgh\b/.test(all[q].className) && all[q].getAttribute("data-g") == v) { all[q].scrollIntoView(); break; } } else all[i].scrollIntoView(); break; } return; }
   if (g && /\bpgh\b/.test(g.className)) { var gv = g.getAttribute("data-g"), hd = g.innerHTML.indexOf("&#9662;") >= 0 || g.innerHTML.indexOf("\u25be") >= 0; OPENG[gv] = !hd; drawPg(); } };
 $("pgL").ondblclick = function (e) { e = e || window.event; var l = LT.up(e.target || e.srcElement, "data-k"); if (!l) return; openFirst(HV[l.getAttribute("data-k")]); };
@@ -384,15 +429,15 @@ $("pSaved").onclick = function (e) { var r = this.getBoundingClientRect(), m = [
 $("bRun").onclick = run; $("busyStop").onclick = function () { stopNow = true; };
 function look() { LT.applyLook(LT.VIEW_LOOK.concat([".pl{border:1px solid {line};border-radius:{rc}px;background:{panel}}.pl:hover{border-color:{accent}}.pl b{color:{accent}}.tg i{background:{line}}.tg i:after{background:{panel}}.tg.on i{background:{accent}}",
   ".qc{border:1px solid {line};border-radius:{r2}px;background:{panel}}.qt th{color:{muted};border-bottom:1px solid {line}}.ql.sel{color:{accent}}.tag{border-radius:{rc}px}.tag.bad{background:{badSoft};color:{bad}}.tag.warn{background:{warnSoft};color:{warn}}",
-  "#qtab th{background:{bg};color:{muted};border-bottom:1px solid {line}}#qtab td{border-bottom:1px solid {line}}#qtab tr:hover td{background:{bg}}#qtab td.cs{background:{accSoft}!important;color:{text}}#chkB{border-bottom:1px solid {line}}.ckc{border:1px solid {line};border-radius:{rc}px;color:{muted}}.ckc.on{background:{warnSoft};color:{warn};border-color:{warn}}#chkB .lk{color:{accent}}.mb{border-radius:{rc}px;background:{chip}}",
+  "#qtab th{background:{bg};color:{muted};border-bottom:1px solid {line}}#qtab td{border-bottom:1px solid {line}}#qtab tr:hover td{background:{bg}}#qtab td.cs{background:{accSoft}!important;color:{text}}#chkB{border-bottom:1px solid {line}}.acc{color:{ok};border-left:1px solid {line}}.acc:hover{background:{okSoft}}.tag.t-acc{background:{chip};color:{muted};border:1px dashed {line}}.unacc{color:{accent}}.ckc{border:1px solid {line};border-radius:{rc}px;color:{muted}}.ckc.on{background:{warnSoft};color:{warn};border-color:{warn}}#chkB .lk{color:{accent}}.mb{border-radius:{rc}px;background:{chip}}",
   "#pop{background:{panel};border:1px solid {line};border-radius:{r}px;box-shadow:0 8px 24px rgba(0,0,0,.15)}#busy{background:{panel};border:1px solid {line};border-radius:{r2}px;box-shadow:0 10px 30px rgba(0,0,0,.18)}#busy .bsp{border-color:{line};border-top-color:{accent}}#busyF{color:{muted};border-top:1px solid {line}}"])); }
-window.ltTheme = look; window.ltReload = function () { load(); draw(); };
+window.ltTheme = look; window.ltReload = function () { load(); splitPaint(); draw(); };
 window.ltReceive = function (what, value) { if (what == "open-folder" && value && fso.FolderExists(value) && !cfg.folders.length) { cfg.folders = [value]; save(); bar(); } };
 window.ltQuick = { run: run, analyse: analyse };   // (tests)
 document.onkeydown = function (e) { e = e || window.event; var t = e.target || e.srcElement; if (/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName || "")) return;
   if ((e.ctrlKey || e.metaKey) && e.keyCode == 67 && CS) { csCopy(); if (e.preventDefault) e.preventDefault(); return false; }
   if (e.keyCode == 27 && CS) { CS = null; csPaint(); } };
-look(); load(); draw(); LT.tabKeys();
+look(); load(); splitPaint(); draw(); LT.tabKeys();
 try { LT.skipPaint($("skipL")); } catch (e) { }
 </script>
 </body>

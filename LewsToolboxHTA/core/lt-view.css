@@ -34,7 +34,7 @@
 .vw .pgn{font-weight:bold;margin-left:auto;padding-left:10px;flex:none}.vw .pgp{font-size:11px;width:38px;text-align:right;flex:none}
 .vw .pbig{position:relative;margin:2px 0 6px;overflow:hidden}.vw .pbig .pbg{position:absolute;left:0;top:0;bottom:0;right:0}
 .vw .pbig .pt{position:relative;display:flex;align-items:center;padding:6px 10px}
-.vw .pch{display:inline-block;position:relative;margin:0 6px 4px 0;font-size:12px;white-space:nowrap;overflow:hidden;cursor:pointer}.vw .pch .pbg{position:absolute;left:0;top:0;bottom:0;right:0}.vw .pch .pt{position:relative;padding:3px 10px;display:inline-block}
+.vw .pch{display:inline-block;position:relative;margin:0 4px 3px 0;font-size:11px;white-space:nowrap;overflow:hidden;cursor:pointer}.vw .pch .pbg{position:absolute;left:0;top:0;bottom:0;right:0}.vw .pch .pt{position:relative;padding:1px 6px;display:inline-block}
 .vw .pl2{padding:2px 6px 2px 18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.vw .pl2 .n{font-family:Consolas,monospace;font-size:.88em}.vw .pl2 .why{font-size:.85em;margin-left:6px}
 .vw .pmore{padding:2px 6px 2px 18px;font-size:.85em;cursor:pointer}
 .vw .vseg{display:inline-flex;flex:none;overflow:hidden}.vw .vseg span{padding:2px 9px;cursor:pointer;font-size:12px;white-space:nowrap}

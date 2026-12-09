@@ -1,0 +1,31 @@
+// Contents in the Folder Check layout: steps 1-3 on the left, the folder card + the checklist card with green/red bars and 5/8 by Tower | Typology | Model
+module.exports = async ({ page, out }) => {
+  const ok = (c, w) => console.log((c ? 'PASS ' : 'FAIL ') + w);
+  await page.setViewportSize({ width: 1600, height: 950 });
+  await page.evaluate(() => { const fs = window.__mockFs, add = (p) => { fs.files[p.toLowerCase()] = { path: p, text: 'x', time: Date.now() }; let d = p.substring(0, p.lastIndexOf('\\')); while (d) { fs.dirs[d.toLowerCase()] = d; d = d.substring(0, d.lastIndexOf('\\')); } };
+    LT.mkdirs(LT.dataPath('register')); LT.saveJson(LT.dataPath('register.json'), { projects: [{ id: 'p1', name: 'Akala' }], current: 'p1' });
+    const D = {}, put = (n, typo, tower) => { D[n] = { num: n, title: 'Section ' + n.slice(-5), rev: 'T1', tower: tower, typo: typo, cat: 'APARTMENTS', ok: true, inMidp: true }; };
+    for (let i = 0; i < 4; i++) put('5013-KEO-T1-ZZ-SEC-INT-301' + (10 + i * 10), '1BRA', 'T1');
+    for (let i = 0; i < 2; i++) put('5013-KEO-T2-ZZ-SEC-INT-402' + (10 + i * 10), '2BRA', 'T2');
+    LT.saveJson(LT.registerFile('p1'), { name: 'Akala', drawings: D, models: [], sets: [{ id: 's1', name: 'Issue 1', keys: Object.keys(D) }] });
+    ['30110', '30120', '30130'].forEach(s => { add('C:\\Iss\\PDF\\5013-KEO-T1-ZZ-SEC-INT-' + s + '-T1.pdf'); });
+    add('C:\\Iss\\DWG\\5013-KEO-T1-ZZ-SEC-INT-30110-T1.dwg'); add('C:\\Iss\\PDF\\5013-KEO-T2-ZZ-SEC-INT-40210-T0.pdf');
+  });
+  await page.evaluate(() => LTMain.show('check')); await page.waitForTimeout(800);
+  const c = page.frame({ url: /check\.html/ }); await c.evaluate(() => setView('contents')); await page.waitForTimeout(700);
+  const k = page.frame({ url: /contents\.html/ });
+  ok(await k.evaluate(() => /The folder/.test($('side').innerText) && /Checklist/.test($('side').innerText) && /Show/.test($('side').innerText) && document.querySelectorAll('.card2').length == 2), 'side panel with steps 1-3 + two cards');
+  await k.evaluate(() => { cfg.folder = 'C:\\Iss'; cfg.grp = 'typo'; save(); paths(); useRef('set', 's1'); }); await page.waitForTimeout(500);
+  const r = await k.evaluate(() => ({ big: document.querySelector('#pgL .pbig').innerText.replace(/\s+/g, ' '), heads: [...document.querySelectorAll('#pgL .pgh')].map(h => h.innerText.replace(/\s+/g, ' ')), td: [...document.querySelectorAll('#pgL .pl2.td')].map(x => x.innerText), x: $('pgL').innerText, foot: $('pgF').innerText }));
+  ok(/All 4\/6 67%/.test(r.big), 'All bar 4/6 · 67%: ' + r.big);
+  ok(r.heads.length == 2 && /Typology 1BRA 4 drawings 3\/4 75%/.test(r.heads[0]) && /Typology 2BRA 2 drawings 1\/2 50%/.test(r.heads[1]), 'Typology bars: ' + r.heads.join(' | '));
+  ok(r.td.length == 2 && r.td.some(x => /30140/.test(x) && /still to come/.test(x)) && r.td.some(x => /40220/.test(x)), 'red: 30140, 40220 still to come');
+  ok(/more already there/.test(r.x), 'the done ones fold away');
+  ok(/4\/6 of the checklist in the folder/.test(r.foot) && /2 still to come/.test(r.foot), 'footer 4/6 · 2 still to come');
+  await k.evaluate(() => { $('need').value = 'pdf, dwg'; $('need').onchange(); }); await page.waitForTimeout(400);
+  ok(await k.evaluate(() => /no dwg/.test($('pgL').innerText)), 'needs pdf + dwg: the ones without a DWG are tagged "no dwg" on their green line');
+  await k.evaluate(() => [...document.querySelectorAll('#gSeg span')].find(s => s.innerText == 'Tower').click());
+  ok(await k.evaluate(() => cfg.grp == 'tower' && /Tower T1 4 drawings 3\/4/.test($('pgL').innerText.replace(/\s+/g, ' '))), 'Tower switch: T1 3/4');
+  ok(await k.evaluate(() => $('res').querySelectorAll('tr').length > 1 && !!$('chips').innerText), 'the folder card + chips still there');
+  await page.screenshot({ path: out + '/m_contents_layout.png' });
+};

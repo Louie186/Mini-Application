@@ -11,15 +11,16 @@
   (the Submission check list, another Excel / CSV, or none). Settings: contents.json.
 -->
 <style>
-#app{display:flex;flex-direction:column;height:100%}
-.step{flex:none;padding:10px 14px 4px}
-#res{flex:1 1 auto;overflow:auto;min-height:0}
+.vw #res{padding:0}
+.vw .card2.pgc{flex:none;width:340px}.vw .pgc .vseg span{padding:2px 6px}
+#app.vw #side{width:300px}
+.vw #sum{padding:0 4px 8px}.vw #cols select{width:100%}
 .num{display:inline-block;width:24px;height:24px;line-height:24px;text-align:center;font-weight:bold;margin:0 8px 6px 0;vertical-align:middle}
 .lbl{display:inline-block;margin:0 8px 6px 0;vertical-align:middle}
 .big{font-weight:bold}
 .path{display:inline-block;max-width:460px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:middle;margin:0 8px 6px 0}
 #cols select{width:130px;height:26px;margin:0 10px 6px 0}
-#sum{flex:none;padding:8px 14px}
+#sum{flex:none}
 #types span{margin-right:14px;cursor:pointer}
 .ty{display:inline-block;padding:1px 6px;margin:0 3px 2px 0;font-size:.85em;font-weight:bold}
 .right{float:right}
@@ -31,20 +32,22 @@
 .st{display:inline-block;padding:1px 8px;font-weight:bold;font-size:.9em;white-space:nowrap}
 #pasteDlg .card{width:620px}#pText{width:100%;height:300px;font-family:Consolas,'Lucida Console',monospace}
 </style>
+<link rel="stylesheet" href="../../core/lt-view.css">
 <script src="../../core/lt-core.js"></script>
 <script src="../../core/lt-transmittal.js"></script>
 </head>
 <body>
-<div id="app">
-  <div class="step bar">
-    <span class="num">1</span><button class="btn primary" id="bFolder">&#128194; Folder...</button><span class="path big" id="folderLbl"></span>
+<div id="app" class="vw">
+ <div id="side">
+  <div class="sc"><div class="sh"><span class="num">1</span>The folder</div>
+    <button class="btn primary wide" id="bFolder" style="margin-top:0">&#128194; Folder...</button><div class="path big" id="folderLbl" style="display:block;max-width:none;white-space:normal;word-break:break-all;margin:6px 0"></div><div class="row" style="margin-top:0">
     <label class="lbl"><input type="checkbox" id="subs" checked style="height:auto"> include subfolders</label>
-    <button class="btn small" id="bRescan">&#8635; Read again</button>
+    <button class="btn small" id="bRescan">&#8635; Read again</button></div>
   </div>
-  <div class="step">
-    <span class="num">2</span><button class="btn" id="bRef">&#128203; Checklist &#9662;</button><button class="btn" id="bSetQ" title="Use one of My sets (Drawing Register) as the checklist">&#128193; My set &#9662;</button><span class="path big" id="refLbl"></span>
+  <div class="sc"><div class="sh"><span class="num">2</span>Checklist <span class="muted small" style="font-weight:normal;margin-left:6px">(optional)</span></div>
+    <button class="btn" id="bRef">&#128203; Checklist &#9662;</button><button class="btn" id="bSetQ" title="Use one of My sets (Drawing Register) as the checklist">&#128193; My set &#9662;</button><div class="path big" id="refLbl" style="display:block;max-width:none;white-space:normal;margin:6px 0"></div>
     <span id="needBox" style="display:none"><span class="lbl">Each drawing needs:</span><input type="text" id="need" placeholder="any file (or e.g. pdf, dwg)" title="File types every drawing must have to count as finished, e.g.  pdf, dwg   (empty = any file is enough)" style="width:190px;margin:0 8px 6px 0"></span>
-    <div id="cols" style="margin-left:32px;display:none">
+    <div id="cols" style="display:none">
       <span id="sheetBox"><span class="lbl">Sheet:</span><select id="cSheet"></select></span>
       <span class="lbl">Number:</span><select id="cName"></select>
       <span class="lbl">Description:</span><select id="cTitle"></select><br>
@@ -53,17 +56,22 @@
       <span class="lbl">Model:</span><select id="cModel"></select>
     </div>
   </div>
-  <div class="step bar">
-    <span class="num">3</span><span class="lbl">Show:</span>
-    <select id="show" style="width:220px;height:26px;margin:0 8px 6px 0"><option value="left">Checklist: remaining</option><option value="done">Checklist: finished</option><option value="chk">Checklist: everything</option><option value="all">Every drawing in the folder</option><option value="noref">In the folder, not on the checklist</option><option value="multi">More than one revision here</option><option value="groups">Summary by tower / typology</option><option value="other">Other files (not drawings)</option></select>
-    <span id="fBox"><span class="lbl">Tower:</span><select id="fTower" style="width:110px;height:26px;margin:0 8px 6px 0"></select><span class="lbl">Typology:</span><select id="fTypo" style="width:110px;height:26px;margin:0 8px 6px 0"></select></span>
-    <span class="lbl">File type:</span><select id="fType" style="width:90px;height:26px;margin:0 8px 6px 0"></select>
-    <input type="text" id="search" placeholder="Search" style="width:150px;margin:0 8px 6px 0">
-    <span class="lbl">Group:</span><select id="gBy" style="width:200px;height:26px;margin:0 6px 6px 0" title="See the drawings per Tower / Typology / Model - how many are finished and missing in each"><option value="">No groups</option><option value="tower,typo,model">Tower &rsaquo; Typology &rsaquo; Model</option><option value="tower,typo">Tower &rsaquo; Typology</option><option value="typo,model">Typology &rsaquo; Model</option><option value="model">Model</option><option value="tower">Tower</option></select><span id="gBtns" style="display:none"><button class="btn small" id="gOpen">&#9662; Open all</button><button class="btn small" id="gShut">&#9656; Close all</button></span>
-    <span class="right"><button class="btn" id="bExport">Export &#9662;</button></span>
+  <div class="sc"><div class="sh"><span class="num">3</span>Show</div>
+        <select id="show" style="width:100%;height:28px;margin:0 0 6px"><option value="left">Checklist: remaining</option><option value="done">Checklist: finished</option><option value="chk">Checklist: everything</option><option value="all">Every drawing in the folder</option><option value="noref">In the folder, not on the checklist</option><option value="multi">More than one revision here</option><option value="groups">Summary by tower / typology</option><option value="other">Other files (not drawings)</option></select>
+    <span id="fBox"><span class="lbl">Tower:</span><select id="fTower" style="width:100%;height:28px;margin:0 0 6px"></select><span class="lbl">Typology:</span><select id="fTypo" style="width:100%;height:28px;margin:0 0 6px"></select></span>
+    <span class="lbl">File type:</span><select id="fType" style="width:100%;height:28px;margin:0 0 6px"></select>
+    <input type="text" id="search" placeholder="Search" style="width:100%;box-sizing:border-box;margin:0 0 6px">
+    <div class="sl">Group the list:</div><select id="gBy" style="width:100%;height:28px;margin:0 0 6px" title="See the drawings per Tower / Typology / Model - how many are finished and missing in each"><option value="">No groups</option><option value="tower,typo,model">Tower &rsaquo; Typology &rsaquo; Model</option><option value="tower,typo">Tower &rsaquo; Typology</option><option value="typo,model">Typology &rsaquo; Model</option><option value="model">Model</option><option value="tower">Tower</option></select><span id="gBtns" style="display:none"><button class="btn small" id="gOpen">&#9662; Open all</button><button class="btn small" id="gShut">&#9656; Close all</button></span>
+    <div class="row"><button class="btn" id="bExport">Export &#9662;</button></div>
   </div>
+ </div>
+ <div id="mainp">
   <div id="sum"><div id="prog"><div id="progTxt" class="big"></div><div id="bar"></div><div id="chips"></div></div><div id="sumTxt" class="muted">Pick a folder to see what's inside.</div><div id="types"></div></div>
-  <div id="res"></div>
+  <div class="two">
+    <div class="card2"><div class="ch"><b>&#128194; The folder</b><span class="path muted" id="resH"></span></div><div class="cl" id="res"></div></div>
+    <div class="card2 pgc"><div class="ch"><b>Checklist</b><span class="sp"></span><span class="vseg" id="gSeg" title="Group the bars by"><span data-v="tower">Tower</span><span data-v="typo">Typology</span><span data-v="model">Model</span><span data-v="">None</span></span></div><div class="cl" id="pgL"></div><div class="cf" id="pgF"></div></div>
+  </div>
+ </div>
 </div>
 
 <!-- which reference? -->
@@ -90,7 +98,7 @@ var $ = LT.$, esc = LT.esc, fso = LT.fso, cfg, list = null, refMap = null, resul
 var regUsed = 0;
 var REV = /^([A-Z]{1,2}\d{1,3}|\d{2,3})$/i;
 function FILE() { return LT.dataPath("contents.json"); }
-function load() { cfg = LT.readJson(FILE(), null) || {}; var d = { folder: "", subs: true, ref: "", refKind: "", sheet: "", cols: {}, need: "", pasted: "", show: "" }; for (var k in d) if (cfg[k] === undefined) cfg[k] = d[k]; }
+function load() { cfg = LT.readJson(FILE(), null) || {}; var d = { folder: "", subs: true, ref: "", refKind: "", sheet: "", cols: {}, need: "", pasted: "", show: "" }; for (var k in d) if (cfg[k] === undefined) cfg[k] = d[k]; if (cfg.grp == null) cfg.grp = "typo"; }
 function save() { try { LT.saveJson(FILE(), cfg); } catch (e) { } }
 function up(s) { return LT.trim(s).toUpperCase(); }
 function splitRev(stem) { var i = Math.max(stem.lastIndexOf("-"), stem.lastIndexOf("_")); if (i > 0 && (stem.match(/[-_]/g) || []).length >= 2 && REV.test(stem.substring(i + 1))) return { base: stem.substring(0, i), rev: stem.substring(i + 1).toUpperCase() }; return { base: stem, rev: "" }; }
@@ -263,7 +271,7 @@ function pass(r) {
 function badge(t) { var a = typeList(t), h = ""; for (var i = 0; i < a.length; i++) h += '<span class="ty">' + esc(a[i]) + (t[a[i]] > 1 ? " &times;" + t[a[i]] : "") + "</span>"; return h; }
 function render() {
   $("gBtns").style.display = grpOn() ? "" : "none";
-  if (!result) { $("res").innerHTML = ""; return; }
+  drawPg(); if (!result) { $("res").innerHTML = ""; return; }
   var mode = $("show").value; shown = [];
   if (mode == "groups") { groups(); return; }
   if (/^(left|done|chk)$/.test(mode)) { checklistView(mode); return; }
@@ -299,6 +307,32 @@ function passItem(x) {
 function stHtml(x) { return x.st == "done" ? '<span class="st sd">&#10004; Finished</span>' : x.st == "lacking" ? '<span class="st sl">&#9680; Lacking ' + esc(x.lack.join(", ")) + "</span>" : '<span class="st sm">&#10006; Missing</span>'; }
 var GOPEN = {};
 function grpOn() { return $("gBy").value; }
+/* ---------- the right card: the checklist with green / red bars and 5/8 (green = in the folder, any revision) ---------- */
+var OPENG = {};
+function segOn() { var sp = $("gSeg").getElementsByTagName("span"); for (var i = 0; i < sp.length; i++) sp[i].className = sp[i].getAttribute("data-v") == (cfg.grp || "") ? "on" : ""; }
+function grpOf(x) { if (!cfg.grp) return ""; var d = null; try { d = LT.dwgInfo(x.it.number); } catch (e) { } var v = cfg.grp == "model" ? (d && d.short) || x.it.model : x.it[cfg.grp] || (d ? d[cfg.grp] : ""); return v || "(not set)"; }
+function drawPg() { segOn(); var L = $("pgL"); $("resH").innerHTML = result ? esc($("show").options[$("show").selectedIndex] ? $("show").options[$("show").selectedIndex].text : "") : "";
+  if (!result || !result.items) { L.innerHTML = '<div class="muted" style="padding:14px 6px;line-height:1.6">' + (result ? "Pick a <b>checklist</b> (step 2) to see the bars: green = already in the folder, red = still to come." : "Pick a folder (step 1).") + "</div>"; $("pgF").innerHTML = ""; return; }
+  var G = {}, gord = [], D = 0, T = result.items.length, i, h = [];
+  for (i = 0; i < T; i++) { var x = result.items[i], g = grpOf(x); if (!G[g]) { G[g] = { d: 0, t: 0, dn: [], td: [] }; gord.push(g); } G[g].t++; if (x.st == "missing") G[g].td.push(x); else { G[g].d++; D++; G[g].dn.push(x); } }
+  gord.sort(function (p, q) { return p == "(not set)" ? 1 : q == "(not set)" ? -1 : p < q ? -1 : p > q ? 1 : 0; });
+  h.push('<div class="pbig">' + LT.pbar(D, T) + '<div class="pt"><b>All</b><span class="pgn' + (D == T ? " full" : "") + '">' + D + "/" + T + '</span><span class="pgp">' + LT.pct(D, T) + "%</span></div></div>");
+  if (cfg.grp && gord.length > 1) { h.push('<div style="margin-bottom:4px">'); for (i = 0; i < gord.length; i++) h.push('<span class="pch" data-gj="' + esc(gord[i]) + '">' + LT.pbar(G[gord[i]].d, G[gord[i]].t) + '<span class="pt">' + esc(gord[i]) + " <b>" + G[gord[i]].d + "/" + G[gord[i]].t + "</b></span></span>"); h.push("</div>"); }
+  var line = function (x, dn) { var r = x.row, rv = r ? r.revs.slice(0).sort(LT.revCmp) : [];
+    return '<div class="pl2 ' + (dn ? "dn" : "td") + '" title="' + esc(x.it.title || "") + '">' + (dn ? "&#10004; " : "&#10006; ") + '<span class="n">' + esc(x.it.number) + "</span>" + (rv.length ? " <b>" + esc(rv[rv.length - 1]) + "</b>" : "") + (x.st == "lacking" ? '<span class="tag t-warn">no ' + esc(x.lack.join(", ")) + "</span>" : !dn ? '<span class="why">still to come</span>' : "") + "</div>"; };
+  for (i = 0; i < gord.length; i++) { var gn = gord[i], c = G[gn], op = !!OPENG[gn];
+    if (cfg.grp) h.push(LT.pgHead((cfg.grp == "tower" ? "Tower " : cfg.grp == "typo" ? "Typology " : "Model ") + esc(gn), c.d, c.t, ' data-g="' + esc(gn) + '"'));
+    for (var j = 0; j < c.td.length; j++) h.push(line(c.td[j], false));
+    var bad = [], okk = []; for (var q = 0; q < c.dn.length; q++) (c.dn[q].st == "lacking" ? bad : okk).push(c.dn[q]);
+    for (q = 0; q < bad.length; q++) h.push(line(bad[q], true));
+    var show = op || !cfg.grp ? okk.length : 0; for (q = 0; q < show; q++) h.push(line(okk[q], true));
+    if (okk.length > show) h.push('<div class="pmore" data-g="' + esc(gn) + '">&#10004; ' + (okk.length - show) + " more already there &ndash; show</div>"); }
+  L.innerHTML = h.join("");
+  $("pgF").innerHTML = "<b>" + D + "/" + T + "</b> of the checklist in the folder" + (T - D ? " &middot; <b>" + (T - D) + "</b> still to come" : " &middot; &#10004; all there"); }
+$("gSeg").onclick = function (e) { e = e || window.event; var t = e.target || e.srcElement, v = t.getAttribute && t.getAttribute("data-v"); if (v == null) return; cfg.grp = v; OPENG = {}; save(); drawPg(); };
+$("pgL").onclick = function (e) { e = e || window.event; var t = e.target || e.srcElement, g = LT.up(t, "data-g"), jj = LT.up(t, "data-gj");
+  if (jj) { var all = $("pgL").getElementsByTagName("div"), v = jj.getAttribute("data-gj"); for (var i = 0; i < all.length; i++) if (all[i].className == "pgh" && all[i].getAttribute("data-g") == v) { all[i].scrollIntoView(); break; } return; }
+  if (g) { var gv = g.getAttribute("data-g"); OPENG[gv] = !OPENG[gv]; drawPg(); } };
 function checklistView(mode) {
   if (grpOn()) { var xs = []; for (var gi = 0; gi < result.items.length; gi++) { var gx = result.items[gi]; if (mode == "left" && gx.st == "done") continue; if (mode == "done" && gx.st != "done") continue; if (!passItem(gx)) continue; xs.push(gx); }
     LT.grpRender($("res"), xs, { by: grpOn(), cols: 7, open: GOPEN, noneLabel: "No Tower / Typology / Model",
@@ -401,13 +435,13 @@ $("show").onchange = function () { cfg.show = this.value; save(); if (result) su
 $("types").onclick = function (e) { var t = LT.up(e.target || e.srcElement, "data-t"); if (t) { $("fType").value = t.getAttribute("data-t"); render(); } };
 $("bExport").onclick = function (e) { var r = this.getBoundingClientRect(); exportMenu(r.left - 150, r.bottom + 2); (e || window.event).cancelBubble = true; };
 $("res").ondblclick = function (e) { var tr = LT.up(e.target || e.srcElement, "data-s"); if (tr) { var r = shown[+tr.getAttribute("data-s")]; try { LT.showInFolder(r.files[0].full); } catch (x) { } } };
-function look() { LT.applyLook(LT.GRP_CSS.concat([".num{background:{accent};color:{accText};border-radius:{rc}px}", "#sum{border-bottom:1px solid {line}}", "#res{background:{panel}}", ".ty{background:{chip};color:{text};border-radius:{r}px}", "#types span:hover{color:{accent}}",
+function look() { LT.applyLook(LT.VIEW_LOOK.concat(LT.GRP_CSS, [".num{background:{accent};color:{accText};border-radius:{rc}px}", ".ty{background:{chip};color:{text};border-radius:{r}px}", "#types span:hover{color:{accent}}",
   "#bar{background:{chip};border-radius:6px}#bar .bd{background:{ok}}#bar .bl{background:{warn}}#bar .bm{background:{badSoft}}",
   "#chips .cbtn{background:{chip};color:{text};border:{bw}px solid transparent;border-radius:{rc}px}#chips .cbtn:hover{border-color:{line}}#chips .cbtn.on{border-color:{accent};background:{hover}}",
   ".st{border-radius:{rc}px}.st.sd{background:{okSoft};color:{ok}}.st.sl{background:{warnSoft};color:{warn}}.st.sm{background:{badSoft};color:{bad}}"])); }
 window.ltTheme = look; window.ltReload = function () { load(); paths(); };
 window.ltReceive = function (what, value) { if (what == "open-folder" && fso.FolderExists(value)) { cfg.folder = value; save(); paths(); if (!cfg.refKind) askRef(); else run(); } };
-look(); load(); if (cfg.gBy) $("gBy").value = cfg.gBy; paths(); LT.tabKeys();
+look(); load(); if (cfg.gBy) $("gBy").value = cfg.gBy; paths(); drawPg(); LT.tabKeys();
 </script>
 </body>
 </html>

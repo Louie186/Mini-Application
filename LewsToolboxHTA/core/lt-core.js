@@ -886,8 +886,11 @@ var LT = (function () {
     return o; };
 
   /* ---------- version + "What's new" (shown once after an update; newest first) ---------- */
-  L.VERSION = "2026.12.46";
+  L.VERSION = "2026.12.47";
   L.WHATS_NEW = [
+    { v: "2026.12.47", items: [
+      "Contents: new layout like Sort & copy - steps 1 to 3 on the left (the folder, checklist, show), the folder list in the middle",
+      "Contents: right card \"Checklist\" - green / red bars with 5/8 and % by Tower | Typology | Model | None; red = still to come, a missing file type is tagged on the green line (no dwg), the done ones fold away"] },
     { v: "2026.12.46", items: [
       "Check: new layout like Sort & copy - steps 1 to 4 on the left (folders, checklist, options + Check, fix & report), the checklist card in the middle",
       "Check: right card \"In the folder\" - green / red bars with 5/8 and % by Tower | Typology | Model | None; red = still to come, wrong revision / missing type flagged on the green lines, the OK ones fold away; files not on the checklist listed below",

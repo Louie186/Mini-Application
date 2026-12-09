@@ -46,7 +46,7 @@
 - Choosing items in a list: **row selection like My sets** (click = one, Ctrl+click = add, Shift+click = range, Ctrl+A, Esc; highlighted rows) – Lew prefers this to tick boxes
 - File operations: **check first (a plan), then Run**; never overwrite silently; old revisions → `_Superseded`; **Undo** + CSV log
 
-## Where things stand (2026.12.46)
+## Where things stand (2026.12.47)
 - **⇄ Sort & copy** (`tabs/parts/sort.html`) = Sort into folders + Two folders merged (Two folders' page is gone; an old "twin" view opens this one)
   - Left: 1 From · 2 Sort by (optional) · 3 Into. Right: From card | Copy/Move | Into card; drag across or onto a folder
   - From card shows Tower · Typology · Model from the MIDP; each file tagged (✔ new / ↻ replaces T1 / = already there…)
@@ -55,8 +55,9 @@
   - From card **Files | Drawings** toggle (`cfg.byDwg`): one line per drawing (types, "3 revs T0 · T1 · T2", files); rows `data-dk`
   - **Progress bars** (Lew's idea): green = drawing already in Into (any rev, recursive, `_` folders skipped), red = still to come, **"5/8" + %** on every folder + chips at the top. "Progress against" (step 3, `cfg.target`): From drawings (default) / My set / pasted list / none; list groupings count too
   - Not carried over: Folder pairs, the "compare" tick box (offer to bring back if Lew asks)
-- **Folder Check redesign (Lew said GO, 9 Dec):** every view gets the Sort & copy layout – side panel with numbered steps + result cards, green/red bars with 5/8, Tower | Typology | Model switch, row picking (no tick boxes). Order: Sort & copy bars (done .44) → Quick check (done .45) → Check (done .46) → Contents → Review → Names → Replace by file type; one zip after each. Mock-ups were approved (Review: tick boxes replaced by picking rows + ✔ OK (Space) / ⚠ Has comments (C))
+- **Folder Check redesign (Lew said GO, 9 Dec):** every view gets the Sort & copy layout – side panel with numbered steps + result cards, green/red bars with 5/8, Tower | Typology | Model switch, row picking (no tick boxes). Order: Sort & copy bars (done .44) → Quick check (done .45) → Check (done .46) → Contents (done .47) → Review → Names → Replace by file type; one zip after each. Mock-ups were approved (Review: tick boxes replaced by picking rows + ✔ OK (Space) / ⚠ Has comments (C))
   - Shared kit for the redesigned views: `core/lt-view.css` (`#app.vw`, `#side` + `.sc` steps, `#mainp`, `.two` > `.card2` (`.ch` / `.cl` / `.cf`), `.dl` drawing lines, `.dwt` type badges, `.pgh` / `.pbig` / `.pch` bars) + `LT.VIEW_LOOK` (theme rules: `LT.applyLook(LT.VIEW_LOOK.concat([...]))`), `LT.pbar(d,t)`, `LT.pct`, `LT.pgHead(name,d,t,attrs)`
+  - Contents (.47, `contents.html`): steps 1–3 left, `#sum` + middle card `#res` (old table/grouping kept), right card `.pgc` `#pgL` bars over `result.items` (green = st != missing, lacking tagged), `cfg.grp`
   - Check (.46, `checkall.html`): steps 1–4 left (`#fixBox` = fix + report buttons, `data-act` → `doAction`), middle card `#res` (old table/grouping kept, dwg column dropped), right card `.pgc` 340px `#pgL` bars (green = found any rev, `st != Missing`) + extra files; tests t36/t38/t62/t67/t71 still pass
   - Lesson: at 1600 px a wide table + bars card don't fit → slim fixed bars card (340px), narrower side (`#app.vw #side` 280px) and drop columns the bars already show
   - Quick check (.45): steps 1–4 left; `#cards` = the 4 summary boxes (data-q, `all` = every drawing one line); left card `#lst` (lines), right card `#pgL` bars by `cfg.grp` (tower/typo/model/""), done folded (`OPENG`)

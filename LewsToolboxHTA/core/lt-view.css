@@ -26,7 +26,7 @@
 .vw .dwt{display:inline-block;flex:none;min-width:28px;text-align:center;font-size:10px;font-weight:bold;text-transform:uppercase;padding:0 5px;margin-left:4px;font-family:"Segoe UI",Arial,sans-serif}
 .vw .dwt.no{text-decoration:line-through}
 /* green / red bars with 5/8 */
-.vw .pbg{overflow:hidden}.vw .pbg b,.vw .pbg i{position:absolute;left:0;top:0;bottom:0}.vw .pbg b{right:0}
+.vw .pbg{overflow:hidden}.vw .pbg b,.vw .pbg i,.vw .pbg u{position:absolute;left:0;top:0;bottom:0}.vw .pbg b{right:0}
 .vw .pgh{display:flex;align-items:center;position:relative;z-index:0;margin:6px 0 2px;padding:4px 8px;cursor:pointer;white-space:nowrap;overflow:hidden}
 .vw .pgh>.pbg{position:absolute;top:0;bottom:0;left:0;right:0;z-index:-1}
 .vw .pgh .nm{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;font-weight:600}

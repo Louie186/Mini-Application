@@ -890,8 +890,15 @@ var LT = (function () {
     return o; };
 
   /* ---------- version + "What's new" (shown once after an update; newest first) ---------- */
-  L.VERSION = "2026.12.57";
+  L.VERSION = "2026.12.58";
   L.WHATS_NEW = [
+    { v: "2026.12.58", items: [
+      "Quick check, right list: Count only | With checks switch. With checks, a drawing that is in the folder but has a problem shows amber with short tags (e.g. \u00d73 PDF, T0 is \u2260 MIDP T1, no DWG, name, 0 KB) and the bars say how many have problems. Pick which checks count.",
+      "Quick check: every group folds and opens (click its bar) + Fold all / Open all. Groups at 100% start folded.",
+      "Quick check, top cards: file types in plain words - e.g. PDF 122/347 \u00b7 225 without \u00b7 +2 extra, with a small bar.",
+      "Quick check, left list: proper columns (Drawing number | Rev | Tower | Typology | Model | Problem | Files). Drag over cells in any direction (or click a column heading) and Ctrl+C - like Excel.",
+      "Double-click a line in either list = open its folder with the file selected (PDF first)."
+    ] },
     { v: "2026.12.57", items: [
       "Folder Check never reads put-away folders: Superseded, _Superseded, _Replaced and the central folder you set in Superseded - so old revisions there no longer count as duplicates or wrong revisions (Quick check, Check, Contents, Review, Names, Compare, Superseded, Replace, Sort & copy).",
       "Step 1 of each view says what is not read (\u2298 Not read: ...). Click change to add your own folders - a name (e.g. Archive) skips every folder with that name, a full path skips just that folder."] },
@@ -1326,12 +1333,13 @@ var LT = (function () {
   L.VIEW_LOOK = [".vw .sc,.vw .card2{background:{panel};border:1px solid {line};border-radius:{r2}px}.vw .num{background:{accent};color:{accText};border-radius:{rc}px}.vw .ch{background:{bg};border-bottom:1px solid {line}}.vw .cf{border-top:1px solid {line};color:{muted}}.vw .sl{color:{muted}}",
     ".vw .dl{border-bottom:1px solid {line}}.vw .dl.sel{background:{accSoft}}.vw .dl .l2{color:{muted}}.vw .tag{border-radius:{rc}px}.vw .t-ok{background:{okSoft};color:{ok}}.vw .t-warn{background:{warnSoft};color:{warn}}.vw .t-bad{background:{badSoft};color:{bad}}.vw .t-mu{background:{chip};color:{muted}}.vw .dwt{border-radius:{r}px;background:{chip};color:{muted}}.vw .dwt.no{background:{badSoft};color:{bad}}",
     ".vw .pbg{background:{panel}}.vw .pbg b{background:{bad};opacity:.16}.vw .pbg i{background:{ok};opacity:.26}.vw .pgh{border:1px solid {line};border-radius:{r}px}.vw .pgh .ct{color:{muted}}.vw .pgn.full{color:{ok}}.vw .pbig,.vw .pch{border:1px solid {line};border-radius:{r}px}.vw .pch.all{border-color:{text};font-weight:bold}",
-    ".vw .pl2.dn,.vw .pl2.dn .n{color:{ok}}.vw .pl2.td,.vw .pl2.td .n{color:{bad}}.vw .pl2 .why{color:{muted}}.vw .pmore{color:{ok}}.vw .pmore:hover{text-decoration:underline}.vw .vseg{border:1px solid {line};border-radius:{r}px}.vw .vseg span.on{background:{accent};color:{accText};font-weight:bold}", ".vw .gtg{border-radius:{r}px;background:{chip};color:{muted}}.vw .gtg.g-tower{background:{accSoft};color:{text}}.vw .gtg.g-typo{background:{okSoft};color:{text}}"];
+    ".vw .pbg u{background:{warn};opacity:.3}.vw .pgh .pa{color:{warn};font-size:.8em;margin-left:8px;font-weight:bold}.vw .pl2.am,.vw .pl2.am .n{color:{warn}}.vw .pl2.dn,.vw .pl2.dn .n{color:{ok}}.vw .pl2.td,.vw .pl2.td .n{color:{bad}}.vw .pl2 .why{color:{muted}}.vw .pmore{color:{ok}}.vw .pmore:hover{text-decoration:underline}.vw .vseg{border:1px solid {line};border-radius:{r}px}.vw .vseg span.on{background:{accent};color:{accText};font-weight:bold}", ".vw .gtg{border-radius:{r}px;background:{chip};color:{muted}}.vw .gtg.g-tower{background:{accSoft};color:{text}}.vw .gtg.g-typo{background:{okSoft};color:{text}}"];
   /* the bar behind a row: d of t done -> green d/t, red the rest */
-  L.pbar = function (d, t) { var p = t ? Math.round(d * 100 / t) : 0; return '<span class="pbg"><b style="left:' + p + '%"></b><i style="width:' + p + '%"></i></span>'; };
+  /* green / (amber) / red bar: d done of t, a = how many of the done ones have a problem (amber) */
+  L.pbar = function (d, t, a) { var p = t ? Math.round(d * 100 / t) : 0, g = t && a ? Math.round((d - a) * 100 / t) : p; return '<span class="pbg"><b style="left:' + p + '%"></b><i style="width:' + g + '%"></i>' + (a ? '<u style="left:' + g + "%;width:" + (p - g) + '%"></u>' : "") + "</span>"; };
   L.pct = function (d, t) { return t ? Math.round(d * 100 / t) : 0; };
   /* a heading row with its bar: name, "8 drawings", 5/8 and % */
-  L.pgHead = function (name, d, t, attrs) { return '<div class="pgh"' + (attrs || "") + ">" + L.pbar(d, t) + '<span class="nm">' + name + '</span><span class="ct">' + t + " drawing" + (t == 1 ? "" : "s") + '</span><span class="pgn' + (t && d == t ? " full" : "") + '">' + d + "/" + t + '</span><span class="pgp">' + L.pct(d, t) + "%</span></div>"; };
+  L.pgHead = function (name, d, t, attrs, a) { return '<div class="pgh"' + (attrs || "") + ">" + L.pbar(d, t, a) + '<span class="nm">' + name + '</span><span class="ct">' + t + " drawing" + (t == 1 ? "" : "s") + "</span>" + (a ? '<span class="pa" title="In the folder, but with a problem">&#9888; ' + a + " with problems</span>" : "") + '<span class="pgn' + (t && d == t ? " full" : "") + '">' + d + "/" + t + '</span><span class="pgp">' + L.pct(d, t) + "%</span></div>"; };
   /* grouping by more than one thing (Folder Check bars): cfg.grp = "tower,typo,model" - always in that order; "" = none */
   L.grpList = function (g) { if (!g) return []; var a = ("" + g).split(","), ord = ["tower", "typo", "model"], o = []; for (var i = 0; i < ord.length; i++) for (var j = 0; j < a.length; j++) if (a[j] == ord[i]) { o.push(ord[i]); break; } return o; };
   L.grpToggle = function (g, v) { if (!v) return ""; var a = L.grpList(g), i = a.indexOf(v); if (i < 0) a.push(v); else a.splice(i, 1); return L.grpList(a.join(",")).join(","); };

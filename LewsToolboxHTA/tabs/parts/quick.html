@@ -31,6 +31,17 @@
 #busy .bsp{float:left;width:30px;height:30px;margin:2px 14px 0 0;border-radius:50%;border-width:4px;border-style:solid;box-sizing:border-box}
 #busyW{font-weight:bold;font-size:1.08em}#busyN{margin-top:4px}#busyF{font-size:.85em;margin-top:6px;word-wrap:break-word;font-family:Consolas,monospace;clear:both;padding-top:6px}#busy .acts{margin-top:10px;text-align:right}
 #pp .card{width:460px}#pp select{width:100%;margin-bottom:8px}
+#qtab{border-collapse:collapse;width:100%;table-layout:fixed;-ms-user-select:none;user-select:none}
+#qtab th,#qtab td{padding:3px 6px;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px;cursor:cell}
+#qtab th{font-weight:600;font-size:11px;cursor:s-resize}#qtab td.n{font-family:Consolas,monospace;font-weight:bold}#qtab td .tag{font-size:11px}
+.vw #lst{padding:0}
+#chkB{flex:none;padding:5px 8px;display:flex;align-items:center;flex-wrap:wrap}
+#chkB .vseg span{padding:2px 8px}.ckc{display:inline-block;padding:1px 8px;margin:2px 0 2px 5px;font-size:11px;cursor:pointer;white-space:nowrap}
+#chkB .lk{font-size:11px;cursor:pointer;margin-left:8px;white-space:nowrap}#chkB .lk:hover{text-decoration:underline}
+.pl2{cursor:default}.pl2 .tag{font-size:10px;margin-left:4px;padding:0 5px}
+.tyl{display:flex;align-items:center;white-space:nowrap;overflow:hidden;padding:2px 0}.tyl .tyn{width:38px;flex:none}
+.mb{position:relative;display:inline-block;flex:none;width:64px;height:8px;margin:0 8px 0 0;overflow:hidden;vertical-align:middle}.mb .pbg{position:absolute;left:0;top:0;bottom:0;right:0}
+.qc .sm{font-size:.85em}
 </style>
 <link rel="stylesheet" href="../../core/lt-view.css">
 <script src="../../core/lt-core.js"></script>
@@ -66,7 +77,7 @@
   <div id="cards"></div>
   <div class="two">
     <div class="card2"><div class="ch"><b>&#128194; In the folder</b><span class="path muted" id="lH"></span></div><div class="cl" id="lst"></div><div class="cf" id="lF"></div></div>
-    <div class="card2"><div class="ch"><b id="rT">Against</b><span class="sp"></span><span class="vseg" id="gSeg" title="Group the list by"><span data-v="tower">Tower</span><span data-v="typo">Typology</span><span data-v="model">Model</span><span data-v="">None</span></span></div><div class="cl" id="pgL"></div><div class="cf" id="pgF"></div></div>
+    <div class="card2"><div class="ch"><b id="rT">Against</b><span class="sp"></span><span class="vseg" id="gSeg" title="Group the list by"><span data-v="tower">Tower</span><span data-v="typo">Typology</span><span data-v="model">Model</span><span data-v="">None</span></span></div><div id="chkB"></div><div class="cl" id="pgL"></div><div class="cf" id="pgF"></div></div>
   </div>
  </div>
 </div>
@@ -79,7 +90,7 @@
 var $ = LT.$, esc = LT.esc, fso = LT.fso, cfg, FL = [], M = null, SEL = "", scanning = false, stopNow = false, busy = { t0: 0, on: false, k: 0 };
 var TYPES = ["pdf", "dwg", "ifc", "dwf", "dxf", "rvt", "nwc", "xlsx"];
 function FILE() { return LT.dataPath("quick.json"); }
-function load() { cfg = LT.readJson(FILE(), null) || {}; cfg.folders = cfg.folders || []; if (cfg.subs == null) cfg.subs = true; cfg.against = cfg.against || { kind: "midp" }; cfg.types = cfg.types || ["pdf", "dwg"]; if (cfg.ignoreRev == null) cfg.ignoreRev = true; cfg.presets = cfg.presets || []; if (cfg.grp == null) cfg.grp = "typo"; }
+function load() { cfg = LT.readJson(FILE(), null) || {}; cfg.folders = cfg.folders || []; if (cfg.subs == null) cfg.subs = true; cfg.against = cfg.against || { kind: "midp" }; cfg.types = cfg.types || ["pdf", "dwg"]; if (cfg.ignoreRev == null) cfg.ignoreRev = true; cfg.presets = cfg.presets || []; if (cfg.grp == null) cfg.grp = "typo"; cfg.qmode = cfg.qmode || "count"; cfg.chk = cfg.chk || { dup: 1, rev: 1, name: 1, pair: 1, empty: 1 }; }
 function save() { try { LT.saveJson(FILE(), cfg); } catch (e) { } }
 function U(x) { return LT.trim("" + (x || "")).toUpperCase(); }
 function reg() { try { return LT.register(); } catch (e) { return null; } }
@@ -200,12 +211,13 @@ function draw() { bar(); segOn(); if (!M) { $("cards").innerHTML = ""; $("lH").i
   h.push('<div class="qc"><h4>1 &middot; Drawing numbers' + (cfg.against.kind == "folder" ? "" : " vs " + (cfg.against.kind == "set" ? "the set" : "the MIDP")) + '</h4><div class="bg ' + (o.ok.length == n && !o.notList.length ? "ok" : "") + '" data-q="num" style="cursor:pointer">' + o.ok.length + ' <span class="muted" style="font-size:.55em">of ' + n + " OK</span></div>" + L1("all", "", "&#128194; all " + nDw() + " drawing(s) in the folder") +
     (o.miss.length ? L1("miss", "bad", "&#10006; " + o.miss.length + " missing") : "") + (o.notList.length ? L1("notlist", "bad", "&#10006; " + o.notList.length + " not on the list / not in the MIDP") : "") +
     (cfg.ignoreRev ? '<div class="muted small">revision ignored</div>' : o.rev.length ? L1("rev", "warn", "&#9888; " + o.rev.length + " revision &ne; MIDP") : '<div class="ok small">&#10004; revisions as the MIDP</div>') + "</div>");
-  var tb = '<table class="qt"><tr><th></th><th>expected</th><th>drawings</th><th>files</th></tr>';
-  for (var i = 0; i < o.tys.length; i++) { var t = o.tys[i], c = o.types[t], bd = c.dw < c.exp, xf = c.files != c.dw;
-    tb += '<tr class="ql' + (SEL == "t:" + t ? " sel" : "") + '" data-q="t:' + t + '"><td><b>' + esc(t.toUpperCase()) + "</b></td><td>" + c.exp + '</td><td class="' + (bd ? "bad" : "ok") + '">' + c.dw + '</td><td class="' + (xf ? "warn" : "ok") + '">' + c.files + "</td></tr>"; }
-  if (o.other) tb += '<tr class="ql" data-q="other"><td class="muted">other</td><td></td><td></td><td class="warn">' + o.other + "</td></tr>";
-  h.push('<div class="qc"><h4>2 &middot; Quantity per file type</h4>' + tb + "</table></div>");
-  h.push('<div class="qc"><h4>3 &middot; Duplicates</h4><div class="bg ' + (o.dup.length ? "bad" : "ok") + '" data-q="dup" style="cursor:pointer">' + o.dup.length + '</div><div class="small">' + (o.dup.length ? "the same drawing + type more than once" : "&#10004; none") + "</div>" +
+  var tb = [], ex = cfg.against.kind == "folder" ? "drawings in the folder" : "drawings";
+  for (var i = 0; i < o.tys.length; i++) { var t = o.tys[i], c = o.types[t], xf = c.files - c.dw;
+    tb.push('<div class="ql tyl' + (SEL == "t:" + t ? " sel" : "") + '" data-q="t:' + t + '" title="' + esc(t.toUpperCase()) + ": " + c.dw + " of the " + c.exp + " " + ex + " have one (" + c.files + ' file(s)) - click to list what is missing"><b class="tyn">' + esc(t.toUpperCase()) + '</b><span class="mb">' + LT.pbar(c.dw, c.exp) + "</span><span><b>" + c.dw + "</b>/" + c.exp + "</span>" +
+      (c.exp - c.dw ? '<span class="bad sm">&nbsp;&middot; ' + (c.exp - c.dw) + " without</span>" : '<span class="ok sm">&nbsp;&#10004; all</span>') + (xf > 0 ? '<span class="warn sm">&nbsp;&middot; +' + xf + " extra</span>" : "") + "</div>"); }
+  if (o.other) tb.push('<div class="ql" data-q="other"><span class="warn sm">&#9888; ' + o.other + " other file(s) &ndash; not " + esc(cfg.types.join(" / ").toUpperCase()) + "</span></div>");
+  h.push('<div class="qc"><h4>2 &middot; File types &ndash; drawings that have each</h4>' + (tb.join("") || '<div class="muted sm">no file types picked</div>') + '<div class="muted sm" style="margin-top:2px">+extra = the same type more than once</div></div>');
+  h.push('<div class="qc"><h4>3 &middot; Duplicates</h4><div class="bg ' + (o.dup.length ? "bad" : "ok") + '" data-q="dup" style="cursor:pointer">' + o.dup.length + '</div><div class="small">' + (o.dup.length ? "drawing(s) with the same file type twice or more (e.g. 2 PDFs)" : "&#10004; none &ndash; one file per type for every drawing") + "</div>" +
     (o.dup.length ? '<div class="small muted">tidy them up: step 4</div>' : "") + "</div>");
   $("tidy").innerHTML = (o.dup.length ? '<div class="small" style="margin-bottom:6px">' + o.dup.length + ' duplicate(s): keep the latest revision of each, the older ones go into a <b>_Superseded</b> folder next to them.</div><button class="btn wide" id="bKeep" title="For every duplicate: keep the latest revision; the others go into a _Superseded folder next to them (Undo moves them back)">Keep the latest &rarr; old ones to _Superseded</button>' : '<div class="ok small">&#10004; no duplicates to tidy</div>') +
     ((cfg.moved || []).length ? '<button class="btn wide" id="bUnKeep">&#8630; Undo (' + cfg.moved.length + ' file(s) back)</button>' : "");
@@ -216,28 +228,64 @@ function draw() { bar(); segOn(); if (!M) { $("cards").innerHTML = ""; $("lH").i
   drawList(); drawPg(); }
 function fcell(fs) { var h = []; for (var i = 0; i < fs.length; i++) h.push('<div class="qf">' + esc(fs[i].name) + (fs[i].rel ? ' <span class="d muted">' + esc(fs[i].rel) + "</span>" : "") + "</div>"); return h.join(""); }
 function listOf(q) { var o = M; if (!o) return null;
-  if (q == "num") return { t: "Drawing numbers &ndash; what needs a look", rows: o.miss.map(function (x) { return [x.e.num, "", '<span class="tag bad">missing</span>', esc(x.e.title || "")]; }).concat(o.notList.map(function (x) { return [x.fs[0].num, "", '<span class="tag bad">' + x.why + "</span>", fcell(x.fs)]; })).concat(o.rev.map(function (x) { return [x.e.num, "", '<span class="tag warn">rev ' + esc(x.revs.join(", ")) + " &ne; MIDP " + esc(x.e.rev) + "</span>", fcell(x.fs)]; })) };
+  if (q == "num") return { t: "Drawing numbers &ndash; what needs a look", rows: o.miss.map(function (x) { return [x.e.num, "", '<span class="tag bad">missing</span>', esc(x.e.title || "")]; }).concat(o.notList.map(function (x) { return [x.fs[0].num, "", '<span class="tag bad">' + x.why + "</span>", fcell(x.fs), x.fs]; })).concat(o.rev.map(function (x) { return [x.e.num, "", '<span class="tag warn">rev ' + esc(x.revs.join(", ")) + " &ne; MIDP " + esc(x.e.rev) + "</span>", fcell(x.fs), x.fs]; })) };
   if (q == "miss") return { t: "Missing", rows: o.miss.map(function (x) { return [x.e.num, "", '<span class="tag bad">missing</span>', esc(x.e.title || "")]; }) };
-  if (q == "notlist") return { t: "Not on the list / not in the MIDP", rows: o.notList.map(function (x) { return [x.fs[0].num, "", '<span class="tag bad">' + x.why + "</span>", fcell(x.fs)]; }) };
-  if (q == "rev") return { t: "Revision not as the MIDP", rows: o.rev.map(function (x) { return [x.e.num, "", '<span class="tag warn">' + esc(x.revs.join(", ")) + " &ne; MIDP " + esc(x.e.rev) + "</span>", fcell(x.fs)]; }) };
-  if (q == "dup") return { t: "Duplicates &ndash; the same drawing + type more than once", rows: o.dup.map(function (x) { return [x.fs[0].num, x.ext.toUpperCase(), '<span class="tag bad">&times;' + x.fs.length + "</span> " + esc(x.why), fcell(x.fs)]; }) };
-  if (q == "pair") return { t: "Missing one of its types", rows: o.pair.map(function (x) { return [x.e.num, "", '<span class="tag warn">' + esc(x.why) + "</span>", fcell(x.fs)]; }) };
-  if (q == "empty") return { t: "Empty (0 KB) files", rows: o.empty.map(function (x) { return [x.f.num || "", x.f.ext.toUpperCase(), '<span class="tag bad">0 KB</span>', fcell([x.f])]; }) };
-  if (q == "loose") return { t: "Named differently &ndash; the drawing number is in the name, but it doesn't start with it", rows: o.loose.map(function (x) { return [x.num, x.f.ext.toUpperCase(), '<span class="tag warn">named differently</span>', fcell([x.f])]; }) };
-  if (q == "notdwg") return { t: "Not a drawing", rows: o.notDwg.map(function (x) { return ["", x.f.ext.toUpperCase(), '<span class="tag warn">not a drawing</span>', fcell([x.f])]; }) };
-  if (q == "name") return { t: "Name not as the naming rule", rows: o.name.map(function (x) { return [x.f.num, x.f.ext.toUpperCase(), '<span class="tag warn">' + esc(x.why) + "</span>", fcell([x.f])]; }) };
-  if (q == "other") { var r = []; for (var i = 0; i < FL.length; i++) if (cfg.types.indexOf(FL[i].ext) < 0) r.push([FL[i].num || "", FL[i].ext.toUpperCase(), '<span class="tag warn">not an expected type</span>', fcell([FL[i]])]); return { t: "Other file types", rows: r }; }
+  if (q == "notlist") return { t: "Not on the list / not in the MIDP", rows: o.notList.map(function (x) { return [x.fs[0].num, "", '<span class="tag bad">' + x.why + "</span>", fcell(x.fs), x.fs]; }) };
+  if (q == "rev") return { t: "Revision not as the MIDP", rows: o.rev.map(function (x) { return [x.e.num, "", '<span class="tag warn">' + esc(x.revs.join(", ")) + " &ne; MIDP " + esc(x.e.rev) + "</span>", fcell(x.fs), x.fs]; }) };
+  if (q == "dup") return { t: "Duplicates &ndash; the same drawing + type more than once", rows: o.dup.map(function (x) { return [x.fs[0].num, x.ext.toUpperCase(), '<span class="tag bad">&times;' + x.fs.length + "</span> " + esc(x.why), fcell(x.fs), x.fs]; }) };
+  if (q == "pair") return { t: "Missing one of its types", rows: o.pair.map(function (x) { return [x.e.num, "", '<span class="tag warn">' + esc(x.why) + "</span>", fcell(x.fs), x.fs]; }) };
+  if (q == "empty") return { t: "Empty (0 KB) files", rows: o.empty.map(function (x) { return [x.f.num || "", x.f.ext.toUpperCase(), '<span class="tag bad">0 KB</span>', fcell([x.f]), [x.f]]; }) };
+  if (q == "loose") return { t: "Named differently &ndash; the drawing number is in the name, but it doesn't start with it", rows: o.loose.map(function (x) { return [x.num, x.f.ext.toUpperCase(), '<span class="tag warn">named differently</span>', fcell([x.f]), [x.f]]; }) };
+  if (q == "notdwg") return { t: "Not a drawing", rows: o.notDwg.map(function (x) { return ["", x.f.ext.toUpperCase(), '<span class="tag warn">not a drawing</span>', fcell([x.f]), [x.f]]; }) };
+  if (q == "name") return { t: "Name not as the naming rule", rows: o.name.map(function (x) { return [x.f.num, x.f.ext.toUpperCase(), '<span class="tag warn">' + esc(x.why) + "</span>", fcell([x.f]), [x.f]]; }) };
+  if (q == "other") { var r = []; for (var i = 0; i < FL.length; i++) if (cfg.types.indexOf(FL[i].ext) < 0) r.push([FL[i].num || "", FL[i].ext.toUpperCase(), '<span class="tag warn">not an expected type</span>', fcell([FL[i]]), [FL[i]]]); return { t: "Other file types", rows: r }; }
   if (/^t:/.test(q)) { var ty = q.substring(2), c = o.types[ty]; if (!c) return null; var rr = c.miss.map(function (k) { return [o.E[k].num, ty.toUpperCase(), '<span class="tag bad">no ' + esc(ty.toUpperCase()) + "</span>", esc(o.E[k].title || "")]; });
-    for (var j = 0; j < o.dup.length; j++) if (o.dup[j].ext == ty && o.E[o.dup[j].k]) rr.push([o.dup[j].fs[0].num, ty.toUpperCase(), '<span class="tag warn">&times;' + o.dup[j].fs.length + " files</span>", fcell(o.dup[j].fs)]);
+    for (var j = 0; j < o.dup.length; j++) if (o.dup[j].ext == ty && o.E[o.dup[j].k]) rr.push([o.dup[j].fs[0].num, ty.toUpperCase(), '<span class="tag warn">&times;' + o.dup[j].fs.length + " files</span>", fcell(o.dup[j].fs), o.dup[j].fs]);
     return { t: ty.toUpperCase() + " &ndash; " + c.dw + " of " + c.exp + " drawings, " + c.files + " file(s)", rows: rr }; }
   return null; }
-function drawList() { var L = SEL == "all" ? allList() : listOf(SEL); if (!L) { $("lst").innerHTML = ""; $("lH").innerHTML = ""; $("lF").innerHTML = ""; return; }
+var LROWS = [], CS = null, csDrag = false;
+function plain(h) { return LT.trim(("" + (h || "")).replace(/<\/div>|<br>/g, " ").replace(/<[^>]+>/g, " ").replace(/&middot;/g, "\u00b7").replace(/&times;/g, "\u00d7").replace(/&ne;/g, "\u2260").replace(/&ndash;/g, "-").replace(/&#10004;/g, "OK").replace(/&#9888;/g, "").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&[a-z#0-9]+;/g, "").replace(/\s+/g, " ")); }
+var COLS = ["Drawing number", "Rev", "Tower", "Typology", "Model", "Problem", "Files / title"];
+function drawList() { var L = SEL == "all" ? allList() : listOf(SEL); CS = null; LROWS = [];
+  if (!L) { $("lst").innerHTML = ""; $("lH").innerHTML = ""; $("lF").innerHTML = ""; return; }
   $("lH").innerHTML = L.t + ' <span class="muted">(' + L.rows.length + ")</span>"; var h = [];
-  if (!L.rows.length) h.push('<div class="ok" style="padding:10px 6px">&#10004; Nothing here.</div>');
-  for (var i = 0; i < L.rows.length && i < 1500; i++) { var r = L.rows[i], f2 = ("" + r[3]).replace(/<\/div><div class="qf">/g, " &middot; ").replace(/<\/?div[^>]*>/g, "");
-    h.push('<div class="dl"><div class="l1"><span class="n">' + esc(r[0] || "\u2014") + "</span>" + (r[0] ? LT.gTags(r[0]) : "") + (r[1] ? '<span class="dwt">' + esc(r[1]) + "</span>" : "") + r[2] + '</div><div class="l2">' + (f2 || "&nbsp;") + "</div></div>"); }
-  if (L.rows.length > 1500) h.push('<div class="muted small" style="padding:6px">&hellip; and ' + (L.rows.length - 1500) + " more (Export has them all)</div>");
-  $("lst").innerHTML = h.join(""); $("lF").innerHTML = M.files + " file(s) read &middot; " + nDw() + " drawing(s) &middot; click a line in the boxes above to change this list"; }
+  if (!L.rows.length) { $("lst").innerHTML = '<div class="ok" style="padding:10px 6px">&#10004; Nothing here.</div>'; $("lF").innerHTML = ""; return; }
+  h.push('<table id="qtab"><colgroup><col style="width:30%"><col style="width:7%"><col style="width:6%"><col style="width:9%"><col style="width:11%"><col style="width:17%"><col style="width:20%"></colgroup><tr>');
+  for (var c = 0; c < COLS.length; c++) h.push('<th data-hc="' + c + '" title="Click: pick the whole column (then Ctrl+C)">' + COLS[c] + "</th>"); h.push("</tr>");
+  for (var i = 0; i < L.rows.length && i < 1500; i++) { var r = L.rows[i], fs = r[4] || [], rv = {}, rl = [], d = null; for (var z = 0; z < fs.length; z++) if (fs[z].rev && !rv[fs[z].rev]) { rv[fs[z].rev] = 1; rl.push(fs[z].rev); } rl.sort(LT.revCmp);
+    try { d = r[0] ? LT.dwgInfo(r[0]) : null; } catch (e) { }
+    var files = SEL == "all" ? plain(r[3]) : fs.length ? fs.map(function (f) { return f.name + (f.rel ? " (" + f.rel + ")" : ""); }).join(" \u00b7 ") : plain(r[3]);
+    var prob = (r[1] ? '<span class="dwt">' + esc(r[1]) + "</span>" : "") + r[2];
+    var cells = [r[0] || "", rl.join(", "), d ? d.tower : "", d ? d.typo : "", d ? d.short : "", plain(prob), files];
+    LROWS.push({ t: cells, fs: fs });
+    h.push('<tr data-r="' + i + '">');
+    for (c = 0; c < cells.length; c++) h.push('<td data-c="' + c + '"' + (c == 0 ? ' class="n"' : "") + ' title="' + esc(c == 4 && d ? d.model : cells[c]) + '">' + (c == 5 ? prob : esc(cells[c])) + "</td>");
+    h.push("</tr>"); }
+  h.push("</table>"); if (L.rows.length > 1500) h.push('<div class="muted small" style="padding:6px">&hellip; and ' + (L.rows.length - 1500) + " more (Export has them all)</div>");
+  $("lst").innerHTML = h.join(""); $("lF").innerHTML = M.files + " file(s) read &middot; " + nDw() + " drawing(s) &middot; drag over cells to highlight (any direction), <b>Ctrl+C</b> copies &middot; click a heading = whole column &middot; double-click = open its folder"; }
+function csPaint() { var t = $("qtab"); if (!t) return; var tds = t.getElementsByTagName("td");
+  for (var i = 0; i < tds.length; i++) { var c = +tds[i].getAttribute("data-c"), r = +tds[i].parentNode.getAttribute("data-r"), on = CS && r >= Math.min(CS.r0, CS.r1) && r <= Math.max(CS.r0, CS.r1) && c >= Math.min(CS.c0, CS.c1) && c <= Math.max(CS.c0, CS.c1);
+    var k = tds[i].className.replace(/\s*\bcs\b/g, ""); tds[i].className = on ? k + " cs" : k; } }
+function csText() { if (!CS) return ""; var out = [];
+  for (var r = Math.min(CS.r0, CS.r1); r <= Math.max(CS.r0, CS.r1); r++) { var row = []; for (var c = Math.min(CS.c0, CS.c1); c <= Math.max(CS.c0, CS.c1); c++) row.push(LROWS[r].t[c]); out.push(row.join("\t")); }
+  return out.join("\r\n"); }
+function csCopy() { var t = csText(); if (!t) return false; LT.copyText(t); var n = Math.abs(CS.r1 - CS.r0) + 1; LT.toast("Copied " + n + " line" + (n == 1 ? "" : "s")); return true; }
+function cellAt(t) { var td = LT.up(t, "data-c"); if (!td || !td.parentNode.getAttribute("data-r")) return null; return { r: +td.parentNode.getAttribute("data-r"), c: +td.getAttribute("data-c") }; }
+$("lst").onmousedown = function (e) { e = e || window.event; var t = e.target || e.srcElement, hc = LT.up(t, "data-hc");
+  if (hc && LROWS.length) { var c = +hc.getAttribute("data-hc"); CS = e.shiftKey && CS ? { r0: 0, r1: LROWS.length - 1, c0: CS.c0, c1: c } : { r0: 0, r1: LROWS.length - 1, c0: c, c1: c }; csPaint(); return false; }
+  var p = cellAt(t); if (!p || (e.button && e.button != 1 && e.button != 0)) return;
+  if (e.shiftKey && CS) { CS.r1 = p.r; CS.c1 = p.c; } else CS = { r0: p.r, c0: p.c, r1: p.r, c1: p.c };
+  csDrag = true; csPaint(); if (e.preventDefault) e.preventDefault(); return false; };
+$("lst").onmouseover = function (e) { e = e || window.event; if (!csDrag) return; if (e.buttons === 0) { csDrag = false; return; } var p = cellAt(e.target || e.srcElement); if (!p || !CS) return; if (p.r != CS.r1 || p.c != CS.c1) { CS.r1 = p.r; CS.c1 = p.c; csPaint(); } };
+document.onmouseup = function () { csDrag = false; };
+$("lst").oncontextmenu = function (e) { e = e || window.event; var p = cellAt(e.target || e.srcElement); if (!p) return; if (!CS || p.r < Math.min(CS.r0, CS.r1) || p.r > Math.max(CS.r0, CS.r1)) { CS = { r0: p.r, c0: p.c, r1: p.r, c1: p.c }; csPaint(); }
+  var fs = LROWS[p.r].fs, m = [{ label: "&#128203; Copy (Ctrl+C)", fn: csCopy }];
+  if (fs.length) { m.push("-"); for (var i = 0; i < fs.length && i < 8; i++) (function (f) { m.push({ label: "&#128194; Show " + esc(f.name) + " in its folder", fn: function () { showFile(f); } }); })(fs[i]); }
+  LT.menu(e.clientX, e.clientY, m); return false; };
+$("lst").ondblclick = function (e) { e = e || window.event; var p = cellAt(e.target || e.srcElement); if (!p) return; openFirst(LROWS[p.r].fs); };
+/* double-click: File Explorer opens the folder with the file picked (the PDF first) */
+function showFile(f) { try { LT.showInFolder(f.full); } catch (x) { } }
+function openFirst(fs) { if (!fs || !fs.length) { LT.toast("Not in the folder - nothing to show"); return; } var f = fs[0]; for (var i = 0; i < fs.length; i++) if (fs[i].ext == "pdf") { f = fs[i]; break; } showFile(f); }
 /* every drawing in the folder: one line each - file types, revisions, what's wrong */
 function nDw() { var n = 0, s = {}; for (var i = 0; i < FL.length; i++) if (FL[i].key && !s[FL[i].key]) { s[FL[i].key] = 1; n++; } return n; }
 function allList() { var by = {}, ord = [], i, k, rows = [];
@@ -250,35 +298,55 @@ function allList() { var by = {}, ord = [], i, k, rows = [];
     tl.sort(); rl.sort(LT.revCmp); var miss = []; for (var t = 0; t < cfg.types.length; t++) if (!ty[cfg.types[t]]) miss.push(cfg.types[t]);
     var badges = tl.map(function (x) { return '<span class="dwt">' + esc(x) + "</span>"; }).join("") + miss.map(function (x) { return '<span class="dwt no" title="no ' + esc(x.toUpperCase()) + '">' + esc(x) + "</span>"; }).join("");
     var rvt = rl.length ? '<b class="' + (rl.length > 1 ? "warn" : "") + '">' + rl.length + " rev" + (rl.length == 1 ? "" : "s") + "</b> " + rl.map(function (x, q) { return q == rl.length - 1 ? '<b class="ok">' + esc(x) + "</b>" : esc(x); }).join(" &middot; ") : "no revision in the name";
-    rows.push([fs[0].num, "", badges + (bad[k] || ['<span class="tag t-ok">&#10004;</span>']).join(""), rvt + " &middot; " + fs.length + " file" + (fs.length == 1 ? "" : "s")]); }
+    rows.push([fs[0].num, "", badges + (bad[k] || ['<span class="tag t-ok">&#10004;</span>']).join(""), rvt + " &middot; " + fs.length + " file" + (fs.length == 1 ? "" : "s"), fs]); }
   return { t: "All the drawings in the folder", rows: rows }; }
-/* ---------- the right card: the list it should hold, with green / red bars and 5/8 ---------- */
-var OPENG = {};
+/* ---------- the right card: the list it should hold - green / amber (in the folder, with a problem) / red, 5/8, groups fold ---------- */
+var OPENG = {}, HV = {}, CHK = [["dup", "Duplicates"], ["rev", "Revision"], ["name", "Name"], ["pair", "Missing a type"], ["empty", "Empty file"]];
 function segOn() { LT.grpSeg($("gSeg"), cfg.grp); }
 function grpOf(num) { if (!cfg.grp) return ""; var d = null; try { d = LT.dwgInfo(num); } catch (e) { } return LT.grpKey(cfg.grp, d); }
-function drawPg() { var o = M, a = cfg.against, miss = {}, i, k;
+function drawChk() { var on = cfg.qmode == "checks", h = ['<span class="vseg" id="mSeg" title="Count only: green = in the folder. With checks: in the folder but with a problem = amber"><span data-m="count"' + (on ? "" : ' class="on"') + '>Count only</span><span data-m="checks"' + (on ? ' class="on"' : "") + ">With checks</span></span>"];
+  if (on) for (var i = 0; i < CHK.length; i++) { var k = CHK[i][0], lb = k == "rev" ? "Revision &ne; " + (cfg.against.kind == "set" ? "list" : "MIDP") : CHK[i][1]; h.push('<span class="ckc' + (cfg.chk[k] ? " on" : "") + '" data-ck="' + k + '" title="Click to count this problem or not">' + (cfg.chk[k] ? "&#10004; " : "") + lb + "</span>"); }
+  h.push('<span class="sp" style="flex:1 1 0px"></span><span class="lk" data-fold="0" title="Hide the drawings under every group">&#9656; Fold all</span><span class="lk" data-fold="1" title="Show the drawings under every group">&#9662; Open all</span>');
+  $("chkB").innerHTML = h.join(""); }
+/* every problem of a drawing in the folder: [{c: dup | rev | name | pair | empty, t: short text}] */
+function issues() { var o = M, I = {}, i, add = function (k, c, t) { if (!k) return; (I[k] = I[k] || []).push({ c: c, t: t }); };
+  for (i = 0; i < o.dup.length; i++) add(o.dup[i].k, "dup", "\u00d7" + o.dup[i].fs.length + " " + o.dup[i].ext.toUpperCase());
+  for (i = 0; i < o.pair.length; i++) add(o.pair[i].k, "pair", o.pair[i].why);
+  for (i = 0; i < o.name.length; i++) add(o.name[i].f.key, "name", "name: " + o.name[i].why);
+  for (i = 0; i < o.empty.length; i++) add(o.empty[i].f.key, "empty", "0 KB " + o.empty[i].f.ext.toUpperCase());
+  for (i = 0; i < o.order.length; i++) { var k = o.order[i], e = o.E[k], fs = HV[k] || [], rv = [], bad = false; if (!e.rev || !fs.length) continue;
+    for (var z = 0; z < fs.length; z++) { if (U(fs[z].rev) == U(e.rev)) continue; bad = true; var r0 = fs[z].rev || "no rev"; if (rv.indexOf(r0) < 0) rv.push(r0); }
+    if (bad) { try { rv.sort(LT.revCmp); } catch (e9) { } add(k, "rev", rv.join(", ") + (rv.length > 1 ? " are" : " is") + " \u2260 " + (cfg.against.kind == "set" ? "list " : "MIDP ") + e.rev); } }
+  return I; }
+function drawPg() { var o = M, a = cfg.against, miss = {}, i, k, on = cfg.qmode == "checks";
   $("rT").innerHTML = a.kind == "set" ? "&#128193; My set: " + esc(a.setName || "?") : a.kind == "folder" ? "&#128194; Only what&rsquo;s in the folder" : "&#128216; " + agText().replace(/^against\s*/, "").replace(/\s*&#9662;$/, "");
-  for (i = 0; i < o.miss.length; i++) miss[o.miss[i].k] = 1;
-  var G = {}, gord = [], D = 0, T = o.order.length;
-  for (i = 0; i < o.order.length; i++) { k = o.order[i]; var g = grpOf(o.E[k].num); if (!G[g]) { G[g] = { d: 0, t: 0, dn: [], td: [] }; gord.push(g); } var x = G[g]; x.t++; if (miss[k]) x.td.push(k); else { x.d++; D++; x.dn.push(k); } }
-  gord.sort(function (p, q) { return p == "(not set)" ? 1 : q == "(not set)" ? -1 : p < q ? -1 : p > q ? 1 : 0; });
-  var h = [], hv = {}; for (i = 0; i < o.ok.length; i++) hv[o.ok[i].k] = o.ok[i].fs; for (i = 0; i < o.rev.length; i++) hv[o.rev[i].k] = o.rev[i].fs;
+  drawChk(); for (i = 0; i < o.miss.length; i++) miss[o.miss[i].k] = 1;
+  HV = {}; for (i = 0; i < o.ok.length; i++) HV[o.ok[i].k] = o.ok[i].fs; for (i = 0; i < o.rev.length; i++) HV[o.rev[i].k] = o.rev[i].fs;
+  var I = on ? issues() : {}, act = function (kk) { var L = I[kk] || [], r = []; for (var z = 0; z < L.length; z++) if (cfg.chk[L[z].c]) r.push(L[z]); return r; };
+  var G = {}, gord = [], D = 0, A = 0, T = o.order.length, h = [];
+  for (i = 0; i < o.order.length; i++) { k = o.order[i]; var g = grpOf(o.E[k].num); if (!G[g]) { G[g] = { d: 0, a: 0, t: 0, dn: [], am: [], td: [] }; gord.push(g); } var x = G[g]; x.t++;
+    if (miss[k]) x.td.push(k); else { x.d++; D++; if (act(k).length) { x.a++; A++; x.am.push(k); } else x.dn.push(k); } }
+  gord.sort(function (p, q) { return /^\(not set/.test(p) ? 1 : /^\(not set/.test(q) ? -1 : p < q ? -1 : p > q ? 1 : 0; });
   if (!T) { $("pgL").innerHTML = '<div class="muted" style="padding:14px 6px">' + (a.kind == "folder" ? "No drawings found in the folder." : "Nothing on this list &ndash; is the MIDP loaded (Drawing Register)?") + "</div>"; $("pgF").innerHTML = ""; return; }
-  h.push('<div class="pbig">' + LT.pbar(D, T) + '<div class="pt"><b>All</b><span class="pgn' + (D == T ? " full" : "") + '">' + D + "/" + T + '</span><span class="pgp">' + LT.pct(D, T) + "%</span></div></div>");
-  if (cfg.grp && gord.length > 1) { h.push('<div style="margin-bottom:4px">'); for (i = 0; i < gord.length; i++) { var c = G[gord[i]]; h.push('<span class="pch" data-gj="' + esc(gord[i]) + '">' + LT.pbar(c.d, c.t) + '<span class="pt">' + esc(gord[i]) + " <b>" + c.d + "/" + c.t + "</b></span></span>"); } h.push("</div>"); }
-  var line = function (kk, dn) { var e = o.E[kk], fs = hv[kk] || [], rv = {}, rl = []; for (var z = 0; z < fs.length; z++) if (fs[z].rev && !rv[fs[z].rev]) { rv[fs[z].rev] = 1; rl.push(fs[z].rev); } rl.sort(LT.revCmp);
-    return '<div class="pl2 ' + (dn ? "dn" : "td") + '" title="' + esc(e.title || "") + '">' + (dn ? "&#10004; " : "&#10006; ") + '<span class="n">' + esc(e.num) + "</span>" + (dn ? (rl.length ? ' <b>' + esc(rl[rl.length - 1]) + "</b>" : "") : '<span class="why">still to come</span>') + (e.title ? '<span class="why">' + esc(e.title) + "</span>" : "") + "</div>"; };
-  for (i = 0; i < gord.length; i++) { var gn = gord[i], c2 = G[gn], op = !!OPENG[gn];
-    if (cfg.grp) h.push(LT.pgHead(esc(LT.grpTitle(cfg.grp, gn)), c2.d, c2.t, ' data-g="' + esc(gn) + '" id="g_' + i + '"'));
-    for (var j = 0; j < c2.td.length; j++) h.push(line(c2.td[j], false));
-    var show = op || !cfg.grp ? c2.dn.length : Math.min(c2.dn.length, c2.td.length ? 0 : 3);
-    for (var q = 0; q < show; q++) h.push(line(c2.dn[q], true));
-    if (c2.dn.length > show) h.push('<div class="pmore" data-g="' + esc(gn) + '">&#10004; ' + (c2.dn.length - show) + " more already there &ndash; show</div>"); }
-  $("pgL").innerHTML = h.join(""); $("pgF").innerHTML = "<b>" + D + "/" + T + "</b> of the list already in the folder" + (T - D ? " &middot; <b>" + (T - D) + "</b> still to come" : " &middot; &#10004; all there"); }
+  h.push('<div class="pbig">' + LT.pbar(D, T, A) + '<div class="pt"><b>All</b>' + (A ? '<span class="pa" style="margin-left:10px">&#9888; ' + A + " with problems</span>" : "") + '<span class="pgn' + (D == T && !A ? " full" : "") + '">' + D + "/" + T + '</span><span class="pgp">' + LT.pct(D, T) + "%</span></div></div>");
+  if (cfg.grp && gord.length > 1) { h.push('<div style="margin-bottom:4px">'); for (i = 0; i < gord.length; i++) { var c = G[gord[i]]; h.push('<span class="pch" data-gj="' + esc(gord[i]) + '">' + LT.pbar(c.d, c.t, c.a) + '<span class="pt">' + esc(gord[i]) + " <b>" + c.d + "/" + c.t + "</b>" + (c.a ? ' <span class="pa">&#9888;' + c.a + "</span>" : "") + "</span></span>"); } h.push("</div>"); }
+  var line = function (kk, st) { var e = o.E[kk], fs = HV[kk] || [], rv = {}, rl = [], P = st == "am" ? act(kk) : []; for (var z = 0; z < fs.length; z++) if (fs[z].rev && !rv[fs[z].rev]) { rv[fs[z].rev] = 1; rl.push(fs[z].rev); } rl.sort(LT.revCmp);
+    var tags = ""; for (z = 0; z < P.length; z++) tags += '<span class="tag t-warn">' + esc(P[z].t) + "</span>";
+    return '<div class="pl2 ' + st + '" data-k="' + esc(kk) + '" title="' + esc((e.title || "") + (fs.length ? "\nDouble-click: open its folder" : "")) + '">' + (st == "dn" ? "&#10004; " : st == "am" ? "&#9888; " : "&#10006; ") + '<span class="n">' + esc(e.num) + "</span>" + (st != "td" ? (rl.length ? ' <b>' + esc(rl[rl.length - 1]) + "</b>" : "") + tags : '<span class="why">still to come</span>') + (e.title ? '<span class="why">' + esc(e.title) + "</span>" : "") + "</div>"; };
+  for (i = 0; i < gord.length; i++) { var gn = gord[i], c2 = G[gn], op = !cfg.grp || (OPENG.hasOwnProperty(gn) ? OPENG[gn] : c2.d < c2.t || c2.a > 0);
+    if (cfg.grp) h.push(LT.pgHead((op ? "&#9662; " : "&#9656; ") + esc(LT.grpTitle(cfg.grp, gn)), c2.d, c2.t, ' data-g="' + esc(gn) + '" id="g_' + i + '" title="Click: ' + (op ? "fold" : "open") + ' this group"', c2.a));
+    if (!op) continue;
+    var j; for (j = 0; j < c2.td.length; j++) h.push(line(c2.td[j], "td")); for (j = 0; j < c2.am.length; j++) h.push(line(c2.am[j], "am")); for (j = 0; j < c2.dn.length; j++) h.push(line(c2.dn[j], "dn")); }
+  $("pgL").innerHTML = h.join(""); $("pgF").innerHTML = "<b>" + D + "/" + T + "</b> of the list in the folder" + (A ? " &middot; <b>" + A + "</b> with problems" : "") + (T - D ? " &middot; <b>" + (T - D) + "</b> still to come" : " &middot; &#10004; all there") + " &middot; double-click a line = open its folder"; }
 $("gSeg").onclick = function (e) { e = e || window.event; var t = e.target || e.srcElement, v = t.getAttribute && t.getAttribute("data-v"); if (v == null) return; cfg.grp = LT.grpToggle(cfg.grp, v); OPENG = {}; save(); segOn(); if (M) drawPg(); };
+$("chkB").onclick = function (e) { e = e || window.event; var t = e.target || e.srcElement, m = LT.up(t, "data-m"), ck = LT.up(t, "data-ck"), fd = LT.up(t, "data-fold");
+  if (m) { cfg.qmode = m.getAttribute("data-m"); OPENG = {}; save(); if (M) drawPg(); else drawChk(); return; }
+  if (ck) { var k = ck.getAttribute("data-ck"); cfg.chk[k] = cfg.chk[k] ? 0 : 1; save(); if (M) drawPg(); else drawChk(); return; }
+  if (fd && M) { var hs = $("pgL").getElementsByTagName("div"); for (var i = 0; i < hs.length; i++) if (/\bpgh\b/.test(hs[i].className)) OPENG[hs[i].getAttribute("data-g")] = fd.getAttribute("data-fold") == "1"; drawPg(); } };
 $("pgL").onclick = function (e) { e = e || window.event; var t = e.target || e.srcElement, g = LT.up(t, "data-g"), j = LT.up(t, "data-gj");
-  if (j) { var all = $("pgL").getElementsByTagName("div"), v = j.getAttribute("data-gj"); for (var i = 0; i < all.length; i++) if (all[i].className == "pgh" && all[i].getAttribute("data-g") == v) { all[i].scrollIntoView(); break; } return; }
-  if (g) { var gv = g.getAttribute("data-g"); OPENG[gv] = !OPENG[gv]; drawPg(); } };
+  if (j) { var all = $("pgL").getElementsByTagName("div"), v = j.getAttribute("data-gj"); for (var i = 0; i < all.length; i++) if (/\bpgh\b/.test(all[i].className) && all[i].getAttribute("data-g") == v) { if (!OPENG[v]) { OPENG[v] = true; drawPg(); all = $("pgL").getElementsByTagName("div"); for (var q = 0; q < all.length; q++) if (/\bpgh\b/.test(all[q].className) && all[q].getAttribute("data-g") == v) { all[q].scrollIntoView(); break; } } else all[i].scrollIntoView(); break; } return; }
+  if (g && /\bpgh\b/.test(g.className)) { var gv = g.getAttribute("data-g"), hd = g.innerHTML.indexOf("&#9662;") >= 0 || g.innerHTML.indexOf("\u25be") >= 0; OPENG[gv] = !hd; drawPg(); } };
+$("pgL").ondblclick = function (e) { e = e || window.event; var l = LT.up(e.target || e.srcElement, "data-k"); if (!l) return; openFirst(HV[l.getAttribute("data-k")]); };
 $("tidy").onclick = function (e) { e = e || window.event; var t = e.target || e.srcElement; if (t.id == "bKeep") keepLatest(); else if (t.id == "bUnKeep") unKeep(); };
 $("cards").onclick = function (e) { e = e || window.event; var t = e.target || e.srcElement;
   var q = LT.up(t, "data-q"); if (!q) return; SEL = q.getAttribute("data-q"); draw(); };
@@ -316,10 +384,14 @@ $("pSaved").onclick = function (e) { var r = this.getBoundingClientRect(), m = [
 $("bRun").onclick = run; $("busyStop").onclick = function () { stopNow = true; };
 function look() { LT.applyLook(LT.VIEW_LOOK.concat([".pl{border:1px solid {line};border-radius:{rc}px;background:{panel}}.pl:hover{border-color:{accent}}.pl b{color:{accent}}.tg i{background:{line}}.tg i:after{background:{panel}}.tg.on i{background:{accent}}",
   ".qc{border:1px solid {line};border-radius:{r2}px;background:{panel}}.qt th{color:{muted};border-bottom:1px solid {line}}.ql.sel{color:{accent}}.tag{border-radius:{rc}px}.tag.bad{background:{badSoft};color:{bad}}.tag.warn{background:{warnSoft};color:{warn}}",
+  "#qtab th{background:{bg};color:{muted};border-bottom:1px solid {line}}#qtab td{border-bottom:1px solid {line}}#qtab tr:hover td{background:{bg}}#qtab td.cs{background:{accSoft}!important;color:{text}}#chkB{border-bottom:1px solid {line}}.ckc{border:1px solid {line};border-radius:{rc}px;color:{muted}}.ckc.on{background:{warnSoft};color:{warn};border-color:{warn}}#chkB .lk{color:{accent}}.mb{border-radius:{rc}px;background:{chip}}",
   "#pop{background:{panel};border:1px solid {line};border-radius:{r}px;box-shadow:0 8px 24px rgba(0,0,0,.15)}#busy{background:{panel};border:1px solid {line};border-radius:{r2}px;box-shadow:0 10px 30px rgba(0,0,0,.18)}#busy .bsp{border-color:{line};border-top-color:{accent}}#busyF{color:{muted};border-top:1px solid {line}}"])); }
 window.ltTheme = look; window.ltReload = function () { load(); draw(); };
 window.ltReceive = function (what, value) { if (what == "open-folder" && value && fso.FolderExists(value) && !cfg.folders.length) { cfg.folders = [value]; save(); bar(); } };
 window.ltQuick = { run: run, analyse: analyse };   // (tests)
+document.onkeydown = function (e) { e = e || window.event; var t = e.target || e.srcElement; if (/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName || "")) return;
+  if ((e.ctrlKey || e.metaKey) && e.keyCode == 67 && CS) { csCopy(); if (e.preventDefault) e.preventDefault(); return false; }
+  if (e.keyCode == 27 && CS) { CS = null; csPaint(); } };
 look(); load(); draw(); LT.tabKeys();
 try { LT.skipPaint($("skipL")); } catch (e) { }
 </script>

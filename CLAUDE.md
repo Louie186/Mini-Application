@@ -47,7 +47,7 @@
 - Choosing items in a list: **row selection like My sets** (click = one, Ctrl+click = add, Shift+click = range, Ctrl+A, Esc; highlighted rows) – Lew prefers this to tick boxes
 - File operations: **check first (a plan), then Run**; never overwrite silently; old revisions → `_Superseded`; **Undo** + CSV log
 
-## Where things stand (2026.12.57)
+## Where things stand (2026.12.58)
 - **⇄ Sort & copy** (`tabs/parts/sort.html`) = Sort into folders + Two folders merged (Two folders' page is gone; an old "twin" view opens this one)
   - Left: 1 From · 2 Sort by (optional) · 3 Into. Right: From card | Copy/Move | Into card; drag across or onto a folder
   - From card shows Tower · Typology · Model from the MIDP; each file tagged (✔ new / ↻ replaces T1 / = already there…)
@@ -71,6 +71,7 @@
   - Contents (.47, `contents.html`): steps 1–3 left, `#sum` + middle card `#res` (old table/grouping kept), right card `.pgc` `#pgL` bars over `result.items` (green = st != missing, lacking tagged), `cfg.grp`
   - Check (.46, `checkall.html`): steps 1–4 left (`#fixBox` = fix + report buttons, `data-act` → `doAction`), middle card `#res` (old table/grouping kept, dwg column dropped), right card `.pgc` 340px `#pgL` bars (green = found any rev, `st != Missing`) + extra files; tests t36/t38/t62/t67/t71 still pass
   - Lesson: at 1600 px a wide table + bars card don't fit → slim fixed bars card (340px), narrower side (`#app.vw #side` 280px) and drop columns the bars already show
+  - **Quick check (.58, Lew):** right card `#chkB` = `#mSeg` Count only | With checks (`cfg.qmode`) + check chips `data-ck` (`cfg.chk` dup/rev/name/pair/empty), `issues()` → amber `.pl2.am` lines with `.tag.t-warn` tags; `LT.pbar(d,t,a)` / `LT.pgHead(...,a)` take an amber count. Lines: `.dn` = done (green), `.td` = still to come (red). Groups fold (`OPENG`, default open when red or problems), `data-fold` Fold/Open all. Left card = `#qtab` 7 columns, Excel-like cell range `CS` + `csText()` (tab / CRLF), Ctrl+C, header click = column. Double-click (both lists) → `openFirst(fs)` → `LT.showInFolder` (PDF first). Test t118
   - Quick check (.45): steps 1–4 left; `#cards` = the 4 summary boxes (data-q, `all` = every drawing one line); left card `#lst` (lines), right card `#pgL` bars by `cfg.grp` (tower/typo/model/""), done folded (`OPENG`)
 - **🔎 Find** (`tabs/find.html`) – its **own tab** (FILES group), **READ-ONLY** for the searched folders (company library / history – Lew must never edit them by accident)
   - Lew picks what to copy by **row selection like My sets** (click / Ctrl+click / Shift+click, click a drawing = its files, Ctrl+A, Esc) – **NO tick boxes** (Lew said no). Nothing picked = all shown

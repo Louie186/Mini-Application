@@ -886,8 +886,10 @@ var LT = (function () {
     return o; };
 
   /* ---------- version + "What's new" (shown once after an update; newest first) ---------- */
-  L.VERSION = "2026.12.51";
+  L.VERSION = "2026.12.52";
   L.WHATS_NEW = [
+    { v: "2026.12.52", items: [
+      "Superseded - new layout, now under Tools in Folder Check: steps on the left (1 folder · 2 find · 3 move). One card: each drawing's latest (stays) with its old revisions under it. No tick boxes - pick rows like My sets (click a \u2714 line = all its old ones); nothing picked = every old revision moves. Right card: Tidy bars - green = only the latest left, red = has old revisions, 5/8 by Tower | Typology | Model"] },
     { v: "2026.12.51", items: [
       "Find - double-checked it is read-only: searching only reads the folders; the only file action is Copy the files to a folder of yours. Extra safety net: a copy that would land inside a searched folder is skipped"] },
     { v: "2026.12.50", items: [

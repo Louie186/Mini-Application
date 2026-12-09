@@ -14,43 +14,53 @@
   Revision order: by letter group (default T < P < C, changeable), then number. Data: superseded.json.
 -->
 <style>
-#app{display:flex;flex-direction:column;height:100%}
-.step{flex:none;padding:10px 14px 4px}
-#res{flex:1 1 auto;overflow:auto;min-height:0}
+#app.vw #side{width:290px}
+.vw #res{padding:0}
+.vw .card2.pgc{flex:none;width:320px}.vw .pgc .vseg span{padding:2px 6px}
 .num{display:inline-block;width:24px;height:24px;line-height:24px;text-align:center;font-weight:bold;margin:0 8px 6px 0;vertical-align:middle}
 .lbl{display:inline-block;margin:0 8px 6px 0;vertical-align:middle}
 .big{font-weight:bold}
-.path{display:inline-block;max-width:420px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:middle;margin:0 8px 6px 0}
+.path{display:block;overflow:hidden;white-space:normal;word-break:break-all;margin:6px 0}
+#sum{flex:none;padding:0 4px 8px}
+#res table{width:100%}
+#res tr[data-f]{cursor:default}
 tr.grp td{font-weight:bold}
-td.cb{width:30px;text-align:center}
-.right{float:right}
+td.nm{font-family:Consolas,monospace}
 </style>
+<link rel="stylesheet" href="../../core/lt-view.css">
 <script src="../../core/lt-core.js"></script>
 <script src="../../core/lt-transmittal.js"></script>
 </head>
 <body>
-<div id="app">
-  <div class="step bar">
-    <span class="num">1</span><button class="btn primary" id="bFolder">&#128194; Printed sheets folder...</button><span class="path big" id="folderLbl"></span>
-    <label class="lbl"><input type="checkbox" id="subs" style="height:auto"> include subfolders</label>
-    <span class="lbl">File types:</span><input type="text" id="types" style="width:110px;margin:0 8px 6px 0" value="pdf">
-    <button class="btn small" id="bOpt">Options &#9662;</button>
+<div id="app" class="vw">
+ <div id="side">
+  <div class="sc"><div class="sh"><span class="num">1</span>Printed sheets folder</div>
+    <button class="btn primary wide" id="bFolder" style="margin-top:0">&#128194; Folder...</button><div class="path big" id="folderLbl"></div>
+    <label class="lbl"><input type="checkbox" id="subs" style="height:auto"> include subfolders</label><br>
+    <span class="lbl">File types:</span><input type="text" id="types" style="width:110px;margin:0 8px 6px 0" value="pdf"><button class="btn small" id="bOpt">Options &#9662;</button>
   </div>
-  <div class="step">
-    <span class="num">2</span><button class="btn" id="bLook">&#128269; Find old revisions</button>
-    <span class="lbl big" id="sum"></span>
+  <div class="sc"><div class="sh"><span class="num">2</span>Find old revisions</div>
+    <button class="btn primary wide" id="bLook" style="margin-top:0">&#128269; Find old revisions</button>
   </div>
-  <div id="res"></div>
-  <div class="step bar" style="border-top-width:1px;border-top-style:solid">
-    <span class="num">3</span><span class="lbl">Move the ticked old revisions to:</span>
-    <select id="where" style="width:250px;margin:0 8px 6px 0"><option value="next">a "Superseded" folder next to them</option><option value="central">one central folder...</option></select>
-    <span class="path muted" id="centralLbl"></span>
-    <button class="btn primary" id="bRun">&#9654; Preview and move...</button>
-    <span class="right"><button class="btn small" id="bUndo">&#8630; Undo last move</button></span>
+  <div class="sc"><div class="sh"><span class="num">3</span>Move them</div>
+    <div class="sl">The old revisions go to:</div>
+    <select id="where" style="width:100%;height:28px;margin:0 0 6px"><option value="next">a "Superseded" folder next to them</option><option value="central">one central folder...</option></select>
+    <div class="path muted" id="centralLbl"></div>
+    <div class="muted" id="pkInfo" style="margin:4px 0 6px;line-height:1.5"></div>
+    <button class="btn primary wide" id="bRun" style="margin-top:0">&#9654; Preview and move...</button>
+    <div class="row"><button class="btn small" id="bAll" title="Ctrl+A">Pick all old</button><button class="btn small" id="bNone" title="Esc">Clear the picking</button><button class="btn small" id="bUndo">&#8630; Undo last move</button></div>
   </div>
+ </div>
+ <div id="mainp">
+  <div id="sum"></div>
+  <div class="two">
+    <div class="card2"><div class="ch"><b>Drawings with old revisions</b><span class="sp"></span><span class="muted small">click = pick &middot; Ctrl = add &middot; Shift = range &middot; click a &#10004; line = all its old ones</span></div><div class="cl" id="res"></div><div class="cf" id="resF"></div></div>
+    <div class="card2 pgc"><div class="ch"><b>Tidy</b><span class="sp"></span><span class="vseg" id="gSeg" title="Group the bars by"><span data-v="tower">Tower</span><span data-v="typo">Typology</span><span data-v="model">Model</span><span data-v="">None</span></span></div><div class="cl" id="pgL"></div><div class="cf" id="pgF"></div></div>
+  </div>
+ </div>
 </div>
 <script>
-var $ = LT.$, esc = LT.esc, fso = LT.fso, cfg, groups = [], busy = false;
+var $ = LT.$, esc = LT.esc, fso = LT.fso, cfg, groups = [], busy = false, ALL = null, SEL = {}, lastK = -1, ORD = [];
 var REV = /^([A-Z]{1,2})?(\d{1,3})$/i;
 function FILE() { return LT.dataPath("superseded.json"); }
 function load() { cfg = LT.readJson(FILE(), null) || {}; cfg.folder = cfg.folder || ""; cfg.order = cfg.order || "T, P, C"; cfg.central = cfg.central || ""; cfg.subName = cfg.subName || "Superseded"; cfg.runs = cfg.runs || []; if (cfg.types) $("types").value = cfg.types; $("subs").checked = !!cfg.subs; $("where").value = cfg.where || "next"; }
@@ -76,11 +86,11 @@ function find() {
   cfg.types = $("types").value; cfg.subs = $("subs").checked; save();
   var types = LT.trim(cfg.types.toLowerCase()).split(/[\s,;.]+/); if (!types[0]) types = [];
   var files = []; scan(cfg.folder, cfg.subs, types, files);
-  var by = {}, keys = [], noRev = 0;
+  var by = {}, keys = [], noRev = 0; SEL = {}; lastK = -1;
   for (var i = 0; i < files.length; i++) { var s = splitRev(files[i].stem); if (!s) { noRev++; continue; } files[i].rev = s.rev; files[i].key = revKey(s.rev);
     var k = (files[i].dir + "|" + s.base + "|" + files[i].ext).toLowerCase(); if (!by[k]) { by[k] = { base: s.base, ext: files[i].ext, files: [] }; keys.push(k); } by[k].files.push(files[i]); }
-  groups = [];
-  for (var j = 0; j < keys.length; j++) { var g = by[keys[j]]; if (g.files.length < 2) continue;
+  groups = []; ALL = [];
+  for (var j = 0; j < keys.length; j++) { var g = by[keys[j]]; ALL.push({ base: g.base, ext: g.ext, n: g.files.length }); if (g.files.length < 2) continue;
     g.files.sort(function (a, b) { return b.key - a.key || b.date - a.date; });
     for (var m = 0; m < g.files.length; m++) g.files[m].move = m > 0;
     groups.push(g); }
@@ -90,19 +100,68 @@ function find() {
   render();
 }
 function render() {
-  if (!groups.length) { $("res").innerHTML = '<div class="muted" style="padding:24px;line-height:1.8">Pick the folder with your printed sheets, then <b>Find old revisions</b>.<br>For each drawing the latest revision stays; older ones are ticked to move. Untick any you want to keep.</div>'; $("bRun").disabled = true; return; }
-  var h = ['<table class="grid"><tr><th></th><th>Drawing</th>' + LT.dwgHead() + '<th>Revision</th><th>File</th><th>What happens</th></tr>'], n = 0;
+  ORD = [];
+  if (!groups.length) { $("res").innerHTML = '<div class="muted" style="padding:24px;line-height:1.8">' + (ALL ? "&#10004; No old revisions &ndash; this folder is tidy." : "Pick the folder with your printed sheets (step 1), then <b>Find old revisions</b> (step 2).<br>For each drawing the latest revision stays; the older ones are moved.") + "</div>"; $("resF").innerHTML = ""; side(); drawPg(); return; }
+  var h = ['<table class="grid"><tr><th>Drawing / file</th><th>Revision</th><th>What happens</th></tr>'];
   for (var i = 0; i < groups.length; i++) { var g = groups[i];
-    for (var j = 0; j < g.files.length; j++) { var f = g.files[j]; if (f.move) n++;
-      h.push("<tr" + (j == 0 ? ' class="grp"' : "") + '><td class="cb">' + (j == 0 ? "" : '<input type="checkbox" data-g="' + i + '" data-f="' + j + '" style="height:auto"' + (f.move ? " checked" : "") + ">") + "</td><td>" + (j == 0 ? esc(g.base) : "") + "</td>" + (j == 0 ? LT.dwgCells(g.base) : LT.dwgBlank()) + "<td>" + esc(f.rev) + "</td><td>" + esc(f.name) +
-        '</td><td class="' + (j == 0 ? "ok" : f.move ? "warn" : "muted") + '">' + (j == 0 ? "&#10004; latest &ndash; stays" : f.move ? "&#10140; moves to " + esc(cfg.subName) : "stays (unticked)") + "</td></tr>"); } }
+    for (var j = 0; j < g.files.length; j++) { var f = g.files[j], k = i + ":" + j; if (j) ORD.push(k);
+      h.push('<tr data-f="' + k + '" class="' + (j == 0 ? "grp" : rowCls(k)) + '"><td class="nm">' + (j == 0 ? "&#10004; " + esc(g.base) + ' <span class="muted" style="font-weight:normal">.' + esc(g.ext) + "</span>" : '<span style="padding-left:18px">' + esc(f.name) + "</span>") + "</td><td>" + esc(f.rev) + '</td><td class="' + (j == 0 ? "ok" : "warn") + '" data-w="' + k + '">' + (j == 0 ? "latest &ndash; stays" : "") + "</td></tr>"); } }
   h.push("</table>");
-  $("res").innerHTML = h.join(""); $("bRun").disabled = !n;
+  $("res").innerHTML = h.join(""); $("resF").innerHTML = "Nothing picked = every old revision moves &middot; pick rows to move only those"; paintSel(); drawPg();
 }
+/* ---------- picking rows like My sets; nothing picked = every old revision ---------- */
+function fOf(k) { var p = k.split(":"); return groups[+p[0]].files[+p[1]]; }
+function nSel() { var n = 0; for (var k in SEL) if (SEL.hasOwnProperty(k)) n++; return n; }
+function willMove(k) { return nSel() ? !!SEL[k] : fOf(k).move; }
+function todoList() { var o = []; for (var i = 0; i < ORD.length; i++) if (willMove(ORD[i])) o.push(fOf(ORD[i])); return o; }
+function rowCls(k) { return (SEL[k] ? "rsel" : "") + (willMove(k) ? "" : " off"); }
+function side() { var n = nSel(), t = groups.length ? todoList().length : 0;
+  $("bRun").innerHTML = "&#9654; Move " + t + " old revision" + (t == 1 ? "" : "s") + (n ? " &ndash; the picked" : "") + "..."; $("bRun").disabled = !t;
+  $("pkInfo").innerHTML = !groups.length ? "" : n ? "<b>" + n + "</b> picked &ndash; only these move" : "Nothing picked: every old revision moves. Pick rows to choose."; }
+function paintSel() { var trs = $("res").getElementsByTagName("tr"); for (var i = 0; i < trs.length; i++) { var k = trs[i].getAttribute("data-f"); if (k == null || /:0$/.test(k)) continue; trs[i].className = rowCls(k); }
+  var ws = $("res").getElementsByTagName("td"); for (var w = 0; w < ws.length; w++) { var x = ws[w].getAttribute("data-w"); if (x == null || /:0$/.test(x)) continue; ws[w].innerHTML = willMove(x) ? "&#10140; moves to " + esc($("where").value == "central" ? "the central folder" : cfg.subName) : '<span class="muted">stays</span>'; ws[w].className = willMove(x) ? "warn" : "muted"; }
+  side(); }
+$("res").onclick = function (e) { e = e || window.event; var tr = LT.up(e.target || e.srcElement, "data-f"); if (!tr) return; var k = tr.getAttribute("data-f"), i, p = k.split(":");
+  if (p[1] == "0") { if (!e.ctrlKey) SEL = {}; for (i = 1; i < groups[+p[0]].files.length; i++) SEL[p[0] + ":" + i] = 1; lastK = -1; }
+  else { var pos = ORD.indexOf(k);
+    if (e.shiftKey && lastK >= 0) { if (!e.ctrlKey) SEL = {}; for (i = Math.min(lastK, pos); i <= Math.max(lastK, pos); i++) SEL[ORD[i]] = 1; }
+    else if (e.ctrlKey) { if (SEL[k]) delete SEL[k]; else SEL[k] = 1; lastK = pos; }
+    else { SEL = {}; SEL[k] = 1; lastK = pos; } }
+  paintSel(); if (window.getSelection) try { window.getSelection().removeAllRanges(); } catch (x) { } };
+function pickAll() { SEL = {}; for (var i = 0; i < ORD.length; i++) SEL[ORD[i]] = 1; paintSel(); }
+document.onkeydown = function (e) { e = e || window.event; var t = e.target || e.srcElement; if (/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName || "") || !groups.length) return;
+  if ((e.ctrlKey || e.metaKey) && e.keyCode == 65) { pickAll(); if (e.preventDefault) e.preventDefault(); e.returnValue = false; return false; }
+  if (e.keyCode == 27 && nSel()) { SEL = {}; paintSel(); } };
+$("bAll").onclick = function () { if (groups.length) pickAll(); };
+$("bNone").onclick = function () { SEL = {}; if (groups.length) paintSel(); };
+/* ---------- bars: drawings tidy (one revision left) per Tower / Typology / Model ---------- */
+var OPENG = {};
+function grp() { return cfg.grp == null ? "typo" : cfg.grp; }
+function segOn() { var sp = $("gSeg").getElementsByTagName("span"); for (var i = 0; i < sp.length; i++) sp[i].className = sp[i].getAttribute("data-v") == grp() ? "on" : ""; }
+function grpOf(base) { var g = grp(); if (!g) return ""; var d = null; try { d = LT.dwgInfo(base); } catch (e) { } if (!d) return "not in the register"; return d[g == "model" ? "short" : g] || "(not set)"; }
+function drawPg() { segOn(); var L = $("pgL");
+  if (!ALL || !ALL.length) { L.innerHTML = '<div class="muted" style="padding:14px 6px;line-height:1.6">' + (ALL ? "No sheets with a revision in the name." : "Find old revisions (step 2) to see the bars: green = only the latest is left, red = has old revisions.") + "</div>"; $("pgF").innerHTML = ""; return; }
+  var G = {}, gord = [], D = 0, T = ALL.length, i, h = [], g0 = grp();
+  for (i = 0; i < T; i++) { var a = ALL[i], g = grpOf(a.base); if (!G[g]) { G[g] = { d: 0, t: 0, dn: [], td: [] }; gord.push(g); } G[g].t++; if (a.n < 2) { G[g].d++; D++; G[g].dn.push(a); } else G[g].td.push(a); }
+  gord.sort(function (p, q) { var x = /^\(|^not in/; return x.test(p) && !x.test(q) ? 1 : x.test(q) && !x.test(p) ? -1 : p < q ? -1 : p > q ? 1 : 0; });
+  h.push('<div class="pbig">' + LT.pbar(D, T) + '<div class="pt"><b>All drawings</b><span class="pgn' + (D == T ? " full" : "") + '">' + D + "/" + T + '</span><span class="pgp">' + LT.pct(D, T) + "%</span></div></div>");
+  if (g0 && gord.length > 1) { h.push('<div style="margin-bottom:4px">'); for (i = 0; i < gord.length; i++) h.push('<span class="pch" data-gj="' + esc(gord[i]) + '">' + LT.pbar(G[gord[i]].d, G[gord[i]].t) + '<span class="pt">' + esc(gord[i]) + " <b>" + G[gord[i]].d + "/" + G[gord[i]].t + "</b></span></span>"); h.push("</div>"); }
+  var line = function (a, dn) { return '<div class="pl2 ' + (dn ? "dn" : "td") + '">' + (dn ? "&#10004; " : "&#10006; ") + '<span class="n">' + esc(a.base) + "</span>" + (dn ? "" : '<span class="why">' + (a.n - 1) + " old</span>") + "</div>"; };
+  for (i = 0; i < gord.length; i++) { var gn = gord[i], c = G[gn], op = !!OPENG[gn];
+    if (g0) h.push(LT.pgHead(/^\(|^not in/.test(gn) ? esc(gn) : (g0 == "tower" ? "Tower " : g0 == "typo" ? "Typology " : "Model ") + esc(gn), c.d, c.t, ' data-g="' + esc(gn) + '"'));
+    for (var j = 0; j < c.td.length; j++) h.push(line(c.td[j], false));
+    var show = op || !g0 ? c.dn.length : 0; for (j = 0; j < show; j++) h.push(line(c.dn[j], true));
+    if (c.dn.length > show) h.push('<div class="pmore" data-g="' + esc(gn) + '">&#10004; ' + (c.dn.length - show) + " more already tidy &ndash; show</div>"); }
+  L.innerHTML = h.join("");
+  $("pgF").innerHTML = "<b>" + D + "/" + T + "</b> drawings tidy" + (T - D ? " &middot; <b>" + (T - D) + "</b> with old revisions" : " &middot; &#10004; all tidy"); }
+$("gSeg").onclick = function (e) { e = e || window.event; var t = e.target || e.srcElement, v = t.getAttribute && t.getAttribute("data-v"); if (v == null) return; cfg.grp = v; OPENG = {}; save(); drawPg(); };
+$("pgL").onclick = function (e) { e = e || window.event; var t = e.target || e.srcElement, g = LT.up(t, "data-g"), jj = LT.up(t, "data-gj");
+  if (jj) { var all = $("pgL").getElementsByTagName("div"), v = jj.getAttribute("data-gj"); for (var i = 0; i < all.length; i++) if (all[i].className == "pgh" && all[i].getAttribute("data-g") == v) { all[i].scrollIntoView(); break; } return; }
+  if (g) { var gv = g.getAttribute("data-g"); OPENG[gv] = !OPENG[gv]; drawPg(); } };
 function targetDir(f) { return $("where").value == "central" ? cfg.central : f.dir + "\\" + cfg.subName; }
 function run() {
   if ($("where").value == "central" && !cfg.central) { alert("Pick the central folder (Options ▾ > Central folder)."); return; }
-  var todo = []; for (var i = 0; i < groups.length; i++) for (var j = 1; j < groups[i].files.length; j++) if (groups[i].files[j].move) todo.push(groups[i].files[j]);
+  var todo = todoList();
   if (!todo.length) return;
   var sample = []; for (var s = 0; s < Math.min(8, todo.length); s++) sample.push("  " + todo[s].name);
   if (!confirm("MOVE " + todo.length + " old revision(s) to " + ($("where").value == "central" ? cfg.central : 'a "' + cfg.subName + '" folder next to them') + ":\n\n" + sample.join("\n") + (todo.length > 8 ? "\n  … and " + (todo.length - 8) + " more" : "") + "\n\nThe latest revision of each drawing stays. Nothing is overwritten or deleted. You can Undo.\n\nGo ahead?")) return;
@@ -134,8 +193,7 @@ $("bFolder").onclick = function () { var f = LT.pickFolder("Pick the folder with
 $("bLook").onclick = find; $("bRun").onclick = run; $("bUndo").onclick = undo;
 $("bOpt").onclick = function (e) { var r = this.getBoundingClientRect(); optMenu(r.left, r.bottom + 2); (e || window.event).cancelBubble = true; };
 $("where").onchange = function () { cfg.where = this.value; save(); if (this.value == "central" && !cfg.central) { var f = LT.pickFolder("Pick the central folder for old revisions"); if (f) { cfg.central = f; save(); } else { this.value = "next"; } } paths(); render(); };
-$("res").onclick = function (e) { var t = e.target || e.srcElement, g = t.getAttribute && t.getAttribute("data-g"); if (g != null) { groups[+g].files[+t.getAttribute("data-f")].move = t.checked; render(); } };
-function look() { LT.applyLook([".num{background:{accent};color:{accText};border-radius:{rc}px}", "#res{background:{panel}}", "tr.grp td{border-top:{bw}px solid {line}}"]); }
+function look() { LT.applyLook(LT.VIEW_LOOK.concat([".num{background:{accent};color:{accText};border-radius:{rc}px}", "tr.grp td{border-top:{bw}px solid {line};color:{ok}}", "#res tr.rsel td{background-color:{accSoft}!important}#res tr.off td{opacity:.55}"])); }
 window.ltTheme = look; window.ltReload = function () { load(); paths(); };
 look(); load(); paths(); render(); LT.tabKeys();
 </script>

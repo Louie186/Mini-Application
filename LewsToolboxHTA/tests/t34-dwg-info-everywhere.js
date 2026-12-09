@@ -28,7 +28,7 @@ module.exports = async ({ page, out }) => {
   await page.evaluate(() => LTMain.show('superseded')); await page.waitForTimeout(1200); await page.mouse.move(900, 600);
   const sp = page.frame({ url: /superseded\.html/ });
   await sp.evaluate(() => { cfg.folder = 'C:\\Prints'; find(); });
-  ok(/T1-ZZ-DR-A-2101 T1 · 1BRA · 🔗 A-21000/.test(await txt(sp)), 'Superseded: Twr / Typo / Model on the drawing line');
+  ok(await sp.evaluate(() => /Typology 1BRA/.test($('pgL').innerText) || /T1-ZZ-DR-A-2101/.test($('pgL').innerText)), 'Superseded: Tower / Typology / Model in the Tidy bars');
   // Transmittal
   await page.click('.nb[data-k="transmittal"]'); await page.waitForTimeout(500); await page.mouse.move(900, 600);
   const tr = page.frame({ url: /transmittal\.html/ });

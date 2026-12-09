@@ -39,8 +39,8 @@ module.exports = async ({ page, out }) => {
   // subfolders + keep the .nwd too + delete the old one
   await t.click('#subs'); await t.click('#keep'); await t.click('#oDel');
   ok(await t.evaluate(() => ROWS.some(r => /Tower 2\\/.test(r.rel))), 'include subfolders: Tower 2\\... is found too');
-  await t.click('#bNone'); await t.click('#res input[data-i="' + (await t.evaluate(() => ROWS.findIndex(r => /T2-ZZ/.test(r.rel)))) + '"]');
-  ok(await t.evaluate(() => /▶ Replace 1/.test($('bGo').innerText)), 'Untick all, then tick just one: ▶ Replace 1');
+  await t.click('#bNone'); await t.click('#res tr[data-i="' + (await t.evaluate(() => ROWS.findIndex(r => /T2-ZZ/.test(r.rel)))) + '"] td.n');
+  ok(await t.evaluate(() => /▶ Replace 1/.test($('bGo').innerText)), 'Clear the picking, then pick just one row: ▶ Replace 1');
   await t.click('#bGo'); await page.waitForTimeout(150);
   const K = await page.evaluate(() => { const f = window.__mockFs.files, g = k => (f[k.toLowerCase()] || {}).text; return [g('P:\\Models\\Tower 2\\5013-KEO-T2-ZZ-M3-ARC-00011.nwc'), g('P:\\Models\\Tower 2\\5013-KEO-T2-ZZ-M3-ARC-00011.nwd'), Object.keys(f).filter(k => /\\_replaced\\/.test(k)).length].join('|'); });
   ok(K == 'CLEAN t2|CLEAN t2|0', 'keep the .nwd too + delete the old: the clean file copied to .nwc, the .nwd stays, the old .nwc deleted (no _Replaced)');

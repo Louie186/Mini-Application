@@ -240,8 +240,8 @@ function render() {
 /* ---------- bars: names right per Tower / Typology / Model (from the MIDP) ---------- */
 var OPENG = {};
 function grp() { return store.grp == null ? "typo" : store.grp; }
-function segOn() { var sp = $("gSeg").getElementsByTagName("span"); for (var i = 0; i < sp.length; i++) sp[i].className = sp[i].getAttribute("data-v") == grp() ? "on" : ""; }
-function grpOf(f) { var g = grp(); if (!g) return ""; var d = null; try { d = LT.dwgInfo(f.mid ? f.mid.base : LT.trSplit(f.stem).base) || LT.dwgInfo(f.stem); } catch (e) { } if (!d) return "not in the register"; var v = d[g == "model" ? "short" : g]; return v || "(not set)"; }
+function segOn() { LT.grpSeg($("gSeg"), grp()); }
+function grpOf(f) { var g = grp(); if (!g) return ""; var d = null; try { d = LT.dwgInfo(f.mid ? f.mid.base : LT.trSplit(f.stem).base) || LT.dwgInfo(f.stem); } catch (e) { } if (!d) return "not in the register"; return LT.grpKey(g, d); }
 function drawPg() { segOn(); var L = $("pgL");
   if (!results || !results.length) { L.innerHTML = '<div class="muted" style="padding:14px 6px;line-height:1.6">' + (results ? "No files." : "Check the names (step 3) to see the bars: green = the name follows the rule, red = still to fix.") + "</div>"; $("pgF").innerHTML = ""; return; }
   var G = {}, gord = [], D = 0, T = results.length, i, h = [], g0 = grp();
@@ -251,13 +251,13 @@ function drawPg() { segOn(); var L = $("pgL");
   if (g0 && gord.length > 1) { h.push('<div style="margin-bottom:4px">'); for (i = 0; i < gord.length; i++) h.push('<span class="pch" data-gj="' + esc(gord[i]) + '">' + LT.pbar(G[gord[i]].d, G[gord[i]].t) + '<span class="pt">' + esc(gord[i]) + " <b>" + G[gord[i]].d + "/" + G[gord[i]].t + "</b></span></span>"); h.push("</div>"); }
   var line = function (k, dn) { var f = results[k]; return '<div class="pl2 ' + (dn ? "dn" : "td") + '" data-pf="' + k + '" title="' + esc(f.rel + (f.probs.length ? "\n" + f.probs.join("\n") : "")) + '">' + (dn ? "&#10004; " : "&#10006; ") + '<span class="n">' + esc(f.name) + "</span>" + (dn ? "" : '<span class="why">' + esc(f.probs[0] || "") + "</span>") + "</div>"; };
   for (i = 0; i < gord.length; i++) { var gn = gord[i], c = G[gn], op = !!OPENG[gn];
-    if (g0) h.push(LT.pgHead(/^\(|^not in/.test(gn) ? esc(gn) : (g0 == "tower" ? "Tower " : g0 == "typo" ? "Typology " : "Model ") + esc(gn), c.d, c.t, ' data-g="' + esc(gn) + '"').replace(/ drawings?</, function (m) { return m.replace("drawing", "file"); }));
+    if (g0) h.push(LT.pgHead(/^not in/.test(gn) ? esc(gn) : esc(LT.grpTitle(g0, gn)), c.d, c.t, ' data-g="' + esc(gn) + '"').replace(/ drawings?</, function (m) { return m.replace("drawing", "file"); }));
     for (var j = 0; j < c.td.length; j++) h.push(line(c.td[j], false));
     var show = op || !g0 ? c.dn.length : 0; for (j = 0; j < show; j++) h.push(line(c.dn[j], true));
     if (c.dn.length > show) h.push('<div class="pmore" data-g="' + esc(gn) + '">&#10004; ' + (c.dn.length - show) + " more named right &ndash; show</div>"); }
   L.innerHTML = h.join("");
   $("pgF").innerHTML = "<b>" + D + "/" + T + "</b> names follow the rule" + (T - D ? " &middot; <b>" + (T - D) + "</b> to fix" : " &middot; &#10004; all right"); }
-$("gSeg").onclick = function (e) { e = e || window.event; var t = e.target || e.srcElement, v = t.getAttribute && t.getAttribute("data-v"); if (v == null) return; store.grp = v; OPENG = {}; save(); drawPg(); };
+$("gSeg").onclick = function (e) { e = e || window.event; var t = e.target || e.srcElement, v = t.getAttribute && t.getAttribute("data-v"); if (v == null) return; store.grp = LT.grpToggle(grp(), v); OPENG = {}; save(); drawPg(); };
 $("pgL").onclick = function (e) { e = e || window.event; var t = e.target || e.srcElement, g = LT.up(t, "data-g"), jj = LT.up(t, "data-gj"), pf = LT.up(t, "data-pf");
   if (pf) { var k = +pf.getAttribute("data-pf"); if (!shown(results[k])) { $("show").value = "all"; render(); } SEL = {}; SEL[k] = 1; lastT = k; paintSel(); var tr = document.querySelector('#res tr[data-f="' + k + '"]'); if (tr) tr.scrollIntoView(); return; }
   if (jj) { var all = $("pgL").getElementsByTagName("div"), v = jj.getAttribute("data-gj"); for (var i = 0; i < all.length; i++) if (all[i].className == "pgh" && all[i].getAttribute("data-g") == v) { all[i].scrollIntoView(); break; } return; }

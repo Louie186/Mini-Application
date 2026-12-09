@@ -168,7 +168,7 @@ function setMany(v) { var P = picked(), all = true, i; if (!P.length) return;
   for (i = 0; i < P.length; i++) { var L = P[i]; if (L.gone && !to) continue; var it = item(L); it.st = to; it.by = to ? me() : ""; it.at = to ? stamp() : ""; }
   save(); render(); }
 /* the right card: the picked drawing(s) - files, mark, note - and the bars (reviewed / still to check) */
-function segOn() { var sp = $("gSeg").getElementsByTagName("span"); for (var i = 0; i < sp.length; i++) sp[i].className = sp[i].getAttribute("data-v") == (store.grp == null ? "typo" : store.grp) ? "on" : ""; }
+function segOn() { LT.grpSeg($("gSeg"), (store.grp == null ? "typo" : store.grp)); }
 function side() { segOn(); if (!R) { $("pk").innerHTML = ""; $("pgB").innerHTML = ""; $("pgF").innerHTML = ""; return; }
   var P = picked(), h = [];
   if (!P.length) h.push('<div class="muted small" style="padding:6px 2px;line-height:1.6">Click a drawing to pick it (Ctrl / Shift for more), then <b>Space</b> = &#10004; Checked, <b>C</b> = &#9998; Comments, <b>X</b> = &#10006; Not OK.</div>');
@@ -181,12 +181,12 @@ function side() { segOn(); if (!R) { $("pk").innerHTML = ""; $("pgB").innerHTML 
     h.push('<button class="btn kb' + (st1 == "ok" ? " primary" : "") + '" data-k="ok">&#10004; Checked<kbd>Space</kbd></button><button class="btn kb' + (st1 == "cm" ? " primary" : "") + '" data-k="cm">&#9998; Comments<kbd>C</kbd></button><button class="btn kb' + (st1 == "no" ? " primary" : "") + '" data-k="no">&#10006; Not OK<kbd>X</kbd></button><button class="btn kb" data-k="">&#8634; Back to To check</button>');
     h.push('<textarea id="pNote" placeholder="Note' + (P.length > 1 ? " (for all " + P.length + ")" : "") + '... (N)">' + esc(P.length == 1 ? (R.items[P[0].key] || {}).note || "" : "") + "</textarea>"); }
   $("pk").innerHTML = h.join(""); bars(); }
-function grpOf(L) { var g = store.grp == null ? "typo" : store.grp; if (!g) return ""; var f = info(L); if (!f) return "not in the register"; var v = g == "model" ? (f.model.split("-").length > 3 ? f.model.split("-").slice(-2).join("-") : f.model) : f[g]; return v || "(not set)"; }
+function grpOf(L) { var g = store.grp == null ? "typo" : store.grp; if (!g) return ""; var f = info(L); if (!f) return "not in the register"; return LT.grpKey(g, null, function (lv) { return lv == "model" ? (f.model.split("-").length > 3 ? f.model.split("-").slice(-2).join("-") : f.model) : f[lv]; }); }
 function bars() { var g = store.grp == null ? "typo" : store.grp, G = {}, gord = [], D = 0, T = 0, i, h = [];
   for (i = 0; i < lines.length; i++) { var L = lines[i]; if (L.gone) continue; var k = grpOf(L); if (!G[k]) { G[k] = { d: 0, t: 0 }; gord.push(k); } G[k].t++; T++; if ((R.items[L.key] || {}).st) { G[k].d++; D++; } }
   gord.sort(function (p, q) { return p == "not in the register" || p == "(not set)" ? 1 : q == "not in the register" || q == "(not set)" ? -1 : p < q ? -1 : p > q ? 1 : 0; });
   h.push('<div class="sl" style="margin-top:4px"><b>Reviewed</b> &ndash; green = done, red = still to check</div><div class="pbig">' + LT.pbar(D, T) + '<div class="pt"><b>All</b><span class="pgn' + (D == T && T ? " full" : "") + '">' + D + "/" + T + '</span><span class="pgp">' + LT.pct(D, T) + "%</span></div></div>");
-  if (g) for (i = 0; i < gord.length; i++) h.push(LT.pgHead((/^not in|^\(/.test(gord[i]) ? "" : g == "tower" ? "Tower " : g == "typo" ? "Typology " : "Model ") + esc(gord[i]), G[gord[i]].d, G[gord[i]].t, ' data-g="' + esc(gord[i]) + '" title="Search for it"'));
+  if (g) for (i = 0; i < gord.length; i++) h.push(LT.pgHead(esc(/^not in/.test(gord[i]) ? gord[i] : LT.grpTitle(g, gord[i])), G[gord[i]].d, G[gord[i]].t, ' data-g="' + esc(gord[i]) + '" title="Search for it"'));
   $("pgB").innerHTML = h.join(""); $("pgF").innerHTML = "<b>" + D + "/" + T + "</b> reviewed" + (T - D ? " &middot; <b>" + (T - D) + "</b> still to check" : " &middot; &#10004; all done"); }
 function infoCells(L) { var f = info(L); if (!f) return '<td class="ti muted" title="Not in the Drawing Register">&ndash;</td>';   // one compact cell: T1 · 1BRA · model (the end of the model number; full name on hover)
   var ps = f.model.split("-"), sh = ps.length > 3 ? ps.slice(-2).join("-") : f.model, bits = [f.tower, f.typo].filter(function (v) { return v; }).map(esc);
@@ -273,7 +273,7 @@ $("pk").onclick = function (e) { e = e || window.event; var t = e.target || e.sr
   if (f) { var P2 = picked(); if (P2.length == 1) try { LT.open(P2[0].files[+f.getAttribute("data-pf")]); } catch (x2) { } } };
 $("pk").onchange = function (e) { var t = e.target || e.srcElement; if (t.id != "pNote") return; var P = picked(), v = LT.trim(t.value);
   for (var i = 0; i < P.length; i++) { var it = item(P[i]); it.note = v; if (v && !it.st) { it.st = "cm"; it.by = me(); it.at = stamp(); } } save(); render(); };
-$("gSeg").onclick = function (e) { e = e || window.event; var t = e.target || e.srcElement, v = t.getAttribute && t.getAttribute("data-v"); if (v == null || !R) return; store.grp = v; save(); side(); };
+$("gSeg").onclick = function (e) { e = e || window.event; var t = e.target || e.srcElement, v = t.getAttribute && t.getAttribute("data-v"); if (v == null || !R) return; store.grp = LT.grpToggle(store.grp == null ? "typo" : store.grp, v); save(); side(); };
 $("pgB").onclick = function (e) { var g = LT.up(e.target || e.srcElement, "data-g"); if (g && !/^not in|^\(/.test(g.getAttribute("data-g"))) { $("search").value = g.getAttribute("data-g"); render(); } };
 $("res").ondblclick = function (e) { var t = e.target || e.srcElement; if (t.tagName == "INPUT") return; var tr = LT.up(t, "data-r"); if (tr) openLine(shown[+tr.getAttribute("data-r")]); };
 $("res").oncontextmenu = function (e) { e = e || window.event; var tr = LT.up(e.target || e.srcElement, "data-r"); if (!tr) return true; var L = shown[+tr.getAttribute("data-r")], m = [];

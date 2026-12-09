@@ -27,6 +27,9 @@ module.exports = async ({ page, out }) => {
   ok(/4\/6 of the list in the folder/.test(r.foot) && /2 still to come/.test(r.foot), 'footer 4/6 · 2 still to come');
   console.log('   fix: ' + await k.evaluate(() => $('fixBox').innerText.replace(/\s+/g,' '))); ok(await k.evaluate(() => /Move 2 old revisions/.test($('fixBox').innerText) && /Copy the result/.test($('fixBox').innerText)), 'step 4: move the old revision out + reports');
   await k.evaluate(() => [...document.querySelectorAll('#gSeg span')].find(s => s.innerText == 'Tower').click());
+  ok(await k.evaluate(() => cfg.grp == 'tower,typo' && /Tower T1 · Typology /.test($('pgL').innerText)), 'Tower + Typology together: bars "Tower T1 · Typology …"');
+  ok(await k.evaluate(() => [...document.querySelectorAll('#res .gtg')].length > 0), 'Check table: drawing numbers carry Tower / Typology tags');
+  await k.evaluate(() => [...document.querySelectorAll('#gSeg span')].find(s => s.innerText == 'Typology').click());
   ok(await k.evaluate(() => cfg.grp == 'tower' && /Tower T1 4 drawings 3\/4/.test($('pgL').innerText.replace(/\s+/g, ' '))), 'Tower switch: T1 3/4');
   ok(await k.evaluate(() => $('acts').style.display == 'flex' && $('res').querySelectorAll('tr').length > 1), 'the checklist table + Show / Group / Actions still there');
   await page.screenshot({ path: out + '/m_check_layout.png' });

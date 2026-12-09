@@ -40,3 +40,6 @@
 .vw .vseg{display:inline-flex;flex:none;overflow:hidden}.vw .vseg span{padding:2px 9px;cursor:pointer;font-size:12px;white-space:nowrap}
 /* narrower windows: slimmer side panel and right card so the main list keeps room */
 @media (max-width:1250px){#app.vw #side{width:240px;padding-left:10px}#app.vw .card2.pgc{width:270px}#app.vw .sc{padding:10px 10px}}
+/* Tower / Typology / Model tags after a drawing number (LT.gTags) */
+.vw .gtgs{flex:none;display:inline-block;white-space:nowrap;margin-left:4px}
+.vw .gtg{display:inline-block;font-size:10px;font-weight:bold;padding:0 5px;margin-left:3px;font-family:"Segoe UI",Arial,sans-serif;white-space:nowrap}

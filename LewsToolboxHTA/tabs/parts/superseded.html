@@ -105,7 +105,7 @@ function render() {
   var h = ['<table class="grid"><tr><th>Drawing / file</th><th>Revision</th><th>What happens</th></tr>'];
   for (var i = 0; i < groups.length; i++) { var g = groups[i];
     for (var j = 0; j < g.files.length; j++) { var f = g.files[j], k = i + ":" + j; if (j) ORD.push(k);
-      h.push('<tr data-f="' + k + '" class="' + (j == 0 ? "grp" : rowCls(k)) + '"><td class="nm">' + (j == 0 ? "&#10004; " + esc(g.base) + ' <span class="muted" style="font-weight:normal">.' + esc(g.ext) + "</span>" : '<span style="padding-left:18px">' + esc(f.name) + "</span>") + "</td><td>" + esc(f.rev) + '</td><td class="' + (j == 0 ? "ok" : "warn") + '" data-w="' + k + '">' + (j == 0 ? "latest &ndash; stays" : "") + "</td></tr>"); } }
+      h.push('<tr data-f="' + k + '" class="' + (j == 0 ? "grp" : rowCls(k)) + '"><td class="nm">' + (j == 0 ? "&#10004; " + esc(g.base) + ' <span class="muted" style="font-weight:normal">.' + esc(g.ext) + "</span>" + LT.gTags(g.base) : '<span style="padding-left:18px">' + esc(f.name) + "</span>") + "</td><td>" + esc(f.rev) + '</td><td class="' + (j == 0 ? "ok" : "warn") + '" data-w="' + k + '">' + (j == 0 ? "latest &ndash; stays" : "") + "</td></tr>"); } }
   h.push("</table>");
   $("res").innerHTML = h.join(""); $("resF").innerHTML = "Nothing picked = every old revision moves &middot; pick rows to move only those"; paintSel(); drawPg();
 }
@@ -137,8 +137,8 @@ $("bNone").onclick = function () { SEL = {}; if (groups.length) paintSel(); };
 /* ---------- bars: drawings tidy (one revision left) per Tower / Typology / Model ---------- */
 var OPENG = {};
 function grp() { return cfg.grp == null ? "typo" : cfg.grp; }
-function segOn() { var sp = $("gSeg").getElementsByTagName("span"); for (var i = 0; i < sp.length; i++) sp[i].className = sp[i].getAttribute("data-v") == grp() ? "on" : ""; }
-function grpOf(base) { var g = grp(); if (!g) return ""; var d = null; try { d = LT.dwgInfo(base); } catch (e) { } if (!d) return "not in the register"; return d[g == "model" ? "short" : g] || "(not set)"; }
+function segOn() { LT.grpSeg($("gSeg"), grp()); }
+function grpOf(base) { var g = grp(); if (!g) return ""; var d = null; try { d = LT.dwgInfo(base); } catch (e) { } if (!d) return "not in the register"; return LT.grpKey(g, d); }
 function drawPg() { segOn(); var L = $("pgL");
   if (!ALL || !ALL.length) { L.innerHTML = '<div class="muted" style="padding:14px 6px;line-height:1.6">' + (ALL ? "No sheets with a revision in the name." : "Find old revisions (step 2) to see the bars: green = only the latest is left, red = has old revisions.") + "</div>"; $("pgF").innerHTML = ""; return; }
   var G = {}, gord = [], D = 0, T = ALL.length, i, h = [], g0 = grp();
@@ -148,13 +148,13 @@ function drawPg() { segOn(); var L = $("pgL");
   if (g0 && gord.length > 1) { h.push('<div style="margin-bottom:4px">'); for (i = 0; i < gord.length; i++) h.push('<span class="pch" data-gj="' + esc(gord[i]) + '">' + LT.pbar(G[gord[i]].d, G[gord[i]].t) + '<span class="pt">' + esc(gord[i]) + " <b>" + G[gord[i]].d + "/" + G[gord[i]].t + "</b></span></span>"); h.push("</div>"); }
   var line = function (a, dn) { return '<div class="pl2 ' + (dn ? "dn" : "td") + '">' + (dn ? "&#10004; " : "&#10006; ") + '<span class="n">' + esc(a.base) + "</span>" + (dn ? "" : '<span class="why">' + (a.n - 1) + " old</span>") + "</div>"; };
   for (i = 0; i < gord.length; i++) { var gn = gord[i], c = G[gn], op = !!OPENG[gn];
-    if (g0) h.push(LT.pgHead(/^\(|^not in/.test(gn) ? esc(gn) : (g0 == "tower" ? "Tower " : g0 == "typo" ? "Typology " : "Model ") + esc(gn), c.d, c.t, ' data-g="' + esc(gn) + '"'));
+    if (g0) h.push(LT.pgHead(/^not in/.test(gn) ? esc(gn) : esc(LT.grpTitle(g0, gn)), c.d, c.t, ' data-g="' + esc(gn) + '"'));
     for (var j = 0; j < c.td.length; j++) h.push(line(c.td[j], false));
     var show = op || !g0 ? c.dn.length : 0; for (j = 0; j < show; j++) h.push(line(c.dn[j], true));
     if (c.dn.length > show) h.push('<div class="pmore" data-g="' + esc(gn) + '">&#10004; ' + (c.dn.length - show) + " more already tidy &ndash; show</div>"); }
   L.innerHTML = h.join("");
   $("pgF").innerHTML = "<b>" + D + "/" + T + "</b> drawings tidy" + (T - D ? " &middot; <b>" + (T - D) + "</b> with old revisions" : " &middot; &#10004; all tidy"); }
-$("gSeg").onclick = function (e) { e = e || window.event; var t = e.target || e.srcElement, v = t.getAttribute && t.getAttribute("data-v"); if (v == null) return; cfg.grp = v; OPENG = {}; save(); drawPg(); };
+$("gSeg").onclick = function (e) { e = e || window.event; var t = e.target || e.srcElement, v = t.getAttribute && t.getAttribute("data-v"); if (v == null) return; cfg.grp = LT.grpToggle(grp(), v); OPENG = {}; save(); drawPg(); };
 $("pgL").onclick = function (e) { e = e || window.event; var t = e.target || e.srcElement, g = LT.up(t, "data-g"), jj = LT.up(t, "data-gj");
   if (jj) { var all = $("pgL").getElementsByTagName("div"), v = jj.getAttribute("data-gj"); for (var i = 0; i < all.length; i++) if (all[i].className == "pgh" && all[i].getAttribute("data-g") == v) { all[i].scrollIntoView(); break; } return; }
   if (g) { var gv = g.getAttribute("data-g"); OPENG[gv] = !OPENG[gv]; drawPg(); } };

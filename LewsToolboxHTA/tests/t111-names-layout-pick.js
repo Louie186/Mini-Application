@@ -21,6 +21,8 @@ module.exports = async ({ page, out }) => {
   ok(/All files 2\/5/.test(bars) && /Typology 1BRA/.test(bars) && /1BRA 1\/3/.test(bars) && /Typology 2BRA/.test(bars) && /2BRA 1\/2/.test(bars), 'bars by Typology: All 2/5, 1BRA 1/3, 2BRA 1/2 (' + bars.slice(0, 160) + ')');
   ok(await nm.evaluate(() => document.querySelectorAll('#pgL .pl2.td').length == 3 && document.querySelectorAll('#pgL .pmore').length == 2), 'red lines for the names to fix; the right ones folded away');
   await nm.click('#gSeg span[data-v="tower"]'); await page.waitForTimeout(100);
+  ok(await nm.evaluate(() => /Tower T1 · Typology/.test($('pgL').innerText) && store.grp == 'tower,typo'), 'Tower + Typology together');
+  await nm.click('#gSeg span[data-v="typo"]'); await page.waitForTimeout(100);
   ok(await nm.evaluate(() => /Tower T1/.test($('pgL').innerText) && store.grp == 'tower'), 'Tower switch regroups the bars (saved)');
   // pick rows like My sets
   await nm.click('#res tr[data-f="0"] td.now'); await page.waitForTimeout(50);

@@ -29,17 +29,26 @@ module.exports = async ({ page, out }) => {
   ok(await q.evaluate(() => /6 more already there/.test($('pgL').innerText)), '1BRA: the 6 done are folded ("6 more already there")');
   await q.evaluate(() => [...document.querySelectorAll('#pgL .pmore')][0].click());
   ok(await q.evaluate(() => document.querySelectorAll('#pgL .pl2.dn').length == 6 && /30110\s*T2/.test($('pgL').innerText)), 'click: the 6 green lines show, 30110 with its latest revision T2');
-  /* switch: Tower, None */
-  await q.evaluate(() => [...document.querySelectorAll('#gSeg span')].find(s => s.innerText == 'Tower').click());
-  ok(await q.evaluate(() => cfg.grp == 'tower' && [...document.querySelectorAll('#pgL .pgh')].map(h => h.innerText.replace(/\s+/g, ' ')).join('|').match(/Tower T1 8 drawings 6\/8.*Tower T2 3 drawings 1\/3/)), 'Tower switch: T1 6/8 · T2 1/3');
-  await q.evaluate(() => [...document.querySelectorAll('#gSeg span')].find(s => s.innerText == 'Model').click());
-  ok(await q.evaluate(() => /Model INT-1BRA/.test($('pgL').innerText)), 'Model switch: grouped by the short model name');
-  await q.evaluate(() => [...document.querySelectorAll('#gSeg span')].find(s => s.innerText == 'Typology').click());
+  /* switch: more than one grouping at once (Tower + Typology), then Tower alone */
+  const clk = (t) => q.evaluate((t) => [...document.querySelectorAll('#gSeg span')].find(s => s.innerText == t).click(), t);
+  await clk('Tower');
+  ok(await q.evaluate(() => cfg.grp == 'tower,typo' && document.querySelectorAll('#gSeg span.on').length == 2 && [...document.querySelectorAll('#pgL .pgh')].map(h => h.innerText.replace(/\s+/g, ' ')).join('|').match(/Tower T1 · Typology 1BRA 8 drawings 6\/8.*Tower T2 · Typology 2BRA 3 drawings 1\/3/)), 'Tower + Typology together: "Tower T1 · Typology 1BRA 6/8" · "Tower T2 · Typology 2BRA 1/3"');
+  await clk('Typology');
+  ok(await q.evaluate(() => cfg.grp == 'tower' && [...document.querySelectorAll('#pgL .pgh')].map(h => h.innerText.replace(/\s+/g, ' ')).join('|').match(/Tower T1 8 drawings 6\/8.*Tower T2 3 drawings 1\/3/)), 'Typology clicked again = off: Tower alone T1 6/8 · T2 1/3');
+  await clk('Model');
+  ok(await q.evaluate(() => cfg.grp == 'tower,model' && /Tower T1 · Model INT-1BRA/.test($('pgL').innerText)), 'Tower + Model: "Tower T1 · Model INT-1BRA"');
+  await clk('None');
+  ok(await q.evaluate(() => cfg.grp == '' && !document.querySelector('#pgL .pgh') && document.querySelector('#gSeg span.on').innerText == 'None'), 'None: no groups');
+  await clk('Typology');
   /* left card: all drawings, one line each */
   await q.click('[data-q="all"]');
   const L = await q.evaluate(() => ({ h: $('lH').innerText, n: document.querySelectorAll('#lst .dl').length, l: [...document.querySelectorAll('#lst .dl')].find(x => /30110/.test(x.innerText)).innerText.replace(/\s+/g, ' ') }));
   ok(/All the drawings in the folder/.test(L.h) && L.n == 7, 'left card: 7 drawings, one line each: ' + L.h);
   ok(/PDF/i.test(L.l) && /DWG/i.test(L.l) && /3 revs T0 · T1 · T2/.test(L.l) && /4 files/.test(L.l) && /×3 PDF/.test(L.l), "30110: PDF + DWG, 3 revs T0 · T1 · T2, 4 files, ×3 PDF flagged: " + L.l);
+  ok(await q.evaluate(() => { const l = [...document.querySelectorAll('#lst .dl')].find(x => /30110/.test(x.innerText)), t = [...l.querySelectorAll('.gtg')].map(x => x.innerText); return t[0] == 'T1' && t[1] == '1BRA' && t[2] == 'INT-1BRA'; }), 'left card: each drawing shows its Tower · Typology · Model tags (T1 1BRA INT-1BRA)');
+  await q.click('[data-q="miss"]');
+  ok(await q.evaluate(() => [...document.querySelectorAll('#lst .dl')].every(x => x.querySelector('.g-tower') && x.querySelector('.g-typo'))), 'Missing list: every line tagged with its Tower and Typology');
+  await q.click('[data-q="all"]');
   /* step 4 */
   ok(await q.evaluate(() => !!document.querySelector('#tidy #bKeep')), 'step 4 offers Keep the latest');
   await page.screenshot({ path: out + '/m_quick_layout.png' });

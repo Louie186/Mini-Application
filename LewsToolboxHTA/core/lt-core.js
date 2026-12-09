@@ -890,8 +890,11 @@ var LT = (function () {
     return o; };
 
   /* ---------- version + "What's new" (shown once after an update; newest first) ---------- */
-  L.VERSION = "2026.12.54";
+  L.VERSION = "2026.12.55";
   L.WHATS_NEW = [
+    { v: "2026.12.55", items: [
+      "Folder Check: group the bars by more than one thing - click Tower, Typology and/or Model together (e.g. Tower T1 \u00b7 Typology 1BRA \u00b7 Model INT-21000), so the same typology in different towers / models is never mixed up. Click one again to take it off; None = no groups. In Quick check, Check, Contents, Review, Names, Superseded and Compare.",
+      "Quick check: every drawing in the left card (In the folder, Missing, Revision not as the MIDP...) now shows small Tower / Typology / Model tags; Check and Superseded too."] },
     { v: "2026.12.54", items: [
       "Fix: Coordination said \"Excel isn't available\" when exporting a tracker with a type (e.g. [MEP]) - Excel can't save a file name with [ ]. Excel files are now named with ( ) instead, very long names are shortened, and the message says what really went wrong (Excel couldn't start / couldn't save). Same safety for every Excel export (Register, Check, Delegate, Transmittal)"] },
     { v: "2026.12.53", items: [
@@ -1317,12 +1320,25 @@ var LT = (function () {
   L.VIEW_LOOK = [".vw .sc,.vw .card2{background:{panel};border:1px solid {line};border-radius:{r2}px}.vw .num{background:{accent};color:{accText};border-radius:{rc}px}.vw .ch{background:{bg};border-bottom:1px solid {line}}.vw .cf{border-top:1px solid {line};color:{muted}}.vw .sl{color:{muted}}",
     ".vw .dl{border-bottom:1px solid {line}}.vw .dl.sel{background:{accSoft}}.vw .dl .l2{color:{muted}}.vw .tag{border-radius:{rc}px}.vw .t-ok{background:{okSoft};color:{ok}}.vw .t-warn{background:{warnSoft};color:{warn}}.vw .t-bad{background:{badSoft};color:{bad}}.vw .t-mu{background:{chip};color:{muted}}.vw .dwt{border-radius:{r}px;background:{chip};color:{muted}}.vw .dwt.no{background:{badSoft};color:{bad}}",
     ".vw .pbg{background:{panel}}.vw .pbg b{background:{bad};opacity:.16}.vw .pbg i{background:{ok};opacity:.26}.vw .pgh{border:1px solid {line};border-radius:{r}px}.vw .pgh .ct{color:{muted}}.vw .pgn.full{color:{ok}}.vw .pbig,.vw .pch{border:1px solid {line};border-radius:{r}px}.vw .pch.all{border-color:{text};font-weight:bold}",
-    ".vw .pl2.dn,.vw .pl2.dn .n{color:{ok}}.vw .pl2.td,.vw .pl2.td .n{color:{bad}}.vw .pl2 .why{color:{muted}}.vw .pmore{color:{ok}}.vw .pmore:hover{text-decoration:underline}.vw .vseg{border:1px solid {line};border-radius:{r}px}.vw .vseg span.on{background:{accent};color:{accText};font-weight:bold}"];
+    ".vw .pl2.dn,.vw .pl2.dn .n{color:{ok}}.vw .pl2.td,.vw .pl2.td .n{color:{bad}}.vw .pl2 .why{color:{muted}}.vw .pmore{color:{ok}}.vw .pmore:hover{text-decoration:underline}.vw .vseg{border:1px solid {line};border-radius:{r}px}.vw .vseg span.on{background:{accent};color:{accText};font-weight:bold}", ".vw .gtg{border-radius:{r}px;background:{chip};color:{muted}}.vw .gtg.g-tower{background:{accSoft};color:{text}}.vw .gtg.g-typo{background:{okSoft};color:{text}}"];
   /* the bar behind a row: d of t done -> green d/t, red the rest */
   L.pbar = function (d, t) { var p = t ? Math.round(d * 100 / t) : 0; return '<span class="pbg"><b style="left:' + p + '%"></b><i style="width:' + p + '%"></i></span>'; };
   L.pct = function (d, t) { return t ? Math.round(d * 100 / t) : 0; };
   /* a heading row with its bar: name, "8 drawings", 5/8 and % */
   L.pgHead = function (name, d, t, attrs) { return '<div class="pgh"' + (attrs || "") + ">" + L.pbar(d, t) + '<span class="nm">' + name + '</span><span class="ct">' + t + " drawing" + (t == 1 ? "" : "s") + '</span><span class="pgn' + (t && d == t ? " full" : "") + '">' + d + "/" + t + '</span><span class="pgp">' + L.pct(d, t) + "%</span></div>"; };
+  /* grouping by more than one thing (Folder Check bars): cfg.grp = "tower,typo,model" - always in that order; "" = none */
+  L.grpList = function (g) { if (!g) return []; var a = ("" + g).split(","), ord = ["tower", "typo", "model"], o = []; for (var i = 0; i < ord.length; i++) for (var j = 0; j < a.length; j++) if (a[j] == ord[i]) { o.push(ord[i]); break; } return o; };
+  L.grpToggle = function (g, v) { if (!v) return ""; var a = L.grpList(g), i = a.indexOf(v); if (i < 0) a.push(v); else a.splice(i, 1); return L.grpList(a.join(",")).join(","); };
+  L.grpSeg = function (el, g) { var a = L.grpList(g), sp = el.getElementsByTagName("span"); for (var i = 0; i < sp.length; i++) { var v = sp[i].getAttribute("data-v"); sp[i].className = (v ? a.indexOf(v) >= 0 : !a.length) ? "on" : ""; }
+    el.title = "Group by - click Tower, Typology and/or Model (more than one = grouped by all of them together, e.g. T1 \u00b7 1BRA \u00b7 INT-21000); None = no groups"; };
+  /* the group a drawing belongs to: d = LT.dwgInfo(...), alt(level) may give a value first */
+  L.grpKey = function (g, d, alt) { var ls = L.grpList(g), o = []; for (var i = 0; i < ls.length; i++) { var v = alt ? alt(ls[i]) : ""; if (!v && d) v = d[ls[i] == "model" ? "short" : ls[i]]; o.push(v || "(not set)"); } return o.join(" \u00b7 "); };
+  L.grpTitle = function (g, key) { var ls = L.grpList(g), ps = ("" + key).split(" \u00b7 "), N = { tower: "Tower ", typo: "Typology ", model: "Model " }, o = [];
+    if (!ls.length || ps.length != ls.length) return "" + key; for (var i = 0; i < ls.length; i++) o.push(/^\(/.test(ps[i]) ? N[ls[i]] + ps[i] : N[ls[i]] + ps[i]); return o.join(" \u00b7 "); };
+  /* small Tower / Typology / Model tags after a drawing number */
+  L.gTags = function (num) { var f = null; try { f = L.dwgInfo(num); } catch (e) { } if (!f) return ""; var h = "", v = [["tower", f.tower, "Tower"], ["typo", f.typo, "Typology"], ["model", f.short, "Model"]];
+    for (var i = 0; i < v.length; i++) if (v[i][1]) h += '<span class="gtg g-' + v[i][0] + '" title="' + v[i][2] + " " + L.esc(v[i][0] == "model" ? f.model : v[i][1]) + '">' + L.esc(v[i][1]) + "</span>";
+    return h ? '<span class="gtgs">' + h + "</span>" : ""; };
   L.dwgInfo = function (name) {
     var now = L.now(); if (!DWG || now - DWG.at > 4000) { var R = null; try { R = L.register(); } catch (e) { } DWG = { R: R, at: now, c: {} }; }
     if (!DWG.R || !name) return null; var k = ("" + name).toUpperCase(); if (DWG.c.hasOwnProperty(k)) return DWG.c[k];

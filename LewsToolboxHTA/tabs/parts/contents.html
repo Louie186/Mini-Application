@@ -309,8 +309,8 @@ var GOPEN = {};
 function grpOn() { return $("gBy").value; }
 /* ---------- the right card: the checklist with green / red bars and 5/8 (green = in the folder, any revision) ---------- */
 var OPENG = {};
-function segOn() { var sp = $("gSeg").getElementsByTagName("span"); for (var i = 0; i < sp.length; i++) sp[i].className = sp[i].getAttribute("data-v") == (cfg.grp || "") ? "on" : ""; }
-function grpOf(x) { if (!cfg.grp) return ""; var d = null; try { d = LT.dwgInfo(x.it.number); } catch (e) { } var v = cfg.grp == "model" ? (d && d.short) || x.it.model : x.it[cfg.grp] || (d ? d[cfg.grp] : ""); return v || "(not set)"; }
+function segOn() { LT.grpSeg($("gSeg"), cfg.grp); }
+function grpOf(x) { if (!cfg.grp) return ""; var d = null; try { d = LT.dwgInfo(x.it.number); } catch (e) { } return LT.grpKey(cfg.grp, d, function (lv) { return lv == "model" ? (d && d.short) || x.it.model : x.it[lv]; }); }
 function drawPg() { segOn(); var L = $("pgL"); $("resH").innerHTML = result ? esc($("show").options[$("show").selectedIndex] ? $("show").options[$("show").selectedIndex].text : "") : "";
   if (!result || !result.items) { L.innerHTML = '<div class="muted" style="padding:14px 6px;line-height:1.6">' + (result ? "Pick a <b>checklist</b> (step 2) to see the bars: green = already in the folder, red = still to come." : "Pick a folder (step 1).") + "</div>"; $("pgF").innerHTML = ""; return; }
   var G = {}, gord = [], D = 0, T = result.items.length, i, h = [];
@@ -321,7 +321,7 @@ function drawPg() { segOn(); var L = $("pgL"); $("resH").innerHTML = result ? es
   var line = function (x, dn) { var r = x.row, rv = r ? r.revs.slice(0).sort(LT.revCmp) : [];
     return '<div class="pl2 ' + (dn ? "dn" : "td") + '" title="' + esc(x.it.title || "") + '">' + (dn ? "&#10004; " : "&#10006; ") + '<span class="n">' + esc(x.it.number) + "</span>" + (rv.length ? " <b>" + esc(rv[rv.length - 1]) + "</b>" : "") + (x.st == "lacking" ? '<span class="tag t-warn">no ' + esc(x.lack.join(", ")) + "</span>" : !dn ? '<span class="why">still to come</span>' : "") + "</div>"; };
   for (i = 0; i < gord.length; i++) { var gn = gord[i], c = G[gn], op = !!OPENG[gn];
-    if (cfg.grp) h.push(LT.pgHead((cfg.grp == "tower" ? "Tower " : cfg.grp == "typo" ? "Typology " : "Model ") + esc(gn), c.d, c.t, ' data-g="' + esc(gn) + '"'));
+    if (cfg.grp) h.push(LT.pgHead(esc(LT.grpTitle(cfg.grp, gn)), c.d, c.t, ' data-g="' + esc(gn) + '"'));
     for (var j = 0; j < c.td.length; j++) h.push(line(c.td[j], false));
     var bad = [], okk = []; for (var q = 0; q < c.dn.length; q++) (c.dn[q].st == "lacking" ? bad : okk).push(c.dn[q]);
     for (q = 0; q < bad.length; q++) h.push(line(bad[q], true));
@@ -329,7 +329,7 @@ function drawPg() { segOn(); var L = $("pgL"); $("resH").innerHTML = result ? es
     if (okk.length > show) h.push('<div class="pmore" data-g="' + esc(gn) + '">&#10004; ' + (okk.length - show) + " more already there &ndash; show</div>"); }
   L.innerHTML = h.join("");
   $("pgF").innerHTML = "<b>" + D + "/" + T + "</b> of the checklist in the folder" + (T - D ? " &middot; <b>" + (T - D) + "</b> still to come" : " &middot; &#10004; all there"); }
-$("gSeg").onclick = function (e) { e = e || window.event; var t = e.target || e.srcElement, v = t.getAttribute && t.getAttribute("data-v"); if (v == null) return; cfg.grp = v; OPENG = {}; save(); drawPg(); };
+$("gSeg").onclick = function (e) { e = e || window.event; var t = e.target || e.srcElement, v = t.getAttribute && t.getAttribute("data-v"); if (v == null) return; cfg.grp = LT.grpToggle(cfg.grp, v); OPENG = {}; save(); drawPg(); };
 $("pgL").onclick = function (e) { e = e || window.event; var t = e.target || e.srcElement, g = LT.up(t, "data-g"), jj = LT.up(t, "data-gj");
   if (jj) { var all = $("pgL").getElementsByTagName("div"), v = jj.getAttribute("data-gj"); for (var i = 0; i < all.length; i++) if (all[i].className == "pgh" && all[i].getAttribute("data-g") == v) { all[i].scrollIntoView(); break; } return; }
   if (g) { var gv = g.getAttribute("data-g"); OPENG[gv] = !OPENG[gv]; drawPg(); } };

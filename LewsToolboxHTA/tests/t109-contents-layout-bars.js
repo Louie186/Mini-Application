@@ -25,6 +25,8 @@ module.exports = async ({ page, out }) => {
   await k.evaluate(() => { $('need').value = 'pdf, dwg'; $('need').onchange(); }); await page.waitForTimeout(400);
   ok(await k.evaluate(() => /no dwg/.test($('pgL').innerText)), 'needs pdf + dwg: the ones without a DWG are tagged "no dwg" on their green line');
   await k.evaluate(() => [...document.querySelectorAll('#gSeg span')].find(s => s.innerText == 'Tower').click());
+  ok(await k.evaluate(() => cfg.grp == 'tower,typo' && /Tower T1 · Typology /.test($('pgL').innerText)), 'Tower + Typology together: bars "Tower T1 · Typology …"');
+  await k.evaluate(() => [...document.querySelectorAll('#gSeg span')].find(s => s.innerText == 'Typology').click());
   ok(await k.evaluate(() => cfg.grp == 'tower' && /Tower T1 4 drawings 3\/4/.test($('pgL').innerText.replace(/\s+/g, ' '))), 'Tower switch: T1 3/4');
   ok(await k.evaluate(() => $('res').querySelectorAll('tr').length > 1 && !!$('chips').innerText), 'the folder card + chips still there');
   await page.screenshot({ path: out + '/m_contents_layout.png' });

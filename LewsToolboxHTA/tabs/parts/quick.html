@@ -235,7 +235,7 @@ function drawList() { var L = SEL == "all" ? allList() : listOf(SEL); if (!L) { 
   $("lH").innerHTML = L.t + ' <span class="muted">(' + L.rows.length + ")</span>"; var h = [];
   if (!L.rows.length) h.push('<div class="ok" style="padding:10px 6px">&#10004; Nothing here.</div>');
   for (var i = 0; i < L.rows.length && i < 1500; i++) { var r = L.rows[i], f2 = ("" + r[3]).replace(/<\/div><div class="qf">/g, " &middot; ").replace(/<\/?div[^>]*>/g, "");
-    h.push('<div class="dl"><div class="l1"><span class="n">' + esc(r[0] || "\u2014") + "</span>" + (r[1] ? '<span class="dwt">' + esc(r[1]) + "</span>" : "") + r[2] + '</div><div class="l2">' + (f2 || "&nbsp;") + "</div></div>"); }
+    h.push('<div class="dl"><div class="l1"><span class="n">' + esc(r[0] || "\u2014") + "</span>" + (r[0] ? LT.gTags(r[0]) : "") + (r[1] ? '<span class="dwt">' + esc(r[1]) + "</span>" : "") + r[2] + '</div><div class="l2">' + (f2 || "&nbsp;") + "</div></div>"); }
   if (L.rows.length > 1500) h.push('<div class="muted small" style="padding:6px">&hellip; and ' + (L.rows.length - 1500) + " more (Export has them all)</div>");
   $("lst").innerHTML = h.join(""); $("lF").innerHTML = M.files + " file(s) read &middot; " + nDw() + " drawing(s) &middot; click a line in the boxes above to change this list"; }
 /* every drawing in the folder: one line each - file types, revisions, what's wrong */
@@ -254,8 +254,8 @@ function allList() { var by = {}, ord = [], i, k, rows = [];
   return { t: "All the drawings in the folder", rows: rows }; }
 /* ---------- the right card: the list it should hold, with green / red bars and 5/8 ---------- */
 var OPENG = {};
-function segOn() { var sp = $("gSeg").getElementsByTagName("span"); for (var i = 0; i < sp.length; i++) sp[i].className = sp[i].getAttribute("data-v") == (cfg.grp || "") ? "on" : ""; }
-function grpOf(num) { if (!cfg.grp) return ""; var d = null; try { d = LT.dwgInfo(num); } catch (e) { } var v = d ? d[cfg.grp == "model" ? "short" : cfg.grp] : ""; return v || "(not set)"; }
+function segOn() { LT.grpSeg($("gSeg"), cfg.grp); }
+function grpOf(num) { if (!cfg.grp) return ""; var d = null; try { d = LT.dwgInfo(num); } catch (e) { } return LT.grpKey(cfg.grp, d); }
 function drawPg() { var o = M, a = cfg.against, miss = {}, i, k;
   $("rT").innerHTML = a.kind == "set" ? "&#128193; My set: " + esc(a.setName || "?") : a.kind == "folder" ? "&#128194; Only what&rsquo;s in the folder" : "&#128216; " + agText().replace(/^against\s*/, "").replace(/\s*&#9662;$/, "");
   for (i = 0; i < o.miss.length; i++) miss[o.miss[i].k] = 1;
@@ -269,13 +269,13 @@ function drawPg() { var o = M, a = cfg.against, miss = {}, i, k;
   var line = function (kk, dn) { var e = o.E[kk], fs = hv[kk] || [], rv = {}, rl = []; for (var z = 0; z < fs.length; z++) if (fs[z].rev && !rv[fs[z].rev]) { rv[fs[z].rev] = 1; rl.push(fs[z].rev); } rl.sort(LT.revCmp);
     return '<div class="pl2 ' + (dn ? "dn" : "td") + '" title="' + esc(e.title || "") + '">' + (dn ? "&#10004; " : "&#10006; ") + '<span class="n">' + esc(e.num) + "</span>" + (dn ? (rl.length ? ' <b>' + esc(rl[rl.length - 1]) + "</b>" : "") : '<span class="why">still to come</span>') + (e.title ? '<span class="why">' + esc(e.title) + "</span>" : "") + "</div>"; };
   for (i = 0; i < gord.length; i++) { var gn = gord[i], c2 = G[gn], op = !!OPENG[gn];
-    if (cfg.grp) h.push(LT.pgHead((cfg.grp == "tower" ? "Tower " : cfg.grp == "typo" ? "Typology " : "Model ") + esc(gn), c2.d, c2.t, ' data-g="' + esc(gn) + '" id="g_' + i + '"'));
+    if (cfg.grp) h.push(LT.pgHead(esc(LT.grpTitle(cfg.grp, gn)), c2.d, c2.t, ' data-g="' + esc(gn) + '" id="g_' + i + '"'));
     for (var j = 0; j < c2.td.length; j++) h.push(line(c2.td[j], false));
     var show = op || !cfg.grp ? c2.dn.length : Math.min(c2.dn.length, c2.td.length ? 0 : 3);
     for (var q = 0; q < show; q++) h.push(line(c2.dn[q], true));
     if (c2.dn.length > show) h.push('<div class="pmore" data-g="' + esc(gn) + '">&#10004; ' + (c2.dn.length - show) + " more already there &ndash; show</div>"); }
   $("pgL").innerHTML = h.join(""); $("pgF").innerHTML = "<b>" + D + "/" + T + "</b> of the list already in the folder" + (T - D ? " &middot; <b>" + (T - D) + "</b> still to come" : " &middot; &#10004; all there"); }
-$("gSeg").onclick = function (e) { e = e || window.event; var t = e.target || e.srcElement, v = t.getAttribute && t.getAttribute("data-v"); if (v == null) return; cfg.grp = v; OPENG = {}; save(); segOn(); if (M) drawPg(); };
+$("gSeg").onclick = function (e) { e = e || window.event; var t = e.target || e.srcElement, v = t.getAttribute && t.getAttribute("data-v"); if (v == null) return; cfg.grp = LT.grpToggle(cfg.grp, v); OPENG = {}; save(); segOn(); if (M) drawPg(); };
 $("pgL").onclick = function (e) { e = e || window.event; var t = e.target || e.srcElement, g = LT.up(t, "data-g"), j = LT.up(t, "data-gj");
   if (j) { var all = $("pgL").getElementsByTagName("div"), v = j.getAttribute("data-gj"); for (var i = 0; i < all.length; i++) if (all[i].className == "pgh" && all[i].getAttribute("data-g") == v) { all[i].scrollIntoView(); break; } return; }
   if (g) { var gv = g.getAttribute("data-g"); OPENG[gv] = !OPENG[gv]; drawPg(); } };

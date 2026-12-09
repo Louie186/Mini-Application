@@ -41,7 +41,7 @@
     <select id="pick" style="width:100%;height:28px;margin:0 0 6px"></select>
     <div class="ex" id="example" style="margin:0 0 6px;word-break:break-all"></div>
     <button class="btn small" id="bEdit">&#9998; Change the rule</button><button class="btn small" id="bRule">Rule &#9662;</button>
-  </div>
+  <div class="skl muted" id="skipL"></div></div>
   <div class="sc"><div class="sh"><span class="num">2</span>The folder</div>
     <button class="btn primary wide" id="bFolder" style="margin-top:0">&#128194; Folder...</button><div class="path big" id="folderLbl"></div>
     <label class="lbl"><input type="checkbox" id="subs" checked style="height:auto"> include subfolders</label><br>
@@ -126,7 +126,7 @@ function scan(dir, deep, only, out) {
     for (; !e.atEnd(); e.moveNext()) { var f = e.item(), n = "" + f.Name, i = n.lastIndexOf("."), ext = i > 0 ? n.substring(i + 1).toLowerCase() : "";
       if (f.Attributes & 6 || /^~\$|^thumbs\.db$|^desktop\.ini$/i.test(n)) continue; if (only.length && only.indexOf(ext) < 0) continue;
       out.push({ full: "" + f.Path, rel: dir.length > folder.length ? dir.substring(folder.length + 1) + "\\" + n : n, name: n, stem: i > 0 ? n.substring(0, i) : n }); }
-    if (deep) { var d = new Enumerator(fo.SubFolders); for (; !d.atEnd(); d.moveNext()) { var sf = d.item(); if (!(sf.Attributes & 6)) scan("" + sf.Path, true, only, out); } }
+    if (deep) { var d = new Enumerator(fo.SubFolders); for (; !d.atEnd(); d.moveNext()) { var sf = d.item(); if (!(sf.Attributes & 6) && !LT.skipDir("" + sf.Path)) scan("" + sf.Path, true, only, out); } }
   } catch (x) { }
 }
 function run() {
@@ -342,6 +342,7 @@ function look() { LT.applyLook(LT.VIEW_LOOK.concat([".num{background:{accent};co
 window.ltTheme = look; window.ltReload = function () { load(); fillPick(); REF = buildRef(); showMatch(); };
 window.ltReceive = function (what, value) { if (what == "open-folder" && fso.FolderExists(value)) { folder = value; store.folder = value; save(); $("folderLbl").innerHTML = esc(value); run(); } };
 look(); load(); fillPick(); REF = buildRef(); showMatch(); $("folderLbl").innerHTML = folder ? esc(folder) : '<span class="muted">not picked</span>'; render(); LT.tabKeys();
+try { LT.skipPaint($("skipL")); } catch (e) { }
 </script>
 </body>
 </html>

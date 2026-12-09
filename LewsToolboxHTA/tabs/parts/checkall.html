@@ -56,7 +56,7 @@
   <div class="sc">
     <div class="sh"><span class="num">2</span>Checklist</div>
     <button class="pill blk" id="bSrc" title="What the folder is checked against"></button>
-  </div>
+  <div class="skl muted" id="skipL"></div></div>
   <div class="sc">
     <div class="sh"><span class="num">3</span>Options <span class="muted small" style="font-weight:normal;margin-left:6px">(only if you need them)</span></div>
     <button class="pill blk" id="bOth" title="File types, near matches, names, Folder 1"></button>
@@ -158,7 +158,7 @@ function scanAhead(roots, deep, done) {
       try { while (!q.en.atEnd()) { var f = q.en.item(); q.en.moveNext(); nF++; cnt++; scanFile(out, f, q.root, q.rel, q.d); if (cnt % 100 == 0 && LT.now() - t >= 150) break; } more = !q.en.atEnd(); } catch (x) { more = false; }
       if (more) break;
       queue.shift();
-      if (deep) try { var s2 = new Enumerator(q.fo.SubFolders); for (; !s2.atEnd(); s2.moveNext()) { var sf = s2.item(); if (!(sf.Attributes & 6) && !/^_superseded$/i.test("" + sf.Name)) queue.push({ d: "" + sf.Path, rel: (q.rel ? q.rel + "\\" : "") + sf.Name, root: q.root }); } } catch (x2) { }
+      if (deep) try { var s2 = new Enumerator(q.fo.SubFolders); for (; !s2.atEnd(); s2.moveNext()) { var sf = s2.item(); if (!(sf.Attributes & 6) && !LT.skipDir("" + sf.Path)) queue.push({ d: "" + sf.Path, rel: (q.rel ? q.rel + "\\" : "") + sf.Name, root: q.root }); } } catch (x2) { }
       q.fo = q.en = null; }
     if (queue.length && !stopNow) { busyShow("Reading the folders&hellip;", "<b>" + fmtN(nF) + "</b> files &middot; <b>" + fmtN(nD) + "</b> folders read &middot; <b>" + fmtN(queue.length) + "</b> folders to go", q ? q.d : ""); window.setTimeout(step, 1); return; }
     var stopped = !!queue.length; scanning = false; busyHide();
@@ -179,7 +179,7 @@ function scan(root, deep) {
   var out = [], walk = function (d, rel) { var fo; try { fo = fso.GetFolder(d); } catch (e) { return; }
     var e2 = new Enumerator(fo.Files); for (; !e2.atEnd(); e2.moveNext()) { var f = e2.item(), n = "" + f.Name; if (f.Attributes & 6 || /^~\$|^thumbs\.db$|^desktop\.ini$|^_review/i.test(n)) continue;
       var i = n.lastIndexOf("."), stem = i > 0 ? n.substring(0, i) : n, sp = split(stem); out.push({ name: n, stem: stem, ext: i > 0 ? n.substring(i + 1).toLowerCase() : "", base: sp.base, rev: sp.rev, full: "" + f.Path, rel: rel, size: +f.Size || 0, root: root, dir: "" + d }); }
-    if (deep) { var s2 = new Enumerator(fo.SubFolders); for (; !s2.atEnd(); s2.moveNext()) { var sf = s2.item(); if (!(sf.Attributes & 6) && !/^_superseded$/i.test("" + sf.Name)) walk("" + sf.Path, (rel ? rel + "\\" : "") + sf.Name); } } };
+    if (deep) { var s2 = new Enumerator(fo.SubFolders); for (; !s2.atEnd(); s2.moveNext()) { var sf = s2.item(); if (!(sf.Attributes & 6) && !LT.skipDir("" + sf.Path)) walk("" + sf.Path, (rel ? rel + "\\" : "") + sf.Name); } } };
   walk(root, ""); return out;
 }
 function index(files) { var o = {}; for (var i = 0; i < files.length; i++) (o[files[i].base] = o[files[i].base] || []).push(files[i]); return o; }
@@ -529,6 +529,7 @@ window.ltReload = function () { load(); show(); };
 /* from Folder Check: a folder picked in another view = Folder 2 (when none yet) */
 window.ltReceive = function (what, value) { if (what == "open-folder" && fso.FolderExists(value) && !cfg.folders.length) { cfg.folders = [value]; save(); show(); } };
 look(); load(); if (cfg.gBy) $("gBy").value = cfg.gBy; show(); savedRow(); render(); LT.tabKeys();
+try { LT.skipPaint($("skipL")); } catch (e) { }
 </script>
 </body>
 </html>

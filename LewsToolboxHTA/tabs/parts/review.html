@@ -53,7 +53,7 @@ td.ti.mo{max-width:150px;overflow:hidden;text-overflow:ellipsis}.mlk{cursor:poin
     <div class="row" style="margin-top:0"><button class="btn small" id="bRecent">Recent &#9662;</button><span class="sp"></span><button class="btn small" id="bRescan">&#8635; Read again</button></div>
     <div class="row"><label><input type="checkbox" id="subs" checked style="height:auto"> include subfolders</label></div>
     <div class="row" style="margin-top:4px"><label title="A pdf and a dwg with the same name are one drawing (one line)"><input type="checkbox" id="byDwg" checked style="height:auto"> one line per drawing</label></div>
-  </div>
+  <div class="skl muted" id="skipL"></div></div>
   <div id="info" style="display:none">
   <div class="sc"><div class="sh"><span class="num">2</span>About it</div>
     <div class="sl" style="margin-top:0">From:</div><input type="text" id="from" style="width:100%;box-sizing:border-box" placeholder="who sent it">
@@ -102,7 +102,7 @@ function read() {
   try { REG = LT.register(); } catch (e) { REG = null; }
   var walk = function (d, rel) { var fo; try { fo = fso.GetFolder(d); } catch (e) { return; }
     var e = new Enumerator(fo.Files); for (; !e.atEnd(); e.moveNext()) { var f = e.item(), n = "" + f.Name; if (f.Attributes & 6 || /^~\$|^thumbs\.db$|^desktop\.ini$|^_review/i.test(n)) continue; files.push({ name: n, path: "" + f.Path, rel: rel }); }
-    if (deep) { var s = new Enumerator(fo.SubFolders); for (; !s.atEnd(); s.moveNext()) if (!(s.item().Attributes & 6)) walk("" + s.item().Path, (rel ? rel + "\\" : "") + s.item().Name); } };
+    if (deep) { var s = new Enumerator(fo.SubFolders); for (; !s.atEnd(); s.moveNext()) if (!(s.item().Attributes & 6) && !LT.skipDir("" + s.item().Path)) walk("" + s.item().Path, (rel ? rel + "\\" : "") + s.item().Name); } };
   walk(root, "");
   var by = {}, now = LT.now(); lines = [];
   for (var i = 0; i < files.length; i++) { var f = files[i], dot = f.name.lastIndexOf("."), base = R.by == "file" || dot <= 0 ? f.name : f.name.substring(0, dot), ext = dot > 0 ? f.name.substring(dot + 1).toLowerCase() : "";
@@ -308,6 +308,7 @@ window.ltReload = function () { load(); if (cfg.folder && fso.FolderExists(cfg.f
 window.ltReceive = function (what, value) { if (what != "open-folder" || !fso.FolderExists(value) || (R && R.folder.toLowerCase() == value.toLowerCase())) return;
   if (store.reviews[value.toLowerCase()]) open(value); else { offer = value; R = null; $("info").style.display = "none"; $("folderLbl").innerHTML = ""; render(); } };
 look(); load(); if (cfg.folder && fso.FolderExists(cfg.folder)) open(cfg.folder); else render(); LT.tabKeys();
+try { LT.skipPaint($("skipL")); } catch (e) { }
 </script>
 </body>
 </html>

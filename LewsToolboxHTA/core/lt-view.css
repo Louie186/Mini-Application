@@ -43,3 +43,5 @@
 /* Tower / Typology / Model tags after a drawing number (LT.gTags) */
 .vw .gtgs{flex:none;display:inline-block;white-space:nowrap;margin-left:4px}
 .vw .gtg{display:inline-block;font-size:10px;font-weight:bold;padding:0 5px;margin-left:3px;font-family:"Segoe UI",Arial,sans-serif;white-space:nowrap}
+/* the "Not read: _Superseded, ..." line in step 1 (LT.skipPaint) */
+.skl{font-size:11px;line-height:1.5;margin-top:6px;opacity:.85}

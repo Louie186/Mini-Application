@@ -45,7 +45,7 @@ input.ext{width:62px;height:28px;font-family:Consolas,monospace;font-weight:bold
     <button class="btn primary wide" id="bFolder" style="margin-top:0">&#128194; Folder...</button><div class="path" id="folderLbl"></div>
     <label><input type="checkbox" id="subs"> include subfolders</label>
     <button class="btn small" id="bRecent" title="Folders used before">&#9662; Recent</button><button class="btn small" id="bRead">&#8635; Read again</button>
-  </div>
+  <div class="skl muted" id="skipL"></div></div>
   <div class="sc"><div class="sh"><span class="num">2</span>The file types</div>
     <span class="lbl">The clean file</span> <input type="text" class="ext" id="from" maxlength="8" title="The type of the clean file (e.g. nwd)"><br>
     <span class="lbl">becomes the</span> <input type="text" class="ext" id="to" maxlength="8" title="The type it replaces (e.g. nwc)">
@@ -99,7 +99,7 @@ function walk(dir, depth) { var fo, e, have = {}, list = []; try { fo = fso.GetF
     else if (dst.t > src.t + 2000) { r.g = "look"; r.note = "the ." + cfg.to + " is NEWER than the clean file - exported again after you cleaned it? Pick it only if you're sure"; r.on = false; }
     else { r.g = "ok"; r.note = "the clean file replaces the old ." + cfg.to; r.on = true; }
     ROWS.push(r); }
-  if (cfg.subs && depth < 12) for (e = new Enumerator(fo.SubFolders); !e.atEnd(); e.moveNext()) { var sn = "" + e.item().Name; if (/^_Replaced$/i.test(sn)) continue; walk(dir + "\\" + sn, depth + 1); } }
+  if (cfg.subs && depth < 12) for (e = new Enumerator(fo.SubFolders); !e.atEnd(); e.moveNext()) { var sn = "" + e.item().Name; if (/^_Replaced$/i.test(sn) || LT.skipDir(dir + "\\" + sn)) continue; walk(dir + "\\" + sn, depth + 1); } }
 
 var ICON = { ok: ['&#10004;', "ok"], only: ['&#10010;', "ok"], look: ['&#9888;', "warn"], bad: ['&#10006;', "bad"] };
 function draw() { var F = cfg.from, T = cfg.to, h = [], i;
@@ -191,6 +191,7 @@ function look() { LT.applyLook(LT.VIEW_LOOK.concat([".num{background:{accent};co
 window.ltTheme = look; window.ltReload = function () { load(); show(); read(); };
 function show() { $("from").value = cfg.from; $("to").value = cfg.to; $("subs").checked = !!cfg.subs; $("keep").checked = !!cfg.keep; $("oDel").checked = cfg.old == "delete"; $("oFolder").checked = cfg.old != "delete"; }
 look(); load(); show(); read(); LT.tabKeys();
+try { LT.skipPaint($("skipL")); } catch (e) { }
 </script>
 </body>
 </html>

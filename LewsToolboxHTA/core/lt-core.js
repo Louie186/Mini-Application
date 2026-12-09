@@ -890,8 +890,11 @@ var LT = (function () {
     return o; };
 
   /* ---------- version + "What's new" (shown once after an update; newest first) ---------- */
-  L.VERSION = "2026.12.56";
+  L.VERSION = "2026.12.57";
   L.WHATS_NEW = [
+    { v: "2026.12.57", items: [
+      "Folder Check never reads put-away folders: Superseded, _Superseded, _Replaced and the central folder you set in Superseded - so old revisions there no longer count as duplicates or wrong revisions (Quick check, Check, Contents, Review, Names, Compare, Superseded, Replace, Sort & copy).",
+      "Step 1 of each view says what is not read (\u2298 Not read: ...). Click change to add your own folders - a name (e.g. Archive) skips every folder with that name, a full path skips just that folder."] },
     { v: "2026.12.56", items: [
       "Superseded: choose which revision stays. Click \u2605 Keep on any row (or pick it and press K) when the right one is not the latest (e.g. keep T0 not T1, D2 not T0) - the others move, and your choice is remembered next time (forget them in step 2).",
       "Superseded: new option in step 2 - keep the revision in the MIDP (else the latest). Each drawing says why it is kept (your choice / as the MIDP / MIDP revision not here); a newer revision that will move is flagged."] },
@@ -1342,6 +1345,29 @@ var LT = (function () {
   L.gTags = function (num) { var f = null; try { f = L.dwgInfo(num); } catch (e) { } if (!f) return ""; var h = "", v = [["tower", f.tower, "Tower"], ["typo", f.typo, "Typology"], ["model", f.short, "Model"]];
     for (var i = 0; i < v.length; i++) if (v[i][1]) h += '<span class="gtg g-' + v[i][0] + '" title="' + v[i][2] + " " + L.esc(v[i][0] == "model" ? f.model : v[i][1]) + '">' + L.esc(v[i][1]) + "</span>";
     return h ? '<span class="gtgs">' + h + "</span>" : ""; };
+  /* ---------- folders never read by Folder Check (old revisions put away): _Superseded, Superseded, _Replaced, the Superseded tool's
+     folder name + central folder, and Lew's own list (skipfolders.json: a name = every folder with that name, a full path = just that folder) ---------- */
+  var SKIP = null;
+  var skipV = function () { try { return top.__ltSkipV || 0; } catch (e) { return 0; } };
+  L.skipInfo = function () { var now = L.now(), v = skipV(); if (SKIP && SKIP.v == v && now - SKIP.at < 3000) return SKIP; var fresh = SKIP && SKIP.v != v;
+    var own = (L.readJson(L.dataPath("skipfolders.json"), null) || {}).list || [], sup = L.readJson(L.dataPath("superseded.json"), null) || {}, names = ["_Superseded", "Superseded", "_Replaced"], paths = [], i;
+    if (sup.subName && names.indexOf(sup.subName) < 0) names.push(sup.subName); if (sup.central) paths.push(sup.central);
+    for (i = 0; i < own.length; i++) { var o = L.trim("" + own[i]).replace(/\\+$/, ""); if (!o) continue; if (o.indexOf("\\") >= 0) paths.push(o); else names.push(o); }
+    SKIP = { at: now, v: v, names: names, paths: paths, own: own }; if (fresh) L.skipRefresh(true); return SKIP; };
+  L.skipDir = function (path) { path = "" + path; var I = L.skipInfo(), nm = path.substring(path.lastIndexOf("\\") + 1).toLowerCase(), lp = path.toLowerCase(), i;
+    for (i = 0; i < I.names.length; i++) if (I.names[i].toLowerCase() == nm) return true;
+    for (i = 0; i < I.paths.length; i++) { var p = I.paths[i].toLowerCase(); if (lp == p || lp.indexOf(p + "\\") == 0) return true; }
+    return false; };
+  L.skipPaint = function (el) { if (!el) return; var I = L.skipInfo(), t = [], i; for (i = 0; i < I.names.length; i++) t.push(L.esc(I.names[i]));
+    for (i = 0; i < I.paths.length; i++) t.push('<span title="' + L.esc(I.paths[i]) + '">' + L.esc(I.paths[i].substring(I.paths[i].lastIndexOf("\\") + 1)) + " (folder)</span>");
+    el.innerHTML = '&#8856; Not read: ' + t.join(", ") + ' &middot; <a href="#" onclick="return LT.skipEdit()" title="Add or remove folders that are never read (e.g. your central Superseded folder, an Archive)">change</a>'; };
+  L.skipRefresh = function (keep) { if (!keep) SKIP = null; var els = document.getElementsByTagName("div"); for (var j = 0; j < els.length; j++) if (/\bskl\b/.test(els[j].className)) L.skipPaint(els[j]); };
+  L.skipEdit = function () { var I = L.skipInfo();
+    var v = prompt("Folders NOT to read in Folder Check (separate with commas).\n\n- A name (e.g. Archive) skips every folder with that name.\n- A full path (e.g. C:\\BIM\\Old revisions) skips just that folder and what's inside it.\n\nAlways skipped: _Superseded, Superseded, _Replaced and the central folder set in Superseded.", I.own.join(", "));
+    if (v === null) return false; var l = v.split(/\s*[,;\n]\s*/), o = []; for (var i = 0; i < l.length; i++) if (L.trim(l[i])) o.push(L.trim(l[i]));
+    L.saveJson(L.dataPath("skipfolders.json"), { list: o }); try { top.__ltSkipV = (top.__ltSkipV || 0) + 1; } catch (e0) { }
+    var each = function (w) { try { if (w.LT && w.LT.skipRefresh) w.LT.skipRefresh(); } catch (e) { } try { for (var f = 0; f < w.frames.length; f++) each(w.frames[f]); } catch (e2) { } }; each(top); L.skipRefresh();
+    try { L.toast("Saved - run the check again to leave those folders out"); } catch (e) { } return false; };
   L.dwgInfo = function (name) {
     var now = L.now(); if (!DWG || now - DWG.at > 4000) { var R = null; try { R = L.register(); } catch (e) { } DWG = { R: R, at: now, c: {} }; }
     if (!DWG.R || !name) return null; var k = ("" + name).toUpperCase(); if (DWG.c.hasOwnProperty(k)) return DWG.c[k];

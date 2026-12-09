@@ -43,7 +43,7 @@
     <button class="btn primary wide" id="bFolder" style="margin-top:0">&#128194; Folder...</button><div class="path big" id="folderLbl" style="display:block;max-width:none;white-space:normal;word-break:break-all;margin:6px 0"></div><div class="row" style="margin-top:0">
     <label class="lbl"><input type="checkbox" id="subs" checked style="height:auto"> include subfolders</label>
     <button class="btn small" id="bRescan">&#8635; Read again</button></div>
-  </div>
+  <div class="skl muted" id="skipL"></div></div>
   <div class="sc"><div class="sh"><span class="num">2</span>Checklist <span class="muted small" style="font-weight:normal;margin-left:6px">(optional)</span></div>
     <button class="btn" id="bRef">&#128203; Checklist &#9662;</button><button class="btn" id="bSetQ" title="Use one of My sets (Drawing Register) as the checklist">&#128193; My set &#9662;</button><div class="path big" id="refLbl" style="display:block;max-width:none;white-space:normal;margin:6px 0"></div>
     <span id="needBox" style="display:none"><span class="lbl">Each drawing needs:</span><input type="text" id="need" placeholder="any file (or e.g. pdf, dwg)" title="File types every drawing must have to count as finished, e.g.  pdf, dwg   (empty = any file is enough)" style="width:190px;margin:0 8px 6px 0"></span>
@@ -192,7 +192,7 @@ function scan(dir, root, deep, out) {
     for (; !e.atEnd(); e.moveNext()) { var f = e.item(), n = "" + f.Name, i = n.lastIndexOf(".");
       if (f.Attributes & 6 || /^~\$|^thumbs\.db$|^desktop\.ini$/i.test(n)) continue;
       out.push({ full: "" + f.Path, folder: dir.length > root.length ? dir.substring(root.length + 1) : "", name: n, stem: i > 0 ? n.substring(0, i) : n, ext: i > 0 ? n.substring(i + 1).toLowerCase() : "", size: f.Size }); }
-    if (deep) { var d = new Enumerator(fo.SubFolders); for (; !d.atEnd(); d.moveNext()) if (!(d.item().Attributes & 6)) scan("" + d.item().Path, root, true, out); }
+    if (deep) { var d = new Enumerator(fo.SubFolders); for (; !d.atEnd(); d.moveNext()) if (!(d.item().Attributes & 6) && !LT.skipDir("" + d.item().Path)) scan("" + d.item().Path, root, true, out); }
   } catch (x) { }
 }
 function run(guess) {
@@ -442,6 +442,7 @@ function look() { LT.applyLook(LT.VIEW_LOOK.concat(LT.GRP_CSS, [".num{background
 window.ltTheme = look; window.ltReload = function () { load(); paths(); };
 window.ltReceive = function (what, value) { if (what == "open-folder" && fso.FolderExists(value)) { cfg.folder = value; save(); paths(); if (!cfg.refKind) askRef(); else run(); } };
 look(); load(); if (cfg.gBy) $("gBy").value = cfg.gBy; paths(); drawPg(); LT.tabKeys();
+try { LT.skipPaint($("skipL")); } catch (e) { }
 </script>
 </body>
 </html>

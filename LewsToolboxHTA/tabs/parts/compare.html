@@ -32,7 +32,7 @@
  <div id="side">
   <div class="sc"><div class="sh"><span class="num">1</span>Before <span class="muted small" style="font-weight:normal;margin-left:6px">(last submission)</span></div>
     <button class="btn" data-pick="a" data-k="folder" style="margin-top:0">&#128194; Folder...</button><button class="btn" data-pick="a" data-k="list" style="margin-top:0">&#128196; List...</button><div class="path" id="aLbl"></div>
-  </div>
+  <div class="skl muted" id="skipL"></div></div>
   <div class="sc"><div class="sh"><span class="num">2</span>Now <span class="muted small" style="font-weight:normal;margin-left:6px">(this submission)</span></div>
     <button class="btn" data-pick="b" data-k="folder" style="margin-top:0">&#128194; Folder...</button><button class="btn" data-pick="b" data-k="list" style="margin-top:0">&#128196; List...</button><div class="path" id="bLbl"></div>
   </div>
@@ -73,7 +73,7 @@ function read(side, only) {
       for (; !e.atEnd(); e.moveNext()) { var f = e.item(), n = "" + f.Name, i = n.lastIndexOf("."), ext = i > 0 ? n.substring(i + 1).toLowerCase() : "";
         if (f.Attributes & 6 || /^~\$|^thumbs\.db$|^desktop\.ini$/i.test(n)) continue; if (only.length && only.indexOf(ext) < 0) continue;
         add(i > 0 ? n.substring(0, i) : n, ext, { name: n, full: "" + f.Path, size: f.Size }); }
-      if ($("subs").checked) { var d = new Enumerator(fo.SubFolders); for (; !d.atEnd(); d.moveNext()) if (!(d.item().Attributes & 6)) walk("" + d.item().Path); } } catch (x) { } };
+      if ($("subs").checked) { var d = new Enumerator(fo.SubFolders); for (; !d.atEnd(); d.moveNext()) if (!(d.item().Attributes & 6) && !LT.skipDir("" + d.item().Path)) walk("" + d.item().Path); } } catch (x) { } };
     walk(side.path);
   } else {
     var L = LT.readList(side.path), t = L.table, head = L.headRow, col = L.numCol >= 0 ? L.numCol : 0;
@@ -171,6 +171,7 @@ window.ltTheme = look; window.ltReload = function () { load(); paths(); };
 /* from Folder Check: the folder picked in another view becomes "Now" (this submission) */
 window.ltReceive = function (what, value) { if (what == "open-folder" && LT.fso.FolderExists(value) && !(cfg.b && cfg.b.kind == "folder" && cfg.b.path == value)) { cfg.b = { kind: "folder", path: value }; save(); paths(); } };
 look(); load(); if (cfg.only) $("only").value = cfg.only; paths(); render(); LT.tabKeys();
+try { LT.skipPaint($("skipL")); } catch (e) { }
 </script>
 </body>
 </html>

@@ -44,7 +44,7 @@
   <div class="sc">
     <div class="sh"><span class="num">1</span>The folder(s) to check</div>
     <span class="pl blk" id="pFold" title="The folder(s) to check"></span>
-  </div>
+  <div class="skl muted" id="skipL"></div></div>
   <div class="sc">
     <div class="sh"><span class="num">2</span>Check against</div>
     <span class="pl blk" id="pAg" title="What the folder(s) should hold"></span>
@@ -137,7 +137,7 @@ function run() { if (scanning) return; popOff(); var ok = []; for (var i = 0; i 
       var more = false, c = 0;
       try { while (!q.en.atEnd()) { var f = q.en.item(); q.en.moveNext(); c++; addFile(f, q); if (c % 100 == 0 && LT.now() - t >= 150) break; } more = !q.en.atEnd(); } catch (x) { more = false; }
       if (more) break; queue.shift();
-      if (cfg.subs) try { for (var s2 = new Enumerator(q.fo.SubFolders); !s2.atEnd(); s2.moveNext()) { var sf = s2.item(); if (!(sf.Attributes & 6) && !/^_superseded$/i.test("" + sf.Name)) queue.push({ d: "" + sf.Path, rel: (q.rel ? q.rel + "\\" : "") + sf.Name }); } } catch (x2) { }
+      if (cfg.subs) try { for (var s2 = new Enumerator(q.fo.SubFolders); !s2.atEnd(); s2.moveNext()) { var sf = s2.item(); if (!(sf.Attributes & 6) && !LT.skipDir("" + sf.Path)) queue.push({ d: "" + sf.Path, rel: (q.rel ? q.rel + "\\" : "") + sf.Name }); } } catch (x2) { }
       q.fo = q.en = null; }
     if (queue.length && !stopNow) { busyShow("Reading the folders&hellip;", "<b>" + FL.length + "</b> files &middot; <b>" + nD + "</b> folders &middot; <b>" + queue.length + "</b> to go", q ? q.d : ""); window.setTimeout(step, 1); return; }
     scanning = false; busyHide(); if (queue.length) { LT.toast("Stopped - nothing checked"); return; } analyse(); };
@@ -321,6 +321,7 @@ window.ltTheme = look; window.ltReload = function () { load(); draw(); };
 window.ltReceive = function (what, value) { if (what == "open-folder" && value && fso.FolderExists(value) && !cfg.folders.length) { cfg.folders = [value]; save(); bar(); } };
 window.ltQuick = { run: run, analyse: analyse };   // (tests)
 look(); load(); draw(); LT.tabKeys();
+try { LT.skipPaint($("skipL")); } catch (e) { }
 </script>
 </body>
 </html>

@@ -38,7 +38,7 @@ td.nm{font-family:Consolas,monospace}
     <button class="btn primary wide" id="bFolder" style="margin-top:0">&#128194; Folder...</button><div class="path big" id="folderLbl"></div>
     <label class="lbl"><input type="checkbox" id="subs" style="height:auto"> include subfolders</label><br>
     <span class="lbl">File types:</span><input type="text" id="types" style="width:110px;margin:0 8px 6px 0" value="pdf"><button class="btn small" id="bOpt">Options &#9662;</button>
-  </div>
+  <div class="skl muted" id="skipL"></div></div>
   <div class="sc"><div class="sh"><span class="num">2</span>Find old revisions</div>
     <button class="btn primary wide" id="bLook" style="margin-top:0">&#128269; Find old revisions</button>
     <div class="sl" style="margin-top:8px">Which one to keep:</div>
@@ -82,7 +82,7 @@ function scan(dir, deep, types, out) {
     for (; !e.atEnd(); e.moveNext()) { var f = e.item(), n = "" + f.Name, i = n.lastIndexOf("."), ext = i > 0 ? n.substring(i + 1).toLowerCase() : "";
       if (f.Attributes & 6) continue; if (types.length && types.indexOf(ext) < 0) continue;
       out.push({ full: "" + f.Path, dir: dir, name: n, stem: i > 0 ? n.substring(0, i) : n, ext: ext, date: new Date(f.DateLastModified) }); }
-    if (deep) { var d = new Enumerator(fo.SubFolders); for (; !d.atEnd(); d.moveNext()) { var sf = d.item(); if (sf.Attributes & 6 || ("" + sf.Name).toLowerCase() == cfg.subName.toLowerCase()) continue; scan("" + sf.Path, true, types, out); } }
+    if (deep) { var d = new Enumerator(fo.SubFolders); for (; !d.atEnd(); d.moveNext()) { var sf = d.item(); if (sf.Attributes & 6 || ("" + sf.Name).toLowerCase() == cfg.subName.toLowerCase() || LT.skipDir("" + sf.Path)) continue; scan("" + sf.Path, true, types, out); } }
   } catch (x) { }
 }
 function find() {
@@ -222,6 +222,7 @@ $("where").onchange = function () { cfg.where = this.value; save(); if (this.val
 function look() { LT.applyLook(LT.VIEW_LOOK.concat([".num{background:{accent};color:{accText};border-radius:{rc}px}", "tr.grp td{border-top:{bw}px solid {line};color:{ok}}", "#res tr.rsel td{background-color:{accSoft}!important}#res tr.off td{opacity:.55}#res .kb{padding:0 6px;height:20px;margin-left:6px;font-size:11px}#res td[data-w]{white-space:normal;min-width:150px;line-height:1.5}"])); }
 window.ltTheme = look; window.ltReload = function () { load(); paths(); };
 look(); load(); paths(); render(); LT.tabKeys();
+try { LT.skipPaint($("skipL")); } catch (e) { }
 </script>
 </body>
 </html>

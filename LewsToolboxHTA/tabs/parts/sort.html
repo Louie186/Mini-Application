@@ -215,7 +215,7 @@ function read() { if (scanning) return; FILES = []; LCACHE = {}; SEL = {}; DIRC 
       var more = false, cnt = 0;
       try { while (!q.en.atEnd()) { var f = q.en.item(); q.en.moveNext(); cnt++; addFile(f, q); if (cnt % 100 == 0 && LT.now() - t >= 150) break; } more = !q.en.atEnd(); } catch (x) { more = false; }
       if (more) break; queue.shift();
-      if (cfg.subs) try { for (var s2 = new Enumerator(q.fo.SubFolders); !s2.atEnd(); s2.moveNext()) { var sf = s2.item(); if (!(sf.Attributes & 2)) queue.push({ d: "" + sf.Path, rel: (q.rel ? q.rel + "\\" : "") + sf.Name }); } } catch (x2) { }
+      if (cfg.subs) try { for (var s2 = new Enumerator(q.fo.SubFolders); !s2.atEnd(); s2.moveNext()) { var sf = s2.item(); if (!(sf.Attributes & 2) && !LT.skipDir("" + sf.Path)) queue.push({ d: "" + sf.Path, rel: (q.rel ? q.rel + "\\" : "") + sf.Name }); } } catch (x2) { }
       q.fo = q.en = null; }
     if (queue.length && !stopNow) { busyShow("Reading the folder&hellip;", "<b>" + FILES.length + "</b> files &middot; <b>" + nD + "</b> folders read &middot; <b>" + queue.length + "</b> to go", q ? q.d : ""); window.setTimeout(step, 1); return; }
     scanning = false; busyHide(); $("readN").innerHTML = FILES.length + " file(s)" + (queue.length ? ' <span class="warn">&ndash; stopped part way</span>' : "") + " &middot; " + countKnown() + " found in the Drawing Register"; draw(); };
@@ -298,7 +298,7 @@ function fileDk(f) { return dkey(f.base); }
 function doneIdx() { if (!cfg.dest) return {}; if (DONEC && DONEC.dest == cfg.dest) return DONEC.m; var m = {}, q = [cfg.dest], n = 0;
   try { while (q.length && n < 30000) { var d = q.shift(); if (!fso.FolderExists(d)) continue; var fo = fso.GetFolder(d);
       for (var e = new Enumerator(fo.Files); !e.atEnd(); e.moveNext()) { var nm = "" + e.item().Name, i = nm.lastIndexOf("."), sp = splitRev(i > 0 ? nm.substring(0, i) : nm), k = dkey(sp.base); n++; if (!m[k]) m[k] = []; if (sp.rev && m[k].indexOf(sp.rev) < 0) m[k].push(sp.rev); }
-      for (var sf = new Enumerator(fo.SubFolders); !sf.atEnd(); sf.moveNext()) { var x = sf.item(); if (!(x.Attributes & 2) && !/^_/.test("" + x.Name)) q.push("" + x.Path); } } } catch (er) { }
+      for (var sf = new Enumerator(fo.SubFolders); !sf.atEnd(); sf.moveNext()) { var x = sf.item(); if (!(x.Attributes & 2) && !/^_/.test("" + x.Name) && !LT.skipDir("" + x.Path)) q.push("" + x.Path); } } } catch (er) { }
   DONEC = { dest: cfg.dest, m: m }; return m; }
 /* the numbers of a "Folders from lists" grouping */
 function listNums(C) { var o = [], rs = setsNow();

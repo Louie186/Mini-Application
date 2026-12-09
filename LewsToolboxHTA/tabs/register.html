@@ -866,7 +866,7 @@ function lkColsDlg() { var C = lkCfg(), box = $("lkColDlg");
   $("lkCno").onclick = function () { box.style.display = "none"; };
   $("lkCok").onclick = function () { if (!C.on.length) { alert("Tick at least one column."); return; } if (C.freeze && C.on.indexOf(C.freeze) < 0) C.freeze = ""; P.lookCols = { on: C.on, freeze: C.freeze, order: order }; saveP(); box.style.display = "none"; LT.toast("Export columns saved: " + C.on.length); }; }
 function lookExcel() {
-  var rows = P.lookup.rows, base = lookBase(), xl = null, wb = null, out = "", C = lkCfg(), cols = []; for (var q = 0; q < C.on.length; q++) if (lkCol(C.on[q])) cols.push(lkCol(C.on[q]));
+  var rows = P.lookup.rows, base = LT.xlBase(lookBase()), xl = null, wb = null, out = "", C = lkCfg(), cols = []; for (var q = 0; q < C.on.length; q++) if (lkCol(C.on[q])) cols.push(lkCol(C.on[q]));
   var colOf = function (k) { for (var z = 0; z < cols.length; z++) if (cols[z].k == k) return z + 1; return 0; }, L = function (n) { var s0 = ""; while (n > 0) { var m = (n - 1) % 26; s0 = String.fromCharCode(65 + m) + s0; n = Math.floor((n - 1) / 26); } return s0; };
   try {
     xl = new ActiveXObject("Excel.Application"); xl.Visible = false; xl.DisplayAlerts = false;
@@ -1185,7 +1185,7 @@ function mlCell(td) { var tr = LT.up(td, "data-mi"); if (!tr || td.getAttribute(
   if (LT.trim(v) == mlGet(m, h)) return; mlSet(m, h, v); td.title = mlGet(m, h); mlChanged(); var F = mlFlags(), i = +tr.getAttribute("data-mi"), last = tr.cells[tr.cells.length - 1];
   last.innerHTML = (m.added ? '<span class="tg tnew">ADDED</span>' : "") + (F[i] ? '<span class="tg tbad" title="' + esc(F[i]) + '">&#9888; ' + esc(F[i]) + "</span>" : ""); }
 function mlExport() {
-  var C = mlCols(), R = mlRoles(), xl = null, wb = null, out = "", base = LT.exportsDir() + "\\Model list_" + LT.safeName(P.name) + "_" + LT.stamp(); LT.mkdirs(LT.exportsDir());
+  var C = mlCols(), R = mlRoles(), xl = null, wb = null, out = "", base = LT.xlBase(LT.exportsDir() + "\\Model list_" + LT.safeName(P.name) + "_" + LT.stamp()); LT.mkdirs(LT.exportsDir());
   try { xl = new ActiveXObject("Excel.Application"); xl.Visible = false; xl.DisplayAlerts = false;
     wb = xl.Workbooks.Add(); while (wb.Worksheets.Count > 1) wb.Worksheets(wb.Worksheets.Count).Delete(); var ws = wb.Worksheets(1); try { ws.Name = (P.modelSheet || "Model list").substring(0, 31); } catch (e0) { }
     for (var c = 0; c < C.length; c++) { var hc = ws.Cells(1, c + 1); hc.Value = C[c]; hc.Font.Bold = true; }
@@ -1387,7 +1387,7 @@ function exportRows(full) {
   return t;
 }
 function exportExcel(full) {
-  var out = "", rows = exportRows(full), base = LT.exportsDir() + "\\DrawingRegister_" + LT.safeName(P.name).replace(/ /g, "_") + "_" + LT.stamp(); LT.mkdirs(LT.exportsDir());
+  var out = "", rows = exportRows(full), base = LT.xlBase(LT.exportsDir() + "\\DrawingRegister_" + LT.safeName(P.name).replace(/ /g, "_") + "_" + LT.stamp()); LT.mkdirs(LT.exportsDir());
   var xl = null, wb = null;
   try {
     xl = new ActiveXObject("Excel.Application"); xl.Visible = false; xl.DisplayAlerts = false;

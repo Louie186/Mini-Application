@@ -105,7 +105,8 @@
     Object.defineProperty(ws, "Count", { get: function () { return me.sheets.filter(function (s) { return !s.dead; }).length; } });
     ws.Add = function () { var s = new Sheet("Sheet" + (me.sheets.length + 1)); me.sheets.unshift(s); return s; };
     this.Worksheets = ws; this.Windows = function () { return {}; };
-    this.SaveAs = function (p) { var out = me.sheets.filter(function (s) { return !s.dead; }).map(function (s) { return { name: s.Name, visible: s.Visible, cells: s.cells }; });
+    this.SaveAs = function (p) { var fn = ("" + p).split("\\").pop(); if (/[\[\]]/.test(fn) || ("" + p).length > 218) throw err("The file could not be accessed.");   /* like real Excel */
+      var out = me.sheets.filter(function (s) { return !s.dead; }).map(function (s) { return { name: s.Name, visible: s.Visible, cells: s.cells }; });
       FS.files[norm(p)] = { path: p, text: "MOCKXL" + JSON.stringify(out), time: Date.now() }; FS.log.push("excel save " + p); };
     this.Close = function () { }; }
   function excelApp() { return { Visible: false, DisplayAlerts: true, Quit: function () { },

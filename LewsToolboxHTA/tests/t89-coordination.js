@@ -60,7 +60,7 @@ module.exports = async ({ page, out }) => {
   /* Excel: the test PC has none -> says so, nothing logged */
   await c.evaluate(() => { window.__al = ''; window.alert = (m) => { window.__al = m; }; });
   await c.click('#bExp'); await c.fill('#sndTo', 'Anna'); await c.dispatchEvent('#sndTo', 'keyup'); await c.selectOption('#sndPur', 'For information'); await c.check('#sndX'); await c.click('#sndOk');
-  ok(await c.evaluate(() => /Excel isn't available/.test(window.__al) && T.sent.length == 1), 'Excel without Excel on the PC: says so - and nothing is logged');
+  ok(await c.evaluate(() => /Excel couldn't be started/.test(window.__al) && T.sent.length == 1), 'Excel without Excel on the PC: says so - and nothing is logged');
   /* columns: drag to make wider; they're remembered for the type */
   const w0 = await c.evaluate(() => colW(T.cols[1]));
   const box = await c.evaluate(() => { const r = document.querySelector('.crz[data-crz="1"]').getBoundingClientRect(); return { x: r.left + 3, y: r.top + 5 }; });

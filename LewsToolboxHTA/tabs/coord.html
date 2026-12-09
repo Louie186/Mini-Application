@@ -262,8 +262,8 @@ function clipPaste(ws, cell, it) { var box = $("clipBox"), im = box.querySelecto
     var t = LT.now(); while (LT.now() - t < 250) { }   /* a short breath before trying again */ }
   throw new Error(last); }
 var clipErr = "";
-function exportExcel(list, M) { M = M || {}; toFiles(T); clipErr = ""; var C = T.cols, R = rowsOf(list), out = LT.exportsDir() + "\\" + baseName(M) + ".xlsx", xl = null, wb = null, noPic = 0, H0 = M.to ? 6 : 4; LT.mkdirs(LT.exportsDir());
-  try { xl = new ActiveXObject("Excel.Application"); xl.Visible = false; xl.DisplayAlerts = false; wb = xl.Workbooks.Add(); var ws = wb.Worksheets(1); ws.Name = "Coordination";
+function exportExcel(list, M) { M = M || {}; toFiles(T); clipErr = ""; var C = T.cols, R = rowsOf(list), out = LT.xlBase(LT.exportsDir() + "\\" + baseName(M), 5) + ".xlsx", xl = null, stage = "start", wb = null, noPic = 0, H0 = M.to ? 6 : 4; LT.mkdirs(LT.exportsDir());
+  try { xl = new ActiveXObject("Excel.Application"); stage = "fill"; xl.Visible = false; xl.DisplayAlerts = false; wb = xl.Workbooks.Add(); var ws = wb.Worksheets(1); ws.Name = "Coordination";
     ws.Cells(1, 1).Value = typeTag(T) + T.name; ws.Cells(1, 1).Font.Bold = true; ws.Cells(1, 1).Font.Size = 14; ws.Cells(2, 1).Value = metaLine(M, R.length);
     if (M.to) { ws.Cells(3, 1).Value = "To: " + M.to; ws.Cells(4, 1).Value = "Purpose: " + M.purpose + (M.note ? "  -  " + M.note : ""); ws.Range(ws.Cells(3, 1), ws.Cells(4, 1)).Font.Bold = true; }
     var hd = ["No.", "Issue snap"]; for (var j = 0; j < C.length; j++) hd.push(C[j].name); for (var k = 0; k < hd.length; k++) ws.Cells(H0, k + 1).Value = hd[k];
@@ -281,8 +281,9 @@ function exportExcel(list, M) { M = M || {}; toFiles(T); clipErr = ""; var C = T
     var all = ws.Range(ws.Cells(H0, 1), ws.Cells(H0 + R.length, hd.length)); all.VerticalAlignment = -4160; all.Borders.LineStyle = 1; all.Borders.Color = 0xCCCCCC;
     try { ws.Activate(); xl.ActiveWindow.FreezePanes = false; ws.Cells(H0 + 1, 1).Select(); xl.ActiveWindow.FreezePanes = true; } catch (e0) { }
     try { ws.PageSetup.Orientation = 2; ws.PageSetup.Zoom = false; ws.PageSetup.FitToPagesWide = 1; ws.PageSetup.FitToPagesTall = false; ws.PageSetup.PrintTitleRows = "$" + H0 + ":$" + H0; } catch (e1) { }
-    wb.SaveAs(out, 51); }
-  catch (e) { out = ""; alert("Excel isn't available on this PC - pick HTML page instead.\n\n" + (e.message || e)); }
+    stage = "save"; wb.SaveAs(out, 51); }
+  catch (e) { var why = e.message || "" + e; out = "";
+    alert(stage == "start" ? "Excel couldn't be started on this PC - pick HTML page instead.\n\n" + why : stage == "save" ? "Excel couldn't save the file:\n" + why + "\n\nCheck the exports folder can be written to (Settings > data folder), or pick HTML page instead." : "Excel stopped while making the sheet - try again, or pick HTML page instead.\n\n" + why); }
   finally { try { if (wb) wb.Close(false); } catch (e2) { } try { if (xl) xl.Quit(); } catch (e3) { } }
   if (!out) return ""; if (noPic) alert(noPic + " picture(s) couldn't be put in the Excel. The HTML page has them - or save the snip as a file (Snipping Tool > Save) and right-click the picture > A picture file...\n\nWhat this PC said (please send this to Lew's Toolbox support):\n" + (LT.lastBinErr || []).join("\n") + (clipErr ? "\nclipboard: " + clipErr : ""));
   try { LT.open(out); } catch (e4) { } return out; }

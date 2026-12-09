@@ -266,6 +266,10 @@ var LT = (function () {
   L.parseIso = function (s) { var m = /^(\d{4})-(\d\d)-(\d\d)/.exec(s || ""); return m ? new Date(+m[1], +m[2] - 1, +m[3]) : null; };
   L.fmtDate = function (iso) { var d = L.parseIso(iso); return d ? L.DAYS[d.getDay()] + " " + d.getDate() + " " + L.MON[d.getMonth()] : (iso || ""); };
   L.uid = function (p) { return (p || "x") + L.now().toString(36) + Math.floor(Math.random() * 1e5).toString(36); };
+  /* a path Excel can save to: Excel refuses [ ] in a file name and paths over 218 characters ("The file could not be accessed").
+     base = the path without the extension; room = characters kept free for the extension (e.g. "_simple.xlsx") */
+  L.xlBase = function (base, room) { base = "" + base; room = room || 12; var i = base.lastIndexOf("\\"), dir = base.substring(0, i + 1), nm = base.substring(i + 1).replace(/\[/g, "(").replace(/\]/g, ")");
+    var max = 210 - room - dir.length; if (nm.length > max) nm = L.trim(nm.substring(0, Math.max(20, max))); return dir + nm; };
   L.safeName = function (s) { return L.trim(("" + s).replace(/[\\\/:*?"<>|\u0000-\u001f]/g, "_")); };
   L.up = function (el, attr) { while (el && el.getAttribute) { if (el.getAttribute(attr) != null) return el; el = el.parentNode; } return null; };
   /* L.toast("Moved", function () { ...put it back... }) shows an Undo button for 6 seconds */
@@ -886,8 +890,10 @@ var LT = (function () {
     return o; };
 
   /* ---------- version + "What's new" (shown once after an update; newest first) ---------- */
-  L.VERSION = "2026.12.53";
+  L.VERSION = "2026.12.54";
   L.WHATS_NEW = [
+    { v: "2026.12.54", items: [
+      "Fix: Coordination said \"Excel isn't available\" when exporting a tracker with a type (e.g. [MEP]) - Excel can't save a file name with [ ]. Excel files are now named with ( ) instead, very long names are shortened, and the message says what really went wrong (Excel couldn't start / couldn't save). Same safety for every Excel export (Register, Check, Delegate, Transmittal)"] },
     { v: "2026.12.53", items: [
       "Compare - new layout, now under Tools: steps on the left (1 before · 2 now · 3 compare · 4 share). Change chips on top, Before \u2192 Now card, right card: Unchanged bars - green = unchanged, red = new / revised (P01 \u2192 P02) / removed, 5/8 by Tower | Typology | Model",
       "Folder Check drop-down tidied: Groups, Submission check and Revisions are retired (Check, Contents and the bars do their jobs; an old link opens Contents or Check). No more \"Classic views\" - Contents sits with Quick check / Check / Review"] },

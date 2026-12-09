@@ -38,6 +38,7 @@
 ## Lessons learned
 - **The real app runs on IE11, not Chromium** – tests can pass while Lew sees a broken layout. In flex layouts always use `flex:1 1 0px` + `width:0` (rows) / `height:0` (columns) + `min-*:0` + `overflow:hidden`; never `flex:1 1 auto` for boxes holding long lists or `nowrap` text. Panels that appear later (e.g. the plan) get a fixed height, not `max-height`
 - Test with long file names and big folders (100+ files) for any new list/card layout
+- **Excel `SaveAs` refuses `[ ]` in a file name and paths over 218 characters** ("The file could not be accessed") – always build Excel paths with `LT.xlBase(base, room)`; the test mock Excel now throws like the real one. Never say "Excel isn't available" for a save error
 
 ## Code patterns used
 - Mouse drag (no HTML5 drag-and-drop): `DRG = {x, y, on, list, hot, kind}`, a ghost box, `DRG.was` guard after drop, `e.buttons === 0` and Esc cancel
@@ -46,7 +47,7 @@
 - Choosing items in a list: **row selection like My sets** (click = one, Ctrl+click = add, Shift+click = range, Ctrl+A, Esc; highlighted rows) – Lew prefers this to tick boxes
 - File operations: **check first (a plan), then Run**; never overwrite silently; old revisions → `_Superseded`; **Undo** + CSV log
 
-## Where things stand (2026.12.53)
+## Where things stand (2026.12.54)
 - **⇄ Sort & copy** (`tabs/parts/sort.html`) = Sort into folders + Two folders merged (Two folders' page is gone; an old "twin" view opens this one)
   - Left: 1 From · 2 Sort by (optional) · 3 Into. Right: From card | Copy/Move | Into card; drag across or onto a folder
   - From card shows Tower · Typology · Model from the MIDP; each file tagged (✔ new / ↻ replaces T1 / = already there…)

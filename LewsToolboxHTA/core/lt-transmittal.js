@@ -67,7 +67,7 @@
     opts = opts || {}; var s = L.trLoad();
     t.package = opts.zip ? "zip" : opts.copy ? "folder" : t.package || (opts.extra && opts.extra.length ? "folder" : "log");
     t.no = L.trNo(s); t.date = L.today(); t.by = t.by || L.settings().userName || "";
-    var dir = L.trDir(s, t.no), base = dir + "\\" + t.no + "_" + L.safeName(t.to || "Transmittal").replace(/ /g, "_") + "_" + L.today(), made = null, copied = 0, errs = [];
+    var dir = L.trDir(s, t.no), base = L.xlBase(dir + "\\" + t.no + "_" + L.safeName(t.to || "Transmittal").replace(/ /g, "_") + "_" + L.today()), made = null, copied = 0, errs = [];
     L.mkdirs(dir);
     try { made = trExcel(base + ".xlsx", t); } catch (e) { made = trCsv(base + ".csv", t); t.csv = true; }
     var put = function (src, to) {

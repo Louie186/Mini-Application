@@ -904,7 +904,7 @@ function makeFiles(pool, ppl, everyone, xl, pk, si, tr) {
   var warn = [], copied = copyRefs(pool, folder, warn), trs = [];
   for (var i = 0; i < targets.length; i++) {
     var who = targets[i], plan = planFor(pool, who); if (!plan.length) continue;
-    var label = who || "Everyone", exportId = LT.uid("x"), base = folder + "\\Tasks_" + LT.safeName(label).replace(/ /g, "_") + "_" + LT.safeName(project).replace(/ /g, "_") + "_" + stamp;
+    var label = who || "Everyone", exportId = LT.uid("x"), base = LT.xlBase(folder + "\\Tasks_" + LT.safeName(label).replace(/ /g, "_") + "_" + LT.safeName(project).replace(/ /g, "_") + "_" + stamp);
     var team = teamFor(plan, who);
     if (xl) { try { buildPlan(base + ".xlsx", plan, project, by, label, exportId, team); made.push(base + ".xlsx"); } catch (e) { errors.push("Excel sheet for " + label + ": " + (e.message || e)); } }
     if (si) { try { buildSimple(base + "_simple.xlsx", plan, project, by, label); made.push(base + "_simple.xlsx"); } catch (e) { errors.push("Simple Excel for " + label + ": " + (e.message || e)); } }

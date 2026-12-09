@@ -318,7 +318,7 @@ function reportRows() {
 }
 function excelReport() {
   if (!last) { alert("Run a check first."); return; }
-  var base = LT.exportsDir() + "\\SubmissionCheck_" + LT.safeName(fso.GetFileName(cfg.folder)).replace(/ /g, "_") + "_" + LT.stamp(), rows = reportRows();
+  var base = LT.xlBase(LT.exportsDir() + "\\SubmissionCheck_" + LT.safeName(fso.GetFileName(cfg.folder)).replace(/ /g, "_") + "_" + LT.stamp()), rows = reportRows();
   LT.mkdirs(LT.exportsDir());
   var xl = null, wb = null;
   try {

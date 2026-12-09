@@ -886,8 +886,10 @@ var LT = (function () {
     return o; };
 
   /* ---------- version + "What's new" (shown once after an update; newest first) ---------- */
-  L.VERSION = "2026.12.48";
+  L.VERSION = "2026.12.49";
   L.WHATS_NEW = [
+    { v: "2026.12.49", items: [
+      "Names - new layout: steps on the left (1 rule · 2 folder · 3 check · 4 rename). One card: Names now \u2192 New name (green). No tick boxes - pick rows like My sets (click · Ctrl+click · Shift+click · Ctrl+A · Esc); nothing picked = Rename does every suggested name. Right card: Names right bars - green = follows the rule, red = to fix, 5/8 by Tower | Typology | Model; click a red line to jump to it"] },
     { v: "2026.12.48", items: [
       "Review: no more buttons on every row - pick lines like My sets (click, Ctrl+click, Shift+click, Ctrl+A, Esc) and mark every picked line at once: Space = Checked, C = Comments, X = Not OK, N = note",
       "Review: new layout like Sort & copy - steps 1 to 3 on the left; the right card shows the picked drawing (its files to open, Tower / Typology, the note) and green / red \"reviewed\" bars with 5/8 by Tower | Typology | Model",

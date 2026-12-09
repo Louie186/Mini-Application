@@ -15,8 +15,8 @@ module.exports = async ({ page, out }) => {
   const c = page.frame({ url: /check\.html/ }); await c.evaluate(() => setView('naming')); await page.waitForTimeout(600);
   const nm = page.frame({ url: /naming\.html/ }); await nm.evaluate(() => { window.confirm = () => true; window.alert = m => { window.__al = m; }; });
   await nm.evaluate(() => ltReceive('open-folder', 'C:\\Ren')); await page.waitForTimeout(150);
-  ok(await nm.evaluate(() => { const x = document.querySelector('[data-x="0"]'); return x && x.querySelector('[data-b]').value == 'PRJ-KEO-T1-ZZ-DR-A-10100' && x.querySelector('[data-r]').value == 'C01' && x.querySelector('.sref').innerText == 'MIDP' && /MIDP rev C03/.test(x.innerText) && x.querySelector('[data-t]').checked; }),
-    'single: the wrong name gets the MIDP number, its own revision, ticked; a "MIDP rev C03" link');
+  ok(await nm.evaluate(() => { const x = document.querySelector('[data-x="0"]'); return x && x.querySelector('[data-b]').value == 'PRJ-KEO-T1-ZZ-DR-A-10100' && x.querySelector('[data-r]').value == 'C01' && x.querySelector('.sref').innerText == 'MIDP' && /MIDP rev C03/.test(x.innerText) && results[0].tick && !document.querySelector('[data-t]'); }),
+    'single: the wrong name gets the MIDP number, its own revision, suggested (no tick boxes); a "MIDP rev C03" link');
   // single edit: click the MIDP revision, no redraw
   await nm.evaluate(() => { window.__tbl = document.querySelector('#res table'); });
   await nm.click('[data-mr="0"]'); await page.waitForTimeout(80);
@@ -26,12 +26,12 @@ module.exports = async ({ page, out }) => {
   ok(await nm.evaluate(() => document.querySelector('[data-r="0"]').value == 'T1' && results[0].rev == 'T1'), 'single: typed "t1" stays T1 (only upper case, no extra 0)');
   // bulk: show everything, tick the 3 fine ones, set C02
   await nm.selectOption('#show', 'all'); await page.waitForTimeout(100);
-  await nm.click('[data-t="1"]'); await nm.click('[data-t="3"]', { modifiers: ['Shift'] });
-  ok(await nm.evaluate(() => $('nT').innerText == '4'), 'bulk: Shift+click ticks a range (4 ticked)');
+  await nm.click('#res tr[data-f="0"] td.now'); await nm.click('#res tr[data-f="3"] td.now', { modifiers: ['Shift'] });
+  ok(await nm.evaluate(() => $('nT').innerText == '4' && document.querySelectorAll('#res tr.rsel').length == 4), 'bulk: click + Shift+click picks a range of rows (4 picked, highlighted)');
   await nm.fill('#bkRev', 't2'); await nm.click('#bkSet');
   ok(await nm.evaluate(() => document.querySelector('[data-r="1"]').value == 'T2'), 'bulk: Set "t2" stays T2 (no extra 0)');
   await nm.fill('#bkRev', 'C02'); await nm.click('#bkSet');
-  ok(await nm.evaluate(() => [1, 2, 3].every(i => document.querySelector('[data-r="' + i + '"]').value == 'C02') && document.querySelector('[data-r="0"]').value == 'C02'), 'bulk: Set C02 on every ticked file (as typed)');
+  ok(await nm.evaluate(() => [1, 2, 3].every(i => document.querySelector('[data-r="' + i + '"]').value == 'C02') && document.querySelector('[data-r="0"]').value == 'C02'), 'bulk: Set C02 on every picked file (as typed)');
   await nm.click('#bkUp');
   ok(await nm.evaluate(() => [1, 2, 3].every(i => document.querySelector('[data-r="' + i + '"]').value == 'C03')), 'bulk: Revision +1 -> C03');
   await nm.click('#bkMidR');

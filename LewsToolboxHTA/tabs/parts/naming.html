@@ -11,32 +11,60 @@
   Rules are saved in naming.json. "Fix in Bulk Files" hands the folder over.
 -->
 <style>
-#app{display:flex;flex-direction:column;height:100%}
-.step{flex:none;padding:10px 14px 4px}
-#res{flex:1 1 auto;overflow:auto;min-height:0}
+.vw #res{padding:0}
+.vw .card2.pgc{flex:none;width:320px}.vw .pgc .vseg span{padding:2px 6px}
+#app.vw #side{width:290px}
+#app.vw #mainp{display:flex;flex-direction:column}
 .num{display:inline-block;width:24px;height:24px;line-height:24px;text-align:center;font-weight:bold;margin:0 8px 6px 0;vertical-align:middle}
 .lbl{display:inline-block;margin:0 8px 6px 0;vertical-align:middle}
 .big{font-weight:bold}
-.path{display:inline-block;max-width:420px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:middle;margin:0 8px 6px 0}
-#ruleBox{display:none;padding:0 14px 8px}
+.path{display:block;overflow:hidden;white-space:normal;word-break:break-all;margin:6px 0}
+#ruleBox{display:none;flex:none;padding:10px 12px;margin:0 0 8px}
 #parts input,#parts select{height:26px;width:100%}
 #parts td{padding:2px 4px}
 .ex{font-family:Consolas,monospace}
-.pt{display:inline-block;padding:1px 4px;margin-right:1px;border-radius:3px}
-.right{float:right}
+.ept{display:inline-block;padding:1px 4px;margin-right:1px;border-radius:3px}
+#sum{flex:none;padding:0 4px 8px}
+#bulk input[type=text]{height:26px}#bulk .btn.small{margin:0 4px 5px 0}
+#res tr[data-f]{cursor:default}
+#res td.now{max-width:250px;overflow:hidden;text-overflow:ellipsis}
+#res td.arr{padding:0 2px;text-align:center;vertical-align:middle}
 </style>
+<link rel="stylesheet" href="../../core/lt-view.css">
 <script src="../../core/lt-core.js"></script>
 <script src="../../core/lt-transmittal.js"></script>
 </head>
 <body>
-<div id="app">
-  <div class="step bar">
-    <span class="num">1</span><span class="lbl big">Naming rule</span>
-    <select id="pick" style="width:230px;margin:0 8px 6px 0"></select>
-    <span class="lbl ex" id="example"></span>
-    <button class="btn small" id="bEdit">&#9998; Change the rule</button>
-    <button class="btn small" id="bRule">Rule &#9662;</button>
+<div id="app" class="vw">
+ <div id="side">
+  <div class="sc"><div class="sh"><span class="num">1</span>Naming rule</div>
+    <select id="pick" style="width:100%;height:28px;margin:0 0 6px"></select>
+    <div class="ex" id="example" style="margin:0 0 6px;word-break:break-all"></div>
+    <button class="btn small" id="bEdit">&#9998; Change the rule</button><button class="btn small" id="bRule">Rule &#9662;</button>
   </div>
+  <div class="sc"><div class="sh"><span class="num">2</span>The folder</div>
+    <button class="btn primary wide" id="bFolder" style="margin-top:0">&#128194; Folder...</button><div class="path big" id="folderLbl"></div>
+    <label class="lbl"><input type="checkbox" id="subs" checked style="height:auto"> include subfolders</label><br>
+    <span class="lbl">Only:</span><input type="text" id="only" style="width:140px;margin:0 0 6px" placeholder="e.g. pdf, dwg">
+    <div class="sl">Correct numbers from:</div>
+    <button class="btn" id="bMatch" title="The right drawing numbers (and revisions) come from here">MIDP &#9662;</button><span class="lbl muted" id="matchInfo"></span>
+  </div>
+  <div class="sc"><div class="sh"><span class="num">3</span>Check</div>
+    <button class="btn primary wide" id="bRun" style="margin-top:0">&#9654; Check names</button>
+    <div class="row"><span class="lbl">Show:</span><select id="show" style="width:150px;height:26px;margin:0 0 6px"><option value="bad" selected>Problems only</option><option value="all">Everything</option></select></div>
+  </div>
+  <div class="sc"><div class="sh"><span class="num">4</span>Rename</div>
+    <div id="bulk" style="display:none">
+      <div class="muted" id="pkInfo" style="margin:0 0 6px;line-height:1.5"></div>
+      <span class="lbl">Revision</span><input type="text" id="bkRev" style="width:60px;margin:0 4px 6px 0" placeholder="C02"><button class="btn small" id="bkSet" title="Give every picked file this revision">Set</button><button class="btn small" id="bkUp" title="C01 -> C02, P03 -> P04">Rev +1</button>
+      <button class="btn small" id="bkMidR" title="The revision in the MIDP">Use MIDP revision</button><button class="btn small" id="bkMidN" title="The drawing number as it is in the MIDP">Use MIDP number</button><button class="btn small" id="bkOwn" title="Back to the name it has now">Reset</button>
+      <button class="btn small" id="bkAll" title="Ctrl+A">Pick all shown</button><button class="btn small" id="bkNone" title="Esc">Clear the picking</button>
+    </div>
+    <button class="btn primary wide" id="bRen" style="display:none" title="Renames to the new names - in the same folder">Rename</button>
+    <div class="row"><button class="btn small" id="bUndo" style="display:none">&#8630; Undo last rename</button><button class="btn small" id="bCsv">Export (CSV)</button><button class="btn small" id="bFix">Fix in Bulk Files</button></div>
+  </div>
+ </div>
+ <div id="mainp">
   <div id="ruleBox">
     <div class="muted" style="margin-bottom:6px">Each part of the name, in order. <b>Must be</b>: any text / exactly N letters / exactly N digits / one of a list (codes with commas). Separator between parts: <input type="text" id="sep" style="width:40px;height:24px"> &nbsp; <label><input type="checkbox" id="revOpt" style="height:auto"> last part (revision) may be left off</label></div>
     <table class="grid" id="parts"></table>
@@ -44,29 +72,12 @@
     <button class="btn small" id="bFromEx" style="margin-top:6px">Set up from an example name...</button>
     <button class="btn small primary" id="bSaveRule" style="margin-top:6px">Save rule</button>
   </div>
-  <div class="step">
-    <span class="num">2</span><button class="btn" id="bFolder">&#128194; Folder...</button><span class="path big" id="folderLbl"></span>
-    <label class="lbl"><input type="checkbox" id="subs" checked style="height:auto"> include subfolders</label>
-    <span class="lbl">Only:</span><input type="text" id="only" style="width:120px;margin:0 8px 6px 0" placeholder="e.g. pdf, dwg">
-    <span class="lbl big">Correct names from:</span><button class="btn" id="bMatch" title="The right drawing numbers (and revisions) come from here">MIDP &#9662;</button><span class="lbl muted" id="matchInfo"></span>
+  <div id="sum"></div>
+  <div class="two">
+    <div class="card2"><div class="ch"><b>Names now</b><span class="muted" style="margin:0 8px">&rarr;</span><b class="ok">New name</b><span class="sp"></span><span class="muted small">click a row = pick &middot; Ctrl+click = add &middot; Shift+click = range</span></div><div class="cl" id="res"></div><div class="cf" id="resF"></div></div>
+    <div class="card2 pgc"><div class="ch"><b>Names right</b><span class="sp"></span><span class="vseg" id="gSeg" title="Group the bars by"><span data-v="tower">Tower</span><span data-v="typo">Typology</span><span data-v="model">Model</span><span data-v="">None</span></span></div><div class="cl" id="pgL"></div><div class="cf" id="pgF"></div></div>
   </div>
-  <div class="step bar">
-    <span class="num">3</span><button class="btn primary" id="bRun">&#9654; Check names</button>
-    <span class="lbl">Show:</span><select id="show" style="width:150px;height:26px;margin:0 8px 6px 0"><option value="bad" selected>Problems only</option><option value="all">Everything</option></select>
-    <span class="lbl big" id="sum"></span>
-    <span class="right"><button class="btn primary" id="bRen" style="display:none" title="Renames the ticked files to the suggested name - in the same folder">Rename to the rule</button><button class="btn" id="bUndo" style="display:none">Undo last rename</button><button class="btn" id="bCsv">Export (CSV)</button><button class="btn" id="bFix">Fix names in Bulk Files</button></span>
-  </div>
-  <div class="step bar" id="bulk" style="display:none">
-    <span class="lbl"><b id="nT">0</b> ticked &middot; Revision</span><input type="text" id="bkRev" style="width:60px;margin:0 4px 6px 0" placeholder="C02">
-    <button class="btn small" id="bkSet" title="Give every ticked file this revision">Set</button>
-    <button class="btn small" id="bkUp" title="C01 -> C02, P03 -> P04">Revision +1</button>
-    <button class="btn small" id="bkMidR" title="The revision in the MIDP">Use MIDP revision</button>
-    <button class="btn small" id="bkMidN" title="The drawing number as it is in the MIDP">Use MIDP number</button>
-    <button class="btn small" id="bkOwn" title="Back to the name it has now">Reset</button>
-    <span class="lbl muted">&middot;</span><button class="btn small" id="bkAll">Tick all shown</button><button class="btn small" id="bkNone">Untick all</button>
-    <span class="lbl muted">Shift+click a tick box = tick a range</span>
-  </div>
-  <div id="res"></div>
+ </div>
 </div>
 <script>
 var $ = LT.$, esc = LT.esc, fso = LT.fso, store, folder = "", results = null;
@@ -81,7 +92,7 @@ function save() { try { LT.saveJson(FILE(), store); } catch (e) { alert("Couldn'
 function rule() { return store.rules[Math.min(store.last, store.rules.length - 1)]; }
 function exampleOf(r) { var ex = { any: "XXX", letters: "ABC", digits: "00001", list: "", rev: "P01" }, out = [];
   for (var i = 0; i < r.parts.length; i++) { var p = r.parts[i], v = p.kind == "list" ? (p.val.split(",")[0] || "?") : p.kind == "digits" ? new Array(+p.val + 1).join("0").replace(/0$/, "1") : p.kind == "letters" ? new Array(+p.val + 1).join("A") : ex[p.kind];
-    out.push('<span class="pt" title="' + esc(p.name) + '">' + esc(LT.trim(v)) + "</span>"); }
+    out.push('<span class="ept" title="' + esc(p.name) + '">' + esc(LT.trim(v)) + "</span>"); }
   return out.join(esc(r.sep)); }
 function fillPick() { var h = ""; for (var i = 0; i < store.rules.length; i++) h += '<option value="' + i + '"' + (i == store.last ? " selected" : "") + ">" + esc(store.rules[i].name) + "</option>"; $("pick").innerHTML = h; $("example").innerHTML = exampleOf(rule()); }
 
@@ -125,8 +136,8 @@ function run() {
   var r = rule(), bad = 0;
   REF = buildRef(); showMatch();
   for (var i = 0; i < files.length; i++) { var f = files[i]; f.probs = checkName(f.stem, r); propose(f, r); if (f.probs.length) bad++; }
-  results = files; lastT = -1;
-  $("sum").innerHTML = files.length ? (bad ? '<span class="bad">&#10006; ' + bad + " of " + files.length + " names have problems</span>" : '<span class="ok">&#10004; All ' + files.length + " names follow the rule</span>") : "No files found.";
+  results = files; lastT = -1; SEL = {};
+  $("sum").innerHTML = files.length ? (bad ? '<span class="bad big">&#10006; ' + bad + " of " + files.length + " names have problems</span>" : '<span class="ok big">&#10004; All ' + files.length + " names follow the rule</span>") : "No files found.";
   render();
 }
 /* ---------- the corrected name: number part (base) + revision, each can be edited; a match in the MIDP is used first ---------- */
@@ -202,30 +213,56 @@ function warnOf(f) { if (target(f) == f.name) return ""; var stem = target(f); s
 function revUp(v) { v = LT.trim(v || "").toUpperCase(); var m = /^([A-Z]*)(\d+)$/.exec(v); if (m) { var n = "" + (+m[2] + 1); while (n.length < m[2].length) n = "0" + n; return m[1] + n; } if (/^[A-Y]$/.test(v)) return String.fromCharCode(v.charCodeAt(0) + 1); return v; }
 /* one line per row: the number box is as wide as the longest number shown (same for every row) */
 var BW = 24;
-function fixW() { return BW * 8 + 16; }
-function cellW() { return 22 + fixW() + 12 + 58 + 40 + 46 + 78 + 22; }
+function fixW() { return BW * 9 + 18; }
+function cellW() { return fixW() + 12 + 58 + 40 + 46 + 78 + 22; }
 function wnSet(el, f) { var w = warnOf(f).replace(/^&#9888; /, ""); el.style.visibility = w ? "visible" : "hidden"; el.title = w ? "Still not the rule: " + w.replace(/&quot;/g, '"').replace(/&amp;/g, "&") : ""; }
 function fixCell(i, f) {
   var ext = f.name.substring(f.stem.length), mr = f.mid && f.mid.rev && f.mid.rev != LT.trim(f.rev).toUpperCase() ? ' <a href="#" class="mr" data-mr="' + i + '" title="Use the revision in the ' + refShort() + '">' + refShort() + " rev " + esc(f.mid.rev) + "</a>" : "";
-  return '<div class="fx' + (f.tick ? " on" : "") + '" data-x="' + i + '"><input type="checkbox" data-t="' + i + '"' + (f.tick ? " checked" : "") + ' style="height:auto">' +
+  return '<div class="fx' + (target(f) != f.name ? " on" : "") + '" data-x="' + i + '">' +
     '<input type="text" class="cb" data-b="' + i + '" value="' + esc(f.base) + '" style="width:' + fixW() + 'px">' + '<span class="sp">' + esc(rule().sep) + "</span>" +
     '<input type="text" class="cr" data-r="' + i + '" value="' + esc(f.rev) + '" placeholder="rev">' + '<span class="muted">' + esc(ext) + "</span>" +
     (f.src ? '<span class="src s' + f.src + '" title="' + (f.src == "ref" ? "The number comes from the " + esc(refLabel()) : "Fixed to the naming rule") + '">' + (f.src == "ref" ? refShort() : "rule") + "</span>" : f.probs.length ? '<span class="src hand" title="No match - type the right number">by hand</span>' : "") + mr +
     '<span class="wn bad" data-w="' + i + '">&#9888;</span></div>';
 }
 function render() {
-  if (!results) { $("res").innerHTML = '<div class="muted" style="padding:24px;line-height:1.8">Pick a folder and click <b>Check names</b>.<br>Change the rule with <b>&#9998; Change the rule</b> (or Rule &#9662; &gt; Set up from an example name).</div>'; return; }
+  if (!results) { $("res").innerHTML = '<div class="muted" style="padding:24px;line-height:1.8">Pick a folder (step 2) and click <b>Check names</b> (step 3).<br>Change the rule with <b>&#9998; Change the rule</b> (or Rule &#9662; &gt; Set up from an example name).</div>'; $("resF").innerHTML = ""; drawPg(); return; }
   BW = 14; for (var b = 0; b < results.length; b++) if (($("show").value == "all" || results[b].probs.length) && results[b].base.length > BW) BW = Math.min(60, results[b].base.length);
-  var all = $("show").value == "all", h = ['<table class="grid"><tr><th>File</th><th data-wide="1" style="min-width:' + cellW() + 'px" title="The name it should have - edit the number and the revision, tick the ones to rename">Rename to (edit the number or the revision)</th>' + LT.dwgHead() + '<th>Result</th><th>What\'s wrong</th></tr>'], n = 0, nf = 0;
+  var all = $("show").value == "all", h = ['<table class="grid"><tr><th>Name now</th><th></th><th data-wide="1" style="min-width:' + cellW() + 'px" title="The name it should have - edit the number and the revision">New name (edit the number or the revision)</th><th>What\'s wrong</th></tr>'], n = 0;
   for (var i = 0; i < results.length; i++) { var f = results[i]; if (!all && !f.probs.length) continue; n++;
-    h.push('<tr data-f="' + i + '"><td class="ex">' + esc(f.rel) + "</td><td>" + fixCell(i, f) + "</td>" + LT.dwgCells(f.rel.split("\\").pop()) + '<td class="' + (f.probs.length ? "bad" : "ok") + '" style="font-weight:bold;white-space:nowrap">' + (f.probs.length ? "&#10006; Wrong" : "&#10004; OK") + '</td><td class="muted why" title="' + esc(f.probs.join("\n")) + '">' + esc(f.probs.join(" · ")) + "</td></tr>"); }
+    h.push('<tr data-f="' + i + '"' + (SEL[i] ? ' class="rsel"' : "") + '><td class="ex now ' + (f.probs.length ? "bad" : "ok") + '" title="' + esc(f.rel) + '">' + (f.probs.length ? "&#10006; " : "&#10004; ") + esc(f.rel) + '</td><td class="arr muted">&rarr;</td><td>' + fixCell(i, f) + '</td><td class="muted why" title="' + esc(f.probs.join("\n")) + '">' + esc(f.probs.join(" · ")) + "</td></tr>"); }
   h.push("</table>");
   $("res").innerHTML = n ? h.join("") : '<div class="ok big" style="padding:24px">&#10004; Nothing wrong.</div>';
   $("bulk").style.display = n ? "" : "none"; counts();
   var ws = $("res").getElementsByTagName("span"); for (var w = 0; w < ws.length; w++) if (ws[w].getAttribute("data-w") != null) wnSet(ws[w], results[+ws[w].getAttribute("data-w")]);
   $("bUndo").style.display = store.undo && store.undo.length ? "" : "none";
+  drawPg();
 }
-/* rename the ticked files to the suggested names (same folder); remembered so it can be undone */
+/* ---------- bars: names right per Tower / Typology / Model (from the MIDP) ---------- */
+var OPENG = {};
+function grp() { return store.grp == null ? "typo" : store.grp; }
+function segOn() { var sp = $("gSeg").getElementsByTagName("span"); for (var i = 0; i < sp.length; i++) sp[i].className = sp[i].getAttribute("data-v") == grp() ? "on" : ""; }
+function grpOf(f) { var g = grp(); if (!g) return ""; var d = null; try { d = LT.dwgInfo(f.mid ? f.mid.base : LT.trSplit(f.stem).base) || LT.dwgInfo(f.stem); } catch (e) { } if (!d) return "not in the register"; var v = d[g == "model" ? "short" : g]; return v || "(not set)"; }
+function drawPg() { segOn(); var L = $("pgL");
+  if (!results || !results.length) { L.innerHTML = '<div class="muted" style="padding:14px 6px;line-height:1.6">' + (results ? "No files." : "Check the names (step 3) to see the bars: green = the name follows the rule, red = still to fix.") + "</div>"; $("pgF").innerHTML = ""; return; }
+  var G = {}, gord = [], D = 0, T = results.length, i, h = [], g0 = grp();
+  for (i = 0; i < T; i++) { var f = results[i], g = grpOf(f); if (!G[g]) { G[g] = { d: 0, t: 0, dn: [], td: [] }; gord.push(g); } G[g].t++; if (f.probs.length) G[g].td.push(i); else { G[g].d++; D++; G[g].dn.push(i); } }
+  gord.sort(function (p, q) { var x = /^\(|^not in/; return x.test(p) && !x.test(q) ? 1 : x.test(q) && !x.test(p) ? -1 : p < q ? -1 : p > q ? 1 : 0; });
+  h.push('<div class="pbig">' + LT.pbar(D, T) + '<div class="pt"><b>All files</b><span class="pgn' + (D == T ? " full" : "") + '">' + D + "/" + T + '</span><span class="pgp">' + LT.pct(D, T) + "%</span></div></div>");
+  if (g0 && gord.length > 1) { h.push('<div style="margin-bottom:4px">'); for (i = 0; i < gord.length; i++) h.push('<span class="pch" data-gj="' + esc(gord[i]) + '">' + LT.pbar(G[gord[i]].d, G[gord[i]].t) + '<span class="pt">' + esc(gord[i]) + " <b>" + G[gord[i]].d + "/" + G[gord[i]].t + "</b></span></span>"); h.push("</div>"); }
+  var line = function (k, dn) { var f = results[k]; return '<div class="pl2 ' + (dn ? "dn" : "td") + '" data-pf="' + k + '" title="' + esc(f.rel + (f.probs.length ? "\n" + f.probs.join("\n") : "")) + '">' + (dn ? "&#10004; " : "&#10006; ") + '<span class="n">' + esc(f.name) + "</span>" + (dn ? "" : '<span class="why">' + esc(f.probs[0] || "") + "</span>") + "</div>"; };
+  for (i = 0; i < gord.length; i++) { var gn = gord[i], c = G[gn], op = !!OPENG[gn];
+    if (g0) h.push(LT.pgHead(/^\(|^not in/.test(gn) ? esc(gn) : (g0 == "tower" ? "Tower " : g0 == "typo" ? "Typology " : "Model ") + esc(gn), c.d, c.t, ' data-g="' + esc(gn) + '"').replace(/ drawings?</, function (m) { return m.replace("drawing", "file"); }));
+    for (var j = 0; j < c.td.length; j++) h.push(line(c.td[j], false));
+    var show = op || !g0 ? c.dn.length : 0; for (j = 0; j < show; j++) h.push(line(c.dn[j], true));
+    if (c.dn.length > show) h.push('<div class="pmore" data-g="' + esc(gn) + '">&#10004; ' + (c.dn.length - show) + " more named right &ndash; show</div>"); }
+  L.innerHTML = h.join("");
+  $("pgF").innerHTML = "<b>" + D + "/" + T + "</b> names follow the rule" + (T - D ? " &middot; <b>" + (T - D) + "</b> to fix" : " &middot; &#10004; all right"); }
+$("gSeg").onclick = function (e) { e = e || window.event; var t = e.target || e.srcElement, v = t.getAttribute && t.getAttribute("data-v"); if (v == null) return; store.grp = v; OPENG = {}; save(); drawPg(); };
+$("pgL").onclick = function (e) { e = e || window.event; var t = e.target || e.srcElement, g = LT.up(t, "data-g"), jj = LT.up(t, "data-gj"), pf = LT.up(t, "data-pf");
+  if (pf) { var k = +pf.getAttribute("data-pf"); if (!shown(results[k])) { $("show").value = "all"; render(); } SEL = {}; SEL[k] = 1; lastT = k; paintSel(); var tr = document.querySelector('#res tr[data-f="' + k + '"]'); if (tr) tr.scrollIntoView(); return; }
+  if (jj) { var all = $("pgL").getElementsByTagName("div"), v = jj.getAttribute("data-gj"); for (var i = 0; i < all.length; i++) if (all[i].className == "pgh" && all[i].getAttribute("data-g") == v) { all[i].scrollIntoView(); break; } return; }
+  if (g) { var gv = g.getAttribute("data-g"); OPENG[gv] = !OPENG[gv]; drawPg(); } };
+/* rename the picked files (nothing picked = every suggested name) to the new names (same folder); remembered so it can be undone */
 function renameAll() {
   var todo = ticked(), nw = 0; if (!todo.length) return;
   for (var j = 0; j < todo.length; j++) if (!LT.trim(todo[j].base)) { alert(todo[j].name + ": the new name is empty."); return; } else if (warnOf(todo[j])) nw++;
@@ -244,34 +281,44 @@ function undoRename() {
   store.undo = []; save(); if (results) run(); else render(); LT.toast(back + " name(s) put back");
 }
 $("bRen").onclick = renameAll; $("bUndo").onclick = undoRename;
-/* ticks + edits change only the row (no redraw) */
-var lastT = -1;
+/* picking rows like My sets (click / Ctrl+click / Shift+click, Ctrl+A, Esc) + edits change only the row (no redraw) */
+var lastT = -1, SEL = {};
 function shown(f) { return $("show").value == "all" || f.probs.length; }
-function ticked() { var o = []; if (results) for (var i = 0; i < results.length; i++) if (results[i].tick && shown(results[i]) && target(results[i]) != results[i].name) o.push(results[i]); return o; }
-function counts() { var n = 0; if (results) for (var i = 0; i < results.length; i++) if (results[i].tick && shown(results[i])) n++; var t = ticked().length;
-  $("nT").innerHTML = n; $("bRen").style.display = t ? "" : "none"; $("bRen").innerHTML = "Rename (" + t + ")"; }
+function nSel() { var n = 0; if (results) for (var k in SEL) if (SEL.hasOwnProperty(k) && results[+k] && shown(results[+k])) n++; return n; }
+function ticked() { var o = [], any = nSel() > 0; if (results) for (var i = 0; i < results.length; i++) { var f = results[i]; if (!shown(f) || target(f) == f.name) continue; if (any ? SEL[i] : f.tick) o.push(f); } return o; }
+function counts() { var n = nSel(), t = ticked().length;
+  $("pkInfo").innerHTML = n ? "<b id=\"nT\">" + n + "</b> picked &ndash; Rename and these buttons work on them" : '<span id="nT" style="display:none">0</span>Nothing picked: <b>Rename</b> does every suggested new name. Pick rows to change several at once.';
+  $("bRen").style.display = t ? "" : "none"; $("bRen").innerHTML = "Rename (" + t + ")" + (n ? " &ndash; the picked" : ""); }
+function paintSel() { var trs = $("res").getElementsByTagName("tr"); for (var i = 0; i < trs.length; i++) { var k = trs[i].getAttribute("data-f"); if (k != null) trs[i].className = SEL[+k] ? "rsel" : ""; } counts(); }
 function row(i) { var f = results[i], x = document.querySelector ? document.querySelector('[data-x="' + i + '"]') : null; if (!x) return;
-  var q = function (s) { return x.querySelector(s); }; q('[data-t]').checked = !!f.tick; x.className = "fx" + (f.tick ? " on" : "");
+  var q = function (s) { return x.querySelector(s); }; x.className = "fx" + (target(f) != f.name ? " on" : "");
   if (q('[data-b]').value != f.base) q('[data-b]').value = f.base; if (q('[data-r]').value != f.rev) q('[data-r]').value = f.rev;
   wnSet(q('[data-w]'), f); var a = q('[data-mr]'); if (a) a.style.display = f.mid && f.mid.rev != LT.trim(f.rev).toUpperCase() ? "" : "none"; }
-function setTick(i, on) { results[i].tick = on; row(i); }
-$("res").onclick = function (e) { e = e || window.event; var t = e.target || e.srcElement, k = t.getAttribute && t.getAttribute("data-t"), mr = t.getAttribute && t.getAttribute("data-mr");
-  if (mr != null) { var f = results[+mr]; f.rev = f.mid.rev; f.tick = true; row(+mr); counts(); if (e.preventDefault) e.preventDefault(); e.returnValue = false; return false; }
-  if (k == null) return; k = +k;
-  if (e.shiftKey && lastT >= 0) { var a = Math.min(lastT, k), b = Math.max(lastT, k); for (var i = a; i <= b; i++) if (shown(results[i])) setTick(i, t.checked); } else setTick(k, t.checked);
-  lastT = k; counts(); };
+function touched(i) { if (nSel()) SEL[i] = 1; row(i); paintSel(); }
+$("res").onclick = function (e) { e = e || window.event; var t = e.target || e.srcElement, mr = t.getAttribute && t.getAttribute("data-mr");
+  if (mr != null) { var f = results[+mr]; f.rev = f.mid.rev; f.tick = true; touched(+mr); if (e.preventDefault) e.preventDefault(); e.returnValue = false; return false; }
+  if (/^(INPUT|A|SELECT)$/.test(t.tagName || "")) return;
+  var tr = LT.up(t, "data-f"); if (!tr) return; var k = +tr.getAttribute("data-f");
+  if (e.shiftKey && lastT >= 0) { if (!e.ctrlKey) SEL = {}; var a = Math.min(lastT, k), b = Math.max(lastT, k); for (var i = a; i <= b; i++) if (shown(results[i])) SEL[i] = 1; }
+  else if (e.ctrlKey) { if (SEL[k]) delete SEL[k]; else SEL[k] = 1; lastT = k; }
+  else { SEL = {}; SEL[k] = 1; lastT = k; }
+  paintSel(); if (window.getSelection) try { window.getSelection().removeAllRanges(); } catch (x) { } };
 $("res").onkeyup = $("res").onchange = function (e) { e = e || window.event; var t = e.target || e.srcElement, b = t.getAttribute && t.getAttribute("data-b"), r = t.getAttribute && t.getAttribute("data-r"); if (b == null && r == null) return;
   var i = +(b != null ? b : r), f = results[i]; if (b != null) f.base = t.value; else f.rev = t.value.toUpperCase();
   if (e.type == "change" && r != null) { f.rev = padRev(f.rev); t.value = f.rev; }
-  f.tick = target(f) != f.name; row(i); counts(); };
-function bulk(fn) { if (!results) return; var n = 0; for (var i = 0; i < results.length; i++) { var f = results[i]; if (!f.tick || !shown(f)) continue; if (fn(f) !== false) n++; row(i); } counts(); return n; }
+  f.tick = target(f) != f.name; touched(i); };
+document.onkeydown = function (e) { e = e || window.event; var t = e.target || e.srcElement; if (!results || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName || "")) return;
+  if ((e.ctrlKey || e.metaKey) && (e.keyCode == 65)) { pickAll(); if (e.preventDefault) e.preventDefault(); e.returnValue = false; return false; }
+  if (e.keyCode == 27 && nSel()) { SEL = {}; paintSel(); } };
+function pickAll() { SEL = {}; for (var i = 0; i < results.length; i++) if (shown(results[i])) SEL[i] = 1; paintSel(); }
+function bulk(fn) { if (!results) return 0; if (!nSel()) { LT.toast("Pick the rows first (click a row, Ctrl+click, Shift+click)"); return 0; } var n = 0; for (var i = 0; i < results.length; i++) { var f = results[i]; if (!SEL[i] || !shown(f)) continue; if (fn(f) !== false) n++; f.tick = target(f) != f.name; row(i); } counts(); return n; }
 $("bkSet").onclick = function () { var v = padRev($("bkRev").value); if (!v) { alert("Type the revision first (e.g. C02)."); return; } var n = bulk(function (f) { f.rev = v; }); LT.toast(n + " set to " + v); };
 $("bkUp").onclick = function () { bulk(function (f) { var v = revUp(f.rev || f.oRev); if (!v) return false; f.rev = v; }); };
-$("bkMidR").onclick = function () { var miss = 0; bulk(function (f) { if (!f.mid || !f.mid.rev) { miss++; return false; } f.rev = f.mid.rev; }); if (miss) LT.toast(miss + " ticked file(s) have no " + refShort() + " revision"); };
-$("bkMidN").onclick = function () { var miss = 0; bulk(function (f) { if (!f.mid) { miss++; return false; } f.base = f.mid.base; }); if (miss) LT.toast(miss + " ticked file(s) aren't in the " + refShort()); };
+$("bkMidR").onclick = function () { var miss = 0; bulk(function (f) { if (!f.mid || !f.mid.rev) { miss++; return false; } f.rev = f.mid.rev; }); if (miss) LT.toast(miss + " picked file(s) have no " + refShort() + " revision"); };
+$("bkMidN").onclick = function () { var miss = 0; bulk(function (f) { if (!f.mid) { miss++; return false; } f.base = f.mid.base; }); if (miss) LT.toast(miss + " picked file(s) aren't in the " + refShort()); };
 $("bkOwn").onclick = function () { bulk(function (f) { f.base = f.oBase; f.rev = f.oRev; }); };
-$("bkAll").onclick = function () { if (!results) return; for (var i = 0; i < results.length; i++) if (shown(results[i])) setTick(i, true); counts(); };
-$("bkNone").onclick = function () { if (!results) return; for (var i = 0; i < results.length; i++) setTick(i, false); counts(); };
+$("bkAll").onclick = function () { if (results) pickAll(); };
+$("bkNone").onclick = function () { SEL = {}; if (results) paintSel(); };
 function exportCsv() { if (!results) { alert("Run a check first."); return; } var t = [["File", "Result", "What's wrong"]]; for (var i = 0; i < results.length; i++) t.push([results[i].rel, results[i].probs.length ? "Wrong" : "OK", results[i].probs.join(" / ")]);
   var f = LT.exportsDir() + "\\NamingCheck_" + LT.stamp() + ".csv"; LT.writeCsv(f, t); LT.open(f); }
 
@@ -287,11 +334,11 @@ $("bFromEx").onclick = fromExample;
 $("bSaveRule").onclick = function () { var p = readRule(); if (!p) return; if (!p.length) { alert("Add at least one part."); return; } var r = rule(); r.parts = p; r.sep = $("sep").value || "-"; r.revOptional = $("revOpt").checked; save(); fillPick(); $("ruleBox").style.display = "none"; LT.toast("Rule saved"); if (results) run(); };
 $("parts").onclick = function (e) { var t = e.target || e.srcElement, rm = LT.up(t, "data-rm"), upb = LT.up(t, "data-up"), tr = LT.up(t, "data-rm") || upb; if (!tr) return; var row = tr.parentNode.parentNode;
   if (rm) row.parentNode.removeChild(row); else if (upb && row.previousSibling && row.previousSibling.previousSibling) row.parentNode.insertBefore(row, row.previousSibling); };
-$("bFolder").onclick = function () { var f = LT.pickFolder("Pick the folder to check"); if (f) { folder = f; store.folder = f; save(); $("folderLbl").innerHTML = esc(f); LT.folderPicked(f); } };
-$("bRun").onclick = run; $("show").onchange = render; $("bCsv").onclick = exportCsv;
+$("bFolder").onclick = function () { var f = LT.pickFolder("Pick the folder to check"); if (f) { folder = f; store.folder = f; save(); $("folderLbl").innerHTML = esc(f); LT.folderPicked(f); run(); } };
+$("bRun").onclick = run; $("show").onchange = function () { render(); }; $("bCsv").onclick = exportCsv;
 $("bFix").onclick = function () { if (folder && LT.main()) LT.main().send("files", "open-folder", folder); else alert("Pick the folder first."); };
 $("res").ondblclick = function (e) { var tr = LT.up(e.target || e.srcElement, "data-f"); if (tr) try { LT.showInFolder(results[+tr.getAttribute("data-f")].full); } catch (x) { } };
-function look() { LT.applyLook([".num{background:{accent};color:{accText};border-radius:{rc}px}", ".pt{background:{chip}}", "#ruleBox{background:{bg}}", ".fx{white-space:nowrap;overflow:hidden}.fx input,.fx span,.fx a{vertical-align:middle}.fx input[type=text]{height:24px;font-family:Consolas,monospace;margin:0 2px;padding:0 6px}.fx .cr{width:52px}.fx .sp{font-weight:bold}.fx.on .cb,.fx.on .cr{border-color:{accent};background:{accSoft}}", ".src{font-size:11px;padding:1px 6px;border-radius:{rc}px;background:{chip}}.sref{background:{accSoft};color:{accent};font-weight:bold}.src{margin-left:6px;white-space:nowrap}.mr{margin-left:6px;font-size:12px;white-space:nowrap}.wn{margin-left:6px;cursor:help;font-weight:bold}", "#res td{white-space:nowrap}#res td.why{overflow:hidden;text-overflow:ellipsis;max-width:520px}"]); }
+function look() { LT.applyLook(LT.VIEW_LOOK.concat([".num{background:{accent};color:{accText};border-radius:{rc}px}", "#res tr.rsel td{background-color:{accSoft}!important}#res td.now.bad{color:{bad}}#res td.now.ok{color:{ok}}", "#ruleBox{border:1px solid {line};border-radius:{r}px}", ".ept{background:{chip}}", "#ruleBox{background:{bg}}", ".fx{white-space:nowrap;overflow:hidden}.fx input,.fx span,.fx a{vertical-align:middle}.fx input[type=text]{height:24px;font-family:Consolas,monospace;margin:0 2px;padding:0 6px}.fx .cr{width:52px}.fx .sp{font-weight:bold}.fx.on .cb,.fx.on .cr{border-color:{ok};background:{okSoft};color:{ok}}", ".src{font-size:11px;padding:1px 6px;border-radius:{rc}px;background:{chip}}.sref{background:{accSoft};color:{accent};font-weight:bold}.src{margin-left:6px;white-space:nowrap}.mr{margin-left:6px;font-size:12px;white-space:nowrap}.wn{margin-left:6px;cursor:help;font-weight:bold}", "#res td{white-space:nowrap}#res td.why{overflow:hidden;text-overflow:ellipsis;max-width:300px}"])); }
 window.ltTheme = look; window.ltReload = function () { load(); fillPick(); REF = buildRef(); showMatch(); };
 window.ltReceive = function (what, value) { if (what == "open-folder" && fso.FolderExists(value)) { folder = value; store.folder = value; save(); $("folderLbl").innerHTML = esc(value); run(); } };
 look(); load(); fillPick(); REF = buildRef(); showMatch(); $("folderLbl").innerHTML = folder ? esc(folder) : '<span class="muted">not picked</span>'; render(); LT.tabKeys();

@@ -39,5 +39,5 @@ module.exports = async ({ page, out }) => {
   const nm = page.frame({ url: /naming\.html/ });
   await nm.evaluate(() => { folder = 'C:\\New'; try { run(); } catch (e) { } if (typeof check == 'function' && !results) check(); });
   const nt = await nm.evaluate(() => (document.getElementById('res') || {}).innerText || '');
-  ok(/Tower · Typology · Model/i.test(nt) || !nt, 'Names: the columns are there when files are listed');
+  ok(await nm.evaluate(() => /Tower/.test($('gSeg').innerText) && /Typology/.test($('gSeg').innerText) && /Model/.test($('gSeg').innerText)) || !nt, 'Names: Tower | Typology | Model bars when files are listed');
 };

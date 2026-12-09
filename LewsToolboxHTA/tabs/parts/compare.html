@@ -11,38 +11,47 @@
   Remembers the last two picks in compare.json.
 -->
 <style>
-#app{display:flex;flex-direction:column;height:100%}
-.step{flex:none;padding:10px 14px 4px}
-#res{flex:1 1 auto;overflow:auto;min-height:0}
+#app.vw #side{width:290px}
+#app.vw #mainp{display:flex;flex-direction:column}
+.vw #res{padding:0}
+.vw .card2.pgc{flex:none;width:320px}.vw .pgc .vseg span{padding:2px 6px}
 .num{display:inline-block;width:24px;height:24px;line-height:24px;text-align:center;font-weight:bold;margin:0 8px 6px 0;vertical-align:middle}
 .lbl{display:inline-block;margin:0 8px 6px 0;vertical-align:middle}
 .big{font-weight:bold}
-.path{display:inline-block;max-width:440px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:middle;margin:0 8px 6px 0}
-.side{display:inline-block;width:90px}
-#cards span{display:inline-block;margin:0 16px 6px 0;font-weight:bold;cursor:pointer}
-.right{float:right}
+.path{display:block;overflow:hidden;white-space:normal;word-break:break-all;margin:6px 0}
+#cards{flex:none;padding:0 4px 8px}
+#cards span{display:inline-block;margin:0 6px 6px 0;padding:4px 10px;font-weight:bold;cursor:pointer}
+.pl2 .tg{font-size:.8em;font-weight:bold;margin-left:6px}
 </style>
+<link rel="stylesheet" href="../../core/lt-view.css">
 <script src="../../core/lt-core.js"></script>
 <script src="../../core/lt-transmittal.js"></script>
 </head>
 <body>
-<div id="app">
-  <div class="step bar">
-    <span class="num">1</span><span class="lbl big side">Before</span>
-    <button class="btn" data-pick="a" data-k="folder">&#128194; Folder...</button><button class="btn" data-pick="a" data-k="list">&#128196; List...</button><span class="path" id="aLbl"></span>
+<div id="app" class="vw">
+ <div id="side">
+  <div class="sc"><div class="sh"><span class="num">1</span>Before <span class="muted small" style="font-weight:normal;margin-left:6px">(last submission)</span></div>
+    <button class="btn" data-pick="a" data-k="folder" style="margin-top:0">&#128194; Folder...</button><button class="btn" data-pick="a" data-k="list" style="margin-top:0">&#128196; List...</button><div class="path" id="aLbl"></div>
   </div>
-  <div class="step">
-    <span class="num">2</span><span class="lbl big side">Now</span>
-    <button class="btn" data-pick="b" data-k="folder">&#128194; Folder...</button><button class="btn" data-pick="b" data-k="list">&#128196; List...</button><span class="path" id="bLbl"></span>
+  <div class="sc"><div class="sh"><span class="num">2</span>Now <span class="muted small" style="font-weight:normal;margin-left:6px">(this submission)</span></div>
+    <button class="btn" data-pick="b" data-k="folder" style="margin-top:0">&#128194; Folder...</button><button class="btn" data-pick="b" data-k="list" style="margin-top:0">&#128196; List...</button><div class="path" id="bLbl"></div>
   </div>
-  <div class="step bar">
-    <span class="num">3</span><button class="btn primary" id="bRun">&#9654; Compare</button>
-    <label class="lbl"><input type="checkbox" id="subs" checked style="height:auto"> include subfolders</label>
-    <span class="lbl">Only:</span><input type="text" id="only" style="width:110px;margin:0 8px 6px 0" placeholder="e.g. pdf">
-    <span class="right"><button class="btn" id="bCopy">&#128203; Copy summary</button><button class="btn" id="bCsv">Export (CSV)</button></span>
-    <div id="cards"></div>
+  <div class="sc"><div class="sh"><span class="num">3</span>Compare</div>
+    <label class="lbl"><input type="checkbox" id="subs" checked style="height:auto"> include subfolders</label><br>
+    <span class="lbl">Only:</span><input type="text" id="only" style="width:130px;margin:0 0 6px" placeholder="e.g. pdf">
+    <button class="btn primary wide" id="bRun">&#9654; Compare</button>
   </div>
-  <div id="res"></div>
+  <div class="sc"><div class="sh"><span class="num">4</span>Share</div>
+    <button class="btn small" id="bCopy" style="margin-top:0">&#128203; Copy summary</button><button class="btn small" id="bCsv" style="margin-top:0">Export (CSV)</button>
+  </div>
+ </div>
+ <div id="mainp">
+  <div id="cards"></div>
+  <div class="two">
+    <div class="card2"><div class="ch"><b>Before &rarr; Now</b><span class="sp"></span><span class="muted small" id="resH"></span></div><div class="cl" id="res"></div></div>
+    <div class="card2 pgc"><div class="ch"><b>Unchanged</b><span class="sp"></span><span class="vseg" id="gSeg" title="Group the bars by"><span data-v="tower">Tower</span><span data-v="typo">Typology</span><span data-v="model">Model</span><span data-v="">None</span></span></div><div class="cl" id="pgL"></div><div class="cf" id="pgF"></div></div>
+  </div>
+ </div>
 </div>
 <script>
 var $ = LT.$, esc = LT.esc, fso = LT.fso, cfg, result = null, filter = "changes";
@@ -99,9 +108,10 @@ function compare() {
 }
 function count(st) { var n = 0; for (var i = 0; i < result.length; i++) if (result[i].st == st) n++; return n; }
 function render() {
-  if (!result) { $("cards").innerHTML = ""; $("res").innerHTML = '<div class="muted" style="padding:24px;line-height:1.8">Pick what it was <b>before</b> (last submission folder, or its list) and what it is <b>now</b>, then <b>Compare</b>.<br>Drawings are matched by number, so a new revision shows as <b>Revised</b> (P01 &rarr; P02).</div>'; return; }
+  drawPg(); if (!result) { $("cards").innerHTML = ""; $("resH").innerHTML = ""; $("res").innerHTML = '<div class="muted" style="padding:24px;line-height:1.8">Pick what it was <b>before</b> (last submission folder, or its list) and what it is <b>now</b>, then <b>Compare</b>.<br>Drawings are matched by number, so a new revision shows as <b>Revised</b> (P01 &rarr; P02).</div>'; return; }
   var c = { New: count("New"), Revised: count("Revised"), Removed: count("Removed"), Unchanged: count("Unchanged"), Same: count("Same rev, file changed") };
-  $("cards").innerHTML = '<span data-f="changes" class="' + (filter == "changes" ? "" : "muted") + '">All changes ' + (c.New + c.Revised + c.Removed + c.Same) + '</span><span data-f="New" class="ok">&#10133; New ' + c.New + '</span><span data-f="Revised" class="warn">&#8635; Revised ' + c.Revised + '</span><span data-f="Removed" class="bad">&#10006; Removed ' + c.Removed + "</span>" +
+  $("resH").innerHTML = filter == "changes" ? "the changes" : filter == "all" ? "everything" : esc(filter);
+  $("cards").innerHTML = '<span data-f="changes" class="' + (filter == "changes" ? "on" : "muted") + '">All changes ' + (c.New + c.Revised + c.Removed + c.Same) + '</span><span data-f="New" class="ok">&#10133; New ' + c.New + '</span><span data-f="Revised" class="warn">&#8635; Revised ' + c.Revised + '</span><span data-f="Removed" class="bad">&#10006; Removed ' + c.Removed + "</span>" +
     (c.Same ? '<span data-f="Same rev, file changed" class="bad">&#9888; Same rev, file changed ' + c.Same + "</span>" : "") + '<span data-f="Unchanged" class="muted">Unchanged ' + c.Unchanged + '</span><span data-f="all" class="muted">Show all ' + result.length + "</span>";
   var h = ['<table class="grid"><tr><th>Drawing</th>' + LT.dwgHead() + '<th>Title</th><th>Before</th><th>Now</th><th>Change</th><th>Note</th></tr>'], n = 0;
   for (var i = 0; i < result.length; i++) { var r = result[i];
@@ -111,6 +121,31 @@ function render() {
   h.push("</table>");
   $("res").innerHTML = n ? h.join("") : '<div class="muted" style="padding:24px">Nothing here.</div>';
 }
+/* ---------- bars: per Tower / Typology / Model, green = unchanged, red = changed (new / revised / removed / same rev but changed) ---------- */
+var OPENG = {};
+function grp() { return cfg.grp == null ? "typo" : cfg.grp; }
+function segOn() { var sp = $("gSeg").getElementsByTagName("span"); for (var i = 0; i < sp.length; i++) sp[i].className = sp[i].getAttribute("data-v") == grp() ? "on" : ""; }
+function grpOf(base) { var g = grp(); if (!g) return ""; var d = null; try { d = LT.dwgInfo(base); } catch (e) { } if (!d) return "not in the register"; return d[g == "model" ? "short" : g] || "(not set)"; }
+var TAG = { "New": ["&#10133; new", "ok"], "Revised": ["&#8635; ", "warn"], "Removed": ["&#10006; removed", "bad"], "Same rev, file changed": ["&#9888; same rev, file changed", "bad"] };
+function drawPg() { segOn(); var L = $("pgL");
+  if (!result || !result.length) { L.innerHTML = '<div class="muted" style="padding:14px 6px;line-height:1.6">' + (result ? "Nothing to compare." : "Compare (step 3) to see the bars: green = unchanged, red = new, revised or removed.") + "</div>"; $("pgF").innerHTML = ""; return; }
+  var G = {}, gord = [], D = 0, T = result.length, i, h = [], g0 = grp();
+  for (i = 0; i < T; i++) { var r = result[i], g = grpOf(r.base); if (!G[g]) { G[g] = { d: 0, t: 0, dn: [], td: [] }; gord.push(g); } G[g].t++; if (r.st == "Unchanged") { G[g].d++; D++; G[g].dn.push(r); } else G[g].td.push(r); }
+  gord.sort(function (p, q) { var x = /^\(|^not in/; return x.test(p) && !x.test(q) ? 1 : x.test(q) && !x.test(p) ? -1 : p < q ? -1 : p > q ? 1 : 0; });
+  h.push('<div class="pbig">' + LT.pbar(D, T) + '<div class="pt"><b>All drawings</b><span class="pgn' + (D == T ? " full" : "") + '">' + D + "/" + T + '</span><span class="pgp">' + LT.pct(D, T) + "%</span></div></div>");
+  if (g0 && gord.length > 1) { h.push('<div style="margin-bottom:4px">'); for (i = 0; i < gord.length; i++) h.push('<span class="pch" data-gj="' + esc(gord[i]) + '">' + LT.pbar(G[gord[i]].d, G[gord[i]].t) + '<span class="pt">' + esc(gord[i]) + " <b>" + G[gord[i]].d + "/" + G[gord[i]].t + "</b></span></span>"); h.push("</div>"); }
+  var line = function (r, dn) { var t = TAG[r.st]; return '<div class="pl2 ' + (dn ? "dn" : "td") + '" title="' + esc(r.title || "") + '">' + (dn ? "&#10004; " : "") + '<span class="n">' + esc(r.base) + "</span>" + (dn ? "" : '<span class="tg ' + t[1] + '">' + t[0] + (r.st == "Revised" ? esc(r.before + " \u2192 " + r.now) : "") + "</span>") + "</div>"; };
+  for (i = 0; i < gord.length; i++) { var gn = gord[i], c = G[gn], op = !!OPENG[gn];
+    if (g0) h.push(LT.pgHead(/^\(|^not in/.test(gn) ? esc(gn) : (g0 == "tower" ? "Tower " : g0 == "typo" ? "Typology " : "Model ") + esc(gn), c.d, c.t, ' data-g="' + esc(gn) + '"'));
+    for (var j = 0; j < c.td.length; j++) h.push(line(c.td[j], false));
+    var show = op || !g0 ? c.dn.length : 0; for (j = 0; j < show; j++) h.push(line(c.dn[j], true));
+    if (c.dn.length > show) h.push('<div class="pmore" data-g="' + esc(gn) + '">&#10004; ' + (c.dn.length - show) + " more unchanged &ndash; show</div>"); }
+  L.innerHTML = h.join("");
+  $("pgF").innerHTML = "<b>" + D + "/" + T + "</b> unchanged" + (T - D ? " &middot; <b>" + (T - D) + "</b> changed" : " &middot; &#10004; nothing changed"); }
+$("gSeg").onclick = function (e) { e = e || window.event; var t = e.target || e.srcElement, v = t.getAttribute && t.getAttribute("data-v"); if (v == null) return; cfg.grp = v; OPENG = {}; save(); drawPg(); };
+$("pgL").onclick = function (e) { e = e || window.event; var t = e.target || e.srcElement, g = LT.up(t, "data-g"), jj = LT.up(t, "data-gj");
+  if (jj) { var all = $("pgL").getElementsByTagName("div"), v = jj.getAttribute("data-gj"); for (var i = 0; i < all.length; i++) if (all[i].className == "pgh" && all[i].getAttribute("data-g") == v) { all[i].scrollIntoView(); break; } return; }
+  if (g) { var gv = g.getAttribute("data-g"); OPENG[gv] = !OPENG[gv]; drawPg(); } };
 function summary() {
   if (!result) return "";
   var s = "Changes since last issue – " + LT.today() + "\r\nBefore: " + cfg.a.path + "\r\nNow: " + cfg.b.path + "\r\n", sts = ["New", "Revised", "Removed", "Same rev, file changed"];
@@ -131,7 +166,7 @@ $("bCsv").onclick = function () { if (!result) { alert("Compare first."); return
   var f = LT.exportsDir() + "\\WhatChanged_" + LT.stamp() + ".csv"; LT.writeCsv(f, t); LT.open(f);
   var its = []; for (var k = 0; k < result.length; k++) if (result[k].st == "New" || result[k].st == "Revised" || result[k].st == "Same rev, file changed") its.push({ number: result[k].base, title: result[k].title || (LT.dwgInfo(result[k].base) || {}).title || "", rev: result[k].now || "", types: "", files: result[k].files || [] });
   LT.logOut({ source: "Compare (what changed)", file: f, items: its, notes: "Changes since the last issue" }); };
-function look() { LT.applyLook([".num{background:{accent};color:{accText};border-radius:{rc}px}", "#res{background:{panel}}"]); }
+function look() { LT.applyLook(LT.VIEW_LOOK.concat([".num{background:{accent};color:{accText};border-radius:{rc}px}", "#cards span{border-radius:{rc}px;background:{panel};border:1px solid {line}}#cards span.on{border-color:{accent};background:{accSoft}}"])); }
 window.ltTheme = look; window.ltReload = function () { load(); paths(); };
 /* from Folder Check: the folder picked in another view becomes "Now" (this submission) */
 window.ltReceive = function (what, value) { if (what == "open-folder" && LT.fso.FolderExists(value) && !(cfg.b && cfg.b.kind == "folder" && cfg.b.path == value)) { cfg.b = { kind: "folder", path: value }; save(); paths(); } };

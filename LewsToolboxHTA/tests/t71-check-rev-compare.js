@@ -13,7 +13,7 @@ module.exports = async ({ page, out }) => {
   await page.click('.nb[data-k="check"]'); await page.waitForTimeout(500); await page.mouse.move(900, 650);
   const c = page.frame({ url: /check\.html/ }); await c.selectOption('#fcSel', 'checkall'); await page.waitForTimeout(500);
   const k = page.frame({ url: /checkall\.html/ });
-  ok(await c.evaluate(() => ![...$('fcSel').options].slice(0, 3).some(o => /revisions|compare/.test(o.value)) && !!$('fcSel').querySelector('optgroup[label^="Classic"] option[value="revisions"]')), 'View ▾: Revisions and Compare are now inside Check (kept under Classic views)');
+  ok(await c.evaluate(() => ![...$('fcSel').options].slice(0, 3).some(o => /revisions|compare/.test(o.value)) && !$('fcSel').querySelector('option[value="revisions"]') && !!$('fcSel').querySelector('optgroup[label="Tools"] option[value="compare"]')), 'View ▾: Revisions is retired (inside Check); Compare is under Tools');
   await k.evaluate(() => { cfg.folders = ['C:\\Sub2']; cfg.src = null; cfg.prev = ''; save(); show(); });
   await k.click('#bSrc'); await k.click('#menu .mi >> text=MIDP'); await page.waitForTimeout(50);
   ok(await k.evaluate(() => cfg.src && cfg.src.kind == 'midp' && /MIDP revisions/.test($('bSrc').innerText)), 'Checklist ▾ > The MIDP\'s revisions');

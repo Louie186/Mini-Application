@@ -886,8 +886,11 @@ var LT = (function () {
     return o; };
 
   /* ---------- version + "What's new" (shown once after an update; newest first) ---------- */
-  L.VERSION = "2026.12.52";
+  L.VERSION = "2026.12.53";
   L.WHATS_NEW = [
+    { v: "2026.12.53", items: [
+      "Compare - new layout, now under Tools: steps on the left (1 before · 2 now · 3 compare · 4 share). Change chips on top, Before \u2192 Now card, right card: Unchanged bars - green = unchanged, red = new / revised (P01 \u2192 P02) / removed, 5/8 by Tower | Typology | Model",
+      "Folder Check drop-down tidied: Groups, Submission check and Revisions are retired (Check, Contents and the bars do their jobs; an old link opens Contents or Check). No more \"Classic views\" - Contents sits with Quick check / Check / Review"] },
     { v: "2026.12.52", items: [
       "Superseded - new layout, now under Tools in Folder Check: steps on the left (1 folder · 2 find · 3 move). One card: each drawing's latest (stays) with its old revisions under it. No tick boxes - pick rows like My sets (click a \u2714 line = all its old ones); nothing picked = every old revision moves. Right card: Tidy bars - green = only the latest left, red = has old revisions, 5/8 by Tower | Typology | Model"] },
     { v: "2026.12.51", items: [

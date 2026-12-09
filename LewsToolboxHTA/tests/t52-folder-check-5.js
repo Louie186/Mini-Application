@@ -11,7 +11,7 @@ module.exports = async ({ page, out }) => {
   await page.click('.nb[data-k="check"]'); await page.waitForTimeout(600); await page.mouse.move(900, 600);
   const k = page.frame({ url: /check\.html/ });
   ok(await k.evaluate(() => cfg.view == 'quick' && $('fcSel').value == 'quick'), 'Folder Check opens on Quick check');
-  ok(/Names[\s\S]*Contents[\s\S]*Groups[\s\S]*Submission check[\s\S]*Revisions[\s\S]*Compare[\s\S]*Superseded/.test(await k.evaluate(() => $('fcSel').innerText)), 'View ▾ also has Tools (Names, Compare) and the classic views (Contents, Groups, Submission check, Superseded)');
+  ok(/Contents[\s\S]*Names[\s\S]*Superseded[\s\S]*Compare/.test(await k.evaluate(() => $('fcSel').innerText)) && !/Groups|Submission check|Revisions/.test(await k.evaluate(() => $('fcSel').innerText)), 'View ▾: Contents, then Tools (Names, Superseded, Compare); Groups / Submission check / Revisions retired');
   await k.selectOption('#fcSel', 'naming'); await page.waitForTimeout(400);
   ok(await k.evaluate(() => cfg.view == 'naming' && $('fcSel').value == 'naming'), 'a tool opens from the drop-down');
   // ---------- Contents with a My set ----------

@@ -356,6 +356,7 @@ function copyTo() { if (COPYING || scanning) return; if (!shown.length) { alert(
   var one = function (x) { var src = x.real || x.full, nm = x.rec.n, to = dest + "\\" + nm;
     try { if (!fso.FileExists(src)) { bad.push(nm + " (not there any more)"); log.push(["skipped - not there", src, ""]); return; }
       if (fso.FileExists(to)) { var a = fso.GetFile(src), b = fso.GetFile(to); if (+a.Size == +b.Size && Math.abs(+new Date(a.DateLastModified) - +new Date(b.DateLastModified)) < 3000) { same.push(nm); log.push(["skipped - already there", src, to]); return; } to = freeName(dest, nm); }
+      for (var rr = 0; rr < cfg.roots.length; rr++) if (inside(to, cfg.roots[rr])) { bad.push(nm + " (would land in a searched folder - not copied)"); log.push(["skipped - inside a searched folder", src, to]); return; }   /* safety net: never write into a searched folder */
       if (to.length >= 260) { bad.push(nm + " (path too long)"); log.push(["skipped - path too long", src, to]); return; }
       fso.CopyFile(src, to, false); done.push(to); log.push(["copied", src, to]); } catch (e) { bad.push(nm + " (" + (e.message || "couldn't copy") + ")"); log.push(["skipped - " + (e.message || "error"), src, to]); } };
   var step = function () { var t = LT.now(); while (i < L.length && LT.now() - t < 150) { one(L[i++]); if ($("busy").style.display == "block") break; }

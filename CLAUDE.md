@@ -46,7 +46,7 @@
 - Choosing items in a list: **row selection like My sets** (click = one, Ctrl+click = add, Shift+click = range, Ctrl+A, Esc; highlighted rows) – Lew prefers this to tick boxes
 - File operations: **check first (a plan), then Run**; never overwrite silently; old revisions → `_Superseded`; **Undo** + CSV log
 
-## Where things stand (2026.12.50)
+## Where things stand (2026.12.51)
 - **⇄ Sort & copy** (`tabs/parts/sort.html`) = Sort into folders + Two folders merged (Two folders' page is gone; an old "twin" view opens this one)
   - Left: 1 From · 2 Sort by (optional) · 3 Into. Right: From card | Copy/Move | Into card; drag across or onto a folder
   - From card shows Tower · Typology · Model from the MIDP; each file tagged (✔ new / ↻ replaces T1 / = already there…)
@@ -69,6 +69,7 @@
   - Lew picks what to copy by **row selection like My sets** (click / Ctrl+click / Shift+click, click a drawing = its files, Ctrl+A, Esc) – **NO tick boxes** (Lew said no). Nothing picked = all shown
   - The only file action: **Copy the files to a folder…** (the picked files) → one folder of Lew's (a folder inside a searched folder is refused) → then "Sort them now?" → Sort & copy
   - Never add move / rename / delete / supersede actions to Find
+  - Lew (9 Dec): **no Drawings view in Find** – keep it a search + copy only. Safety net in `copyTo()`: a target inside `cfg.roots` is skipped; t104 checks the library files keep the same text + date
 - **Long jobs:** the "still working" box (count, time, current file, Stop) – Lew wants this for **any** long job
 - **⇆ Replace by file type** (`swap.html`) – clean `.nwd` becomes the `.nwc` (old one to `_Replaced\<date>`), Undo, log
 - **Tasks Planner** (`tracker.html`) – fixed-size day cells that scroll; plan days flow to Delegate as the item Due

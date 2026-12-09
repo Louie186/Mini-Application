@@ -886,8 +886,10 @@ var LT = (function () {
     return o; };
 
   /* ---------- version + "What's new" (shown once after an update; newest first) ---------- */
-  L.VERSION = "2026.12.50";
+  L.VERSION = "2026.12.51";
   L.WHATS_NEW = [
+    { v: "2026.12.51", items: [
+      "Find - double-checked it is read-only: searching only reads the folders; the only file action is Copy the files to a folder of yours. Extra safety net: a copy that would land inside a searched folder is skipped"] },
     { v: "2026.12.50", items: [
       "Replace by file type - new layout: steps on the left (1 folder · 2 file types · 3 replace). One card: Clean .nwd \u2192 becomes the .nwc. No tick boxes - pick rows like My sets (click · Ctrl+click · Shift+click · Ctrl+A · Esc); nothing picked = every ready row; a \u26a0 row only when you pick it. Right card: Ready bar 3/5 with the counts. Every Folder Check view now has the new layout"] },
     { v: "2026.12.49", items: [

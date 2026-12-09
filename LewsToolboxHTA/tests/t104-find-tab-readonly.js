@@ -30,6 +30,11 @@ module.exports = async ({ page, out }) => {
   const mine = await page.evaluate(() => Object.keys(window.__mockFs.files).filter(k => /^p:\\mine\\/.test(k)).length);
   ok(mine == 7, 'Copy the files to a folder: the 6 latest files copied into P:\\Mine (' + mine + ' files there with keep.txt)');
   const after = await page.evaluate(() => JSON.stringify(Object.keys(window.__mockFs.files).filter(k => /^l:\\/.test(k)).sort()));
+  // stricter: every library file has the same text and date, and nothing in the log wrote, moved, deleted or ran anything in the library
+  const snap = () => page.evaluate(() => JSON.stringify(Object.keys(window.__mockFs.files).filter(k => /^l:\\/.test(k)).sort().map(k => [k, window.__mockFs.files[k].text, window.__mockFs.files[k].time])));
+  const s1 = await snap();
+  await f.evaluate(() => { try { exportRows(); } catch (e) { } $('q').value = 'zzz-nothing'; }); await f.click('#bFind').catch(() => {}); await page.waitForTimeout(300);
+  ok(s1 == await snap() && await page.evaluate(() => !window.__mockFs.log.some(l => /^(move|delete|run|excel save)/.test(l) && /l:\\library/i.test(l) || /^copy /.test(l) && / -> l:\\library/i.test(l))), 'strict: the library files keep the same contents and dates; nothing was written, moved, deleted or run there (searching again too)');
   ok(before == after && await page.evaluate(() => !window.__mockFs.log.some(l => /^(move|delete)/.test(l) && /l:\\library/i.test(l))), 'the library is untouched: the same files, nothing moved or deleted');
   ok(await page.evaluate(() => Object.keys(window.__mockFs.files).some(k => /find copied_/.test(k))), 'a CSV log of what was copied goes to Exports');
   // again: already there = skipped; then Sort & copy

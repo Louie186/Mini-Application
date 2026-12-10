@@ -890,8 +890,12 @@ var LT = (function () {
     return o; };
 
   /* ---------- version + "What's new" (shown once after an update; newest first) ---------- */
-  L.VERSION = "2026.12.62";
+  L.VERSION = "2026.12.63";
   L.WHATS_NEW = [
+    { v: "2026.12.63", items: [
+      "\u21bb Tasks \u203a Planner: Move what's left - open items still on a day that has gone go to the next work days, from today. At most N a day (counting what is already planned) or all onto today; checked first, then Move; Undo puts them back (Due dates too).",
+      "Step 1 of the Task manager - time per item, levels with bars, links and Meetings come next."
+    ] },
     { v: "2026.12.62", items: [
       "\ud83d\udcf8 Coordination: Export and send has a Layout choice - Ours, or Consultant (like the trackers other teams send): project | title on top, Location \u00b7 Comment \u00b7 Image \u00b7 Response \u00b7 Image, grey level rows (from your Level column), tall rows with the picture in its cell. You set the two headings (e.g. ID Comment / STR Response).",
       "\ud83d\udce5 Read their replies: pick their filled-in Excel - each response (and their picture, when this PC allows) comes back into the right item, in a Response column. Their file is only read, never changed. Rows it can't match are listed, not guessed.",

@@ -207,6 +207,16 @@ var LT = (function () {
     if (/^(https?:|mailto:)/i.test(p)) { L.shell().ShellExecute(p, "", "", "open", 1); return; }
     L.shell().ShellExecute(p, "", fso.GetParentFolderName(p), "open", 1);
   };
+  /* rows picked by click / Ctrl / Shift: stop the browser painting text blue. sel = CSS selector of the list boxes; typing boxes still select text */
+  L.noSelect = function (sel) {
+    function inList(t) { var el = t && t.nodeType == 3 ? t.parentNode : t; while (el && el.nodeType == 1) { var n = el.tagName; if (n == "INPUT" || n == "TEXTAREA" || n == "SELECT" || el.isContentEditable) return false; if (el.msMatchesSelector ? el.msMatchesSelector(sel) : (el.matches && el.matches(sel))) return true; el = el.parentNode; } return false; }
+    function clr() { try { if (document.selection && document.selection.empty) document.selection.empty(); else if (window.getSelection) window.getSelection().removeAllRanges(); } catch (x) { } }
+    function ss(e) { e = e || window.event; if (inList(e.target || e.srcElement)) { if (e.preventDefault) e.preventDefault(); e.returnValue = false; return false; } }
+    function md(e) { e = e || window.event; if ((e.shiftKey || e.ctrlKey) && inList(e.target || e.srcElement)) { clr(); if (e.preventDefault) e.preventDefault(); e.returnValue = false; } }
+    function mu(e) { e = e || window.event; if (inList(e.target || e.srcElement)) window.setTimeout(function () { var a = document.activeElement; if (!a || (a.tagName != "INPUT" && a.tagName != "TEXTAREA")) clr(); }, 0); }
+    if (document.addEventListener) { document.addEventListener("selectstart", ss, true); document.addEventListener("mousedown", md, true); document.addEventListener("mouseup", mu, true); }
+    else { document.attachEvent("onselectstart", ss); document.attachEvent("onmousedown", md); document.attachEvent("onmouseup", mu); }
+  };
   L.showInFolder = function (p) {
     if (fso.FolderExists(p)) L.shell().Explore(p);
     else L.shell().ShellExecute("explorer.exe", '/select,"' + p + '"', "", "open", 1);
@@ -890,8 +900,12 @@ var LT = (function () {
     return o; };
 
   /* ---------- version + "What's new" (shown once after an update; newest first) ---------- */
-  L.VERSION = "2026.12.71";
+  L.VERSION = "2026.12.72";
   L.WHATS_NEW = [
+    { v: "2026.12.72", items: [
+      "Picking rows (click, Shift+click, Ctrl+click or dragging over them) no longer paints the text blue - Task manager, task list, Delegate, Transmittal and Find.",
+      "Typing boxes (Time, notes) still select text as normal."
+    ] },
     { v: "2026.12.71", items: [
       "\u2211 Task manager: Together\u2026 - pick several small items and give them ONE time to share (e.g. 3 sections in 1h = 20m each).",
       "Times under an hour show in minutes (20m, 45m).",

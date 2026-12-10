@@ -392,6 +392,7 @@ $("wSteps").onclick = function (e) { var s2 = LT.up(e.target || e.srcElement, "d
 $("wBody").onclick = function (e) { var p2 = LT.up(e.target || e.srcElement, "data-pk"); if (p2) { W.pk = p2.getAttribute("data-pk"); wizShow(); } };
 
 look(); load(); header(); render(); histView(); LT.tabKeys();
+LT.noSelect("#docs");
 </script>
 </body>
 </html>

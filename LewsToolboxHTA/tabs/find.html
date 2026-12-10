@@ -429,7 +429,7 @@ function look() { LT.applyLook(["#busy .bsp{border-color:{line};border-top-color
 window.ltTheme = look; window.ltReload = function () { load(); IDX = null; showRoots(); };
 if (document.addEventListener) { document.addEventListener("mousedown", rzDown, false); document.addEventListener("mousemove", rzMove, false); document.addEventListener("mouseup", rzUp, false); document.addEventListener("dblclick", rzReset, false); }
 else { document.attachEvent("onmousedown", rzDown); document.attachEvent("onmousemove", rzMove); document.attachEvent("onmouseup", rzUp); document.attachEvent("ondblclick", rzReset); }
-document.onselectstart = function () { return !RZ; };
+document.onselectstart = function () { return !RZ; }; LT.noSelect("#ft");
 window.ltReceive = function (what, value) { if (what == "open-folder" && fso.FolderExists(value)) { addFolder(value); } };
 look(); load(); showRoots(); LT.tabKeys();
 </script>

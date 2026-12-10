@@ -2772,6 +2772,7 @@ window.ltReceive = function (what, value) {
   else if (what == "delegated") { var v = JSON.parse(value), t = byCode(v.log); if (t) { t.delegated = { code: v.code, to: v.to, on: LT.today(), tr: v.tr || "" }; LT.taskEvent(t, "Delegated to " + v.to + " as " + v.code + (v.tr ? " (" + v.tr + ")" : "")); if (t.status == "To do") t.status = "Waiting"; save(); render(); } }
 };
 look(); load(); syncLists(); takeNotes(); linkNow(); render(); LT.tabKeys(); LT.datePicker(function (i) { return i.id == "eDue" || /(^| )sD( |$)/.test(i.className); });
+LT.noSelect("#main, #tmList, .tqdays, #det, #mpList");
 </script>
 </body>
 </html>

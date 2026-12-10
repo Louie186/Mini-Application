@@ -1523,6 +1523,7 @@ window.ltReceive = function (what, value) {
 };
 window.ltShown = function () { loadWeb(); syncLists(); render(); };
 look(); load(); syncLists(); linkNow(); render(); LT.tabKeys(); LT.datePicker(function (i) { return i.id == "eDue" || /(^| )iD( |$)/.test(i.className); });
+LT.noSelect("#main, #dDet, #dWl");
 </script>
 </body>
 </html>

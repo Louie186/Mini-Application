@@ -147,13 +147,16 @@ function pickReady() { SEL = {}; for (var i = 0; i < ROWS.length; i++) if (ROWS[
 
 /* ---------- run: old one aside (or deleted), the clean one renamed (or copied) ---------- */
 function run() { var L = todo(), i, F = cfg.from, T = cfg.to; if (!L.length) return;
-  var del = cfg.old == "delete", keep = !!cfg.keep, nOld = 0; for (i = 0; i < L.length; i++) if (L[i].dst) nOld++;
-  if (!confirm("Replace " + L.length + " ." + T + " file(s) with the clean ." + F + "?\n\n" + L.slice(0, 6).map(function (r) { return r.rel + "." + F + "  →  " + r.rel + "." + T; }).join("\n") + (L.length > 6 ? "\n..." : "") +
+  var del = cfg.old == "delete", keep = !!cfg.keep, nOld = 0, acc = LT.isAcc(cfg.folder); for (i = 0; i < L.length; i++) if (L[i].dst) nOld++;
+  if (acc) { del = false; keep = true;   /* ACC: copy the clean file over the old one = a new version (the old one stays in ACC's version history); nothing deleted, nothing put aside */
+    if (!LT.accGuard([cfg.folder], "replacing ." + T + " files", L.length, "In ACC the clean ." + F + " is copied OVER the old ." + T + " - ACC makes it a new version and keeps the old one in its version history (no _Replaced folder, nothing deleted). The clean ." + F + " files stay as they are.")) return; }
+  else if (!confirm("Replace " + L.length + " ." + T + " file(s) with the clean ." + F + "?\n\n" + L.slice(0, 6).map(function (r) { return r.rel + "." + F + "  →  " + r.rel + "." + T; }).join("\n") + (L.length > 6 ? "\n..." : "") +
     (nOld ? "\n\nThe " + nOld + " old ." + T + " file(s): " + (del ? "DELETED (no Undo for them)" : "put aside in a _Replaced folder next to them") : "") + (keep ? "\nThe clean ." + F + " files stay as well (copied)." : ""))) return;
   var stamp = LT.today() + " " + (function () { var d = new Date(); return LT.pad(d.getHours()) + "." + LT.pad(d.getMinutes()) + "." + LT.pad(d.getSeconds()); })(), U = [], skip = [], log = [["Model", "Clean file", "Became", "Old file", "Done"]];
   for (i = 0; i < L.length; i++) { var r = L[i], u = { src: r.src.path, dst: r.dstPath, old: "", copied: keep, deleted: false };
     if (busyFile(r.src.path) || (r.dst && fso.FileExists(r.dst.path) && busyFile(r.dst.path))) { skip.push(r.rel + " (open in another program)"); log.push([r.rel, r.src.path, "", r.dst ? r.dst.path : "", "skipped - open in another program"]); continue; }
     try {
+      if (acc) { u.accVer = !!(r.dst && fso.FileExists(r.dst.path)); fso.CopyFile(r.src.path, r.dstPath, u.accVer); u.copied = true; U.push(u); log.push([r.rel, r.src.path, r.dstPath, u.accVer ? "new version in ACC (the old one is in ACC's version history)" : "", "copied (ACC)"]); continue; }
       if (r.dst && fso.FileExists(r.dst.path)) {
         if (del) { fso.DeleteFile(r.dst.path, true); u.deleted = true; }
         else { var sd = r.dir + "\\_Replaced\\" + stamp; LT.mkdirs(sd); u.old = sd + "\\" + fso.GetFileName(r.dst.path); fso.MoveFile(r.dst.path, u.old); } }
@@ -166,9 +169,11 @@ function run() { var L = todo(), i, F = cfg.from, T = cfg.to; if (!L.length) ret
   if (skip.length) alert("Not replaced (" + skip.length + "):\n" + skip.slice(0, 15).join("\n") + (skip.length > 15 ? "\n..." : ""));
   LT.toast(U.length + " ." + T + " file(s) replaced with the clean ." + F); read(); }
 function undo() { var L = (cfg.last && cfg.last.items) || [], n = 0, lost = 0, bad = []; if (!L.length) return;
-  for (var k = 0; k < L.length; k++) if (L[k].deleted) lost++;
-  if (!confirm("Undo the last run (" + L.length + " file(s))?\n\nThe clean ." + cfg.last.from + " files come back" + (lost ? ", but the " + lost + " old ." + cfg.last.to + " file(s) that were deleted can't come back." : " and the old ." + cfg.last.to + " files go back where they were."))) return;
+  for (var k = 0; k < L.length; k++) if (L[k].deleted) lost++; var nv = 0; for (k = 0; k < L.length; k++) if (L[k].accVer) nv++;
+  if (LT.isAcc(cfg.last.folder || cfg.folder)) { if (!LT.accGuard([cfg.last.folder || cfg.folder], "undoing the last replace", L.length, (L.length - nv ? "The " + (L.length - nv) + " new ." + cfg.last.to + " file(s) are DELETED from ACC. " : "") + (nv ? nv + " file(s) became a new version in ACC: to go back, open them in ACC \u203A Versions and make the earlier version current (the Toolbox can't do that)." : ""))) return; }
+  else if (!confirm("Undo the last run (" + L.length + " file(s))?\n\nThe clean ." + cfg.last.from + " files come back" + (lost ? ", but the " + lost + " old ." + cfg.last.to + " file(s) that were deleted can't come back." : " and the old ." + cfg.last.to + " files go back where they were."))) return;
   for (var i = L.length - 1; i >= 0; i--) { var u = L[i];
+    if (u.accVer) continue;
     try { if (fso.FileExists(u.dst)) { if (u.copied) fso.DeleteFile(u.dst, true); else if (!fso.FileExists(u.src)) fso.MoveFile(u.dst, u.src); }
       if (u.old && fso.FileExists(u.old) && !fso.FileExists(u.dst)) { fso.MoveFile(u.old, u.dst); try { var pd = fso.GetParentFolderName(u.old), fo = fso.GetFolder(pd); if (!fo.Files.Count && !fo.SubFolders.Count) { fso.DeleteFolder(pd, true); var rp = fso.GetParentFolderName(pd), ro = fso.GetFolder(rp); if (!ro.Files.Count && !ro.SubFolders.Count) fso.DeleteFolder(rp, true); } } catch (e2) { } }
       n++; } catch (e) { bad.push(fso.GetFileName(u.dst) + " (" + (e.message || "open in another program?") + ")"); } }

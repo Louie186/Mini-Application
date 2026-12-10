@@ -47,7 +47,8 @@
 - Choosing items in a list: **row selection like My sets** (click = one, Ctrl+click = add, Shift+click = range, Ctrl+A, Esc; highlighted rows) – Lew prefers this to tick boxes
 - File operations: **check first (a plan), then Run**; never overwrite silently; old revisions → `_Superseded`; **Undo** + CSV log
 
-## Where things stand (2026.12.59)
+## Where things stand (2026.12.60)
+- **☁ ACC / Desktop Connector (Lew, 10 Dec, .60):** anything in an ACC folder happens in ACC for the whole team. Core: `LT.isAcc(path)` (…\ACCDocs\, …\BIM 360\, …\Autodesk Docs\, …\Autodesk Drive\ + `acc.json` `list` / `not`), `LT.accCfg()` {batch 100, pause 20 s, block types}, `LT.accBlocked(name)`, `LT.accLong(full)` (> `LT.ACC_PATH` 240; DC stops at 244), `LT.accGuard(paths, what, n, extra)` = the ask-first dialog (true for non-ACC). **Every tool that changes files must call `LT.accGuard` first.** Sort & copy: `PLAN.acc`, group `accver` (same name in ACC → skip / `version` = copy over, backup in sort-undo `u.ver`), `accOpts` drops both/replace, batches + pause in `run()`. Find: no (2) in ACC. Replace (swap): ACC = copy over (`u.accVer`, Undo can't). Settings › ACC folders + health check row. Test t120. Rules: never "(2)" copies in ACC, never delete+add for a same name (version instead), ACC dates can't be trusted for "same file"
 - **⇄ Sort & copy** (`tabs/parts/sort.html`) = Sort into folders + Two folders merged (Two folders' page is gone; an old "twin" view opens this one)
   - Left: 1 From · 2 Sort by (optional) · 3 Into. Right: From card | Copy/Move | Into card; drag across or onto a folder
   - From card shows Tower · Typology · Model from the MIDP; each file tagged (✔ new / ↻ replaces T1 / = already there…)

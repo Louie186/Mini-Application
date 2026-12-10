@@ -188,6 +188,7 @@ function run() {
   var todo = todoList();
   if (!todo.length) return;
   var sample = []; for (var s = 0; s < Math.min(8, todo.length); s++) sample.push("  " + todo[s].name);
+  if (!LT.accGuard([todo[0].full, $("where").value == "central" ? cfg.central : ""], "moving old revisions to " + ($("where").value == "central" ? "the central folder" : cfg.subName), todo.length)) return;
   if (!confirm("MOVE " + todo.length + " old revision(s) to " + ($("where").value == "central" ? cfg.central : 'a "' + cfg.subName + '" folder next to them') + ":\n\n" + sample.join("\n") + (todo.length > 8 ? "\n  … and " + (todo.length - 8) + " more" : "") + "\n\nThe kept revision of each drawing stays (\u2605 = your choice / the MIDP). Nothing is overwritten or deleted. You can Undo.\n\nGo ahead?")) return;
   var run = { when: LT.today() + " " + new Date().toTimeString().substring(0, 5), ops: [] }, errs = [];
   for (var k = 0; k < todo.length; k++) { var f = todo[k], d = targetDir(f), to = d + "\\" + f.name;
@@ -200,6 +201,7 @@ function run() {
 function lastRun() { for (var i = cfg.runs.length - 1; i >= 0; i--) if (!cfg.runs[i].undone) return cfg.runs[i]; return null; }
 function undo() {
   var r = lastRun(); if (!r) { alert("Nothing to undo."); return; }
+  if (!LT.accGuard([r.ops[0].from, r.ops[0].to], "putting the moved sheets back", r.ops.length)) return;
   if (!confirm("Put back the " + r.ops.length + " sheet(s) moved on " + r.when + "?")) return;
   var done = 0, skip = [];
   for (var i = r.ops.length - 1; i >= 0; i--) { var o = r.ops[i];

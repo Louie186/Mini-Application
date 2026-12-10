@@ -266,6 +266,7 @@ $("pgL").onclick = function (e) { e = e || window.event; var t = e.target || e.s
 function renameAll() {
   var todo = ticked(), nw = 0; if (!todo.length) return;
   for (var j = 0; j < todo.length; j++) if (!LT.trim(todo[j].base)) { alert(todo[j].name + ": the new name is empty."); return; } else if (warnOf(todo[j])) nw++;
+  if (!LT.accGuard([todo[0].full], "renaming files (in ACC a rename shows for everyone)", todo.length)) return;
   if (!confirm("Rename " + todo.length + " file(s)?\n\n" + todo.slice(0, 8).map(function (f) { return f.name + "  \u2192  " + target(f) + (warnOf(f) ? "   \u26a0 not the rule" : ""); }).join("\n") + (todo.length > 8 ? "\n..." : "") + (nw ? "\n\n\u26a0 " + nw + " new name(s) still don't follow the rule." : "") + "\n\nYou can undo it afterwards.")) return;
   var undo = [], skip = [];
   for (var k = 0; k < todo.length; k++) { var f = todo[k], to = fso.GetParentFolderName(f.full) + "\\" + target(f), caseOnly = to.toLowerCase() == f.full.toLowerCase();
@@ -276,6 +277,7 @@ function renameAll() {
 }
 function undoRename() {
   var u = store.undo || [], back = 0; if (!u.length) return;
+  if (!LT.accGuard([u[0][0]], "renaming files back", u.length)) return;
   if (!confirm("Put the last " + u.length + " renamed file(s) back to their old names?")) return;
   for (var i = 0; i < u.length; i++) try { if (fso.FileExists(u[i][0]) && !fso.FileExists(u[i][1])) { fso.MoveFile(u[i][0], u[i][1]); back++; } } catch (e) { }
   store.undo = []; save(); if (results) run(); else render(); LT.toast(back + " name(s) put back");

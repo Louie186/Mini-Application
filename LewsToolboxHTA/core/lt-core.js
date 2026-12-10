@@ -890,8 +890,14 @@ var LT = (function () {
     return o; };
 
   /* ---------- version + "What's new" (shown once after an update; newest first) ---------- */
-  L.VERSION = "2026.12.59";
+  L.VERSION = "2026.12.60";
   L.WHATS_NEW = [
+    { v: "2026.12.60", items: [
+      "\u2601 ACC folders (Autodesk Desktop Connector): before anything changes in an ACC folder the Toolbox asks first - it happens in ACC for the whole team (Sort & copy, Find, Quick check, Check, Superseded, Names, Replace, Bulk Files, Smart Inbox).",
+      "Sort & copy into ACC: a same name is never \"keep both\" (\u2026 (2)) or \"replace\" - you choose skip or a NEW VERSION (copied over it, so ACC keeps its history). ACC dates can't be trusted, so you decide. Paths over 240 characters and files ACC won't take (.bak, ~$ lock files\u2026) are skipped. Files go in batches with a pause so Desktop Connector can keep up. Undo says the copies are deleted from ACC.",
+      "Find into ACC: no \"(2)\" copies. Replace by file type in ACC: the clean file is copied over = a new version (no _Replaced, nothing deleted).",
+      "Settings \u203A ACC folders: batch size + pause, your own ACC folders, \"Is this folder ACC?\". The health check warns if the Toolbox's own data, program or a Team Board sits in ACC."
+    ] },
     { v: "2026.12.59", items: [
       "Quick check, left list: drag a column heading's edge to change its width (double-click the edge = reset); \u2630 Columns (or right-click a heading) hides the columns you don't need. Saved.",
       "Quick check: drag the line between the two cards to make either one wider (double-click it = half and half).",
@@ -1405,6 +1411,35 @@ var LT = (function () {
   L.modelHtml = function (model) { if (!model) return ""; L.dwgInfo("-"); var lk = ""; try { lk = DWG && DWG.R ? DWG.R.modelLink(model) : ""; } catch (e) { }
     return lk ? '<span class="mlk" data-ml="' + L.esc(lk) + '" title="' + L.esc(model) + ' - click to open">&#128279; ' + L.esc(model) + "</span>" : L.esc(model); };
   L.dwgText = function (name) { var f = L.dwgInfo(name); return f ? L.trim([f.tower, f.typo, f.model].join(" ")) : ""; };
+  /* ---------- ACC folders (Autodesk Desktop Connector): anything done in them happens in ACC for the whole team ----------
+     acc.json = { list: [folders that are ACC], not: [folders that are NOT], batch: 100, pause: 20, block: [file types ACC won't take] }
+     Found by the usual Desktop Connector folder names (...\ACCDocs\..., ...\BIM 360\..., ...\Autodesk Docs\...) or Lew's own list. */
+  L.ACC_PATH = 240;   /* Desktop Connector stops at 244 characters - keep a little room */
+  L.ACC_BLOCK = ["tmp", "bak", "dwl", "dwl2", "sv$", "ac$", "lck", "lnk", "url", "db"];
+  var ACCC = null, ACCV = -1;
+  L.accCfg = function () { var v = 0; try { v = top.__ltAccV || 0; } catch (e) { } if (ACCC && ACCV == v) return ACCC; var c = L.readJson(L.dataPath("acc.json"), null) || {};
+    c.list = c.list || []; c.not = c.not || []; c.batch = +c.batch > 0 ? +c.batch : 100; c.pause = c.pause == null || isNaN(+c.pause) ? 20 : Math.max(0, +c.pause); c.block = c.block || L.ACC_BLOCK.slice(0); ACCC = c; ACCV = v; return c; };
+  L.accSave = function (c) { L.saveJson(L.dataPath("acc.json"), c); ACCC = null; try { top.__ltAccV = (top.__ltAccV || 0) + 1; } catch (e) { } };
+  var under = function (p, d) { d = ("" + d).replace(/[\\\/]+$/, "").toLowerCase(); return !!d && (p == d || p.indexOf(d + "\\") == 0); };
+  L.isAcc = function (path) { if (!path) return false; var p = ("" + path).replace(/\//g, "\\").replace(/\\+$/, "").toLowerCase(), c = L.accCfg(), i;
+    for (i = 0; i < c.not.length; i++) if (under(p, c.not[i])) return false;
+    for (i = 0; i < c.list.length; i++) if (under(p, c.list[i])) return true;
+    return /\\(accdocs|bim 360|autodesk docs|autodesk drive)(\\|$)/.test(p); };
+  /* why ACC won't take this file ("" = fine): temporary / lock files and the types in acc.json block */
+  L.accBlocked = function (name) { var n = ("" + name).toLowerCase(), i = n.lastIndexOf("."), x = i > 0 ? n.substring(i + 1) : "", c = L.accCfg();
+    if (/^~/.test(n)) return "a temporary / lock file - ACC won't take it";
+    if (n == "desktop.ini" || n == "thumbs.db" || n == ".ds_store") return "a Windows system file - ACC won't take it";
+    for (var k = 0; k < c.block.length; k++) if (x && x == ("" + c.block[k]).toLowerCase().replace(/^\./, "")) return "." + x + " files don't upload to ACC";
+    return ""; };
+  L.accLong = function (full) { var n = ("" + full).length; return n > L.ACC_PATH ? "path too long for ACC (" + n + " characters - Desktop Connector stops at 244)" : ""; };
+  /* ask before anything changes files in ACC; true = go on */
+  L.accGuard = function (paths, what, n, extra) { var hit = ""; paths = paths || []; for (var i = 0; i < paths.length && !hit; i++) if (paths[i] && L.isAcc(paths[i])) hit = paths[i]; if (!hit) return true; var c = L.accCfg();
+    return confirm("☁ This is an ACC folder (Autodesk Desktop Connector):\n" + hit + "\n\nWhat you're about to do - " + what + (n ? " (" + n + " file(s))" : "") + " - happens in ACC for the whole team, not only on your PC." + (extra ? "\n\n" + extra : "") +
+      "\n\nBefore you go:\n  ✔ Desktop Connector shows green ticks (nothing still uploading)\n  ✔ Not more than about " + c.batch + " files at a time\n  ✔ Don't move or rename these files until the upload has finished" + (n > 500 ? "\n\n⚠ " + n + " files: for this many, Autodesk's advice is to upload through the ACC website instead (Docs › Upload)." : "") + "\n\nGo ahead?"); };
+  /* Lew's own list of ACC folders + batch size + pause (Settings) */
+  L.accEdit = function () { var c = L.accCfg(), t = prompt("ACC folders (Desktop Connector) that the Toolbox can't spot by itself - separate with ;\n(Folders under ...\\ACCDocs\\, ...\\BIM 360\\ and ...\\Autodesk Docs\\ are found anyway.)", c.list.join("; ")); if (t == null) return false;
+    c.list = []; var a = t.split(/[;\r\n]+/); for (var i = 0; i < a.length; i++) { var v = L.trim(a[i]); if (v) c.list.push(v); } L.accSave(c); return true; };
+
   /* ---------- naming rule (Folder Check > Names): the rule in use, and the problems of one name ---------- */
   L.nameRule = function () { var s = L.readJson(L.dataPath("naming.json"), null); if (!s || !s.rules || !s.rules.length) return null; return s.rules[Math.min(s.last || 0, s.rules.length - 1)]; };
   var NREV = /^([A-Z]{1,2}\d{1,3}|\d{2,3})$/;

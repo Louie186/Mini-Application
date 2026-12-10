@@ -463,25 +463,28 @@ function planBack(op, files) { if (WORK) return; if (!cfg.folder || !cfg.dest) {
 function canWrite(dir) { try { var t = dir + "\\~lt-check-" + LT.now() + ".tmp", f = fso.CreateTextFile(t, true); f.Close(); fso.DeleteFile(t, true); return true; } catch (e) { return false; } }
 var WORK = false;   /* checking or running: the buttons wait */
 function check() { if (!PLAN || WORK) return; DIRC = {}; var root = PLAN.root, ex0 = root; while (ex0 && ex0.length > 3 && !fso.FolderExists(ex0)) ex0 = fso.GetParentFolderName(ex0); var okDir = !!ex0 && fso.FolderExists(ex0) && canWrite(ex0), mv = PLAN.op == "move", need = 0, seen = {}, n = PLAN.items.length, i = 0;
-  WORK = true; stopNow = false; busy.t0 = LT.now();
-  var one = function (it) { var f = it.f, dst = it.dir + "\\" + f.name, why = "", home = same(dst, f.full); it.dst = dst; it.home = home; it.note = "";
+  WORK = true; stopNow = false; busy.t0 = LT.now(); PLAN.acc = LT.isAcc(root); PLAN.accFrom = LT.isAcc(PLAN.back ? cfg.dest : cfg.folder);
+  var acc = PLAN.acc, one = function (it) { var f = it.f, dst = it.dir + "\\" + f.name, why = "", home = same(dst, f.full); it.dst = dst; it.home = home; it.note = "";
     if (!fso.FileExists(f.full)) why = "not there any more";
     else if (!okDir) why = "can't write in that folder";
     else if (dst.length >= 260) why = "the path would be too long (" + dst.length + " characters)";
     else if (seen[dst.toLowerCase()]) why = "another file of the same name goes there too";
-    else if (mv && !home) { try { var h = fso.OpenTextFile(f.full, 8, false); h.Close(); } catch (e) { why = "open in another program (or read-only)"; } }
+    else if (acc && LT.accBlocked(f.name)) why = LT.accBlocked(f.name);
+    else if (acc && LT.accLong(dst)) why = LT.accLong(dst);
+    else if (mv && !home && !LT.isAcc(f.full)) { try { var h = fso.OpenTextFile(f.full, 8, false); h.Close(); } catch (e) { why = "open in another program (or read-only)"; } }
     seen[dst.toLowerCase()] = 1;
     var keep = it.chosen ? it.what : null; it.why = why;
     if (why) { it.st = "bad"; it.g = "bad"; it.what = "skip"; }
     else if (home) { it.st = "auto"; it.g = "same"; it.note = "already in its folder"; it.what = "skip"; keep = null; }
     else { var r = inDir(f, it.dir); it.ex = r.ex; it.olds = r.olds; it.sames = r.sames;
       if (r.ex) { if (ident(r.ex, f)) { it.st = "auto"; it.g = "same"; it.note = "already there - the same file"; it.what = "skip"; }
+        else if (acc) { it.st = "warn"; it.g = "accver"; it.note = "same name already in ACC - " + (f.t > r.ex.t ? "yours looks newer" : "the one in ACC looks newer") + " (ACC dates can't be trusted - you decide)"; it.what = "skip"; }
         else if (f.t > r.ex.t) { it.st = "auto"; it.g = "newer"; it.note = "already there - yours is newer"; it.what = "replace"; }
         else { it.st = "warn"; it.g = "look"; it.note = "already there - the one there is newer"; it.what = "skip"; } }
       else if (r.sames.length && !r.newer.length && !r.even.length) { it.st = "auto"; it.g = "newrev"; it.note = (f.rv || "no rev") + " replaces " + rvs(r.olds); it.what = "superseded"; }
-      else if (r.sames.length) { it.st = "warn"; it.g = "look"; it.note = r.newer.length ? "the same drawing is there with revision " + rvs(r.newer) + " (newer than yours)" : "the same file is there under another name (" + r.even[0].name + ")"; it.what = r.newer.length ? "skip" : "both"; }
+      else if (r.sames.length) { it.st = "warn"; it.g = "look"; it.note = r.newer.length ? "the same drawing is there with revision " + rvs(r.newer) + " (newer than yours)" : "the same file is there under another name (" + r.even[0].name + ")"; it.what = r.newer.length || acc ? "skip" : "both"; }
       else { it.st = "ok"; it.g = "ok"; it.what = PLAN.op; } }
-    if (keep && it.g != "bad") it.what = keep;
+    if (keep && it.g != "bad" && !(acc && (keep == "both" || keep == "replace"))) it.what = keep;
     if (it.what != "skip") need += f.size || 0; };
   var step = function () { var t = LT.now(); while (i < n && LT.now() - t < 150) one(PLAN.items[i++]);
     if (i < n && !stopNow) { if (LT.now() - busy.t0 > 300) busyShow("Checking the files&hellip;", "<b>" + i + "</b> of <b>" + n + "</b> checked", PLAN.items[i].f.full); window.setTimeout(step, 1); return; }
@@ -489,27 +492,31 @@ function check() { if (!PLAN || WORK) return; DIRC = {}; var root = PLAN.root, e
   PLAN.space = ""; try { var src = PLAN.back ? cfg.dest : cfg.folder, dr = fso.GetDrive(fso.GetDriveName(root)), sd = same(fso.GetDriveName(root), fso.GetDriveName(src)); if (!(mv && sd) && +dr.FreeSpace < need) PLAN.space = "Not enough space on " + fso.GetDriveName(root) + ": needs " + size(need) + ", " + size(+dr.FreeSpace) + " free"; } catch (e2) { }
   PLAN.open = PLAN.open || { look: 1, bad: 1 }; drawPlan(); };
   step(); }
-var WHAT = { copy: "copy", move: "move", replace: "replace the one there", both: "keep both", superseded: "old one(s) there to _Superseded, then ", skip: "skip" };
+var WHAT = { version: "copy over it = a new version in ACC (the old one stays in ACC's history)", copy: "copy", move: "move", replace: "replace the one there", both: "keep both", superseded: "old one(s) there to _Superseded, then ", skip: "skip" };
 var GROUPS = [
   { g: "look", icon: "&#9888;", c: "warn", t: "need a look", opts: null },
   { g: "bad", icon: "&#10006;", c: "bad", t: "can't go &ndash; skipped, the rest go ahead", opts: null },
+  { g: "accver", icon: "&#9729;", c: "warn", t: "same name already in ACC &ndash; you decide: a new version, or skip", opts: ["skip", "version"] },
   { g: "newrev", icon: "&#8635;", c: "ok", t: "newer revision &ndash; the older one(s) there", opts: ["superseded", "both", "skip"] },
   { g: "newer", icon: "&#8679;", c: "ok", t: "same name there &ndash; yours is newer", opts: ["replace", "both", "skip"] },
   { g: "same", icon: "=", c: "muted", t: "already there &ndash; the same file", opts: ["skip", "replace"] },
   { g: "ok", icon: "&#10004;", c: "ok", t: "new there", opts: ["op", "skip"] }];
 function optLabel(o, it) { var V = PLAN.op == "move" ? "move" : "copy"; return o == "op" ? V : o == "superseded" ? WHAT.superseded + V : o == "both" ? "keep both" + (it && it.ex ? " (… (2)." + extOf(it.f.name) + ")" : "") : WHAT[o]; }
-function rowOpts(it) { if (it.home) return null; return it.g == "look" ? (it.ex ? ["replace", "both", "skip"] : ["both", "superseded", "skip"]) : it.g == "ok" ? [PLAN.op, "skip"] : (function () { for (var k = 0; k < GROUPS.length; k++) if (GROUPS[k].g == it.g) return GROUPS[k].opts; return null; })(); }
+/* in ACC: never "keep both" (… (2).pdf) or "replace" (= a delete + a new file in ACC); a same name gets a new version instead */
+function accOpts(o) { if (!o || !PLAN || !PLAN.acc) return o; var r = []; for (var i = 0; i < o.length; i++) if (o[i] != "both" && o[i] != "replace") r.push(o[i]); return r.length ? r : ["skip"]; }
+function rowOpts(it) { if (it.home) return null; if (PLAN && PLAN.acc && it.g == "look" && it.ex) return ["skip", "version"]; return accOpts(rowOpts0(it)); }
+function rowOpts0(it) { return it.g == "look" ? (it.ex ? ["replace", "both", "skip"] : ["both", "superseded", "skip"]) : it.g == "ok" ? [PLAN.op, "skip"] : (function () { for (var k = 0; k < GROUPS.length; k++) if (GROUPS[k].g == it.g) return GROUPS[k].opts; return null; })(); }
 function drawPlan() { var b = $("plan"); if (!PLAN) { b.style.display = "none"; return; } b.style.display = "flex";
   var n = { ok: 0, warn: 0, bad: 0 }, go = 0, sk = 0, by = {}; for (var i = 0; i < PLAN.items.length; i++) { var it0 = PLAN.items[i]; n[it0.st == "auto" ? "ok" : it0.st]++; if (it0.what == "skip") sk++; else go++; (by[it0.g] = by[it0.g] || []).push(i); }
   var V = PLAN.op == "move" ? "Move" : "Copy", rl = PLAN.root.length + 1;
   $("planH").innerHTML = "<b>Checked: " + V + " " + PLAN.items.length + " file(s) " + (PLAN.back ? "&larr; " : "&rarr; ") + esc(fso.GetFileName(PLAN.root) || PLAN.root) + "</b>&nbsp; " + (n.ok ? '<span class="tag t-ok">&#10004; ' + n.ok + " ready</span>" : "") + (n.warn ? '<span class="tag t-warn">&#9888; ' + n.warn + " to look at</span>" : "") + (n.bad ? '<span class="tag t-bad">&#10006; ' + n.bad + " can't go</span>" : "") +
-    (PLAN.space ? '<span class="tag t-bad">' + esc(PLAN.space) + "</span>" : "") + '<button class="btn small" id="plCheck">&#8635; Check again</button><button class="btn small" id="plClear">Clear</button><span class="sp" style="flex:1 1 auto"></span><button class="btn primary" id="plRun"' + (go && !PLAN.space ? "" : " disabled") + ">&#9654; Run: " + V.toLowerCase() + " " + go + (sk ? " &middot; skip " + sk : "") + "</button>";
+    (PLAN.space ? '<span class="tag t-bad">' + esc(PLAN.space) + "</span>" : "") + (PLAN.acc ? '<span class="tag t-warn" id="plAcc" title="Into is in ACC (Autodesk Desktop Connector): everything happens in ACC for the whole team. Same names get a new version (never (2) copies). Files go in batches with a pause so Desktop Connector can keep up.">&#9729; ACC folder &middot; batches of ' + LT.accCfg().batch + (LT.accCfg().pause ? ", " + LT.accCfg().pause + " s pause" : "") + "</span>" : "") + '<button class="btn small" id="plCheck">&#8635; Check again</button><button class="btn small" id="plClear">Clear</button><span class="sp" style="flex:1 1 auto"></span><button class="btn primary" id="plRun"' + (go && !PLAN.space ? "" : " disabled") + ">&#9654; Run: " + V.toLowerCase() + " " + go + (sk ? " &middot; skip " + sk : "") + "</button>";
   var h = ["<table>"];
   for (var g = 0; g < GROUPS.length; g++) { var G = GROUPS[g], ix = by[G.g]; if (!ix || !ix.length) continue; var open = !!PLAN.open[G.g];
     var ws = {}, nw = 0; for (var a = 0; a < ix.length; a++) { var w = PLAN.items[ix[a]].what; if (!ws[w]) { ws[w] = 1; nw++; } }
     h.push('<tr class="pg" data-gx="' + G.g + '"><td class="gi"><span class="tag t-' + (G.c == "muted" ? "mu" : G.c) + '">' + G.icon + " " + ix.length + "</span></td><td><b>" + G.t + '</b> <span class="muted small">' + (open ? "&#9662; hide" : "&#9656; see the files") + "</span></td><td>");
-    if (G.opts) { h.push('<select data-gw="' + G.g + '" title="What happens to all ' + ix.length + '">' + (nw > 1 ? '<option value="" selected>(mixed)</option>' : ""));
-      for (var o = 0; o < G.opts.length; o++) { var ov = G.opts[o] == "op" ? PLAN.op : G.opts[o]; h.push('<option value="' + ov + '"' + (nw == 1 && ws[ov] ? " selected" : "") + ">" + optLabel(G.opts[o]) + (ix.length > 1 ? " &ndash; all " + ix.length : "") + "</option>"); } h.push("</select>"); }
+    var GO = accOpts(G.opts); if (GO) { h.push('<select data-gw="' + G.g + '" title="What happens to all ' + ix.length + '">' + (nw > 1 ? '<option value="" selected>(mixed)</option>' : ""));
+      for (var o = 0; o < GO.length; o++) { var ov = GO[o] == "op" ? PLAN.op : GO[o]; h.push('<option value="' + ov + '"' + (nw == 1 && ws[ov] ? " selected" : "") + ">" + optLabel(GO[o]) + (ix.length > 1 ? " &ndash; all " + ix.length : "") + "</option>"); } h.push("</select>"); }
     else h.push('<span class="muted small">' + (G.g == "look" ? "decide each one below" : "skipped") + "</span>");
     h.push("</td></tr>");
     if (open) for (var j = 0; j < ix.length; j++) { var it = PLAN.items[ix[j]], ro = rowOpts(it), sub = it.dir.length > PLAN.root.length ? it.dir.substring(rl) : "";
@@ -522,14 +529,17 @@ $("planL").onchange = function (e) { e = e || window.event; var t = e.target || 
   if (g && t.value) { for (var i = 0; i < PLAN.items.length; i++) if (PLAN.items[i].g == g && !PLAN.items[i].home) { PLAN.items[i].what = t.value; PLAN.items[i].chosen = true; } drawPlan(); return; }
   if (j == null) return; PLAN.items[+j].what = t.value; PLAN.items[+j].chosen = true; drawPlan(); };
 $("planL").onclick = function (e) { e = e || window.event; var t = e.target || e.srcElement; if (/SELECT|OPTION/.test(t.tagName || "")) return; var r = LT.up(t, "data-gx"); if (!r) return; var g = r.getAttribute("data-gx"); if (PLAN.open[g]) delete PLAN.open[g]; else PLAN.open[g] = 1; drawPlan(); };
-$("planH").onclick = function (e) { e = e || window.event; var t = e.target || e.srcElement; if (t.id == "plCheck") check(); else if (t.id == "plClear") { PLAN = null; drawPlan(); } else if (t.id == "plRun") run(); };
+$("planH").onclick = function (e) { e = e || window.event; var t = e.target || e.srcElement; if (t.id == "plCheck") check(); else if (t.id == "plClear") { PLAN = null; drawPlan(); } else if (t.id == "plRun") { var gn = 0; for (var q = 0; q < PLAN.items.length; q++) if (PLAN.items[q].what != "skip") gn++; var mv0 = PLAN.op == "move";
+    if (!LT.accGuard([PLAN.root], (mv0 ? "moving" : "copying") + " files into it", gn, "Same names get a new version in ACC (never \"(2)\" copies). The files go in batches of " + LT.accCfg().batch + (LT.accCfg().pause ? " with a " + LT.accCfg().pause + " s pause between" : "") + ".")) return;
+    if (mv0 && PLAN.accFrom && !LT.accGuard([PLAN.back ? cfg.dest : cfg.folder], "moving files OUT of it (they leave ACC)", gn)) return;
+    run(); } };
 
 /* ---------- run: what can't go is skipped, the rest goes; nothing lost (replaced files kept for Undo, old revisions to _Superseded) ---------- */
 function freeName(dir, name) { var st = stemOf(name), x = name.substring(st.length), k = 2, p; do { p = dir + "\\" + st + " (" + k++ + ")" + x; } while (fso.FileExists(p)); return p; }
 function supersede(dir, f) { var sd = dir + "\\_Superseded", sp = sd + "\\" + f.name; LT.mkdirs(sd); if (fso.FileExists(sp)) sp = freeName(sd, f.name); fso.MoveFile(f.path, sp); return [f.path, sp]; }
 function mkd(dir, made) { var dd = dir, nw = []; while (dd && dd.length > 3 && !fso.FolderExists(dd)) { nw.unshift(dd); dd = fso.GetParentFolderName(dd); } if (nw.length) { LT.mkdirs(dir); for (var i = 0; i < nw.length; i++) made.push(nw[i]); } }
 function run() { if (!PLAN || WORK) return; var mv = PLAN.op == "move", done = [], skip = [], undoDir = LT.dataPath("sort-undo\\" + LT.stamp().replace(/[^0-9_]/g, "")), Ux = [], nSup = 0, made = [], keys = {}, put = {}, dirs = {}, root = PLAN.root, back = PLAN.back;
-  var items = PLAN.items, n = items.length, i = 0, V = mv ? "Moving" : "Copying"; WORK = true; stopNow = false; busy.t0 = LT.now();
+  var items = PLAN.items, n = items.length, i = 0, V = mv ? "Moving" : "Copying", acc = PLAN.acc, AC = LT.accCfg(), sent = 0, batch = 0; WORK = true; stopNow = false; busy.t0 = LT.now();
   var one = function (it) { var f = it.f, dst = it.dst;
     if (it.what == "skip") { if (!it.home) skip.push(f.name + (it.why ? " (" + it.why + ")" : "")); return; }
     try { mkd(it.dir, made);
@@ -537,10 +547,12 @@ function run() { if (!PLAN || WORK) return; var mv = PLAN.op == "move", done = [
       var u = { op: mv ? "move" : "copy", from: f.full, to: dst };
       if (it.what == "replace" && fso.FileExists(dst)) { var kp = undoDir + "\\" + LT.uid("r") + "-" + f.name; LT.mkdirs(undoDir); fso.MoveFile(dst, kp); u.old = kp; }
       if (it.what == "superseded") { var list = it.olds && it.olds.length ? it.olds : it.sames || []; u.sups = []; for (var q = 0; q < list.length; q++) if (fso.FileExists(list[q].path)) { u.sups.push(supersede(it.dir, list[q])); nSup++; } }
-      if (mv) fso.MoveFile(f.full, dst); else fso.CopyFile(f.full, dst, false);
-      done.push(f.name); Ux.push(u); put[dst.toLowerCase()] = 1; dirs[it.dir.toLowerCase()] = it.dir; if (it.what != "both") keys[it.dir.toLowerCase() + "|" + f.key] = f.rv;
+      if (it.what == "version" && fso.FileExists(dst)) { var kv = undoDir + "\\" + LT.uid("v") + "-" + f.name; LT.mkdirs(undoDir); fso.CopyFile(dst, kv, true); u.ver = kv; fso.CopyFile(f.full, dst, true); if (mv) fso.DeleteFile(f.full, true); }   /* ACC: same name = copy over it = a new version (the old one kept for Undo) */
+      else if (mv) fso.MoveFile(f.full, dst); else fso.CopyFile(f.full, dst, false);
+      done.push(f.name); sent++; Ux.push(u); put[dst.toLowerCase()] = 1; dirs[it.dir.toLowerCase()] = it.dir; if (it.what != "both") keys[it.dir.toLowerCase() + "|" + f.key] = f.rv;
     } catch (e) { skip.push(f.name + " (" + (e.message || "couldn't") + ")"); } };
-  var step = function () { var t = LT.now(); while (i < n && LT.now() - t < 150) { one(items[i++]); if (busy.on) break; }
+  var step = function () { var t = LT.now(); while (i < n && LT.now() - t < 150) { one(items[i++]); if (busy.on) break; if (acc && AC.pause && sent >= AC.batch) break; }
+    if (acc && AC.pause && sent >= AC.batch && i < n && !stopNow) { sent = 0; batch++; busyShow("Pausing so Desktop Connector can keep up&hellip;", "<b>" + i + "</b> of <b>" + n + "</b> &middot; batch " + batch + " done &middot; the next batch starts in " + AC.pause + " s", "ACC: Desktop Connector is uploading the files just copied (Stop = the rest is not copied)"); window.setTimeout(step, AC.pause * 1000); return; }
     if (i < n && !stopNow) { if (LT.now() - busy.t0 > 300) { var nx = items[i].f; busyShow(V + " the files&hellip;", "<b>" + i + "</b> of <b>" + n + "</b> &middot; <b>" + done.length + "</b> done" + (skip.length ? " &middot; " + skip.length + " skipped" : ""), nx.full + (nx.size ? "  (" + size(nx.size) + ")" : "")); } window.setTimeout(step, 1); return; }
     for (; i < n; i++) if (items[i].what != "skip") skip.push(items[i].f.name + " (stopped)");
     WORK = false; busyHide(); finish(); };
@@ -555,11 +567,15 @@ function run() { if (!PLAN || WORK) return; var mv = PLAN.op == "move", done = [
   PLAN = null; drawPlan(); SEL = {}; SELR = {};
   if (mv || isHere()) read(); else draw();
   var msg = done.length + " file(s) " + (mv ? "moved" : "copied") + " into " + (fso.GetFileName(root) || root) + (nSup ? ", " + nSup + " old revision(s) to _Superseded" : "") + (skip.length ? ", " + skip.length + " skipped" : ""); LT.toast(msg);
-  if (skip.length) alert(msg + "\n\nSkipped:\n" + skip.slice(0, 15).join("\n") + (skip.length > 15 ? "\n..." : "")); };
+  if (skip.length) alert(msg + "\n\nSkipped:\n" + skip.slice(0, 15).join("\n") + (skip.length > 15 ? "\n..." : ""));
+  if (acc && done.length) alert("\u2601 " + done.length + " file(s) went into ACC.\n\nDesktop Connector now uploads them. Wait for the green ticks before you move, rename or open them - and before you shut the PC down."); };
   step(); }
-function undo() { if (WORK) return; var Ux = cfg.last || [], n = 0; if (!Ux.length) return; if (!confirm("Undo the last run (" + Ux.length + " file(s))?\n\nMoved files go back, copies are removed, replaced files and old revisions come back.")) return;
+function undo() { if (WORK) return; var Ux = cfg.last || [], n = 0; if (!Ux.length) return; var inAcc = false, nc = 0; for (var a = 0; a < Ux.length; a++) { var ua = Ux[a] instanceof Array ? { to: Ux[a][1] } : Ux[a]; if (ua.to && LT.isAcc(ua.to)) { inAcc = true; if (ua.op == "copy" && !ua.ver) nc++; } }
+  if (inAcc) { if (!LT.accGuard([cfg.dest], "UNDO the last run", Ux.length, (nc ? "\u26A0 The " + nc + " copied file(s) are DELETED from ACC (they go to ACC's Deleted items). " : "") + "Files that got a new version get the old one copied back (one more version).")) return; }
+  else if (!confirm("Undo the last run (" + Ux.length + " file(s))?\n\nMoved files go back, copies are removed, replaced files and old revisions come back.")) return;
   for (var i = Ux.length - 1; i >= 0; i--) { var u = Ux[i]; if (u instanceof Array) u = { op: cfg.lastMove ? "move" : "copy", from: u[0], to: u[1] };   /* (a run from before) */
-    try { if (u.op == "move") { if (fso.FileExists(u.to) && !fso.FileExists(u.from)) fso.MoveFile(u.to, u.from); } else if (u.op == "copy" && fso.FileExists(u.to)) fso.DeleteFile(u.to, true);
+    try { if (u.ver) { if (u.op == "move" && !fso.FileExists(u.from) && fso.FileExists(u.to)) fso.CopyFile(u.to, u.from, false); if (fso.FileExists(u.ver)) fso.CopyFile(u.ver, u.to, true); }
+      else if (u.op == "move") { if (fso.FileExists(u.to) && !fso.FileExists(u.from)) fso.MoveFile(u.to, u.from); } else if (u.op == "copy" && fso.FileExists(u.to)) fso.DeleteFile(u.to, true);
       if (u.old && fso.FileExists(u.old) && !fso.FileExists(u.to)) fso.MoveFile(u.old, u.to);
       var S = u.sups || []; for (var k = 0; k < S.length; k++) if (fso.FileExists(S[k][1]) && !fso.FileExists(S[k][0])) fso.MoveFile(S[k][1], S[k][0]); n++; } catch (e) { } }
   var M = (cfg.made || []).slice(0).sort(function (a, b) { return b.length - a.length; }); for (var j = 0; j < M.length; j++) try { var fo = fso.GetFolder(M[j]); if (!fo.Files.Count && !fo.SubFolders.Count) fso.DeleteFolder(M[j], true); } catch (e2) { }

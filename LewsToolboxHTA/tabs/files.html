@@ -322,6 +322,7 @@ function run() {
     "\n\n" + sample.join("\n") + (todo.length > 8 ? "\n  … and " + (todo.length - 8) + " more" : "") +
     (warn ? "\n\n! " + warn + " with a warning (e.g. file ending changed)" : "") + (bad ? "\nx " + bad + " with problems will be SKIPPED" : "") +
     "\n\nNothing is overwritten. You can Undo this run afterwards.\n\nGo ahead?";
+  if (!LT.accGuard([m == "rename" ? folder : dest, folder], (m == "copy" ? "copying" : m == "move" ? "moving" : "renaming") + " files", todo.length)) return;
   if (!confirm(msg)) return;
   var batch = { when: stampNow(), kind: m, source: folder, dest: m == "rename" ? folder : dest, undone: false, ops: [] }, errors = [];
   var jobs = []; for (var j = 0; j < todo.length; j++) jobs.push({ full: todo[j].full, target: todo[j].target, size: todo[j].size });
@@ -387,6 +388,7 @@ function undo() {
   for (var i = h.batches.length - 1; i >= 0; i--) if (!h.batches[i].undone) { b = h.batches[i]; break; }
   if (!b) { alert("Nothing to undo."); return; }
   var what = b.kind == "copy" ? "send the " + b.ops.length + " COPIES to the Recycle Bin (your originals are not touched)" : b.kind == "move" ? "move " + b.ops.length + " file(s) back to where they were" : "rename " + b.ops.length + " file(s) back to their old names";
+  if (!LT.accGuard([b.dest, b.source], "undoing the last " + b.kind + (b.kind == "copy" ? " (the copies are DELETED)" : ""), b.ops.length)) return;
   if (!confirm("Undo the " + b.kind + " from " + b.when + "?\n\nThis will " + what + ".\nFiles changed since then are left alone.")) return;
   var done = 0, skipped = [];
   for (var k = b.ops.length - 1; k >= 0; k--) {

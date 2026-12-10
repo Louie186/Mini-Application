@@ -144,6 +144,7 @@ function render() {
 
 /* ---------- file them: old revisions to Superseded, then copy / move; every step is noted for Undo ---------- */
 function go() {
+  var ad = []; for (var a0 = 0; a0 < items.length; a0++) if (!items[a0].block && items[a0].on) ad.push(items[a0].dest); if (!LT.accGuard(ad, "filing the files into it", ad.length)) return;
   var ops = [], done = [], errs = [], dirs = {};
   for (var i = 0; i < items.length; i++) { var it = items[i]; if (it.block || !it.on) continue;
     try { LT.mkdirs(it.dest); var to = it.dest + "\\" + it.newName; if (fso.FileExists(to)) throw new Error("already there");
@@ -161,6 +162,7 @@ function go() {
 }
 function undo() {
   var L = store.last; if (!L || !L.ops || !L.ops.length) return; var bad = 0;
+  var ad = []; for (var a0 = 0; a0 < L.ops.length; a0++) ad.push(L.ops[a0].to); if (!LT.accGuard(ad, "undoing the last filing (copies are DELETED, moved files go back)", L.ops.length)) return;
   for (var i = L.ops.length - 1; i >= 0; i--) { var o = L.ops[i];
     try { if (o.op == "copy") { if (fso.FileExists(o.to)) fso.DeleteFile(o.to, true); } else if (fso.FileExists(o.to) && !fso.FileExists(o.from)) { LT.mkdirs(fso.GetParentFolderName(o.from)); fso.MoveFile(o.to, o.from); } else bad++; } catch (e) { bad++; } }
   LT.diaryAdd("file", "Smart Inbox: undid the last run (" + L.n + " file" + (L.n == 1 ? "" : "s") + " put back)");

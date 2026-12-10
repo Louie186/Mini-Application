@@ -49,6 +49,10 @@ scrambling) and fails if any of them appears.
 - **Folders the user chooses:** task folders, transmittal folders, copies of drawings, and exports (Excel, CSV, HTML).
 - **One icon file:** `C:\Users\Public\Documents\LewsToolbox\LewsToolbox.ico` (a copy of its own icon, for the taskbar).
 - **Nothing** in system folders, Program Files or the registry. There are no temporary scripts.
+- **ACC (Autodesk Desktop Connector) folders:** the Toolbox never talks to ACC or Autodesk servers. When the user copies into a
+  Desktop Connector folder it is a plain Windows file copy; Desktop Connector does the upload. In those folders the Toolbox asks first,
+  never makes "(2)" duplicate copies, copies over a same-name file so ACC keeps a new version, skips paths over 240 characters and file
+  types Desktop Connector won't upload, and copies in batches with a pause (Settings › ACC folders).
 
 ## Things that run by themselves
 

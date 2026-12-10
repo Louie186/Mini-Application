@@ -351,20 +351,25 @@ var COPYING = false;
 function copyTo() { if (COPYING || scanning) return; if (!shown.length) { alert("Find something first - the files shown below are the ones copied."); return; }
   var dest = LT.pickFolder("Copy the " + picked().length + (nSel() ? " picked" : "") + " file(s) into which folder? (not inside a folder you search)"); if (!dest) return;
   for (var r = 0; r < cfg.roots.length; r++) if (inside(dest, cfg.roots[r])) { alert("That folder is inside a folder you search:\n" + cfg.roots[r] + "\n\nFind keeps those folders untouched (company library / history).\nPick a folder of your own, outside them."); return; }
-  var L = picked(); if (!confirm("Copy " + L.length + " file(s) into\n" + dest + "?\n\nOnly copies: the folders you search are not changed.\nA file that is already there (the same) is skipped; a different file with the same name is kept as \"... (2)\".")) return;
+  var L = picked(), acc = LT.isAcc(dest), AC = LT.accCfg(), sent = 0;
+  if (acc) { if (!LT.accGuard([dest], "copying files into it", L.length, "A file with the same name that's already there is NOT copied (no \"(2)\" copies in ACC) - use Folder Check \u203a Sort & copy to give it a new version. Files go in batches of " + AC.batch + (AC.pause ? " with a " + AC.pause + " s pause between" : "") + ".")) return; }
+  else if (!confirm("Copy " + L.length + " file(s) into\n" + dest + "?\n\nOnly copies: the folders you search are not changed.\nA file that is already there (the same) is skipped; a different file with the same name is kept as \"... (2)\".")) return;
   cfg.copyTo = dest; save(); COPYING = true; stopNow = false; busy.t0 = LT.now(); var t0 = busy.t0, i = 0, done = [], same = [], bad = [], log = [["Done", "From", "To"]];
   var one = function (x) { var src = x.real || x.full, nm = x.rec.n, to = dest + "\\" + nm;
     try { if (!fso.FileExists(src)) { bad.push(nm + " (not there any more)"); log.push(["skipped - not there", src, ""]); return; }
-      if (fso.FileExists(to)) { var a = fso.GetFile(src), b = fso.GetFile(to); if (+a.Size == +b.Size && Math.abs(+new Date(a.DateLastModified) - +new Date(b.DateLastModified)) < 3000) { same.push(nm); log.push(["skipped - already there", src, to]); return; } to = freeName(dest, nm); }
+      if (fso.FileExists(to)) { var a = fso.GetFile(src), b = fso.GetFile(to); if (+a.Size == +b.Size && Math.abs(+new Date(a.DateLastModified) - +new Date(b.DateLastModified)) < 3000) { same.push(nm); log.push(["skipped - already there", src, to]); return; } if (acc) { bad.push(nm + " (same name already in ACC - not copied)"); log.push(["skipped - same name already in ACC", src, to]); return; } to = freeName(dest, nm); }
+      var aw = acc ? LT.accBlocked(nm) || LT.accLong(to) : ""; if (aw) { bad.push(nm + " (" + aw + ")"); log.push(["skipped - " + aw, src, to]); return; }
       for (var rr = 0; rr < cfg.roots.length; rr++) if (inside(to, cfg.roots[rr])) { bad.push(nm + " (would land in a searched folder - not copied)"); log.push(["skipped - inside a searched folder", src, to]); return; }   /* safety net: never write into a searched folder */
       if (to.length >= 260) { bad.push(nm + " (path too long)"); log.push(["skipped - path too long", src, to]); return; }
-      fso.CopyFile(src, to, false); done.push(to); log.push(["copied", src, to]); } catch (e) { bad.push(nm + " (" + (e.message || "couldn't copy") + ")"); log.push(["skipped - " + (e.message || "error"), src, to]); } };
-  var step = function () { var t = LT.now(); while (i < L.length && LT.now() - t < 150) { one(L[i++]); if ($("busy").style.display == "block") break; }
+      fso.CopyFile(src, to, false); done.push(to); sent++; log.push(["copied", src, to]); } catch (e) { bad.push(nm + " (" + (e.message || "couldn't copy") + ")"); log.push(["skipped - " + (e.message || "error"), src, to]); } };
+  var step = function () { var t = LT.now(); while (i < L.length && LT.now() - t < 150) { one(L[i++]); if ($("busy").style.display == "block") break; if (acc && AC.pause && sent >= AC.batch) break; }
+    if (acc && AC.pause && sent >= AC.batch && i < L.length && !stopNow) { sent = 0; busyShow("Pausing so Desktop Connector can keep up&hellip;", "<b>" + i + "</b> of <b>" + L.length + "</b> &middot; <b>" + done.length + "</b> copied &middot; the next batch starts in " + AC.pause + " s", "ACC: Desktop Connector is uploading the files just copied (Stop = the rest is not copied)"); window.setTimeout(step, AC.pause * 1000); return; }
     if (i < L.length && !stopNow) { if (LT.now() - t0 > 300) { var nx = L[i]; busyShow("Copying the files&hellip;", "<b>" + i + "</b> of <b>" + L.length + "</b> &middot; <b>" + done.length + "</b> copied" + (same.length ? " &middot; " + same.length + " already there" : "") + (bad.length ? " &middot; " + bad.length + " skipped" : ""), (nx.real || nx.full) + (nx.rec.sz ? "  (" + size(nx.rec.sz) + ")" : "")); } window.setTimeout(step, 1); return; }
     var left = L.length - i; COPYING = false; busyHide();
     try { LT.mkdirs(LT.exportsDir()); LT.writeCsv(LT.exportsDir() + "\\Find copied_" + LT.stamp() + ".csv", log); } catch (e2) { }
     var msg = done.length + " file(s) copied into " + (fso.GetFileName(dest) || dest) + (same.length ? ", " + same.length + " already there" : "") + (bad.length ? ", " + bad.length + " skipped" : "") + (left ? ", stopped - " + left + " not copied" : ""); LT.toast(msg);
     if (bad.length) alert(msg + "\n\nSkipped:\n" + bad.slice(0, 15).join("\n") + (bad.length > 15 ? "\n..." : ""));
+    if (acc && done.length) alert("\u2601 " + done.length + " file(s) went into ACC.\n\nDesktop Connector now uploads them. Wait for the green ticks before you move, rename or open them.");
     if ((done.length || same.length) && confirm(msg + "\n\nSort them now in Folder Check \u203a Sort & copy?")) { try { var m = LT.main(); if (m) m.send("check", "groups-copy", dest); } catch (e3) { } } };
   step(); }
 

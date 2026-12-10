@@ -427,6 +427,7 @@ function fixNames() {
   if (!R) return; var todo = []; for (var i = 0; i < R.rows.length; i++) for (var k = 0; k < R.rows[i].near.length; k++) todo.push(R.rows[i].near[k]);
   if (!todo.length) { alert("No incorrect names to fix."); return; }
   var l = []; for (var j = 0; j < todo.length && j < 15; j++) l.push(todo[j].name + "  \u2192  " + fixName(todo[j]));
+  if (!LT.accGuard([todo[0].full, cfg.f2], "renaming files", todo.length)) return;
   if (!confirm("Rename " + todo.length + " file(s) to the drawing number?\n\n" + l.join("\n") + (todo.length > 15 ? "\n..." : "") + "\n\n(The revision stays as it is: added only when the old name had one.)")) return;
   var n = 0, errs = [];
   for (var t = 0; t < todo.length; t++) { var f = todo[t], to = f.dir + "\\" + fixName(f);
@@ -440,6 +441,7 @@ function collect() {
   var todo = []; for (var i = 0; i < R.rows.length; i++) if (R.rows[i].lv && R.rows[i].collect) for (var k = 0; k < R.rows[i].collect.length; k++) todo.push(R.rows[i].collect[k]);
   if (!todo.length) { alert("Nothing to collect - Folder 1 has nothing that Folder 2 is missing."); return; }
   var names = []; for (var j = 0; j < todo.length && j < 15; j++) names.push(todo[j].name);
+  if (!LT.accGuard([cfg.f2], "copying files into it (Collect)", todo.length)) return;
   if (!confirm("Copy " + todo.length + " file(s) from Folder 1 into " + cfg.f2 + " (same subfolders)?\n\n" + names.join("\n") + (todo.length > 15 ? "\n..." : ""))) return;
   var n = 0, errs = [];
   for (var t = 0; t < todo.length; t++) { var f = todo[t], dir = cfg.f2 + (f.rel ? "\\" + f.rel : ""), to = dir + "\\" + f.name;
@@ -450,6 +452,7 @@ function collect() {
 function moveOld() {
   if (!R) return; var todo = []; for (var i = 0; i < R.rows.length; i++) for (var k = 0; k < R.rows[i].old.length; k++) todo.push(R.rows[i].old[k]);
   if (!todo.length) { alert("No older revisions in Folder 2."); return; }
+  if (!LT.accGuard([cfg.f2, todo[0].full], "moving older revisions into _Superseded", todo.length)) return;
   if (!confirm("Move " + todo.length + " older revision file(s) out of Folder 2 into  _Superseded ?")) return;
   var n = 0;
   for (var t = 0; t < todo.length; t++) { try { var dir = (todo[t].root || cfg.f2) + "\\_Superseded"; LT.mkdirs(dir); var to = dir + "\\" + todo[t].name; if (!fso.FileExists(to)) { fso.MoveFile(todo[t].full, to); n++; } } catch (e) { } }

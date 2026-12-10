@@ -43,6 +43,12 @@
   <button class="btn small" id="bRepNow">Make it now</button>
   <div class="muted">Saved in <b>exports\Weekly reports</b> (a page + text). The bell and Home tell you when it's ready &ndash; open it or copy it into an email. If the Toolbox isn't open that day, it's made the next time it opens that week.</div>
 
+  <div class="h">&#9729; ACC folders (Autodesk Desktop Connector)</div>
+  <div class="muted">Anything the Toolbox does in an ACC folder happens in ACC for the whole team. In ACC folders the Toolbox asks first, never makes &ldquo;(2)&rdquo; copies, gives a same-name file a <b>new version</b> (Sort &amp; copy, Replace), skips paths that are too long and files ACC won't take, and copies in batches with a pause so Desktop Connector can keep up. Folders under <b>&hellip;\ACCDocs\</b>, <b>&hellip;\BIM 360\</b> and <b>&hellip;\Autodesk Docs\</b> are found by themselves.</div>
+  <div style="margin:6px 0">Copy in batches of <input type="text" id="accBatch" style="width:50px"> files, then pause <input type="text" id="accPause" style="width:40px"> seconds (0 = no pause)
+    <button class="btn small" id="bAccSave">Save</button> <button class="btn small" id="bAccList">My ACC folders&hellip;</button> <button class="btn small" id="bAccTest">Is this folder ACC?&hellip;</button></div>
+  <div class="muted" id="accInfo"></div>
+
   <div class="h">Health check</div>
   <div class="muted">Looks over your data, folders and links and tells you what needs attention &ndash; nothing is changed unless you click a fix.</div>
   <button class="btn primary" id="bHealth">&#129658; Run the health check</button> <span class="muted" id="hcSum"></span>
@@ -260,6 +266,14 @@ function health() {
   var lh = (s.launcherHome || dd) + "\\QuickLaunch-data\\library.json", lib = LT.readJson(lh, null), lm = 0, ln = 0;
   if (lib && lib.items) for (var l = 0; l < lib.items.length; l++) { var lp = lib.items[l].path || ""; if (!/^[a-z]:\\|^\\\\/i.test(lp)) continue; ln++; if (!fso.FileExists(lp) && !fso.FolderExists(lp)) lm++; }
   if (ln) add(lm ? "warn" : "ok", "Launcher", ln + " file / folder link(s)" + (lm ? " &ndash; " + lm + " not found (moved or on a drive that isn't connected)" : " &ndash; all found"));
+  // ACC (Desktop Connector): Toolbox files must not sit in a folder that syncs to ACC
+  var AC = LT.accCfg(), dlg = LT.readJson(LT.dataPath("delegate.json"), null) || {}, ab = [], at = 0;
+  for (var g2 = 0; g2 < (dlg.groups || []).length; g2++) if (dlg.groups[g2].folder && LT.isAcc(dlg.groups[g2].folder)) ab.push(dlg.groups[g2].name);
+  for (var q2 = 0; q2 < (tr.tasks || []).length; q2++) if (tr.tasks[q2].folder && LT.isAcc(tr.tasks[q2].folder)) at++;
+  var accBad = LT.isAcc(dd), accApp = LT.isAcc(app);
+  add(accBad ? "bad" : accApp || ab.length ? "warn" : "ok", "ACC folders", accBad ? "the DATA folder is in ACC (Desktop Connector): the Toolbox saves there all the time, so it keeps uploading and can clash &ndash; move it to your PC (above)" :
+    accApp ? "the PROGRAM folder is in ACC: keep the Toolbox on your PC" : ab.length ? "Team Board folder(s) in ACC: " + LT.esc(ab.join(", ")) + " &ndash; the board file is rewritten often, which Desktop Connector handles badly; a normal network folder is better" :
+    "nothing of the Toolbox's own is in ACC &middot; batches of " + AC.batch + (AC.pause ? ", " + AC.pause + " s pause" : ", no pause") + (AC.list.length ? " &middot; " + AC.list.length + " folder(s) marked as ACC" : "") + (at ? " &middot; " + at + " task folder(s) in ACC (fine &ndash; changes there show in ACC)" : ""));
   // naming rule
   add(LT.nameRule() ? "ok" : "warn", "Naming rule", LT.nameRule() ? LT.esc(LT.nameRule().name) : "none set &ndash; Folder Check &rsaquo; Names", null);
   return out;
@@ -272,6 +286,15 @@ LT.$("bHealth").onclick = function () {
   LT.$("hcSum").innerHTML = nb ? '<span class="bad">' + nb + " problem(s)</span>" + (nw ? ", " + nw + " to look at" : "") : nw ? '<span class="warn">' + nw + " thing(s) to look at</span>" : '<span class="ok">&#10004; All healthy</span>';
 };
 LT.$("hcRes").onclick = function (e) { var b = LT.up(e.target || e.srcElement, "data-hc"); if (b) { HC[+b.getAttribute("data-hc")].fix[1](); LT.$("bHealth").onclick(); } };
+
+/* ---------- ACC folders ---------- */
+function accShow() { var c = LT.accCfg(); LT.$("accBatch").value = c.batch; LT.$("accPause").value = c.pause; LT.$("accInfo").innerHTML = c.list.length ? "Marked as ACC by you: " + LT.esc(c.list.join(" ; ")) : ""; }
+LT.$("bAccSave").onclick = function () { var c = LT.accCfg(), b = parseInt(LT.$("accBatch").value, 10), p = parseInt(LT.$("accPause").value, 10); if (!(b > 0)) { alert("Batch: a number of files, e.g. 100"); return; } if (!(p >= 0)) { alert("Pause: seconds, e.g. 20 (0 = no pause)"); return; } c.batch = b; c.pause = p; LT.accSave(c); accShow(); LT.toast("Saved"); };
+LT.$("bAccList").onclick = function () { if (LT.accEdit()) accShow(); };
+LT.$("bAccTest").onclick = function () { var f = LT.pickFolder("Pick a folder to test"); if (!f) return; var a = LT.isAcc(f);
+  if (a) alert("\u2601 Yes - the Toolbox treats this as an ACC folder:\n" + f + "\n\nIt asks first, never makes (2) copies, gives same names a new version and copies in batches.");
+  else if (confirm("Not seen as ACC:\n" + f + "\n\nIs it a Desktop Connector (ACC) folder after all? OK = mark it as ACC.")) { var c = LT.accCfg(); c.list.push(f); LT.accSave(c); accShow(); } };
+accShow();
 
 /* ---------- safe update: back up the program, copy the new one in; go back any time ---------- */
 var PROG = ["LewsToolbox.hta", "README.md"], PDIRS = ["core", "tabs"];

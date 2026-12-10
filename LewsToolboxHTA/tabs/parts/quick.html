@@ -401,10 +401,11 @@ function keepLatest() { var mv = [];
   for (var i = 0; i < M.dup.length; i++) { var G = M.dup[i].fs.slice(0); G.sort(function (a, b) { return LT.revCmp(b.rev, a.rev) || (a.copy ? 1 : 0) - (b.copy ? 1 : 0) || (a.rel < b.rel ? -1 : 1); });
     for (var j = 1; j < G.length; j++) mv.push({ from: G[j].full, to: G[j].dir + "\\_Superseded\\" + G[j].name, keep: G[0].name }); }
   if (!mv.length) return;
+  if (!LT.accGuard([mv[0].from].concat(cfg.folders), "moving older revisions into _Superseded", mv.length)) return;
   if (!confirm("Keep the latest of each duplicate, and move " + mv.length + " older file(s) into a _Superseded folder next to them?\n\n" + mv.slice(0, 8).map(function (x) { return fso.GetFileName(x.from) + "   (keeping " + x.keep + ")"; }).join("\n") + (mv.length > 8 ? "\n..." : "") + "\n\nUndo moves them back.")) return;
   var done = [], skip = []; for (var k = 0; k < mv.length; k++) { var x = mv[k]; try { if (fso.FileExists(x.to)) { skip.push(fso.GetFileName(x.from) + " (already in _Superseded)"); continue; } LT.mkdirs(fso.GetParentFolderName(x.to)); fso.MoveFile(x.from, x.to); done.push([x.from, x.to]); } catch (e) { skip.push(fso.GetFileName(x.from) + " (" + (e.message || "open somewhere?") + ")"); } }
   cfg.moved = done; save(); if (skip.length) alert("Not moved (" + skip.length + "):\n" + skip.slice(0, 12).join("\n")); LT.toast(done.length + " older file(s) moved to _Superseded"); run(); }
-function unKeep() { var L = cfg.moved || [], n = 0; if (!confirm("Move the " + L.length + " file(s) back out of _Superseded?")) return;
+function unKeep() { var L = cfg.moved || [], n = 0; if (L.length && !LT.accGuard([L[0][1]], "moving files back out of _Superseded", L.length)) return; if (!confirm("Move the " + L.length + " file(s) back out of _Superseded?")) return;
   for (var i = 0; i < L.length; i++) try { if (fso.FileExists(L[i][1]) && !fso.FileExists(L[i][0])) { fso.MoveFile(L[i][1], L[i][0]); n++; } } catch (e) { }
   cfg.moved = []; save(); LT.toast(n + " file(s) moved back"); run(); }
 

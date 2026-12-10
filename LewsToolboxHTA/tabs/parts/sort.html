@@ -400,7 +400,7 @@ function ident(a, b) { return a.size == b.size && Math.abs(a.t - b.t) < 3000; }
 /* the small tag next to a file: what happens to it */
 function tagOf(f) { if (!cfg.dest || (!sortMode() && isHere())) return null; var dir = dirFor(f); if (same(dir + "\\" + f.name, f.full)) return { c: "mu", t: "= in its folder", g: "same" };
   var r = inDir(f, dir);
-  if (r.ex) return ident(r.ex, f) ? { c: "mu", t: "= already there", g: "same" } : f.t > r.ex.t ? { c: "ok", t: "&#8679; newer than there", g: "newer" } : { c: "warn", t: "&#9888; the one there is newer", g: "look" };
+  if (r.ex) return ident(r.ex, f) ? { c: "mu", t: "= already there", g: "same" } : cfg.dest && LT.isAcc(cfg.dest) ? { c: "warn", t: "&#9729; same name in ACC &ndash; you decide", g: "look" } : f.t > r.ex.t ? { c: "ok", t: "&#8679; newer than there", g: "newer" } : { c: "warn", t: "&#9888; the one there is newer", g: "look" };
   if (r.newer.length) return { c: "warn", t: "&#9888; newer rev there (" + esc(rvs(r.newer)) + ")", g: "look" };
   if (r.olds.length && !r.even.length) return { c: "acc", t: "&#8635; replaces " + esc(rvs(r.olds)), g: "newrev" };
   if (r.even.length) return { c: "warn", t: "&#9888; there under another name", g: "look" };

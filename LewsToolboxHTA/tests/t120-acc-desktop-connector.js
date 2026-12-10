@@ -31,6 +31,7 @@ module.exports = async ({ page, out }) => {
   ok(g('10600-T1.bak')[1] == 'bad' && !g('10700-T1.dwg').length && P.it.some(x => /XXX\.pdf/.test(x[0]) && x[1] == 'bad'), '.bak and the too-long path: can\'t go (skipped); the ~$ lock file is never even read');
   ok(/too long/.test(P.l) || await s.evaluate(() => PLAN.items.some(x => /too long for ACC/.test(x.why))), 'the reason says: path too long for ACC');
   ok(await s.evaluate(() => { const it = PLAN.items.find(x => x.g == 'accver'); const o = rowOpts(it); return o.join() == 'skip,version' && !o.includes('both') && !o.includes('replace'); }), 'choices in ACC: skip / a new version – never "keep both" (… (2)) or "replace"');
+  await s.evaluate(() => { PLAN.open = { accver: 1, bad: 1, look: 1 }; drawPlan(); }); await page.screenshot({ path: out + '/t120-plan.png' });
   await s.evaluate(() => { const it = PLAN.items.find(x => x.g == 'accver'); it.what = 'version'; it.chosen = true; drawPlan(); });
   await s.click('#plRun');
   ok(await s.evaluate(() => /ACC folder \(Autodesk Desktop Connector\)/.test(window.__asked[0] || '') && /whole team/.test(window.__asked[0]) && /green ticks/.test(window.__asked[0])), 'Run asks first: ☁ ACC folder, happens for the whole team, wait for green ticks');

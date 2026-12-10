@@ -890,8 +890,12 @@ var LT = (function () {
     return o; };
 
   /* ---------- version + "What's new" (shown once after an update; newest first) ---------- */
-  L.VERSION = "2026.12.60";
+  L.VERSION = "2026.12.61";
   L.WHATS_NEW = [
+    { v: "2026.12.61", items: [
+      "\u21c4 Sort & copy: pick some files in From (click, Ctrl, Shift, or a drawing line) and Into shows only where those go - e.g. only the 1BRA folder; the bars count only them and the big button copies only them. Nothing picked = the whole folder, as before. 'show all folders' / Esc to go back.",
+      "Picking files inside the Into folders doesn't change what's shown; the check before Run and the ACC safety steps are the same."
+    ] },
     { v: "2026.12.60", items: [
       "\u2601 ACC folders (Autodesk Desktop Connector): before anything changes in an ACC folder the Toolbox asks first - it happens in ACC for the whole team (Sort & copy, Find, Quick check, Check, Superseded, Names, Replace, Bulk Files, Smart Inbox).",
       "Sort & copy into ACC: a same name is never \"keep both\" (\u2026 (2)) or \"replace\" - you choose skip or a NEW VERSION (copied over it, so ACC keeps its history). ACC dates can't be trusted, so you decide. Paths over 240 characters and files ACC won't take (.bak, ~$ lock files\u2026) are skipped. Files go in batches with a pause so Desktop Connector can keep up. Undo says the copies are deleted from ACC.",

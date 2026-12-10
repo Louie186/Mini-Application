@@ -32,6 +32,7 @@ module.exports = async ({ page, out }) => {
   await s.check('#latest'); await page.waitForTimeout(150);
   ok(await s.evaluate(() => { const x = [...document.querySelectorAll('#fromL [data-dk]')].find(e => /30110/.test(e.innerText)); return /3 revs/.test(x.innerText) && /3 files/.test(x.innerText); }), 'latest revision only: still "3 revs" (all in the folder), 3 files (the latest of each type)');
   await s.uncheck('#latest'); await page.waitForTimeout(100);
+  await s.evaluate(() => { SEL = {}; paintSel(); }); await page.waitForTimeout(100);   // nothing picked = the whole folder (picks only project their own folders)
   // progress, plain (no sorting): against the drawings in From
   ok(await s.evaluate(() => /The drawings in From/.test($('bTgt').innerText) && /1\/4/.test($('pgTop').innerText) && /still to come/.test($('pgTop').innerText) && /1\/4<\/b> of your list/.test($('intoF').innerHTML)), 'no list: progress against the drawings in From - 1/4 already in IFC (30120 is in IFC\\1BRA)');
   // against My set, sorted by Typology

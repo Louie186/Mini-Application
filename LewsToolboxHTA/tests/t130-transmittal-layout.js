@@ -22,6 +22,7 @@ module.exports = async ({ page, out }) => {
   ok(await f.evaluate(() => /TR-004/.test($('tnPrev').innerText) && /Documents\s*4/.test($('tnPrev').innerText) && /A-104/.test($('tnPrev').innerText)), 'Preview: next number, 4 documents, the list');
   await f.fill('#hTo', 'Client'); await f.dispatchEvent('#hTo', 'change');
   ok(await f.evaluate(() => /To\s*Client/.test($('tnPrev').innerText)), 'Preview follows To');
+  await f.fill('#hTo', ''); await f.dispatchEvent('#hTo', 'change');   // same rev sent to anyone (A-102 P02 went to the Consultant)
   await f.evaluate(() => { var a = $('dropSame2') || $('dropSame'); if (a) a.click(); });
   ok(await f.evaluate(() => docs.length <= 3 && !docs.some(d => d.number == 'A-102' && d.rev == 'P02') ), 'leave out = the already-sent one gone');
   await f.click('[data-tv="hist"]'); ok(await f.evaluate(() => getComputedStyle($('tnBody')).display == 'none' && getComputedStyle($('trHead')).display != 'none'), 'History: the new body hides, the header stays');

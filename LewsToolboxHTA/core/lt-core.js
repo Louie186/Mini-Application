@@ -890,8 +890,13 @@ var LT = (function () {
     return o; };
 
   /* ---------- version + "What's new" (shown once after an update; newest first) ---------- */
-  L.VERSION = "2026.12.64";
+  L.VERSION = "2026.12.65";
   L.WHATS_NEW = [
+    { v: "2026.12.65", items: [
+      "\ud83e\udded Tasks \u203a Task manager (new view): one task in detail - steps on the left (1 the task: must finish by, my hours a day \u00b7 2 items & time \u00b7 3 links \u00b7 4 plan), the items in levels with green/red bars (2/3 \u00b7 67%, hours, late), the next work days with hours / my hours.",
+      "Levels: Group (e.g. a model) \u203a Person / Model / Tower / Typology. Pick rows like My sets (click, Ctrl, Shift, Ctrl+A, Esc), then S / M / L / h\u2026, Group\u2026, Done (Space), or click a day = they go there (Undo).",
+      "+ Items\u2026: paste lines 'group ; item ; hours' (tabs from Excel work too), e.g. ARC-T1 ; W07 Curtain wall ; 3."
+    ] },
     { v: "2026.12.64", items: [
       "\u23f1 Tasks \u203a Planner: time per item - pick items, then S / M / L (30m / 1h / 3h - 'sizes' to change them) or h\u2026 to type the hours. Items without a time count as M.",
       "My hours a day (per task): the bar shows the work left, 'Need 1.4h/day to finish by <due>' and 'At 2h/day \u2192 done <date>'; each day shows hours / my hours, red when it's too much.",

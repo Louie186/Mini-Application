@@ -1,6 +1,7 @@
 // Tasks: groups (drag onto a group), links (one must finish first -> on hold, release, bell), duplicates (warn, merge, keep both), the Links node view
 module.exports = async ({ page, out }) => {
   const ok = (c, w) => console.log((c ? 'PASS ' : 'FAIL ') + w);
+  await page.setViewportSize({ width: 1400, height: 900 });
   await page.click('.nb[data-k="tracker"]'); await page.waitForTimeout(500);
   const t = page.frame({ url: /tracker\.html/ });
   await t.evaluate(() => { window.confirm = () => true; window.__pr = []; window.prompt = (m, d) => window.__pr.length ? window.__pr.shift() : d; LT.saveJson(LT.dataPath('tracker.json'), { tasks: [], view: 'open' }); load(); data.view = 'open';

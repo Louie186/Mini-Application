@@ -890,8 +890,15 @@ var LT = (function () {
     return o; };
 
   /* ---------- version + "What's new" (shown once after an update; newest first) ---------- */
-  L.VERSION = "2026.12.67";
+  L.VERSION = "2026.12.68";
   L.WHATS_NEW = [
+    { v: "2026.12.68", items: [
+      "\ud83d\udccb Tasks - new layout: steps on the left (1 Add \u00b7 2 Show \u00b7 3 Groups \u00b7 4 Tools), summary chips on top (open / overdue / due this week / waiting / done this week - click = that list) and a strip to Meetings, Delegate, Transmittal and Diary.",
+      "Group by None / Group / Due / Person / Project: each group is a bar with done/total and how many are late.",
+      "Pick tasks like My sets (click, Ctrl+click, Shift+click, Ctrl+A, Esc). Two or more picked = a bar at the bottom: Done (Space), Delegate \u2192, Move to a day, Group\u2026, Transmittal \u2192.",
+      "The clicked task shows on the right: its trail (Meeting \u203a Task \u203a Delegate \u203a TR \u203a Closed), due and real finish, who, work left, what it waits for, items, notes, history, Edit and Task manager.",
+      "Task manager, Planner, Workflow, Checklist and Meetings keep the full width."
+    ] },
     { v: "2026.12.67", items: [
       "\ud83d\udcdd Tasks \u203a Meetings (new view): type or paste your notes and mark the lines ACTION: / DECISION: / INFO:. The toolbox reads them with fixed rules - no AI, nothing leaves your PC.",
       "What it read: who (@Sam or 'Sam to\u2026'), when (by Fri / by 12/12 / by 12 Dec), waits for (after: TL-003). Amber = check it (a name not in your team list, 'next week', no date) - fix the line, it reads again as you type.",

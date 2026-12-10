@@ -53,5 +53,6 @@ module.exports = async ({ page, out }) => {
   const h = await c.evaluate(() => exportHtml(T.items, { cons: { lvl: 'lv', com: 'ID Comment', resp: 'STR Response' } }));
   const ht = await page.evaluate(k => top.__mockFs.files[k.toLowerCase()].text, h);
   ok(/<td class="lv">LEVEL 03<\/td><td>ID Comment<\/td><td>Image<\/td><td>STR Response<\/td><td>Image<\/td>/.test(ht) && /AKALA 1/.test(ht), 'HTML page in the same layout (level row, headings, project)');
+  { require('fs').writeFileSync(out + '/t122-consultant.html', ht); const pg = await page.context().newPage(); await pg.setViewportSize({ width: 1200, height: 700 }); await pg.goto('file://' + out + '/t122-consultant.html'); await pg.screenshot({ path: out + '/t122-consultant.png' }); await pg.close(); }
   await c.evaluate(() => { $('sndL1').checked = true; }); await c.click('#bExp'); await page.waitForTimeout(150); await page.screenshot({ path: out + '/t122-dialog.png' });
 };

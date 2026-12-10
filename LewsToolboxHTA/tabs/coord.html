@@ -47,6 +47,7 @@
 #log .card{width:900px}#logL{max-height:420px;overflow:auto}
 #logL td{padding:4px 8px;vertical-align:top}
 #snd .card{width:520px}.sdl{font-weight:600;font-size:.9em;margin:10px 0 4px}#sndWhich label{display:block;padding:2px 0}#sndWhich input{height:auto}
+.rimg{position:absolute;right:4px;bottom:4px;width:64px;height:48px;overflow:hidden;cursor:pointer;border:1px solid #bbb;background:#fff}.rimg img{width:100%}#ct td{position:relative}
 .crz{position:absolute;right:-3px;top:0;bottom:0;width:7px;cursor:col-resize;z-index:2}body.crzing,body.crzing *{cursor:col-resize!important;-ms-user-select:none;user-select:none}
 </style>
 <script src="../core/lt-core.js"></script>
@@ -66,6 +67,7 @@
     <button class="btn" id="bCol" title="Another column (Responsible, Discipline, Status...)">+ Column &#9662;</button>
     <button class="btn primary" id="bExp" title="Pick who it's to and why, then export (Excel or HTML)">&#128228; Export and send...</button>
     <button class="btn" id="bLog" title="What you sent, to whom, when">&#128220; Sent log</button>
+    <button class="btn" id="bRep" title="Their filled-in Excel: the responses (and their pictures) come back into this tracker - their file is only read, never changed">&#128229; Read their replies...</button>
     <span class="lbl muted small" id="sum"></span>
   </div>
   <div id="paste" title="Click here, then Ctrl+V">&#128248; <b>Win+Shift+S</b> to snip the issue, then <b>Ctrl+V</b> here &ndash; it becomes a new row with the picture. <span class="muted">Click a row first to put the picture into that row instead.</span></div>
@@ -80,6 +82,8 @@
   <input type="text" id="sndPurX" style="width:100%;display:none;margin-top:6px" placeholder="The purpose">
   <div class="sdl">Note <span class="muted">(optional - goes on the file)</span></div><input type="text" id="sndNote" style="width:100%" placeholder="e.g. please reply by Thursday">
   <div class="sdl">Format</div><label class="lbl"><input type="radio" name="sndF" id="sndX" checked style="height:auto"> Excel &ndash; pictures in the cells, they type their response</label><br><label class="lbl"><input type="radio" name="sndF" id="sndH" style="height:auto"> HTML page &ndash; any PC, print to PDF</label>
+  <div class="sdl">Layout <span class="muted">(Excel / HTML)</span></div><label class="lbl"><input type="radio" name="sndL" id="sndL0" checked style="height:auto"> Ours &ndash; No. &middot; Issue snap &middot; your columns</label><br><label class="lbl"><input type="radio" name="sndL" id="sndL1" style="height:auto"> Consultant &ndash; Location &middot; Comment &middot; Image &middot; Response &middot; Image, grey level rows</label>
+  <div id="sndCons" style="display:none;padding:2px 0 0 22px"><span class="lbl small">Grey level rows from:</span><select id="sndLvl" style="margin:0 8px 6px 0"></select><br><span class="lbl small">Headings:</span><input type="text" id="sndCom" style="width:130px;margin:0 6px 6px 0" title="The comment column, e.g. ID Comment"><input type="text" id="sndResp" style="width:150px;margin:0 0 6px 0" title="The response column, e.g. STR Response"></div>
   <div class="acts"><span class="lbl small muted" id="sndHint"></span><span class="sp"></span><button class="btn" id="sndNo">Cancel</button><button class="btn primary" id="sndOk" disabled>Export and log</button></div>
 </div></div>
 <div class="ov" id="log"><div class="card">
@@ -141,9 +145,9 @@ function draw() { $("trSel").innerHTML = trOpts(); $("trProj").value = T ? T.pro
   var C = T.cols, h = ['<table class="grid nofit nonum" id="ct" style="width:' + tableW() + 'px"><colgroup><col style="width:' + NO_W + 'px"><col style="width:' + SNAP_W + 'px">'];
   for (var i = 0; i < C.length; i++) h.push('<col data-cw="' + i + '" style="width:' + colW(C[i]) + 'px">'); h.push('<col style="width:' + X_W + 'px"></colgroup><tr><th>No.</th><th>Issue snap</th>');
   for (var j = 0; j < C.length; j++) h.push('<th title="&#9662;: rename, move, delete - drag the right edge to make it wider / narrower">' + esc(C[j].name) + '<span class="cm" data-cm="' + j + '">&#9662;</span><span class="crz" data-crz="' + j + '"></span></th>'); h.push("<th></th></tr>");
-  var nS = 0; for (var k = 0; k < T.items.length; k++) { var it = T.items[k]; if ((it.sent || []).length) nS++;
+  var nS = 0, rc0 = respCol(); for (var k = 0; k < T.items.length; k++) { var it = T.items[k]; if ((it.sent || []).length) nS++;
     h.push('<tr data-i="' + esc(it.id) + '"' + (SEL[it.id] ? ' class="on"' : "") + '><td class="no">' + it.no + sentText(it) + '</td><td class="sn"><div class="snap' + (it.img ? " has" : "") + '" data-snap="' + esc(it.id) + '" title="' + (it.img ? "Click: see it big - right-click: replace / remove" : "Click this row, then Ctrl+V") + '">' + (it.img ? '<img src="' + esc(picSrc(it)) + '">' : '<span class="muted">Click, then Ctrl+V<br>to put the snip here</span>') + "</div></td>");
-    for (var q = 0; q < C.length; q++) h.push('<td><textarea data-c="' + esc(C[q].id) + '" placeholder="' + esc(C[q].name) + '">' + esc((it.v || {})[C[q].id] || "") + "</textarea></td>");
+    for (var q = 0; q < C.length; q++) h.push('<td><textarea data-c="' + esc(C[q].id) + '" placeholder="' + esc(C[q].name) + '">' + esc((it.v || {})[C[q].id] || "") + "</textarea>" + (it.rimg && C[q].id == rc0 ? '<div class="rimg" data-rimg="' + esc(it.id) + '" title="Their picture - click to see it big"><img src="file:///' + esc(it.rimg.file.replace(/\\/g, "/").replace(/#/g, "%23")) + '"></div>' : "") + "</td>");
     h.push('<td style="padding:6px 4px;text-align:center"><span class="rx" data-rx="' + esc(it.id) + '" title="Delete this item">&#10005;</span></td></tr>'); }
   h.push("</table>"); $("list").innerHTML = h.join("");
   sumLine(); }
@@ -161,6 +165,7 @@ $("list").onclick = function (e) { e = e || window.event; var t = e.target || e.
   if (rx) { var it = itemOf(rx.getAttribute("data-rx")); if (it && confirm("Delete item " + it.no + "?")) { T.items.splice(T.items.indexOf(it), 1); save(); draw(); } return; }
   if (cm) { colMenu(+cm.getAttribute("data-cm"), e.clientX, e.clientY); return; }
   if (sn) { var it2 = itemOf(sn.getAttribute("data-snap")); if (it2 && it2.img) { bigOpen(picSrc(it2)); return; } }
+  var ri = LT.up(t, "data-rimg"); if (ri) { var it3 = itemOf(ri.getAttribute("data-rimg")); if (it3 && it3.rimg) { bigOpen("file:///" + it3.rimg.file.replace(/\\/g, "/").replace(/#/g, "%23")); return; } }
   if (tr) { var id = tr.getAttribute("data-i"), pos = -1; for (var p = 0; p < T.items.length; p++) if (T.items[p].id == id) pos = p; SELI = id;
     if (!typing(t)) {   /* pick rows like My sets: click = this one, Ctrl+click = add / take off, Shift+click = all in between */
       if (e.shiftKey && lastSel >= 0) { if (!e.ctrlKey) SEL = {}; for (var q = Math.min(lastSel, pos); q <= Math.max(lastSel, pos); q++) SEL[T.items[q].id] = 1; }
@@ -262,7 +267,7 @@ function clipPaste(ws, cell, it) { var box = $("clipBox"), im = box.querySelecto
     var t = LT.now(); while (LT.now() - t < 250) { }   /* a short breath before trying again */ }
   throw new Error(last); }
 var clipErr = "";
-function exportExcel(list, M) { M = M || {}; toFiles(T); clipErr = ""; var C = T.cols, R = rowsOf(list), out = LT.xlBase(LT.exportsDir() + "\\" + baseName(M), 5) + ".xlsx", xl = null, stage = "start", wb = null, noPic = 0, H0 = M.to ? 6 : 4; LT.mkdirs(LT.exportsDir());
+function exportExcel(list, M) { M = M || {}; if (M.cons) return exportExcelCons(list, M); toFiles(T); clipErr = ""; var C = T.cols, R = rowsOf(list), out = LT.xlBase(LT.exportsDir() + "\\" + baseName(M), 5) + ".xlsx", xl = null, stage = "start", wb = null, noPic = 0, H0 = M.to ? 6 : 4; LT.mkdirs(LT.exportsDir());
   try { xl = new ActiveXObject("Excel.Application"); stage = "fill"; xl.Visible = false; xl.DisplayAlerts = false; wb = xl.Workbooks.Add(); var ws = wb.Worksheets(1); ws.Name = "Coordination";
     ws.Cells(1, 1).Value = typeTag(T) + T.name; ws.Cells(1, 1).Font.Bold = true; ws.Cells(1, 1).Font.Size = 14; ws.Cells(2, 1).Value = metaLine(M, R.length);
     if (M.to) { ws.Cells(3, 1).Value = "To: " + M.to; ws.Cells(4, 1).Value = "Purpose: " + M.purpose + (M.note ? "  -  " + M.note : ""); ws.Range(ws.Cells(3, 1), ws.Cells(4, 1)).Font.Bold = true; }
@@ -287,7 +292,7 @@ function exportExcel(list, M) { M = M || {}; toFiles(T); clipErr = ""; var C = T
   finally { try { if (wb) wb.Close(false); } catch (e2) { } try { if (xl) xl.Quit(); } catch (e3) { } }
   if (!out) return ""; if (noPic) alert(noPic + " picture(s) couldn't be put in the Excel. The HTML page has them - or save the snip as a file (Snipping Tool > Save) and right-click the picture > A picture file...\n\nWhat this PC said (please send this to Lew's Toolbox support):\n" + (LT.lastBinErr || []).join("\n") + (clipErr ? "\nclipboard: " + clipErr : ""));
   try { LT.open(out); } catch (e4) { } return out; }
-function exportHtml(list, M) { M = M || {}; var C = T.cols, R = rowsOf(list), dir = LT.exportsDir() + "\\" + baseName(M), out = dir + "\\" + LT.safeName(T.name) + ".html"; LT.mkdirs(dir + "\\pictures");
+function exportHtml(list, M) { M = M || {}; if (M.cons) return exportHtmlCons(list, M); var C = T.cols, R = rowsOf(list), dir = LT.exportsDir() + "\\" + baseName(M), out = dir + "\\" + LT.safeName(T.name) + ".html"; LT.mkdirs(dir + "\\pictures");
   var h = ['<!DOCTYPE html><html><head><meta charset="utf-8"><title>' + esc(T.name) + "</title><style>body{font-family:Segoe UI,Arial,sans-serif;font-size:10.5pt;color:#1c1713;margin:26px 30px}h1{font-size:17pt;margin:0}.s{color:#777;margin:4px 0 16px}" +
     "table{border-collapse:collapse;width:100%}th{background:#5b3e7e;color:#fff;text-align:left;padding:7px 8px;font-size:9.5pt}td{border:1px solid #ddd;padding:7px 8px;vertical-align:top;white-space:pre-wrap}td.n{font-weight:bold;width:34px}td.p{width:300px}td.p img{max-width:300px;max-height:220px}" +
     ".to{margin:0 0 14px;padding:8px 12px;background:#f4f0f8;border-left:4px solid #5b3e7e}@media print{body{margin:10mm}tr{page-break-inside:avoid}}</style></head><body><h1>" + esc(typeTag(T) + T.name) + '</h1><div class="s">' + esc(metaLine(M, R.length)) + "</div>" +
@@ -297,6 +302,81 @@ function exportHtml(list, M) { M = M || {}; var C = T.cols, R = rowsOf(list), di
     if (it.img && it.img.data) src = it.img.data; else if (it.img && it.img.file && fso.FileExists(it.img.file)) { var nm = "item-" + it.no + it.img.file.substring(it.img.file.lastIndexOf(".")); try { fso.CopyFile(it.img.file, dir + "\\pictures\\" + nm, true); src = "pictures/" + nm; } catch (e) { } }
     h.push('<tr><td class="n">' + it.no + '</td><td class="p">' + (src ? '<img src="' + esc(src) + '">' : "") + "</td>"); for (var q = 1; q < R[i].cells.length; q++) h.push("<td>" + esc(R[i].cells[q]) + "</td>"); h.push("</tr>"); }
   h.push("</table></body></html>"); LT.writeText(out, h.join("")); try { LT.open(out); } catch (e2) { } return out; }
+/* ---------- the "Consultant" layout (as the trackers other teams send): project | title on top; Location · Comment · Image · Response · Image;
+   grey level rows (from one of your columns); tall rows with the picture in its cell; a hidden Ref column (#no.) so their replies can be read back ---------- */
+function consCfg() { var c = data.cons || {}, lv = T.consLvl;
+  if (lv == null) { lv = ""; for (var i = 0; i < T.cols.length; i++) if (/level|floor|storey/i.test(T.cols[i].name)) { lv = T.cols[i].id; break; } }
+  return { lvl: lv, com: c.com || "Comment", resp: c.resp || ((T.type && T.type != "Other" ? T.type + " " : "") + "Response") }; }
+function respCol() { for (var i = 0; i < T.cols.length; i++) if (/response|reply|answer/i.test(T.cols[i].name)) return T.cols[i].id; return null; }
+function consGroups(L, lvl) { var g = [], by = {}; for (var i = 0; i < L.length; i++) { var it = L[i], k = lvl ? LT.trim((it.v || {})[lvl] || "") : "", key = "|" + k.toUpperCase();
+    if (!by.hasOwnProperty(key)) { by[key] = { name: k, items: [] }; g.push(by[key]); } by[key].items.push(it); } return g; }
+function picInto(ws, cell, it) { var pf = it.img && it.img.file && fso.FileExists(it.img.file) ? it.img.file : "", sh = null;
+  if (pf) sh = ws.Shapes.AddPicture(pf, 0, 1, cell.Left, cell.Top, -1, -1);
+  else if (it.img && it.img.data) { try { sh = clipPaste(ws, cell, it); } catch (ec) { clipErr = ec.message || "" + ec; } }
+  if (!sh) return false; var pad = 6; sh.LockAspectRatio = -1; var k = Math.min((cell.Width - 2 * pad) / sh.Width, (cell.Height - 2 * pad) / sh.Height); sh.Width = sh.Width * k;
+  sh.Left = cell.Left + (cell.Width - sh.Width) / 2; sh.Top = cell.Top + (cell.Height - sh.Height) / 2; sh.Placement = 1; return true; }
+function exportExcelCons(list, M) { toFiles(T); clipErr = ""; var K = M.cons, L = list || T.items, G = consGroups(L, K.lvl), rc = respCol(), out = LT.xlBase(LT.exportsDir() + "\\" + baseName(M), 5) + ".xlsx", xl = null, stage = "start", wb = null, noPic = 0; LT.mkdirs(LT.exportsDir());
+  try { xl = new ActiveXObject("Excel.Application"); stage = "fill"; xl.Visible = false; xl.DisplayAlerts = false; wb = xl.Workbooks.Add(); var ws = wb.Worksheets(1); ws.Name = "Coordination";
+    var W = [25, 31, 51, 36, 40.5], i, q; for (i = 0; i < 5; i++) ws.Columns(i + 1).ColumnWidth = W[i]; ws.Columns(6).ColumnWidth = 7;
+    ws.Cells(1, 1).Value = T.project || typeTag(T) + T.name; ws.Range(ws.Cells(1, 1), ws.Cells(2, 1)).Merge();
+    ws.Cells(1, 2).Value = (T.name || "").toUpperCase(); ws.Range(ws.Cells(1, 2), ws.Cells(1, 5)).Merge();
+    ws.Cells(2, 2).Value = metaLine(M, L.length) + (M.to ? "  -  To: " + M.to + "  -  " + M.purpose : "") + (M.note ? "  -  " + M.note : ""); ws.Range(ws.Cells(2, 2), ws.Cells(2, 5)).Merge();
+    var r = 3, heads = [], head = function (label) { var hd = [label, K.com, "Image", K.resp, "Image", "Ref"]; for (q = 0; q < hd.length; q++) ws.Cells(r, q + 1).Value = hd[q]; heads.push(r); ws.Rows(r).RowHeight = 30; r++; };
+    if (!K.lvl) head("Location");
+    for (var g = 0; g < G.length; g++) { if (K.lvl) head(G[g].name || "(no level)");
+      for (var j = 0; j < G[g].items.length; j++) { var it = G[g].items[j], v = it.v || {}; ws.Rows(r).RowHeight = 165;
+        var tx = [v.loc || "", v.desc || "", "", rc ? v[rc] || "" : "", "", "#" + it.no]; for (q = 0; q < tx.length; q++) if (tx[q] !== "") { var cl = ws.Cells(r, q + 1); cl.NumberFormat = "@"; cl.Value = tx[q]; }
+        if (it.img && !picInto(ws, ws.Cells(r, 3), it)) { ws.Cells(r, 3).Value = "(picture in the Toolbox)"; noPic++; } r++; } }
+    var last = r - 1, all = ws.Range(ws.Cells(3, 1), ws.Cells(last, 5)); all.Font.Name = "Aptos Narrow"; all.Font.Size = 11; all.WrapText = true; all.VerticalAlignment = -4108; all.Borders.LineStyle = 1; all.Borders.Color = 0;
+    ws.Range(ws.Cells(3, 1), ws.Cells(last, 1)).HorizontalAlignment = -4108; ws.Range(ws.Cells(3, 2), ws.Cells(last, 2)).HorizontalAlignment = -4131; ws.Range(ws.Cells(3, 4), ws.Cells(last, 4)).HorizontalAlignment = -4131;
+    for (i = 0; i < heads.length; i++) { var hr = ws.Range(ws.Cells(heads[i], 1), ws.Cells(heads[i], 5)); hr.Font.Bold = true; hr.HorizontalAlignment = -4108; ws.Cells(heads[i], 1).Interior.Color = 0xD0D0D0; }
+    var tt = ws.Range(ws.Cells(1, 1), ws.Cells(2, 5)); tt.Font.Name = "Aptos Narrow"; tt.HorizontalAlignment = -4108; tt.VerticalAlignment = -4108;
+    var a1 = ws.Range(ws.Cells(1, 1), ws.Cells(2, 1)); a1.Font.Bold = true; a1.Font.Size = 14; a1.WrapText = true; a1.Borders.LineStyle = 1; a1.Borders.Weight = -4138;
+    ws.Cells(1, 2).Font.Bold = true; ws.Cells(1, 2).Font.Size = 14; ws.Cells(2, 2).Font.Size = 9; ws.Cells(2, 2).Font.Color = 0x777777;
+    ws.Columns(6).Hidden = true;   /* Ref (#no.): their replies come back to the right item */
+    try { ws.Range(ws.Cells(3, 1), ws.Cells(last, 1)).AutoFilter(); } catch (e0) { }
+    try { ws.PageSetup.Orientation = 2; ws.PageSetup.Zoom = false; ws.PageSetup.FitToPagesWide = 1; ws.PageSetup.FitToPagesTall = false; } catch (e1) { }
+    stage = "save"; wb.SaveAs(out, 51); }
+  catch (e) { var why = e.message || "" + e; out = "";
+    alert(stage == "start" ? "Excel couldn't be started on this PC - pick HTML page instead.\n\n" + why : stage == "save" ? "Excel couldn't save the file:\n" + why + "\n\nCheck the exports folder can be written to (Settings > data folder), or pick HTML page instead." : "Excel stopped while making the sheet - try again, or pick HTML page instead.\n\n" + why); }
+  finally { try { if (wb) wb.Close(false); } catch (e2) { } try { if (xl) xl.Quit(); } catch (e3) { } }
+  if (!out) return ""; if (noPic) alert(noPic + " picture(s) couldn't be put in the Excel. The HTML page has them.");
+  try { LT.open(out); } catch (e4) { } return out; }
+function exportHtmlCons(list, M) { var K = M.cons, L = list || T.items, G = consGroups(L, K.lvl), rc = respCol(), dir = LT.exportsDir() + "\\" + baseName(M), out = dir + "\\" + LT.safeName(T.name) + ".html"; LT.mkdirs(dir + "\\pictures");
+  var h = ['<!DOCTYPE html><html><head><meta charset="utf-8"><title>' + esc(T.name) + "</title><style>body{font-family:'Aptos Narrow',Calibri,Arial,sans-serif;font-size:11pt;color:#111;margin:24px 28px}table{border-collapse:collapse;width:100%}td{border:1px solid #000;padding:6px 8px;vertical-align:middle;white-space:pre-wrap}" +
+    "td.pj{font-weight:bold;font-size:14pt;text-align:center;border:2px solid #000;width:18%}td.tt{font-weight:bold;font-size:14pt;text-align:center}td.mt{font-size:9pt;color:#777;text-align:center}tr.hd td{font-weight:bold;text-align:center;height:30px}tr.hd td.lv{background:#d0d0d0}td.lc{text-align:center}td.im{text-align:center;width:28%}td.im img{max-width:100%;max-height:220px}@media print{tr{page-break-inside:avoid}}</style></head><body><table>" +
+    '<tr><td class="pj" rowspan="2">' + esc(T.project || typeTag(T) + T.name) + '</td><td class="tt" colspan="4">' + esc((T.name || "").toUpperCase()) + '</td></tr><tr><td class="mt" colspan="4">' + esc(metaLine(M, L.length) + (M.to ? "  -  To: " + M.to + "  -  " + M.purpose : "") + (M.note ? "  -  " + M.note : "")) + "</td></tr>"];
+  var head = function (label) { h.push('<tr class="hd"><td class="lv">' + esc(label) + "</td><td>" + esc(K.com) + "</td><td>Image</td><td>" + esc(K.resp) + "</td><td>Image</td></tr>"); };
+  if (!K.lvl) head("Location");
+  for (var g = 0; g < G.length; g++) { if (K.lvl) head(G[g].name || "(no level)");
+    for (var j = 0; j < G[g].items.length; j++) { var it = G[g].items[j], v = it.v || {}, src = "";
+      if (it.img && it.img.data) src = it.img.data; else if (it.img && it.img.file && fso.FileExists(it.img.file)) { var nm = "item-" + it.no + it.img.file.substring(it.img.file.lastIndexOf(".")); try { fso.CopyFile(it.img.file, dir + "\\pictures\\" + nm, true); src = "pictures/" + nm; } catch (e) { } }
+      h.push('<tr><td class="lc">' + esc(v.loc || "") + "</td><td>" + esc(v.desc || "") + '</td><td class="im">' + (src ? '<img src="' + esc(src) + '">' : "") + "</td><td>" + esc(rc ? v[rc] || "" : "") + '</td><td class="im"></td></tr>'); } }
+  h.push("</table></body></html>"); LT.writeText(out, h.join("")); try { LT.open(out); } catch (e2) { } return out; }
+/* their filled-in Excel -> the responses (and the pictures in their Image column) into this tracker. Their file is opened read-only and closed without saving */
+function nrm(x) { return LT.trim(("" + (x == null ? "" : x)).replace(/\s+/g, " ")).toLowerCase(); }
+function readReplies(p) { if (!T || !T.items.length) { alert("Pick the tracker you sent first."); return null; }
+  var xl = null, wb = null, res = { got: 0, same: 0, pics: 0, miss: [], picErr: "" }, rowIt = {}, rc;
+  try { xl = new ActiveXObject("Excel.Application"); xl.Visible = false; xl.DisplayAlerts = false; wb = xl.Workbooks.Open(p, 0, true); var ws = wb.Worksheets(1), nr = ws.UsedRange.Rows.Count, nc = Math.min(ws.UsedRange.Columns.Count, 15), r, c;
+    var val = function (r0, c0) { var v = ws.Cells(r0, c0).Value; return v == null ? "" : LT.trim("" + v); }, respC = 0, comC = 0, refC = 0, picC = 0, hdr = {};
+    for (r = 1; r <= nr && r <= 60 && !respC; r++) for (c = 1; c <= nc; c++) if (/response|reply|answer/i.test(val(r, c))) { respC = c; for (var k = 1; k <= nc; k++) { var t = val(r, k); if (!comC && /comment|description|issue/i.test(t)) comC = k; if (/^ref$/i.test(t)) refC = k; } if (/^image|picture|snap/i.test(val(r, c + 1))) picC = c + 1; break; }
+    if (!respC) { alert("No Response column found in:\n" + p + "\n\n(a heading with Response, Reply or Answer)"); return null; }
+    if (!refC) for (c = 1; c <= nc && !refC; c++) for (r = 1; r <= nr && r <= 40; r++) if (/^#\d+$/.test(val(r, c))) { refC = c; break; }
+    rc = respCol(); if (!rc) { rc = LT.uid("k"); T.cols.push({ id: rc, name: "Response" }); }
+    for (r = 1; r <= nr; r++) { var rv = val(r, respC); if (/response|reply|answer/i.test(rv) && (!comC || /comment|description|issue/i.test(val(r, comC)))) { hdr[r] = 1; continue; }
+      var it = null, ref = refC ? val(r, refC) : "", cm = comC ? nrm(val(r, comC)) : "";
+      if (/^#\d+$/.test(ref)) for (var a = 0; a < T.items.length && !it; a++) if ("#" + T.items[a].no == ref) it = T.items[a];
+      if (!it && cm) for (var b = 0; b < T.items.length && !it; b++) if (nrm((T.items[b].v || {}).desc) == cm) it = T.items[b];
+      if (!it) { if (rv && cm) res.miss.push(val(r, comC).substring(0, 80)); continue; } rowIt[r] = it; if (!rv) continue;
+      it.v = it.v || {}; if (it.v[rc] == rv) { res.same++; continue; } it.v[rc] = rv; res.got++; }
+    if (picC) try { LT.mkdirs(DIR(T)); for (var s = 1; s <= ws.Shapes.Count; s++) { var sh = ws.Shapes(s), tl = sh.TopLeftCell, ri = rowIt[tl.Row]; if (!ri || tl.Column != picC) continue;
+        var co = ws.ChartObjects().Add(0, 0, sh.Width, sh.Height), f = DIR(T) + "\\reply-" + ri.id + "-" + LT.now() + ".png"; sh.CopyPicture(1, 2); co.Chart.Paste(); co.Chart.Export(f, "PNG"); co.Delete();
+        if (fso.FileExists(f)) { ri.rimg = { file: f }; res.pics++; } } } catch (ep) { res.picErr = ep.message || "" + ep; } }
+  catch (e) { alert("Couldn't read their Excel:\n" + p + "\n\n" + (e.message || e)); return null; }
+  finally { try { if (wb) wb.Close(false); } catch (e2) { } try { if (xl) xl.Quit(); } catch (e3) { } }
+  T.replies = T.replies || []; T.replies.push({ at: LT.today(), file: p, got: res.got, pics: res.pics }); save(); draw(); return res; }
+$("bRep").onclick = function () { if (!T || !T.items.length) { alert("Pick the tracker you sent first."); return; } LT.pickFile(function (p) { if (!/\.xls[xm]?$/i.test(p)) { alert("Pick their Excel file (.xlsx)."); return; } var r = readReplies(p); if (!r) return;
+  alert("Their replies:\n\n" + r.got + " response(s) added or changed" + (r.same ? "\n" + r.same + " the same as before" : "") + (r.pics ? "\n" + r.pics + " of their picture(s)" : "") + (r.miss.length ? "\n\n" + r.miss.length + " row(s) with a response but not matched to an item (the comment was changed?):\n- " + r.miss.slice(0, 8).join("\n- ") : "") + (r.picErr ? "\n\nTheir pictures couldn't be read on this PC: " + r.picErr : "") + "\n\nTheir file was only read - nothing in it was changed."); }); };
 /* Export and send: which items, to whom, why, which format - Export only when To and Purpose are filled in; then it's logged */
 function sendWhich() { var r = $("sndWhich").getElementsByTagName("input"); for (var i = 0; i < r.length; i++) if (r[i].checked) return r[i].value; return "all"; }
 function sendList(w) { var o = []; for (var i = 0; i < T.items.length; i++) { var it = T.items[i]; if (w == "all" || (w == "sel" && SEL[it.id]) || (w == "new" && !(it.sent || []).length)) o.push(it); } return o; }
@@ -309,12 +389,17 @@ function sendOpen() { if (!T || !T.items.length) { alert("Add an item first (Ctr
     '<label><input type="radio" name="sndW" value="new"' + (w == "new" ? " checked" : "") + (nn ? "" : " disabled") + "> Not sent yet (" + nn + ")</label>" + '<label><input type="radio" name="sndW" value="all"' + (w == "all" ? " checked" : "") + "> All (" + T.items.length + ")</label>";
   for (var i = 0; i < data.trackers.length; i++) for (var j = 0; j < (data.trackers[i].sent || []).length; j++) { var t = data.trackers[i].sent[j].to; if (t && !o[t]) { o[t] = 1; h += '<option value="' + esc(t) + '">'; } }
   $("sndPpl").innerHTML = h; $("sndTo").value = ""; $("sndPur").value = ""; $("sndPurX").value = ""; $("sndNote").value = ""; if (data.lastFmt == "html") $("sndH").checked = true; else $("sndX").checked = true;
+  var K = consCfg(), lo = '<option value="">(none - one list)</option>'; for (var c = 0; c < T.cols.length; c++) lo += '<option value="' + esc(T.cols[c].id) + '"' + (K.lvl == T.cols[c].id ? " selected" : "") + ">" + esc(T.cols[c].name) + "</option>";
+  $("sndLvl").innerHTML = lo; $("sndCom").value = K.com; $("sndResp").value = K.resp; if (data.lastLay == "cons") $("sndL1").checked = true; else $("sndL0").checked = true; consShow();
   sendCheck(); $("snd").style.display = "block"; try { $("sndTo").focus(); } catch (e) { } }
+function consShow() { $("sndCons").style.display = $("sndL1").checked ? "" : "none"; }
+$("sndL0").onclick = $("sndL1").onclick = function () { consShow(); };
 $("bExp").onclick = function () { sendOpen(); };
 $("sndTo").onkeyup = $("sndTo").onchange = $("sndPurX").onkeyup = $("sndPur").onchange = function () { sendCheck(); }; $("sndWhich").onclick = function () { sendCheck(); };
 $("sndNo").onclick = function () { $("snd").style.display = "none"; };
 $("sndOk").onclick = function () { var c = sendCheck(); if (this.disabled) return; var L = sendList(sendWhich()), M = { to: c.to, purpose: c.purpose, note: LT.trim($("sndNote").value) }, html = $("sndH").checked;
-  data.lastFmt = html ? "html" : "xlsx"; $("snd").style.display = "none";
+  data.lastFmt = html ? "html" : "xlsx"; data.lastLay = $("sndL1").checked ? "cons" : "ours"; $("snd").style.display = "none";
+  if ($("sndL1").checked) { M.cons = { lvl: $("sndLvl").value, com: LT.trim($("sndCom").value) || "Comment", resp: LT.trim($("sndResp").value) || "Response" }; T.consLvl = M.cons.lvl; data.cons = { com: M.cons.com, resp: M.cons.resp }; save(); }
   if (html) sendDone(L, M, html, exportHtml(L, M)); else prepPics(L, function () { var f = exportExcel(L, M); $("clipBox").innerHTML = ""; sendDone(L, M, html, f); }); };
 function sendDone(L, M, html, file) { if (!file) return;   /* nothing made (e.g. no Excel): nothing logged */
   var d = new Date(), at = LT.iso(d) + " " + LT.pad(d.getHours()) + ":" + LT.pad(d.getMinutes()), nos = [], its = [];

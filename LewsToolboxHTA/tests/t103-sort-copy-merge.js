@@ -56,6 +56,7 @@ module.exports = async ({ page, out }) => {
   await s.evaluate(() => { [...document.querySelectorAll('#menu [data-mi]')].find(x => /Copy/.test(x.innerText)).click(); }); await page.waitForTimeout(100);
   ok(await s.evaluate(() => /Checked: Copy 1/.test($('planH').innerText)), '... then checked like the buttons'); await s.click('#plClear');
   // sorted: tick Tower
+  await s.evaluate(() => { SEL = {}; paintSel(); });   // nothing picked = every file (picked files only project their own folders, 2026.12.61)
   await s.evaluate(() => { top.__nextFolder = 'P:\\Sorted'; $('bDest').click(); }); await s.click('#chips input[data-g="tower"]'); await page.waitForTimeout(100);
   ok(await s.evaluate(() => $('midBack').style.display == 'none' && !!document.querySelector('.tf[data-path="XX"]') && /✔ new/.test($('tree').innerText) && /into 3 folder\(s\)/.test($('bGo').innerText)), 'tick Tower: the Into card shows the folders to be made (XX, T1, No tower) with ✔ new; ← buttons hidden');
   await s.evaluate(() => $('bOpenAll').click()); await page.screenshot({ path: out + '/m_sortcopy_sorted.png' });

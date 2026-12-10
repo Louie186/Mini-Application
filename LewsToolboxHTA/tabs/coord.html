@@ -359,11 +359,13 @@ function readReplies(p) { if (!T || !T.items.length) { alert("Pick the tracker y
   var xl = null, wb = null, res = { got: 0, same: 0, pics: 0, miss: [], picErr: "" }, rowIt = {}, rc;
   try { xl = new ActiveXObject("Excel.Application"); xl.Visible = false; xl.DisplayAlerts = false; wb = xl.Workbooks.Open(p, 0, true); var ws = wb.Worksheets(1), nr = ws.UsedRange.Rows.Count, nc = Math.min(ws.UsedRange.Columns.Count, 15), r, c;
     var val = function (r0, c0) { var v = ws.Cells(r0, c0).Value; return v == null ? "" : LT.trim("" + v); }, respC = 0, comC = 0, refC = 0, picC = 0, hdr = {};
-    for (r = 1; r <= nr && r <= 60 && !respC; r++) for (c = 1; c <= nc; c++) if (/response|reply|answer/i.test(val(r, c))) { respC = c; for (var k = 1; k <= nc; k++) { var t = val(r, k); if (!comC && /comment|description|issue/i.test(t)) comC = k; if (/^ref$/i.test(t)) refC = k; } if (/^image|picture|snap/i.test(val(r, c + 1))) picC = c + 1; break; }
-    if (!respC) { alert("No Response column found in:\n" + p + "\n\n(a heading with Response, Reply or Answer)"); return null; }
+    var isH = function (t, re) { return t.length < 40 && re.test(t); }, RE_R = /response|reply|answer/i, RE_C = /comment|description|issue/i;   /* a heading row: a short Response heading AND a short Comment heading */
+    for (r = 1; r <= nr && r <= 60 && !respC; r++) { var cR = 0, cC = 0; for (c = 1; c <= nc; c++) { var t0 = val(r, c); if (!cR && isH(t0, RE_R)) cR = c; else if (!cC && isH(t0, RE_C)) cC = c; }
+      if (cR && cC) { respC = cR; comC = cC; for (var k = 1; k <= nc; k++) if (/^ref$/i.test(val(r, k))) refC = k; if (/^(image|picture|snap)/i.test(val(r, cR + 1))) picC = cR + 1; } }
+    if (!respC) { alert("No Response column found in:\n" + p + "\n\n(a heading row with a Response / Reply column and a Comment / Description column)"); return null; }
     if (!refC) for (c = 1; c <= nc && !refC; c++) for (r = 1; r <= nr && r <= 40; r++) if (/^#\d+$/.test(val(r, c))) { refC = c; break; }
     rc = respCol(); if (!rc) { rc = LT.uid("k"); T.cols.push({ id: rc, name: "Response" }); }
-    for (r = 1; r <= nr; r++) { var rv = val(r, respC); if (/response|reply|answer/i.test(rv) && (!comC || /comment|description|issue/i.test(val(r, comC)))) { hdr[r] = 1; continue; }
+    for (r = 1; r <= nr; r++) { var rv = val(r, respC); if (isH(rv, RE_R) && isH(val(r, comC), RE_C)) { hdr[r] = 1; continue; }
       var it = null, ref = refC ? val(r, refC) : "", cm = comC ? nrm(val(r, comC)) : "";
       if (/^#\d+$/.test(ref)) for (var a = 0; a < T.items.length && !it; a++) if ("#" + T.items[a].no == ref) it = T.items[a];
       if (!it && cm) for (var b = 0; b < T.items.length && !it; b++) if (nrm((T.items[b].v || {}).desc) == cm) it = T.items[b];

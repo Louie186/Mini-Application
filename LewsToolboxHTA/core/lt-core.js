@@ -890,8 +890,13 @@ var LT = (function () {
     return o; };
 
   /* ---------- version + "What's new" (shown once after an update; newest first) ---------- */
-  L.VERSION = "2026.12.61";
+  L.VERSION = "2026.12.62";
   L.WHATS_NEW = [
+    { v: "2026.12.62", items: [
+      "\ud83d\udcf8 Coordination: Export and send has a Layout choice - Ours, or Consultant (like the trackers other teams send): project | title on top, Location \u00b7 Comment \u00b7 Image \u00b7 Response \u00b7 Image, grey level rows (from your Level column), tall rows with the picture in its cell. You set the two headings (e.g. ID Comment / STR Response).",
+      "\ud83d\udce5 Read their replies: pick their filled-in Excel - each response (and their picture, when this PC allows) comes back into the right item, in a Response column. Their file is only read, never changed. Rows it can't match are listed, not guessed.",
+      "Sort & copy: pressing on a file to drag it no longer changes the Into folders under the mouse."
+    ] },
     { v: "2026.12.61", items: [
       "\u21c4 Sort & copy: pick some files in From (click, Ctrl, Shift, or a drawing line) and Into shows only where those go - e.g. only the 1BRA folder; the bars count only them and the big button copies only them. Nothing picked = the whole folder, as before. 'show all folders' / Esc to go back.",
       "Picking files inside the Into folders doesn't change what's shown; the check before Run and the ACC safety steps are the same."

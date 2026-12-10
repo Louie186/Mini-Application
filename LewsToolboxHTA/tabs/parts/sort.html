@@ -242,7 +242,7 @@ function picked() { var ty = {}, any = false, a = (LT.trim($("types").value) || 
 function folderName(lv, val, G) { var k = lv.id + (lv.opt != null ? "/" + lv.opt : "") + ":" + val, c = cfg.names[k]; return clean(c != null && c !== "" ? c : val || G.none || "Others"); }
 function pathOf(f) { var pn = pinOf(f); if (pn) { var o = []; for (var z = 0; z < pn.length; z++) o.push({ lv: { id: "pin" }, val: pn[z], name: pn[z], pin: true }); return o; } var p = []; for (var i = 0; i < cfg.levels.length; i++) { var lv = cfg.levels[i], G = gById(lv.id); if (!G) continue; var v = LT.trim("" + (G.get(f, lv.opt) || "")); p.push({ lv: lv, val: v, name: folderName(lv, v, G) }); } return p; }
 /* picked in From = only those are projected into Into (folders, bars, the big button); nothing picked = the whole folder. Picks made in the Into tree don't change it */
-var FILT = null, FILTK = "", SHOWALL = false, SELSRC = "from";
+var FILT = null, FILTK = "", SHOWALL = false, SELSRC = "from", PRESS = false;   /* PRESS: the mouse is down (maybe a drag) - Into waits until it is let go */
 function filtSync() { var L = picked(), m = {}, k = [], i; for (i = 0; i < L.length; i++) if (SEL[L[i].full]) { m[L[i].full] = 1; k.push(L[i].full); }
   if (SELSRC == "tree" && k.length) return false;   /* picking inside the Into tree keeps the view; nothing picked at all = the whole folder */
   var key = k.join("|"); if (key == FILTK) return false; FILTK = key; FILT = k.length ? m : null; return true; }
@@ -652,14 +652,14 @@ function dropMenu(e, d) { var n = d.list.length, back = d.kind == "dst", fs = []
     if (!DRG.on && Math.abs(e.clientX - DRG.x) + Math.abs(e.clientY - DRG.y) < 7) return;
     var g = dragGhost(); if (!DRG.on) { DRG.on = true; g.innerHTML = (DRG.kind == "dst" ? "&larr; " : "&#128196; ") + DRG.list.length + " file(s)"; } g.style.display = "block"; g.style.left = (e.clientX + 14) + "px"; g.style.top = (e.clientY + 10) + "px";
     var t = dropAt(e); if (DRG.hot && DRG.hot !== t) DRG.hot.className = DRG.hot.className.replace(/\s*dghot/g, ""); if (t && t !== DRG.hot) t.className += " dghot"; DRG.hot = t; },
-  up = function (e) { e = e || window.event; if (!DRG || DRG.was) return; var d = DRG; if (!d.on) { DRG = null; return; } var t = dropAt(e); dragStop(); DRG = { was: true }; window.setTimeout(function () { if (DRG && DRG.was) DRG = null; }, 0);
+  up = function (e) { e = e || window.event; if (PRESS) { PRESS = false; if (!(DRG && DRG.on) && filtSync()) intoRefresh(); } if (!DRG || DRG.was) return; var d = DRG; if (!d.on) { DRG = null; return; } var t = dropAt(e); dragStop(); DRG = { was: true }; window.setTimeout(function () { if (DRG && DRG.was) DRG = null; }, 0);
     if (!t) return; if (t.getAttribute("data-path") != null) pinTo(d.list, t.getAttribute("data-path")); else dropMenu(e, d); },
   key = function (e) { e = e || window.event; if (e.keyCode == 27 && DRG && DRG.on) { dragStop(); return; } var t = e.target || e.srcElement; if (/INPUT|SELECT|TEXTAREA/.test(t.tagName || "")) return;
     if (e.ctrlKey && e.keyCode == 65) { var i; if (ACT == "I" && !sortMode()) { SELR = {}; var T = listDir(cfg.dest || ""); for (i = 0; i < T.length; i++) SELR[T[i].path] = 1; } else { SEL = {}; SELSRC = "from"; var L = shownFrom(); for (i = 0; i < L.length; i++) SEL[L[i].full] = 1; } paintSel(); if (e.preventDefault) e.preventDefault(); e.returnValue = false; return false; }
     if (e.keyCode == 27) { SEL = {}; SELR = {}; SELSRC = "from"; SHOWALL = false; paintSel(); } };
   if (document.addEventListener) { document.addEventListener("mousemove", mv, false); document.addEventListener("mouseup", up, false); document.addEventListener("keydown", key, false); } else { document.attachEvent("onmousemove", mv); document.attachEvent("onmouseup", up); document.attachEvent("onkeydown", key); } })();
 /* press on a file (From, or a file in the sorted folders, or a file of the Into folder) and drag */
-$("cards").onmousedown = function (e) { e = e || window.event; if ((e.button || 0) > 1) return; var t = e.target || e.srcElement; if (/INPUT|SELECT|BUTTON|OPTION/.test(t.tagName || "") || t.getAttribute("data-unpin") != null) return;
+$("cards").onmousedown = function (e) { e = e || window.event; if ((e.button || 0) > 1) return; var t = e.target || e.srcElement; if (/INPUT|SELECT|BUTTON|OPTION/.test(t.tagName || "") || t.getAttribute("data-unpin") != null) return; PRESS = true;
   var r = LT.up(t, "data-fp"), rr = LT.up(t, "data-rp"), dr = LT.up(t, "data-dk"), L = [], k;
   if (dr && !r) { SELSRC = "from"; var dk = dr.getAttribute("data-dk"), fs0 = dkFiles(dk), alls = fs0.length > 0; for (k = 0; k < fs0.length; k++) if (!SEL[fs0[k]]) alls = false;
     if (!alls && !e.ctrlKey && !e.shiftKey) { SEL = {}; for (k = 0; k < fs0.length; k++) SEL[fs0[k]] = 1; SLASTD = dk; SELR = {}; paintSel(); } for (k in SEL) if (SEL.hasOwnProperty(k)) L.push(k); if (!L.length) L = fs0;
@@ -671,7 +671,7 @@ $("cards").onmousedown = function (e) { e = e || window.event; if ((e.button || 
   else return; if (e.preventDefault) e.preventDefault(); e.returnValue = false; };
 function paintSel() { var r = $("cards").querySelectorAll("[data-fp]"), i; for (i = 0; i < r.length; i++) { var on = !!SEL[r[i].getAttribute("data-fp")]; r[i].className = r[i].className.replace(/\s*\bsel\b/g, "") + (on ? " sel" : ""); }
   r = $("cards").querySelectorAll("[data-dk]"); for (i = 0; i < r.length; i++) { var fs = dkFiles(r[i].getAttribute("data-dk")), al = fs.length > 0; for (var q = 0; q < fs.length; q++) if (!SEL[fs[q]]) al = false; r[i].className = r[i].className.replace(/\s*\bsel\b/g, "") + (al ? " sel" : ""); }
-  r = $("cards").querySelectorAll("[data-rp]"); for (i = 0; i < r.length; i++) { var o2 = !!SELR[r[i].getAttribute("data-rp")]; r[i].className = r[i].className.replace(/\s*\bsel\b/g, "") + (o2 ? " sel" : ""); } foot(); if (filtSync()) intoRefresh(); }
+  r = $("cards").querySelectorAll("[data-rp]"); for (i = 0; i < r.length; i++) { var o2 = !!SELR[r[i].getAttribute("data-rp")]; r[i].className = r[i].className.replace(/\s*\bsel\b/g, "") + (o2 ? " sel" : ""); } foot(); if (!DRG && !PRESS && filtSync()) intoRefresh(); }   /* not while a drag starts / runs: the folders stay where the mouse is going */
 function fileClick(e, fp, box) { if (DRG && DRG.was) return; ACT = "F"; SELR = {}; SELSRC = box == "tree" ? "tree" : "from";
   if (e.shiftKey && SLAST) { var v = visFiles(box), a = v.indexOf(SLAST), b = v.indexOf(fp); if (a < 0) a = b; if (!e.ctrlKey) SEL = {}; for (var i = Math.min(a, b); i <= Math.max(a, b); i++) SEL[v[i]] = 1; }
   else if (e.ctrlKey) { if (SEL[fp]) delete SEL[fp]; else SEL[fp] = 1; SLAST = fp; } else { SEL = {}; SEL[fp] = 1; SLAST = fp; }

@@ -890,8 +890,13 @@ var LT = (function () {
     return o; };
 
   /* ---------- version + "What's new" (shown once after an update; newest first) ---------- */
-  L.VERSION = "2026.12.65";
+  L.VERSION = "2026.12.66";
   L.WHATS_NEW = [
+    { v: "2026.12.66", items: [
+      "\ud83d\udd17 Task manager \u203a 3 Links: Waits for\u2026 - link a task to a whole task, or only to some of its items (pick them like My sets). It's on hold until those items are done, then 'Can continue' + the bell.",
+      "Real finish dates: each task's finish (your hours a day or its planned days) moves later when what it waits for is ready later; the top shows 'Really done Tue 22 Dec \u26a0 \u2013 waits for TL-001'.",
+      "The chain: every task before and after this one with its real finish date (red = after its due date). \u00d7 = unlink. Loops can't be made."
+    ] },
     { v: "2026.12.65", items: [
       "\ud83e\udded Tasks \u203a Task manager (new view): one task in detail - steps on the left (1 the task: must finish by, my hours a day \u00b7 2 items & time \u00b7 3 links \u00b7 4 plan), the items in levels with green/red bars (2/3 \u00b7 67%, hours, late), the next work days with hours / my hours.",
       "Levels: Group (e.g. a model) \u203a Person / Model / Tower / Typology. Pick rows like My sets (click, Ctrl, Shift, Ctrl+A, Esc), then S / M / L / h\u2026, Group\u2026, Done (Space), or click a day = they go there (Undo).",

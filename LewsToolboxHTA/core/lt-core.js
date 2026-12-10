@@ -890,8 +890,15 @@ var LT = (function () {
     return o; };
 
   /* ---------- version + "What's new" (shown once after an update; newest first) ---------- */
-  L.VERSION = "2026.12.70";
+  L.VERSION = "2026.12.71";
   L.WHATS_NEW = [
+    { v: "2026.12.71", items: [
+      "\u2211 Task manager: Together\u2026 - pick several small items and give them ONE time to share (e.g. 3 sections in 1h = 20m each).",
+      "Times under an hour show in minutes (20m, 45m).",
+      "Squeeze to a finish date now spreads the work evenly - big items no longer pile up on the last day.",
+      "Dragging items: the day list scrolls when you drag near its top or bottom edge.",
+      "Tested with a real-size simulation: 108 drawings, long names, 4 groups - plan, estimate, squeeze and moves all checked."
+    ] },
     { v: "2026.12.70", items: [
       "\ud83e\udded Task manager made simple - three cards: 1 Time for each item \u00b7 2 When will it finish? \u00b7 3 Move items to a day.",
       "1 Time: type the hours straight into each item's Time box (Enter = next item), or pick rows and click S / M / L / Hours\u2026",

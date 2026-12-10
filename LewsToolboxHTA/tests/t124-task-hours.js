@@ -18,7 +18,7 @@ module.exports = async ({ page, out }) => {
   await pick(0, 1); await t.click('.pnsz[data-sz="L"]'); await page.waitForTimeout(150);
   await pick(2, 3); await t.click('.pnsz[data-sz="S"]'); await page.waitForTimeout(150);
   ok(await t.evaluate(() => { const x = data.tasks.find(k => k.id == window.__id); return x.subs.map(s => s.hrs == null ? '-' : s.hrs).join() == '3,3,0.5,0.5,-,-,-'; }), 'S / M / L for the picked items: W01 + W02 = L (3h), W03 + W04 = S (30m), the rest no time');
-  await t.evaluate(() => { window.prompt = () => '1.5'; }); await pick(4, 4); await t.click('.pnsz[data-sz="?"]'); await page.waitForTimeout(150);
+  await t.evaluate(() => { window.prompt = () => '1.5'; }); await t.click('.pnleft [data-pi="4"]'); await t.click('.pnsz[data-sz="?"]'); await page.waitForTimeout(150);
   ok(await t.evaluate(() => data.tasks.find(k => k.id == window.__id).subs[4].hrs == 1.5), 'h… = type the hours: W05 = 1.5h');
   let s = await t.evaluate(() => document.querySelector('.pnh').innerText);
   ok(/9\.5h of work left/.test(s) && /1 without a time/.test(s) && /type your hours a day/.test(s), 'the summary: 9.5h of work left (1 without a time) - type your hours a day (' + s.replace(/\s+/g, ' ') + ')');

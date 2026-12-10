@@ -890,8 +890,13 @@ var LT = (function () {
     return o; };
 
   /* ---------- version + "What's new" (shown once after an update; newest first) ---------- */
-  L.VERSION = "2026.12.63";
+  L.VERSION = "2026.12.64";
   L.WHATS_NEW = [
+    { v: "2026.12.64", items: [
+      "\u23f1 Tasks \u203a Planner: time per item - pick items, then S / M / L (30m / 1h / 3h - 'sizes' to change them) or h\u2026 to type the hours. Items without a time count as M.",
+      "My hours a day (per task): the bar shows the work left, 'Need 1.4h/day to finish by <due>' and 'At 2h/day \u2192 done <date>'; each day shows hours / my hours, red when it's too much.",
+      "\u23f1 Fill days by my hours: every open item from today, up to your hours a day - checked first, then Move; Undo puts them back."
+    ] },
     { v: "2026.12.63", items: [
       "\u21bb Tasks \u203a Planner: Move what's left - open items still on a day that has gone go to the next work days, from today. At most N a day (counting what is already planned) or all onto today; checked first, then Move; Undo puts them back (Due dates too).",
       "Step 1 of the Task manager - time per item, levels with bars, links and Meetings come next."

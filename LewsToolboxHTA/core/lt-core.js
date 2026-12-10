@@ -890,8 +890,16 @@ var LT = (function () {
     return o; };
 
   /* ---------- version + "What's new" (shown once after an update; newest first) ---------- */
-  L.VERSION = "2026.12.68";
+  L.VERSION = "2026.12.69";
   L.WHATS_NEW = [
+    { v: "2026.12.69", items: [
+      "\ud83d\udc64 Delegate - new layout: steps on the left (1 Hand over \u00b7 2 Send \u00b7 3 Replies \u00b7 4 Chase up \u00b7 5 Show \u00b7 6 More), chips on top (with the team / no reply / late / replies on team boards / done this week) and the Tasks \u203a Delegate \u203a Transmittal \u203a Diary strip.",
+      "New: \"no reply after N days\" (you set N, default 3) - a task sent N days ago with nothing back (no status change, no output) is flagged in the chips, in Chase up and on the task.",
+      "Right side: Workload this week per person (late / open / done) and the clicked task or item - its trail, due, reply, output, history, Edit, Output, Chase up, Transmittal, Back to Tasks.",
+      "\ud83d\udce4 Transmittal - new layout: 1 What goes out \u00b7 2 To whom \u00b7 3 Checks \u00b7 4 Send on the left; the documents in the middle (red = revision problem, amber = same rev sent before or no title); Preview + Recent transmittals on the right.",
+      "Checks in one place: revision problems, already sent with the same revision (leave them out in one click), titles missing, new / revised counts.",
+      "Recent transmittals show \u2714 replied, or \"no reply N d\" for ones sent for comment / review / approval / action."
+    ] },
     { v: "2026.12.68", items: [
       "\ud83d\udccb Tasks - new layout: steps on the left (1 Add \u00b7 2 Show \u00b7 3 Groups \u00b7 4 Tools), summary chips on top (open / overdue / due this week / waiting / done this week - click = that list) and a strip to Meetings, Delegate, Transmittal and Diary.",
       "Group by None / Group / Due / Person / Project: each group is a bar with done/total and how many are late.",

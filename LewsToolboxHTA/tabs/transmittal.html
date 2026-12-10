@@ -16,7 +16,18 @@
 <style>
 #app{display:flex;flex-direction:column;height:100%}
 .step{flex:none;padding:10px 14px 4px}
-#docs{flex:1 1 auto;overflow:auto;min-height:0}
+#trHead{flex:none;display:flex;align-items:center;padding:8px 14px}.tth{font-size:15px;margin-right:10px}#trHead .sp{flex:1 1 0px}
+.tflow{display:inline-flex;padding:3px}.tflow span{padding:4px 11px;cursor:pointer;font-size:.9em;white-space:nowrap}
+#tnBody{flex:1 1 0%;display:flex;min-height:0;overflow:hidden;padding:4px 10px 10px}
+#tnSide{flex:0 0 290px;width:290px;overflow-y:auto;overflow-x:hidden;margin-right:10px}
+.tsc{padding:10px 12px;margin-bottom:10px}.tsc h4{margin:0 0 8px;font-size:1em}.tsc h4 i{display:inline-block;width:20px;height:20px;border-radius:50%;font-style:normal;text-align:center;line-height:20px;font-size:11px;margin-right:6px}
+#tnSide .btn{margin:0 4px 5px 0}#tnSide .lbl{display:block}#head .fld,#head .fld.w{display:block;width:auto;margin:0 0 6px}
+#tnMid{flex:1 1 0%;width:0;display:flex;flex-direction:column;min-width:0;min-height:0}.tnTop{flex:none;margin-bottom:8px}
+#tnRight{flex:0 0 300px;width:300px;overflow-y:auto;overflow-x:hidden;margin-left:10px}
+.ck1{display:flex;justify-content:space-between;font-size:.9em;padding:3px 0}.ck1 a{margin-left:6px}
+.pvh{font-size:.82em;opacity:.7;margin-top:6px}.pvl{font-size:.88em;padding:2px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rcl{display:flex;justify-content:space-between;font-size:.88em;padding:4px 0}.rcl span:first-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-right:8px}
+#docs tr.rbad td{}#docs tr.ramb td{}
+#docs{flex:1 1 0%;height:0;overflow:auto;min-height:0}
 .num{display:inline-block;width:24px;height:24px;line-height:24px;text-align:center;font-weight:bold;margin:0 8px 6px 0;vertical-align:middle}
 .lbl{display:inline-block;margin:0 8px 6px 0;vertical-align:middle}
 .big{font-weight:bold}
@@ -39,6 +50,7 @@
 </head>
 <body>
 <div id="app">
+  <div id="trHead"><b class="tth">&#128228; Transmittal</b><span class="muted small" id="trSub"></span><span class="sp"></span><span class="tflow" id="trFlow"><span data-fw="tracker">&#128203; Tasks</span><span data-fw="delegate">&#128100; Delegate</span><span data-fw="transmittal" class="on">&#128228; Transmittal</span><span data-fw="diary">&#128210; Diary</span></span></div>
   <div class="step vtabs" id="tvBar"><button class="btn" data-tv="wiz" title="Step by step: what, to whom, the checks, how to send">&#128640; Issue wizard</button><button class="btn on" data-tv="new">&#9993; New transmittal</button><button class="btn" data-tv="hist">&#128220; History <span id="hN"></span></button></div>
   <div id="hist" style="display:none;flex:1 1 auto;min-height:0;flex-direction:column">
     <div class="step bar"><input type="text" id="hQ" placeholder="Search: a drawing number, TR-005, a company, a word in the notes..." style="width:420px;margin:0 8px 6px 0">
@@ -51,25 +63,24 @@
     <div id="wBody"></div>
     <div class="step bar" id="wFoot"><button class="btn" id="wBack">&lsaquo; Back</button><span class="lbl muted" id="wInfo"></span><span class="right"><button class="btn primary" id="wNext">Next &rsaquo;</button></span></div>
   </div>
-  <div class="step bar" id="head">
-    <span class="num">1</span><span class="lbl big" id="noLbl"></span><span class="lbl muted" id="dateLbl"></span><span class="right"><button class="btn small" id="bLog">Sent log &#9662;</button><button class="btn small" id="bNew">New transmittal</button></span><br>
+  <div id="tnBody">
+  <div id="tnSide">
+   <div class="tsc"><h4><i>1</i>What goes out</h4><button class="btn" id="bFolder">+ From a folder...</button><button class="btn" id="bPaste">+ Paste a list...</button><button class="btn" id="bFromDl" title="Delegate: a task's output files">&#128100; From Delegate</button></div>
+   <div class="tsc" id="head"><h4><i>2</i>To whom</h4><div class="trno"><span class="lbl big" id="noLbl"></span><span class="lbl muted" id="dateLbl"></span></div><div><button class="btn small" id="bLog">Sent log &#9662;</button><button class="btn small" id="bNew">New transmittal</button></div>
     <div class="fld"><label>Project</label><input type="text" id="hProj"></div>
     <div class="fld"><label>To (company)</label><input type="text" id="hTo" list="toList"></div>
     <div class="fld"><label>Attention (person)</label><input type="text" id="hAttn"></div>
     <div class="fld"><label>Purpose of issue</label><select id="hPurp"><option>For information</option><option>For action</option><option>For comment</option><option>For review and approval</option><option>For coordination</option><option>For tender</option><option>For construction</option><option>As built</option></select></div>
     <div class="fld w"><label>Notes</label><input type="text" id="hNotes" placeholder="optional"></div>
-  </div>
-  <div class="step">
-    <span class="num">2</span><span class="lbl big">Documents</span>
-    <button class="btn" id="bFolder">+ From a folder...</button><button class="btn" id="bPaste">+ Paste a list...</button><button class="btn" id="bTitles">Fill titles from my list</button>
-    <span class="lbl muted" id="cnt"></span>
-  </div>
-  <div id="docs"></div>
-  <div class="step bar" style="border-top-width:1px;border-top-style:solid">
-    <span class="num">3</span><button class="btn primary" id="bMake">&#128232; Make the transmittal</button>
+   </div>
+   <div class="tsc"><h4><i>3</i>Checks</h4><div id="tnChk"></div><button class="btn small" id="bTitles">Fill titles from my list</button></div>
+   <div class="tsc"><h4><i>4</i>Send</h4><button class="btn primary" id="bMake">&#128232; Make the transmittal</button>
     <label class="lbl"><input type="checkbox" id="copyFiles" style="height:auto"> also copy the files into a transmittal folder</label>
     <label class="lbl" title="One folder to send: the transmittal sheet and each file once (nothing doubled). Need a zip? Right-click the folder > Send to > Compressed (zipped) folder"><input type="checkbox" id="zipFiles" style="height:auto"> or one folder to send (zip it yourself)</label>
-    <span class="lbl muted" id="outLbl"></span>
+    <span class="lbl muted" id="outLbl"></span></div>
+  </div>
+  <div id="tnMid"><div class="tsc tnTop"><b>Documents</b> <span class="lbl muted" id="cnt"></span></div><div id="docs"></div></div>
+  <div id="tnRight"><div class="tsc" id="tnPrev"></div><div class="tsc" id="tnRec"></div></div>
   </div>
 </div>
 <datalist id="toList"></datalist>
@@ -137,14 +148,39 @@ function fillTitles(quiet) {
 function render() {
   var h = ['<table class="grid nonum"><tr><th style="width:40px">No.</th><th>Drawing / document number</th><th>Title</th><th style="width:70px">Rev</th><th style="width:110px">Format</th>' + (LT.dwgOn() ? '<th class="ti" title="Tower · Typology · Model (Drawing Register)">Twr &middot; Typo &middot; Model</th>' : "") + '<th style="width:260px">Revision check</th><th style="width:30px"></th></tr>'], iss = LT.trIssued(store), nBad = 0;
   for (var i = 0; i < docs.length; i++) { var d = docs[i], rc = LT.revCheck(iss, d.number, d.rev, d.files); d.check = rc; if (rc.level == "bad") nBad++;
-    h.push("<tr><td>" + (i + 1) + '</td><td><input type="text" data-i="' + i + '" data-k="number" value="' + esc(d.number) + '"></td><td><input type="text" data-i="' + i + '" data-k="title" value="' + esc(d.title) + '"></td><td><input type="text" data-i="' + i + '" data-k="rev" value="' + esc(d.rev) + '"></td><td><input type="text" data-i="' + i + '" data-k="types" value="' + esc(d.types.join(", ")) + '"></td>' + LT.dwgCell(d.number) + '<td class="rc ' + rc.level + '">' + esc(rc.text) + '</td><td><button class="btn small" data-rm="' + i + '" style="margin:0">&#10005;</button></td></tr>'); }
+    h.push("<tr" + (rc.level == "bad" ? ' class="rbad"' : rc.level == "warn" || !d.title ? ' class="ramb"' : "") + "><td>" + (i + 1) + '</td><td><input type="text" data-i="' + i + '" data-k="number" value="' + esc(d.number) + '"></td><td><input type="text" data-i="' + i + '" data-k="title" value="' + esc(d.title) + '"></td><td><input type="text" data-i="' + i + '" data-k="rev" value="' + esc(d.rev) + '"></td><td><input type="text" data-i="' + i + '" data-k="types" value="' + esc(d.types.join(", ")) + '"></td>' + LT.dwgCell(d.number) + '<td class="rc ' + rc.level + '">' + esc(rc.text) + '</td><td><button class="btn small" data-rm="' + i + '" style="margin:0">&#10005;</button></td></tr>'); }
   h.push("</table>");
   $("docs").innerHTML = docs.length ? h.join("") : '<div class="muted" style="padding:24px;line-height:1.8">Add the documents: <b>From a folder</b>, <b>Paste a list</b>, or in <b>Folder Check</b> (Submission check) use <b>Report &#9662; &gt; Make a transmittal</b>. Delegating a task in <b>Delegate</b> makes one by itself.<br>Titles can be filled from your list (the one set up in Folder Check).</div>';
   var sl = docs.length ? LT.sinceLast(docs, LT.trim($("hTo").value), store) : null, g = sl && sl.groups;
   $("cnt").innerHTML = docs.length ? docs.length + " document(s)" + (nBad ? ' &middot; <span class="bad">&#9888; ' + nBad + " revision problem" + (nBad > 1 ? "s" : "") + "</span>" : "") +
     ' &middot; since the last issue' + (LT.trim($("hTo").value) ? " to " + esc(LT.trim($("hTo").value)) : "") + ": <b>" + g["new"].length + "</b> new, <b>" + g.revised.length + "</b> revised" + (g.same.length ? ', <span class="warn"><b>' + g.same.length + '</b> already sent</span> <a href="#" id="dropSame">leave them out</a>' : "") : "";
   if ($("dropSame")) $("dropSame").onclick = function () { dropSame(); return false; };
+  trSide(nBad, g);
 }
+/* ---------- the new Transmittal layout (2026.12.70): side steps, a checks summary, the preview + recent transmittals (replied / no reply N days) ---------- */
+var REPLY_PURP = /comment|review|approval|action/i;
+function trWait(t) { if ((t.replies || []).length || !REPLY_PURP.test(t.purpose || "")) return -1; var d = LT.parseIso(t.date); if (!d) return -1; var n = new Date(); return Math.round((new Date(n.getFullYear(), n.getMonth(), n.getDate()) - d) / 864e5); }
+function trSide(nBad, g) { var i, nt = 0, h = []; for (i = 0; i < docs.length; i++) if (!docs[i].title) nt++;
+  var ck = function (c, txt, more) { h.push('<div class="ck1"><span class="' + c + '">' + txt + "</span><span>" + (more || "") + "</span></div>"); };
+  if (!docs.length) h.push('<div class="muted small">Add documents first (step 1).</div>');
+  else { ck(nBad ? "bad" : "ok", nBad ? "&#9888; " + nBad + " revision problem" + (nBad > 1 ? "s" : "") : "&#10004; Revisions OK");
+    var sm = g ? g.same.length : 0; ck(sm ? "warn" : "ok", sm ? sm + " already sent (same rev)" : "&#10004; Nothing sent before with the same rev", sm ? '<a href="#" id="dropSame2">leave out</a>' : "");
+    ck(nt ? "warn" : "ok", nt ? nt + " without a title" : "&#10004; Every title filled");
+    if (g) ck("muted", g["new"].length + " new &middot; " + g.revised.length + " revised"); }
+  $("tnChk").innerHTML = h.join(""); if ($("dropSame2")) $("dropSame2").onclick = function () { dropSame(); return false; };
+  var to = LT.trim($("hTo").value), p = ['<h4>Preview</h4><div><b>' + esc(no(store.next)) + "</b> &middot; " + esc($("dateLbl").innerHTML || "") + "</div>"];
+  p.push('<div class="ck1"><span class="muted">To</span><span>' + esc(to || "(no recipient yet)") + (LT.trim($("hAttn").value) ? " &middot; " + esc(LT.trim($("hAttn").value)) : "") + "</span></div>");
+  p.push('<div class="ck1"><span class="muted">Purpose</span><span>' + esc($("hPurp").value) + '</span></div><div class="ck1"><span class="muted">Documents</span><span>' + docs.length + "</span></div>");
+  if (docs.length) { p.push('<div class="pvh">What they get</div>'); for (i = 0; i < docs.length && i < 8; i++) p.push('<div class="pvl">' + esc(docs[i].number) + (docs[i].rev ? " &middot; " + esc(docs[i].rev) : "") + (docs[i].title ? ' <span class="muted">' + esc(docs[i].title) + "</span>" : "") + "</div>"); if (docs.length > 8) p.push('<div class="muted small">+ ' + (docs.length - 8) + " more</div>"); }
+  $("tnPrev").innerHTML = p.join("");
+  var r = ["<h4>Recent</h4>"], L = store.log, nw = 0;
+  for (i = L.length - 1; i >= 0 && i >= L.length - 6; i--) { var t = L[i], w = trWait(t), rp = (t.replies || []).length;
+    if (w > 0) nw++; r.push('<div class="rcl"><span><b>' + esc(t.no) + "</b> " + esc(t.to || "(no recipient)") + '</span><span class="' + (rp ? "ok" : w >= 5 ? "bad" : w >= 0 ? "warn" : "muted") + '">' + (rp ? "&#10004; replied" : w >= 0 ? "no reply " + w + " d" : "sent") + "</span></div>"); }
+  if (!L.length) r.push('<div class="muted small">None yet.</div>'); else r.push('<div class="muted small" style="margin-top:4px">Log a reply in History. "No reply" = sent for comment / review / approval / action.</div>');
+  $("tnRec").innerHTML = r.join(""); $("trSub").innerHTML = esc(store.log.length + " sent" + (nw ? " \u00b7 " + nw + " waiting for a reply" : "")); }
+$("trFlow").onclick = function (e) { var c = LT.up(e.target || e.srcElement, "data-fw"); if (c && c.getAttribute("data-fw") != "transmittal") try { LT.main().show(c.getAttribute("data-fw")); } catch (x) { } };
+$("bFromDl").onclick = function () { try { LT.main().show("delegate"); LT.toast("In Delegate: click a task \u203a \ud83d\udd17 Output \u203a make a transmittal from its files"); } catch (x) { } };
+$("hTo").onchange = $("hAttn").onchange = $("hPurp").onchange = function () { render(); };
 
 /* leave out what was already sent with the same revision (to this recipient, or to anyone) */
 function dropSame(to) { var g = LT.sinceLast(docs, to != null ? to : LT.trim($("hTo").value), store).groups, n = g.same.length; if (!n) return 0;
@@ -224,7 +260,7 @@ function histView() {
   $("hN").innerHTML = store.log.length ? "&nbsp;" + store.log.length : "";
 }
 function setTv(v) { var bs = $("tvBar").getElementsByTagName("button"); for (var i = 0; i < bs.length; i++) bs[i].className = "btn" + (bs[i].getAttribute("data-tv") == v ? " on" : "");
-  var kids = $("app").children; for (var k = 0; k < kids.length; k++) if (kids[k].id != "tvBar" && kids[k].id != "hist" && kids[k].id != "wiz") kids[k].style.display = v == "new" ? "" : "none";
+  var kids = $("app").children; for (var k = 0; k < kids.length; k++) if (kids[k].id != "tvBar" && kids[k].id != "trHead" && kids[k].id != "hist" && kids[k].id != "wiz") kids[k].style.display = v == "new" ? "" : "none";
   $("hist").style.display = v == "hist" ? "flex" : "none"; if (v == "hist") histView();
   $("wiz").style.display = v == "wiz" ? "flex" : "none"; if (v == "wiz") wizShow(); else if (v == "new") render(); }
 $("tvBar").onclick = function (e) { var b = LT.up(e ? e.target : window.event.srcElement, "data-tv"); if (b) setTv(b.getAttribute("data-tv")); };
@@ -244,7 +280,7 @@ $("bNew").onclick = function () { if (docs.length && !confirm("Clear the documen
 $("bLog").onclick = function (e) { var r = this.getBoundingClientRect(); logMenu(r.left - 200, r.bottom + 2); (e || window.event).cancelBubble = true; };
 $("docs").onchange = function (e) { var t = e.target || e.srcElement, i = t.getAttribute && t.getAttribute("data-i"); if (i == null) return; var k = t.getAttribute("data-k"); docs[+i][k] = k == "types" ? LT.trim(t.value).split(/\s*,\s*/) : k == "rev" ? LT.trim(t.value).toUpperCase() : LT.trim(t.value); if (k == "rev" || k == "number") render(); };
 $("docs").onclick = function (e) { var b = LT.up(e.target || e.srcElement, "data-rm"); if (b) { docs.splice(+b.getAttribute("data-rm"), 1); render(); } };
-function look() { LT.applyLook([".num{background:{accent};color:{accText};border-radius:{rc}px}", "#docs{background:{panel}}", "#hRes{background:{panel}}tr.hr{cursor:pointer}tr.hi td{background:{bg};font-size:.92em}tr.hi .hit{background:{okSoft}}.hl{cursor:pointer;font-size:1.1em}.hl:hover{opacity:.7}", "#wSteps .ws{background:{panel};color:{muted};border:1px solid {line}}#wSteps .ws i{background:{chip};color:{muted}}#wSteps .ws.on{background:{pill};color:{pillText};border-color:{pill}}#wSteps .ws.on i{background:{accent};color:{accText}}#wSteps .ws.done{color:{text}}#wSteps .ws.done i{background:{ok};color:#fff}",
+function look() { LT.applyLook([".tsc{background:{panel};border:1px solid {line};border-radius:{r2}px}.tsc h4 i{background:{accent};color:{accText}}#trHead{border-bottom:1px solid {line}}.tflow{background:{chip};border-radius:{rc}px}.tflow span{border-radius:{rc}px;color:{muted}}.tflow span.on{background:{accent};color:{accText};font-weight:600}#docs tr.rbad td{background:{badSoft}}#docs tr.ramb td{background:{warnSoft}}.rcl{border-bottom:1px dashed {line}}", ".num{background:{accent};color:{accText};border-radius:{rc}px}", "#docs{background:{panel}}", "#hRes{background:{panel}}tr.hr{cursor:pointer}tr.hi td{background:{bg};font-size:.92em}tr.hi .hit{background:{okSoft}}.hl{cursor:pointer;font-size:1.1em}.hl:hover{opacity:.7}", "#wSteps .ws{background:{panel};color:{muted};border:1px solid {line}}#wSteps .ws i{background:{chip};color:{muted}}#wSteps .ws.on{background:{pill};color:{pillText};border-color:{pill}}#wSteps .ws.on i{background:{accent};color:{accText}}#wSteps .ws.done{color:{text}}#wSteps .ws.done i{background:{ok};color:#fff}",
     ".wc{background:{panel};border:1px solid {line}}.wc .st.sok{background:{okSoft};color:{ok}}.wc .st.swarn{background:{accSoft};color:{warn}}",
     ".gchip.cnew{background:{okSoft};color:{ok}}.gchip.crev{background:{accSoft};color:{text}}.gchip.csame{background:{chip};color:{warn}}.gchip.cbad{background:{chip};color:{bad}}",
     ".pk{background:{panel};border:2px solid {line}}.pk:hover{border-color:{accent}}.pk.on{border-color:{accent};box-shadow:0 0 0 3px {accSoft}}#wFoot{border-top:1px solid {line}}#wBody .btn{margin:0 8px 6px 0}", ".rpc{display:inline-block;padding:1px 9px;border-radius:99px;font-size:.82em;font-weight:600;background:{chip}}.rpc.rpA{background:{okSoft};color:{ok}}.rpc.rpB{background:{okSoft};color:{ok}}.rpc.rpC{background:{warnSoft};color:{warn}}.rpc.rpD{background:{badSoft};color:{bad}}.rtk,.rlog{margin:4px 0 8px}.rtc{display:inline-block;margin:0 10px 4px 0}.rlog div{margin:3px 0}.rx{font-size:.85em;color:{muted}}", "td.rc{font-size:.88em}td.rc.bad{color:{bad};font-weight:bold}td.rc.warn{color:{warn}}td.rc.ok{color:{ok}}td.rc.new{color:{muted}}"]); }

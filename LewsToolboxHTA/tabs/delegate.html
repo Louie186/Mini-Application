@@ -20,8 +20,22 @@
 <style>
 #app{display:flex;flex-direction:column;height:100%}
 .dih th{position:relative}.crz{position:absolute;right:-3px;top:0;bottom:0;width:7px;cursor:col-resize;z-index:2}.crz:hover{background:rgba(0,0,0,.12)}
-#top,#views,#filters,#selBar{flex:none}   /* (the selection bar must never be squashed by a long list) */
-#main{flex:1 1 auto;overflow:auto;overflow-y:scroll;min-height:0}   /* the scroll bar always there: columns stay put when a task is opened or folded */
+#dHead{flex:none;display:flex;align-items:center;padding:8px 14px}.tth{font-size:15px;margin-right:10px}#dHead .sp{flex:1 1 0px}
+.tflow{display:inline-flex;padding:3px}.tflow span{padding:4px 11px;cursor:pointer;font-size:.9em;white-space:nowrap}
+#dTop{flex:none;padding:6px 14px 0}#dChips{display:flex;flex-wrap:wrap}#dChips .tch{display:inline-block;padding:3px 11px;margin:0 6px 6px 0;font-size:.9em;white-space:nowrap}#dChips .tch.ck{cursor:pointer}
+#dBody{flex:1 1 0%;display:flex;min-height:0;overflow:hidden;padding:0 10px 10px}
+#top{flex:0 0 260px;width:260px;overflow-y:auto;overflow-x:hidden;margin-right:10px;padding:0}
+.tsc{padding:10px 12px;margin-bottom:10px}.tsc h4{margin:0 0 8px;font-size:1em}.tsc h4 i{display:inline-block;width:20px;height:20px;border-radius:50%;font-style:normal;text-align:center;line-height:20px;font-size:11px;margin-right:6px}
+#top .btn{margin:0 4px 5px 0}#filters select,#filters input[type=text]{width:100%!important;box-sizing:border-box;margin:0 0 6px!important}#filters .lbl{display:block}
+#dMid{flex:1 1 0%;width:0;display:flex;flex-direction:column;min-width:0;min-height:0}
+#dRight{flex:0 0 300px;width:300px;overflow-y:auto;overflow-x:hidden;margin-left:10px}.dwide #dRight{display:none}
+.dkv{display:flex;justify-content:space-between;padding:3px 0;font-size:.9em}.dkv span:first-child{opacity:.65;margin-right:10px}.dtt{font-weight:600;font-size:14px;margin:4px 0 6px}
+.dtrail{display:flex;flex-wrap:wrap;align-items:center;font-size:.82em;margin:4px 0 8px}.dtrail span{padding:1px 8px;margin:0 3px 3px 0}.dsh{font-size:.82em;margin:10px 0 4px;opacity:.7}.dev{font-size:.82em;padding:2px 0}
+.wlr{margin:0 0 7px}.wlr .wh{display:flex;justify-content:space-between;font-size:.9em;margin-bottom:2px}.wlb{height:7px;overflow:hidden;display:flex}.wlb i{display:block;height:100%}
+.chl{font-size:.88em;padding:2px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#dRight .btn{margin:6px 6px 0 0}
+#views,#filters,#selBar{flex:none}   /* (the selection bar must never be squashed by a long list) */
+#main{flex:1 1 0%;height:0;overflow:auto;overflow-y:scroll;min-height:0}   /* the scroll bar always there: columns stay put when a task is opened or folded */
 .lbl{display:inline-block;margin:0 6px 6px 0;vertical-align:middle}
 tr.task td{font-weight:bold}
 td.it{padding-left:28px}
@@ -59,25 +73,27 @@ table.cal td .n{font-weight:bold;font-size:.9em;margin-bottom:2px}
 </head>
 <body>
 <div id="app">
-  <div id="top" class="bar">
-    <button class="btn primary" id="bFrom" title="Tasks you logged in the Tasks tab that aren't handed out yet">&#128229; From Tasks...</button>
-    <button class="btn" id="bSend">&#128228; Send to people...</button>
-    <button class="btn" id="bLoad">&#11014; Load replies...</button>
-    <button class="btn" id="bPaste">&#128203; Paste reply...</button>
-    <button class="btn" id="bChase" title="A polite reminder for each person with late work (or work due in the next few days), listing exactly what">&#128276; Chase up...</button>
-    <button class="btn" id="bMore">More &#9662;</button>
-  </div>
-  <div id="views" class="bar2"></div>
-  <div id="filters" class="bar2">
+  <div id="dHead"><b class="tth">&#128100; Delegate</b><span class="muted small" id="dSub"></span><span class="sp"></span><span class="tflow" id="dFlow"><span data-fw="tracker">&#128203; Tasks</span><span data-fw="delegate" class="on">&#128100; Delegate</span><span data-fw="transmittal">&#128228; Transmittal</span><span data-fw="diary">&#128210; Diary</span></span></div>
+  <div id="dTop"><div id="dChips"></div><div id="views" class="bar2"></div></div>
+  <div id="dBody">
+  <div id="top">
+   <div class="tsc"><h4><i>1</i>Hand over</h4><button class="btn primary" id="bFrom" title="Tasks you logged in the Tasks tab that aren't handed out yet">&#128229; From Tasks...</button><button class="btn" id="bNewT" title="A task that isn't in the Tasks tab">+ New task here</button></div>
+   <div class="tsc"><h4><i>2</i>Send</h4><button class="btn" id="bSend">&#128228; Send to people...</button><div class="muted small">Each person gets an Excel sheet / task pack (+ a transmittal). Team boards: the button shows on top when one needs updating.</div></div>
+   <div class="tsc"><h4><i>3</i>Replies</h4><button class="btn" id="bLoad">&#11014; Load replies...</button><button class="btn" id="bPaste">&#128203; Paste reply...</button></div>
+   <div class="tsc"><h4><i>4</i>Chase up</h4><div id="dChase"></div><button class="btn" id="bChase" title="A polite reminder for each person with late work (or work due in the next few days), listing exactly what">&#128276; Chase up...</button><div class="muted small" style="margin-top:4px">No reply after <input type="text" id="nrDays" style="width:34px;height:22px;text-align:center"> days = flagged</div></div>
+   <div class="tsc"><h4><i>5</i>Show</h4><div id="filters">
     <span class="lbl">Person:</span><select id="person" style="width:160px;margin:0 8px 6px 0"></select>
     <input type="text" id="search" placeholder="Search" style="width:170px;margin:0 8px 6px 0">
     <label class="lbl"><input type="checkbox" id="hideDone" checked style="height:auto"> Hide completed</label>
     <button class="btn small" id="bColAll" title="Show only the tasks">&#9656; Collapse all</button><button class="btn small" id="bExpAll" title="Show every item">&#9662; Expand all</button><button class="btn small" id="bCards" title="One card per task, or everything in one table">&#9638; Cards</button>
     <label class="lbl" title="Items new in their set (NEW) and items taken out of it (removed)"><input type="checkbox" id="showLC" style="height:auto"> Show list changes</label>
     <span class="lbl muted" id="hint"></span>
+   </div></div>
+   <div class="tsc"><h4><i>6</i>More</h4><button class="btn" id="bMore">More &#9662;</button></div>
   </div>
-  <div id="selBar" class="bar2" style="display:none"></div>
-  <div id="main"></div>
+  <div id="dMid"><div id="selBar" class="bar2" style="display:none"></div><div id="main"></div></div>
+  <div id="dRight"><div class="tsc" id="dWl"></div><div class="tsc" id="dDet"></div></div>
+  </div>
 </div>
 
 <!-- edit a task -->
@@ -342,7 +358,7 @@ function render() {
   var bst = boardState(); if (bst.replies) h += '<button class="btn primary" id="bBrep" title="Replies the team saved in the _Replies folder of their Team Board">&#128229; ' + bst.replies + " repl" + (bst.replies == 1 ? "y" : "ies") + " on team boards</button>";
   if (bst.stale.length) h += '<button class="btn" id="bBpub" title="Tasks changed since the Team Board was last updated: ' + esc(bst.stale.join(", ")) + '">&#128204; Update team board' + (bst.stale.length > 1 ? "s" : "") + " (" + esc(bst.stale.join(", ")) + ")</button>";
   if (data.imports.length) { var li = data.imports[data.imports.length - 1]; h += '<span class="lbl muted">Last reply: ' + esc(li.from) + ", " + esc(li.when) + "</span>"; }
-  $("views").innerHTML = h;
+  $("views").innerHTML = h; dShell();
   $("filters").style.display = view == "workload" || view == "planner" ? "none" : "";
   $("showLC").checked = LT.listShow();
   if (view != "list") $("selBar").style.display = "none";
@@ -350,6 +366,55 @@ function render() {
   if (view == "planner") { planner(); return; }
   if (view == "team") team(); else if (view == "board") board(); else if (view == "cal") cal(); else list(view == "web" ? web : data.tasks);
 }
+/* ---------- the new Delegate layout (2026.12.69): side steps, chips, flow strip, workload this week + the clicked task, "no reply after N days" ---------- */
+var DPK = null;
+function nrDays() { var n = +data.noReplyDays; return n > 0 ? n : 3; }
+function stampDate(st) { var m = /^(\d{1,2}) ([A-Za-z]{3})/.exec(st || ""); if (!m) return null; var mi = -1; for (var i = 0; i < 12; i++) if (LT.MON[i] == m[2]) mi = i; if (mi < 0) return null; var td = todayD(), d = new Date(td.getFullYear(), mi, +m[1]); if (d > td) d = new Date(td.getFullYear() - 1, mi, +m[1]); return d; }
+function sentInfo(t) { var H = t.history || [], at = -1, i; for (i = H.length - 1; i >= 0; i--) if (/^\S+ \S+ \S+\s+Sent to /.test(H[i]) || /  Sent to /.test(H[i])) { at = i; break; } if (at < 0) return null;
+  var d = stampDate(H[at]), rep = false; for (i = at + 1; i < H.length; i++) if (!/Chased up/.test(H[i])) rep = true;
+  var outs = [t].concat(t.subs || []); for (i = 0; i < outs.length; i++) if (outs[i].outAt && d && D(outs[i].outAt) >= d) rep = true;
+  return { d: d, days: d ? Math.round((todayD() - d) / 864e5) : 0, reply: rep }; }
+function noReply(t) { if (statusOf(t) == "Completed") return null; var S = sentInfo(t); return S && !S.reply && S.days >= nrDays() ? S : null; }
+function dShell() { var td = todayD(), ws = new Date(td.getFullYear(), td.getMonth(), td.getDate() - ((td.getDay() + 6) % 7)), we = new Date(ws.getFullYear(), ws.getMonth(), ws.getDate() + 6), i, j;
+  document.body.className = document.body.className.replace(/\s*\bdwide\b/g, "") + (view == "list" ? "" : " dwide");
+  var open = 0, nLate = 0, dn = 0, nr = [], P = {}, PO = [];
+  var pp = function (w) { var k = (w || "(nobody)").toLowerCase(); if (!P[k]) { P[k] = { who: w || "(nobody)", d: 0, o: 0, l: 0 }; PO.push(k); } return P[k]; };
+  for (i = 0; i < data.tasks.length; i++) { var t = data.tasks[i], st = statusOf(t); if (st != "Completed") open++; else if (t.doneOn && D(t.doneOn) >= ws) dn++;
+    if (noReply(t)) nr.push(t);
+    var its = t.subs.length ? t.subs : [t];
+    for (j = 0; j < its.length; j++) { var x = its[j], due = D(x.due || x.plan || t.due), isL = x.status != "Completed" && due && due < td; if (isL) nLate++;
+      var ws2 = names(x === t ? t.who : (x.who || t.who)); if (!ws2.length) ws2 = [""];
+      for (var q = 0; q < ws2.length; q++) { var p = pp(ws2[q]); if (x.status == "Completed") { if (x.doneOn && D(x.doneOn) >= ws) p.d++; } else if (isL) p.l++; else if (!due || due <= we) p.o++; } } }
+  var bst = boardState(), C = [["dk", open + " with the team", ""], ["am", nr.length + " no reply \u2265 " + nrDays() + " d", nr.length ? "ch" : ""], ["bad", nLate + " late", nLate ? "ch" : ""], ["", bst.replies + " repl" + (bst.replies == 1 ? "y" : "ies") + " on team boards", bst.replies ? "br" : ""], ["ok", dn + " done this week", ""]], h = "";
+  for (i = 0; i < C.length; i++) h += '<span class="tch ' + C[i][0] + (C[i][2] ? " ck" : "") + '"' + (C[i][2] ? ' data-dch="' + C[i][2] + '"' : "") + ">" + C[i][1] + "</span>";
+  $("dChips").innerHTML = h; $("dSub").innerHTML = esc((data.project || "") + (data.project ? " \u00b7 " : "") + open + " open");
+  var cd = chaseData(0, false), ch = []; for (i = 0; i < cd.length && i < 4; i++) ch.push('<div class="chl bad">' + esc(cd[i].who) + " &middot; " + cd[i].late.length + " late</div>");
+  for (i = 0; i < nr.length && i < 4; i++) { var S = noReply(nr[i]); ch.push('<div class="chl am" title="Sent ' + S.days + ' days ago, nothing back yet">' + esc(nr[i].code) + " " + esc(nr[i].who || "") + " &middot; no reply " + S.days + " d</div>"); }
+  $("dChase").innerHTML = ch.length ? ch.join("") : '<div class="muted small">Nobody late, no reply missing.</div>';
+  if (document.activeElement != $("nrDays")) $("nrDays").value = nrDays();
+  PO.sort(function (a, b) { return (P[b].l + P[b].o) - (P[a].l + P[a].o); }); h = "<h4>Workload this week</h4>";
+  for (i = 0; i < PO.length; i++) { var w = P[PO[i]], tot = w.d + w.o + w.l; if (!tot) continue; h += '<div class="wlr"><div class="wh"><span>' + esc(w.who) + "</span><span>" + (w.l ? '<span class="bad">' + w.l + " late</span> &middot; " : "") + w.o + " open &middot; " + w.d + ' done</span></div><div class="wlb"><i class="d" style="width:' + (w.d * 100 / tot) + '%"></i><i class="l" style="width:' + (w.l * 100 / tot) + '%"></i><i class="o" style="width:' + (w.o * 100 / tot) + '%"></i></div></div>'; }
+  $("dWl").innerHTML = h + (PO.length ? '<div class="muted small">this week: due by Sun &middot; done since Mon</div>' : '<div class="muted small">Nothing handed out yet.</div>');
+  dDet(); }
+function dDet() { var b = $("dDet"), t = DPK && DPK.t, x = DPK && (DPK.s || DPK.x) || t; if (!t || data.tasks.indexOf(t) < 0) { b.innerHTML = '<div class="muted small" style="line-height:1.6">Click a task or an item to see it here.<br>Ctrl / Shift + click = pick more (the bar on top).</div>'; return; }
+  var st = statusOf(t), S = sentInfo(t), nrr = noReply(t), h = [], i;
+  h.push('<b>' + esc(x.code) + "</b>" + (x !== t ? ' <span class="muted small">in ' + esc(t.code) + "</span>" : "") + '<div class="dtt">' + esc(x.title) + "</div>");
+  h.push('<div class="dtrail"><span' + (t.log ? ' class="on"' : "") + ">&#128203; Task</span>&rsaquo; <span" + (t.who ? ' class="on"' : "") + ">&#128100; " + esc(t.who || "nobody") + "</span>&rsaquo; <span" + (S ? ' class="on"' : "") + ">&#128228; " + (S ? "sent " + (S.d ? esc(LT.fmtDate(LT.iso(S.d)).replace(/\s\d{4}$/, "")) : "") : "not sent") + "</span>&rsaquo; <span" + (t.tr ? ' class="on"' : "") + ">" + esc(t.tr || "TR") + "</span>&rsaquo; <span" + (st == "Completed" ? ' class="on"' : "") + ">&#10004; Closed</span></div>");
+  var kv = function (k, v) { if (v) h.push('<div class="dkv"><span>' + k + "</span><span>" + v + "</span></div>"); };
+  var due = x.due || x.plan || t.due; kv("Due", due ? '<span class="' + (late(due, x.status || st) ? "bad" : "") + '">' + esc(LT.fmtDate(due)) + "</span>" : '<span class="muted">no date</span>');
+  kv("Status", esc(x === t ? st : x.status)); kv("Who", esc(x.who || t.who || "")); kv("Group", esc(t.group || ""));
+  if (t.subs.length) { var dn = 0; for (i = 0; i < t.subs.length; i++) if (t.subs[i].status == "Completed") dn++; kv("Items", dn + "/" + t.subs.length + " done"); }
+  if (nrr) kv("Reply", '<span class="warn">none yet &middot; sent ' + nrr.days + " days ago</span>"); else if (S && S.reply) kv("Reply", '<span class="ok">&#10004; something came back</span>');
+  var oc = outCount(x); kv("Output", oc ? oc + " file" + (oc == 1 ? "" : "s") : "");
+  var H = (t.history || []).slice(-4).reverse(); if (H.length) { h.push('<div class="dsh">History</div>'); for (i = 0; i < H.length; i++) h.push('<div class="dev">' + esc(H[i]) + "</div>"); }
+  h.push('<div><button class="btn" id="ddEdit">Edit</button><button class="btn" id="ddOut">&#128279; Output&hellip;</button>' + (nrr || late(due, st) ? '<button class="btn" id="ddChase">&#128276; Chase up</button>' : "") + '<button class="btn" id="ddTr">&#128228; Transmittal &rarr;</button><button class="btn" id="ddBack">&larr; Back to Tasks</button></div>');
+  b.innerHTML = h.join("");
+  $("ddEdit").onclick = function () { edit(t); }; $("ddOut").onclick = function () { openOut(t, DPK.s); }; if ($("ddChase")) $("ddChase").onclick = function () { $("bChase").click(); };
+  $("ddTr").onclick = function () { try { LT.main().show("transmittal"); } catch (e) { } }; $("ddBack").onclick = function () { try { LT.main().show("tracker"); } catch (e) { } }; }
+$("dFlow").onclick = function (e) { var c = LT.up(e.target || e.srcElement, "data-fw"); if (c && c.getAttribute("data-fw") != "delegate") try { LT.main().show(c.getAttribute("data-fw")); } catch (x) { } };
+$("dChips").onclick = function (e) { var c = LT.up(e.target || e.srcElement, "data-dch"); if (!c) return; var k = c.getAttribute("data-dch"); if (k == "ch") $("bChase").click(); else if (k == "br" && $("bBrep")) $("bBrep").click(); };
+$("bNewT").onclick = function () { edit(null); };
+$("nrDays").onchange = function () { var n = Math.round(+this.value); if (!(n > 0)) n = 3; data.noReplyDays = n; save(); render(); };
 
 /* ---------- board: drag a card to another column = new status ---------- */
 var dragMap = [], dragI = null, calMonth = null, calOpen = "";
@@ -1362,7 +1427,7 @@ function copyWeb() {
 }
 
 /* ---------- events ---------- */
-function look() { LT.applyLook([".hold{display:inline-block;font-size:.78em;font-weight:bold;padding:0 6px;border-radius:{rc}px;background:{warnSoft};color:{warn}}", ".dcard{background:{panel};border:{bw}px solid {line};border-radius:{r2}px;margin:12px 14px 14px;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,.05)}.dcard.ddone{opacity:.72}.dcard table.dlist{width:100%;min-width:1180px;table-layout:fixed;margin:0}.dcard .dlist td.it .one{max-width:100%;display:block}.dcard tr.task td{background:{chip};font-weight:600;padding-top:10px;padding-bottom:10px;border-bottom:1px solid {line};white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.dcard tr.task td.dcode{font-family:{mono}}.dcard tr.dih th{font-size:.72em;padding-top:6px;padding-bottom:4px}.dcard td{overflow:hidden;text-overflow:ellipsis}.dcard td.dcode{font-family:{mono};font-size:.9em;white-space:nowrap}.dcard tr[data-r] td{cursor:default;-ms-user-select:none;user-select:none}.dbar{display:inline-block;width:44px;height:6px;border-radius:3px;background:{line};vertical-align:middle;overflow:hidden}.dbar i{display:block;height:100%;background:{ok}}.dlist td.ck,.dlist th.ck{width:26px;padding-right:2px}.dlist td.it{white-space:nowrap}.dlist td.it .one{display:inline-block;max-width:62vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:bottom}.dlist td.dwi{white-space:nowrap;font-size:.88em;color:{muted}}.dlist td.dwi .mlk{color:{accent};cursor:pointer;text-decoration:underline}#send .lk{cursor:pointer;text-decoration:underline}#taskList label{display:block;padding:2px 0}.dlist .tog{display:inline-block;width:22px;height:22px;line-height:20px;margin-right:6px;text-align:center;cursor:pointer;color:{accent};border:1px solid {line};border-radius:{r}px;background:{bg};font-size:1em}.dlist .tog:hover{border-color:{accent};background:{accSoft}}.dlist .tog0{display:inline-block;width:28px}.dlist .olc{font-size:.8em;margin-left:6px;cursor:pointer;color:{accent};font-weight:normal}#eOutline{height:132px;font-family:{mono};font-size:.95em;tab-size:4}.olprev{height:132px;overflow:auto;padding:6px 10px;border:1px dashed {line};border-radius:{r}px;font-size:.92em;line-height:1.5}.olb{color:{accent};font-weight:bold;display:inline-block;min-width:18px}.dlist .lnew,.dlist .lgn{display:inline-block;font-size:.72em;font-weight:bold;padding:0 5px;margin-right:5px;border-radius:{rc}px;background:{okSoft};color:{ok}}.dlist .lgn{background:{badSoft};color:{bad}}.dlist tr[data-gone] td{opacity:.55}.dlist tr[data-gone] .one{text-decoration:line-through}.dlist .lset{font-size:.8em;color:{muted};margin-left:6px;font-weight:normal}.dlist tr.sel td{background:{accSoft}!important}.dlist tr[data-r]{cursor:default}.dlist td.asg{cursor:pointer}.dlist td.asg:hover{color:{accent};text-decoration:underline}.nums{cursor:pointer;color:{muted};font-size:.85em;margin-left:4px}.nums:hover{color:{accent}}#selBar{white-space:nowrap;overflow:hidden;background:{accSoft};border-bottom:1px solid {line}}", "#oDrop{border:2px dashed {line};border-radius:14px;padding:16px;text-align:center;margin:4px 0}#oDrop.over{border-color:{accent};background:{accSoft}}.og{margin-top:10px}.ogh{font-weight:600;margin-bottom:2px}.oi{padding:3px 0 3px 22px;display:flex;align-items:center}.oi .mlk{margin-right:6px}.ox{margin-left:auto;cursor:pointer;color:{muted};padding:0 6px}.ox:hover{color:{bad}}.och{display:inline-block;font-size:.8em;font-weight:600;padding:0 7px;border-radius:99px;background:{accSoft};color:{text};cursor:pointer;margin-left:4px}.obk{display:inline-block;font-size:.8em;font-weight:600;padding:0 7px;border-radius:99px;background:{chip};color:{warn};margin-left:4px}","tr.task td{background:{chip}}", ".chp{background:{bg};border:{bw}px solid {line};border-left:3px solid {bad};border-radius:{r}px}", "#items th{padding:3px}",
+function look() { LT.applyLook([".tsc{background:{panel};border:1px solid {line};border-radius:{r2}px}.tsc h4 i{background:{accent};color:{accText}}#dHead{border-bottom:1px solid {line}}.tflow{background:{chip};border-radius:{rc}px}.tflow span{border-radius:{rc}px;color:{muted}}.tflow span.on{background:{accent};color:{accText};font-weight:600}#dChips .tch{border-radius:14px;background:{chip}}#dChips .tch.dk{background:{text};color:{panel}}#dChips .tch.bad{background:{badSoft};color:{bad}}#dChips .tch.am{background:{warnSoft};color:{warn}}#dChips .tch.ok{background:{okSoft};color:{ok}}.dtrail span{background:{chip};border-radius:12px}.dtrail span.on{background:{okSoft};color:{ok}}.dev{border-bottom:1px dashed {line}}.wlb{background:{chip};border-radius:4px}.wlb i.d{background:{ok}}.wlb i.o{background:{accSoft}}.wlb i.l{background:{bad}}.chl.bad{color:{bad}}.chl.am{color:{warn}}", ".hold{display:inline-block;font-size:.78em;font-weight:bold;padding:0 6px;border-radius:{rc}px;background:{warnSoft};color:{warn}}", ".dcard{background:{panel};border:{bw}px solid {line};border-radius:{r2}px;margin:12px 14px 14px;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,.05)}.dcard.ddone{opacity:.72}.dcard table.dlist{width:100%;min-width:1180px;table-layout:fixed;margin:0}.dcard .dlist td.it .one{max-width:100%;display:block}.dcard tr.task td{background:{chip};font-weight:600;padding-top:10px;padding-bottom:10px;border-bottom:1px solid {line};white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.dcard tr.task td.dcode{font-family:{mono}}.dcard tr.dih th{font-size:.72em;padding-top:6px;padding-bottom:4px}.dcard td{overflow:hidden;text-overflow:ellipsis}.dcard td.dcode{font-family:{mono};font-size:.9em;white-space:nowrap}.dcard tr[data-r] td{cursor:default;-ms-user-select:none;user-select:none}.dbar{display:inline-block;width:44px;height:6px;border-radius:3px;background:{line};vertical-align:middle;overflow:hidden}.dbar i{display:block;height:100%;background:{ok}}.dlist td.ck,.dlist th.ck{width:26px;padding-right:2px}.dlist td.it{white-space:nowrap}.dlist td.it .one{display:inline-block;max-width:62vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:bottom}.dlist td.dwi{white-space:nowrap;font-size:.88em;color:{muted}}.dlist td.dwi .mlk{color:{accent};cursor:pointer;text-decoration:underline}#send .lk{cursor:pointer;text-decoration:underline}#taskList label{display:block;padding:2px 0}.dlist .tog{display:inline-block;width:22px;height:22px;line-height:20px;margin-right:6px;text-align:center;cursor:pointer;color:{accent};border:1px solid {line};border-radius:{r}px;background:{bg};font-size:1em}.dlist .tog:hover{border-color:{accent};background:{accSoft}}.dlist .tog0{display:inline-block;width:28px}.dlist .olc{font-size:.8em;margin-left:6px;cursor:pointer;color:{accent};font-weight:normal}#eOutline{height:132px;font-family:{mono};font-size:.95em;tab-size:4}.olprev{height:132px;overflow:auto;padding:6px 10px;border:1px dashed {line};border-radius:{r}px;font-size:.92em;line-height:1.5}.olb{color:{accent};font-weight:bold;display:inline-block;min-width:18px}.dlist .lnew,.dlist .lgn{display:inline-block;font-size:.72em;font-weight:bold;padding:0 5px;margin-right:5px;border-radius:{rc}px;background:{okSoft};color:{ok}}.dlist .lgn{background:{badSoft};color:{bad}}.dlist tr[data-gone] td{opacity:.55}.dlist tr[data-gone] .one{text-decoration:line-through}.dlist .lset{font-size:.8em;color:{muted};margin-left:6px;font-weight:normal}.dlist tr.sel td{background:{accSoft}!important}.dlist tr[data-r]{cursor:default}.dlist td.asg{cursor:pointer}.dlist td.asg:hover{color:{accent};text-decoration:underline}.nums{cursor:pointer;color:{muted};font-size:.85em;margin-left:4px}.nums:hover{color:{accent}}#selBar{white-space:nowrap;overflow:hidden;background:{accSoft};border-bottom:1px solid {line}}", "#oDrop{border:2px dashed {line};border-radius:14px;padding:16px;text-align:center;margin:4px 0}#oDrop.over{border-color:{accent};background:{accSoft}}.og{margin-top:10px}.ogh{font-weight:600;margin-bottom:2px}.oi{padding:3px 0 3px 22px;display:flex;align-items:center}.oi .mlk{margin-right:6px}.ox{margin-left:auto;cursor:pointer;color:{muted};padding:0 6px}.ox:hover{color:{bad}}.och{display:inline-block;font-size:.8em;font-weight:600;padding:0 7px;border-radius:99px;background:{accSoft};color:{text};cursor:pointer;margin-left:4px}.obk{display:inline-block;font-size:.8em;font-weight:600;padding:0 7px;border-radius:99px;background:{chip};color:{warn};margin-left:4px}","tr.task td{background:{chip}}", ".chp{background:{bg};border:{bw}px solid {line};border-left:3px solid {bad};border-radius:{r}px}", "#items th{padding:3px}",
   ".col{background:{panel};border:{bw}px solid {line};border-radius:{r2}px}.col.over{border-color:{accent};background:{hover}}",
   ".dc{background:{bg};border:{bw}px solid {line};border-radius:{r}px}.dc:hover{border-color:{accent}}",
   ".pb{background:{chip};border-radius:3px}.pb i{background:{accent}}",
@@ -1399,6 +1464,7 @@ $("main").ondragenter = function (e) { e = e || window.event; var t = dropTarget
 $("main").ondrop = function (e) { e = e || window.event; if (e.preventDefault) e.preventDefault(); if (overEl) { mark(overEl, false); overEl = null; } dropOn(e.target || e.srcElement); return false; };
 $("main").ondragend = function () { dragI = null; if (overEl) { mark(overEl, false); overEl = null; } };
 $("main").onclick = function (e) { var el0 = e ? e.target : window.event.srcElement; if (el0 && el0.id == "gAdd") { editGroup(null); return; }
+  var rd0 = el0 && LT.up(el0, "data-r"); if (rd0 && view == "list") { var md0 = rowMap[+rd0.getAttribute("data-r")]; if (md0 && md0.t && !md0.t.fromWeb) { DPK = md0; dDet(); } }
   if (false) { SEL = {}; if (el0.checked) for (var ra = 0; ra < rowMap.length; ra++) { var ma = rowMap[ra]; if (!ma.t.fromWeb && selKey(ma) && !(ma.s && ma.t.collapsed)) SEL[selKey(ma)] = 1; } paintSel(); return; }
   var ckt = el0 && el0.getAttribute && el0.getAttribute("data-ckt"), cks = el0 && el0.getAttribute && el0.getAttribute("data-cks"), nm = el0 && LT.up(el0, "data-nums"), ev0 = e || window.event, rr0 = el0 && LT.up(el0, "data-r");
   if (cks) { if (el0.checked) SEL[cks] = 1; else delete SEL[cks]; lastPick = +rr0.getAttribute("data-r"); paintSel(); return; }

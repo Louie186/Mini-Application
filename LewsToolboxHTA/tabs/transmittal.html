@@ -19,9 +19,9 @@
 #trHead{flex:none;display:flex;align-items:center;padding:8px 14px}.tth{font-size:15px;margin-right:10px}#trHead .sp{flex:1 1 0px}
 .tflow{display:inline-flex;padding:3px}.tflow span{padding:4px 11px;cursor:pointer;font-size:.9em;white-space:nowrap}
 #tnBody{flex:1 1 0%;display:flex;min-height:0;overflow:hidden;padding:4px 10px 10px}
-#tnSide{flex:0 0 290px;width:290px;overflow-y:auto;overflow-x:hidden;margin-right:10px}
+#tnSide{flex:0 0 260px;width:260px;overflow-y:auto;overflow-x:hidden;margin-right:10px}
 .tsc{padding:10px 12px;margin-bottom:10px}.tsc h4{margin:0 0 8px;font-size:1em}.tsc h4 i{display:inline-block;width:20px;height:20px;border-radius:50%;font-style:normal;text-align:center;line-height:20px;font-size:11px;margin-right:6px}
-#tnSide .btn{margin:0 4px 5px 0}#tnSide .lbl{display:block}#head .fld,#head .fld.w{display:block;width:auto;margin:0 0 6px}
+#tnSide .btn{margin:0 4px 5px 0}#tnSide .lbl{display:block}#head .fld,#head .fld.w{display:block;width:auto;margin:0 0 6px}#head input,#head select{width:100%;box-sizing:border-box}
 #tnMid{flex:1 1 0%;width:0;display:flex;flex-direction:column;min-width:0;min-height:0}.tnTop{flex:none;margin-bottom:8px}
 #tnRight{flex:0 0 300px;width:300px;overflow-y:auto;overflow-x:hidden;margin-left:10px}
 .ck1{display:flex;justify-content:space-between;font-size:.9em;padding:3px 0}.ck1 a{margin-left:6px}
@@ -164,7 +164,7 @@ function trSide(nBad, g) { var i, nt = 0, h = []; for (i = 0; i < docs.length; i
   var ck = function (c, txt, more) { h.push('<div class="ck1"><span class="' + c + '">' + txt + "</span><span>" + (more || "") + "</span></div>"); };
   if (!docs.length) h.push('<div class="muted small">Add documents first (step 1).</div>');
   else { ck(nBad ? "bad" : "ok", nBad ? "&#9888; " + nBad + " revision problem" + (nBad > 1 ? "s" : "") : "&#10004; Revisions OK");
-    var sm = g ? g.same.length : 0; ck(sm ? "warn" : "ok", sm ? sm + " already sent (same rev)" : "&#10004; Nothing sent before with the same rev", sm ? '<a href="#" id="dropSame2">leave out</a>' : "");
+    var sm = 0; for (i = 0; i < docs.length; i++) if (docs[i].check && docs[i].check.level == "warn") sm++; ck(sm ? "warn" : "ok", sm ? sm + " already sent (same rev)" : "&#10004; Nothing sent before with the same rev", g && g.same.length ? '<a href="#" id="dropSame2">leave out</a>' : "");
     ck(nt ? "warn" : "ok", nt ? nt + " without a title" : "&#10004; Every title filled");
     if (g) ck("muted", g["new"].length + " new &middot; " + g.revised.length + " revised"); }
   $("tnChk").innerHTML = h.join(""); if ($("dropSame2")) $("dropSame2").onclick = function () { dropSame(); return false; };

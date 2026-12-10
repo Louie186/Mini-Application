@@ -1,7 +1,7 @@
 // Result tables: frozen first column, drag-to-resize, wrapped text, widths remembered
 module.exports = async ({ page, out }) => {
   const ok = (c, w) => console.log((c ? 'PASS ' : 'FAIL ') + w);
-  await page.setViewportSize({ width: 1400, height: 600 });   // titles are on one line now: a wider window keeps the grips in sight
+  await page.setViewportSize({ width: 1900, height: 600 });   // titles are on one line now: a wider window keeps the grips in sight
   await page.click('.nb[data-k="delegate"]'); await page.waitForTimeout(700);
   const f = page.frame({ url: /delegate\.html/ });
   await f.evaluate(() => {

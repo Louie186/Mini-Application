@@ -1,7 +1,7 @@
 // Delegate new layout (2026.12.69): side steps, chips, flow strip, workload this week, details of the clicked row, "no reply after N days"
 module.exports = async ({ page, out }) => {
   const ok = (c, w) => console.log((c ? 'PASS ' : 'FAIL ') + w);
-  await page.setViewportSize({ width: 1500, height: 900 });
+  await page.setViewportSize({ width: 1700, height: 900 });
   await page.click('.nb[data-k="delegate"]'); await page.waitForTimeout(700);
   const f = page.frame({ url: /delegate\.html/ });
   await f.evaluate(() => { const iso = n => { var d = new Date(); d.setDate(d.getDate() + n); return LT.iso(d); };

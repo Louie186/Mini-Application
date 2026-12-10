@@ -2759,6 +2759,9 @@ window.ltReceive = function (what, value) {
   if (what == "linked") { var eid = editing && editing.id; load(); if (eid) editing = byId(eid) || editing; render(); return; }
   if (what == "add-task" && value) { var v = data.view; data.view = "today"; $("quick").value = value; quickAdd(); data.view = v; save(); render(); }
   else if (what == "view") { data.view = value; save(); render(); }
+  /* from Present > After: the meeting's notes into Meetings (the same pack updates the same meeting; nothing is made until Create tasks) */
+  else if (what == "meet-add" && value) { var o = JSON.parse(value), M = meets(), mm = null, mi; for (mi = 0; mi < M.length; mi++) if (o.pack && M[mi].pack == o.pack) mm = M[mi];
+    if (!mm) { mm = mtNew(); mm.pack = o.pack || ""; } mm.title = o.title || mm.title; mm.date = o.date || mm.date; mm.text = o.text || ""; data.mtSel = mm.id; data.view = "mt"; save(); render(); }
   /* from the top bar's + New */
   else if (what == "new-task") edit(null);
   else if (what == "from-list") { var L = JSON.parse(value), t = blank(); t.title = L.title || "Checklist"; t.project = L.project || ""; if (L.setId) { var RR = LT.register(); t.midp = { set: L.setId, reg: RR ? RR.id : "" }; }   // from the Drawing Register: My list / My set -> a checklist, in that order

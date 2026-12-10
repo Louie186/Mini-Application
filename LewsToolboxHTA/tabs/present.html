@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta http-equiv="x-ua-compatible" content="ie=edge">
+<meta charset="utf-8">
+<title>Present</title>
+<meta name="lt-order" content="4.4">
+<meta name="lt-group" content="Work">
+<meta name="lt-icon" content="&#127908;">
+<meta name="lt-desc" content="Meetings you lead: a pack per meeting with agenda points, the files to open (one click or keys 1-9), your snips, talking points only you see, and quick ACTION / DECISION notes that go to Tasks > Meetings afterwards.">
+<!--
+  Lew's Toolbox - Present (meeting packs). present.json = { sel, packs: [{ id, title, date, time, mins, who, points: [{ id, title, mins, st, refs: [{ path, cap }], snips: [{ path, cap }], talk, need, quick, used }] }] }
+  Only opens files with their own program (LT.open). Reads folders to check a file is still there / a newer revision. Never changes, moves or deletes the files.
+-->
+<style>
+html,body{height:100%;margin:0;overflow:hidden}
+#app{display:flex;flex-direction:column;height:100%}
+#pTop{flex:none;display:flex;align-items:center;flex-wrap:wrap;padding:8px 14px;gap:6px}
+#pTop .ttl{font-weight:bold;font-size:15px;margin-right:6px}
+.seg{display:inline-block;padding:2px}.seg span{display:inline-block;padding:5px 12px;cursor:pointer}
+#pSel{max-width:250px}
+.sp{flex:1 1 0px}
+.chip{display:inline-block;padding:2px 9px;font-size:12px;margin-right:4px;cursor:default}
+#pBody{flex:1 1 0px;height:0;min-height:0;display:flex;overflow:hidden;padding:12px 14px 14px}
+#pSide{flex:none;width:300px;display:flex;flex-direction:column;overflow:hidden;margin-right:12px}
+.sc{flex:none;padding:10px 12px;margin:0 0 10px 0}
+.sc h4{margin:0 0 8px;font-size:13px}
+.sc h4 i{display:inline-block;width:20px;height:20px;line-height:20px;text-align:center;font-style:normal;font-size:11px;margin-right:6px}
+#scAg{flex:1 1 0px;height:0;min-height:0;display:flex;flex-direction:column}
+#agL{flex:1 1 0px;height:0;min-height:0;overflow-y:auto;overflow-x:hidden}
+.ag{display:flex;align-items:center;padding:6px 8px;margin:2px 0;cursor:pointer}
+.ag .n{flex:none;width:22px;height:22px;line-height:22px;text-align:center;font-size:11px;font-weight:bold;margin-right:8px}
+.ag .t{flex:1 1 0px;width:0;min-width:0;overflow:hidden}
+.ag .t div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ag .m{font-size:11px}
+.ag .mn{flex:none;font-size:11px;margin-left:6px}
+#pMain{flex:1 1 0px;width:0;min-width:0;overflow-y:auto;overflow-x:hidden;padding:14px 16px}
+#pMain h3{margin:0 0 8px;font-size:15px}
+.lbl{font-size:11px;letter-spacing:.05em;font-weight:bold;margin:14px 0 6px}
+.tiles{overflow:hidden}
+.tile{float:left;width:31%;margin:0 2% 8px 0;padding:8px;cursor:pointer;overflow:hidden;position:relative;height:56px;box-sizing:border-box}
+.tile .ic{float:left;width:38px;height:38px;line-height:38px;text-align:center;font-weight:bold;font-size:10px;margin-right:8px;color:#fff}
+.tile .nm{font-weight:bold;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-right:30px}
+.tile .sb{font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-right:30px}
+.tile .k{position:absolute;right:6px;top:6px;padding:1px 7px;font-size:11px;font-weight:bold}
+.tile .x{position:absolute;right:6px;bottom:4px;font-size:11px;cursor:pointer;display:none}
+.tile:hover .x{display:block}
+.addb{float:left;width:31%;height:56px;box-sizing:border-box;margin:0 2% 8px 0;text-align:center;padding-top:8px;font-size:12px}
+.addb a{cursor:pointer;text-decoration:underline;margin:0 4px}
+.snips{overflow:hidden}
+.snip{float:left;width:180px;height:112px;margin:0 10px 10px 0;position:relative;overflow:hidden;cursor:pointer}
+.snip img{width:100%;height:100%}
+.snip span{position:absolute;left:0;right:0;bottom:0;padding:3px 6px;font-size:11px;color:#fff;background:rgba(0,0,0,.55);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.snip .x{position:absolute;right:4px;top:3px;color:#fff;background:rgba(0,0,0,.55);padding:0 5px;font-size:11px;display:none}
+.snip:hover .x{display:block}
+.two{display:flex}.two .a{flex:1 1 0px;width:0;min-width:0;margin-right:12px}.two .b{flex:none;width:300px}
+textarea.ta{width:100%;box-sizing:border-box;font:inherit;font-size:12.5px;resize:vertical;padding:6px 8px}
+.hint{font-size:11.5px;padding:5px 8px;margin-top:6px}
+.empty{padding:40px;text-align:center}
+/* Present view: dark, one point at a time */
+#show{position:fixed;left:0;top:0;right:0;bottom:0;display:none;flex-direction:column;background:#16130f;color:#f4efe9;z-index:50}
+body.showing #show{display:flex}
+#sBar{flex:none;display:flex;align-items:center;padding:10px 20px;background:#211c17}
+#sBar b{font-size:15px;margin-right:12px}
+#sDots span{display:inline-block;width:26px;height:6px;margin-right:5px;background:#4a4038;cursor:pointer}
+#sDots span.d{background:#7cb342}#sDots span.nx{background:#8d6e63}#sDots span.on{background:#f08a1c}
+#sBar .k{font-size:12px;color:#a89c90;margin-left:12px}
+#sTm{margin-left:auto;background:#2d2620;padding:4px 10px;font-weight:bold}
+#sTm.w{color:#ffb74d}#sTm.o{color:#ff8a80}
+#sX{margin-left:10px;cursor:pointer;padding:4px 10px;background:#2d2620}
+#sBody{flex:1 1 0px;height:0;min-height:0;display:flex;padding:16px 20px;overflow:hidden}
+#sStage{flex:1 1 0px;width:0;min-width:0;display:flex;flex-direction:column;overflow:hidden}
+#sH{flex:none;margin:0 0 12px;font-size:28px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#sBig{flex:1 1 0px;height:0;min-height:0;position:relative;background:#211c17;overflow:hidden;text-align:center;cursor:zoom-in}
+#sBig img{max-width:100%;max-height:100%}
+#sBig.zoom{cursor:zoom-out;overflow:auto}#sBig.zoom img{max-width:none;max-height:none}
+#sBig .cap{position:absolute;left:12px;bottom:10px;background:rgba(0,0,0,.6);padding:4px 10px;font-size:13px}
+#sBig .none{padding-top:12%;color:#a89c90;font-size:18px}
+#sTh{flex:none;margin-top:10px;height:72px;overflow:hidden;white-space:nowrap}
+#sTh img{height:66px;margin-right:8px;border:3px solid transparent;cursor:pointer}
+#sTh img.on{border-color:#f08a1c}
+#sTiles{flex:none;margin-top:10px;display:flex}
+.stl{flex:1 1 0px;width:0;min-width:0;background:#2a231d;padding:10px;margin-right:10px;cursor:pointer;display:flex;align-items:center;overflow:hidden}
+.stl:last-child{margin-right:0}
+.stl .ic{flex:none;width:36px;height:36px;line-height:36px;text-align:center;font-weight:bold;font-size:10px;margin-right:8px;color:#fff}
+.stl .tx{flex:1 1 0px;width:0;min-width:0;overflow:hidden}
+.stl .nm{font-weight:bold;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stl .sb{font-size:11px;color:#a89c90;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stl .n{flex:none;background:#f08a1c;color:#fff;padding:2px 8px;font-weight:bold;margin-left:6px}
+#sNotes{flex:none;width:380px;margin-left:16px;background:#fff8ec;color:#2a2420;padding:14px 16px;display:flex;flex-direction:column;overflow:hidden}
+body.nonotes #sNotes{display:none}
+#sNotes h5{margin:0 0 6px;font-size:11px;letter-spacing:.06em;color:#9a6200}
+#sTalk{white-space:pre-wrap;font-size:14px;line-height:1.55;margin-bottom:12px;max-height:40%;overflow-y:auto}
+#sQ{flex:1 1 0px;height:0;min-height:60px;width:100%;box-sizing:border-box;font:inherit;font-size:13px;border:1px solid #e8dccb;padding:8px;resize:none}
+#sBtns{flex:none;margin-top:8px}
+#sBtns span{display:inline-block;padding:5px 10px;background:#f3e7d6;font-size:12.5px;font-weight:bold;margin:0 4px 4px 0;cursor:pointer}
+#sBtns span.on{background:#c8e6c9}
+/* After */
+.afp{padding:10px 12px;margin-bottom:8px}
+.afp .st{float:right}
+.afl{font-size:12.5px;padding:2px 0 2px 10px}
+</style>
+<script src="../core/lt-core.js"></script>
+<script src="../core/lt-taskfolder.js"></script>
+</head>
+<body>
+<div id="app">
+  <div id="pTop" class="bar">
+    <span class="ttl">&#127908; Present</span>
+    <span class="seg" id="pMode"><span data-m="prep">&#9998; Prepare</span><span data-m="show">&#9654; Present</span><span data-m="after">&#128203; After</span></span>
+    <span class="muted">Pack:</span><select id="pSel"></select>
+    <button class="btn small" id="bNew">+ New pack</button>
+    <button class="btn small" id="bCopy" title="A new pack with the same points and files (notes and ticks cleared; points left for next time come first)">&#10697; Copy as next</button>
+    <button class="btn small" id="bDel" title="Delete this pack (the files are not touched)">&#128465;</button>
+    <span class="sp"></span>
+    <span id="pChk"></span>
+    <button class="btn small" id="bChk">&#10004; Check pack</button>
+    <button class="btn primary" id="bGo">&#9654; Start presenting</button>
+  </div>
+  <div id="pBody">
+    <div id="pSide">
+      <div class="sc" id="scMeet"><h4><i>1</i>The meeting</h4><div id="meetF"></div></div>
+      <div class="sc" id="scAg"><h4><i>2</i>Agenda points</h4><div id="agL"></div>
+        <div style="margin-top:8px"><button class="btn small" id="bPt">+ Point</button><button class="btn small" id="bUp" title="Move the point up">&#8593;</button><button class="btn small" id="bDn" title="Move the point down">&#8595;</button><button class="btn small" id="bAct" title="A point with the tasks from the last meeting (Tasks &gt; Meetings)">+ Actions from last meeting</button></div>
+        <div class="muted" id="agTot" style="font-size:11.5px;margin-top:6px"></div></div>
+      <div class="sc"><h4><i>3</i>Before you start</h4><div style="font-size:12px;line-height:1.6">&#10004; <b>Check pack</b> &ndash; files still there, latest revision<br>&#10004; In Present: <b>N</b> hides your notes before you share the screen<br>&#10004; Keys: &larr; &rarr; points &middot; 1&ndash;9 open a file &middot; Esc leave</div></div>
+    </div>
+    <div id="pMain"></div>
+  </div>
+</div>
+<div id="show">
+  <div id="sBar"><b id="sT"></b><span id="sDots"></span><span class="k" id="sOf"></span><span class="k">&larr; &rarr; points &middot; 1&ndash;9 open &middot; N notes &middot; Esc leave</span><span id="sTm"></span><span id="sX">&#10005; Leave</span></div>
+  <div id="sBody">
+    <div id="sStage"><h1 id="sH"></h1><div id="sBig"></div><div id="sTh"></div><div id="sTiles"></div></div>
+    <div id="sNotes"><h5>MY NOTES &ndash; only on this screen &middot; N hides</h5><div id="sTalk"></div>
+      <h5>QUICK NOTE &ndash; as people talk</h5><textarea id="sQ" placeholder="ACTION: @Sam reroute the duct by Fri&#10;DECISION: ceiling stays at 2850"></textarea>
+      <div id="sBtns"><span data-q="ACTION: ">+ ACTION</span><span data-q="DECISION: ">+ DECISION</span><span data-q="INFO: ">+ INFO</span><span data-st="done">&#10004; Discussed</span><span data-st="next">&#8631; Next time</span></div></div>
+  </div>
+</div>
+<script>
+var fso = new ActiveXObject("Scripting.FileSystemObject"), $ = function (id) { return document.getElementById(id); }, esc = LT.esc;
+var D = { sel: "", packs: [] }, MODE = "prep", CUR = "", CHK = null, S = { i: 0, sn: 0, t0: 0, tm: null };
+function FILE() { return LT.dataPath("present.json"); }
+function load() { var d = LT.readJson(FILE(), null); D = d && d.packs ? d : { sel: "", packs: [] }; }
+function save() { LT.saveJson(FILE(), D); }
+function pack() { for (var i = 0; i < D.packs.length; i++) if (D.packs[i].id == D.sel) return D.packs[i]; return D.packs.length ? D.packs[D.packs.length - 1] : null; }
+function pts() { var p = pack(); return p ? p.points : []; }
+function pt() { var P = pts(), i; for (i = 0; i < P.length; i++) if (P[i].id == CUR) return P[i]; return P[0] || null; }
+function ptIx(x) { var P = pts(), i; for (i = 0; i < P.length; i++) if (P[i] === x) return i; return -1; }
+function newPoint(title) { return { id: LT.uid("p"), title: title || "New point", mins: 10, st: "", refs: [], snips: [], talk: "", need: "", quick: "" }; }
+function newPack(title) { var p = { id: LT.uid("k"), title: title || "Meeting", date: LT.today(), time: "10:00", mins: 60, who: "", points: [] }; D.packs.push(p); D.sel = p.id; return p; }
+function dmy(iso) { var m = /^(\d{4})-(\d\d)-(\d\d)/.exec(iso || ""); return m ? m[3] + "/" + m[2] + "/" + m[1] : (iso || ""); }
+function toIso(v) { var m = /^\s*(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{2,4})\s*$/.exec(v || ""); if (m) { var y = +m[3] < 100 ? 2000 + +m[3] : +m[3]; return y + "-" + LT.pad(+m[2]) + "-" + LT.pad(+m[1]); } return /^\d{4}-\d\d-\d\d$/.test(LT.trim(v)) ? LT.trim(v) : null; }
+function ext(p) { var m = /\.([a-z0-9]+)$/i.exec(p || ""); return m ? m[1].toUpperCase() : "?"; }
+var EXC = { PDF: "#c62828", NWD: "#2e7d32", NWC: "#2e7d32", NWF: "#2e7d32", RVT: "#1565c0", DWG: "#b26a00", DWF: "#b26a00", XLSX: "#1e7d45", XLS: "#1e7d45", XLSM: "#1e7d45", CSV: "#1e7d45", DOCX: "#1f5fbf", DOC: "#1f5fbf", PPTX: "#c4501d", MSG: "#6a4ea8", IFC: "#00838f", JPG: "#7b5e57", PNG: "#7b5e57", DIR: "#8d7b6a" };
+function icCol(e) { return EXC[e] || "#8a7d70"; }
+function isDir(p) { try { return fso.FolderExists(p); } catch (e) { return false; } }
+function exists(p) { try { return fso.FileExists(p) || fso.FolderExists(p); } catch (e) { return false; } }
+function fname(p) { return ("" + p).replace(/^.*[\\\/]/, ""); }
+function isImg(p) { return /\.(png|jpe?g|gif|bmp)$/i.test(p || ""); }
+function fileUrl(p) { return "file:///" + ("" + p).replace(/\\/g, "/").replace(/#/g, "%23"); }
+/* the same drawing with another revision in the same folder, changed later = "newer revision" */
+var REVRE = /^(.*)[-_]([A-Z]{1,2}\d{1,3}|\d{1,3})$/i;
+function newer(p) {
+  try { var f = fso.GetFile(p), dir = fso.GetFolder(fso.GetParentFolderName(p)), nm = "" + f.Name, dot = nm.lastIndexOf("."), stem = dot > 0 ? nm.substring(0, dot) : nm, ex = dot > 0 ? nm.substring(dot).toLowerCase() : "";
+    var m = REVRE.exec(stem); if (!m) return null; var base = m[1].toUpperCase(), best = null, bt = +f.DateLastModified;
+    var e = new Enumerator(dir.Files); for (; !e.atEnd(); e.moveNext()) { var g = e.item(), gn = "" + g.Name, gd = gn.lastIndexOf("."); if (gn == nm || gd < 0 || gn.substring(gd).toLowerCase() != ex) continue;
+      var gm = REVRE.exec(gn.substring(0, gd)); if (!gm || gm[1].toUpperCase() != base || gm[2].toUpperCase() == m[2].toUpperCase()) continue; var gt = +g.DateLastModified; if (gt > bt) { bt = gt; best = { path: "" + g.Path, rev: gm[2].toUpperCase() }; } }
+    return best; } catch (x) { return null; }
+}
+function check() { var P = pts(), ok = 0, nw = 0, ms = 0, i, j; CHK = {};
+  for (i = 0; i < P.length; i++) { var L = P[i].refs.concat(P[i].snips); for (j = 0; j < L.length; j++) { var p = L[j].path; if (!exists(p)) { CHK[p] = { miss: 1 }; ms++; } else { var n = isDir(p) ? null : newer(p); if (n) { CHK[p] = { nw: n }; nw++; } else { CHK[p] = { ok: 1 }; ok++; } } } }
+  return { ok: ok, nw: nw, ms: ms }; }
+function chkPaint(r) { if (!r) { $("pChk").innerHTML = ""; return; } $("pChk").innerHTML = '<span class="chip okc">' + r.ok + ' file' + (r.ok == 1 ? '' : 's') + ' OK</span>' + (r.nw ? '<span class="chip wc">' + r.nw + ' newer revision' + (r.nw == 1 ? '' : 's') + '</span>' : '') + (r.ms ? '<span class="chip bc">' + r.ms + ' missing</span>' : ''); }
+
+/* ---------- Prepare ---------- */
+function render() {
+  var P = D.packs, h = [], i, p = pack();
+  for (i = 0; i < P.length; i++) h.push('<option value="' + P[i].id + '"' + (p && P[i].id == p.id ? ' selected' : '') + '>' + esc(P[i].title + " · " + LT.fmtDate(P[i].date) + (P[i].time ? " " + P[i].time : "")) + '</option>');
+  $("pSel").innerHTML = h.join("") || '<option>(no pack yet)</option>';
+  var ms = $("pMode").getElementsByTagName("span"); for (i = 0; i < ms.length; i++) ms[i].className = ms[i].getAttribute("data-m") == MODE ? "on" : "";
+  $("bDel").disabled = $("bCopy").disabled = $("bGo").disabled = $("bChk").disabled = !p;
+  if (!p) { $("meetF").innerHTML = '<div class="muted" style="font-size:12px">No meeting pack yet.</div>'; $("agL").innerHTML = ""; $("agTot").innerHTML = ""; $("pMain").innerHTML = '<div class="empty muted">Make a pack for a meeting you lead: <b>+ New pack</b>.<br><br>Add the agenda points, the files you want to open, your snips and your talking points.<br>In the meeting, <b>&#9654; Start presenting</b> shows one point at a time.</div>'; chkPaint(null); return; }
+  $("meetF").innerHTML = '<input type="text" id="mT" value="' + esc(p.title) + '" style="width:100%;margin-bottom:5px" placeholder="Title">' +
+    '<input type="text" id="mD" value="' + esc(dmy(p.date)) + '" style="width:104px" placeholder="dd/mm/yyyy"> <input type="text" id="mH" value="' + esc(p.time || "") + '" style="width:66px" placeholder="10:00"> <input type="text" id="mM" value="' + esc(p.mins || "") + '" style="width:52px"> <span class="muted" style="font-size:11.5px">min</span>' +
+    '<input type="text" id="mW" value="' + esc(p.who || "") + '" style="width:100%;margin-top:5px" placeholder="With (ARC, MEP, STR…)">';
+  var Q = p.points, tot = 0, cur = pt(); if (cur) CUR = cur.id; h = [];
+  for (i = 0; i < Q.length; i++) { var q = Q[i], bits = []; tot += +q.mins || 0;
+    if (q.auto) bits.push("from Tasks · " + (q.refs.length ? "" : "") + "the last meeting"); if (q.refs.length) bits.push(q.refs.length + " file" + (q.refs.length == 1 ? "" : "s")); if (q.snips.length) bits.push(q.snips.length + " snip" + (q.snips.length == 1 ? "" : "s")); if (q.talk) bits.push("notes");
+    h.push('<div class="ag' + (q.id == CUR ? ' on' : '') + '" data-p="' + q.id + '"><span class="n">' + (i + 1) + '</span><span class="t"><div>' + esc(q.title) + '</div><div class="m muted">' + esc(bits.join(" · ") || "empty") + (q.st == "next" ? ' · <span class="warn">next time</span>' : q.st == "done" ? ' · <span class="ok">discussed</span>' : '') + '</div></span><span class="mn muted">' + (+q.mins || 0) + '\'</span></div>'); }
+  $("agL").innerHTML = h.join("") || '<div class="muted" style="font-size:12px;padding:6px">No points yet &ndash; + Point</div>';
+  $("agTot").innerHTML = "Total " + tot + " of " + (+p.mins || 0) + " min" + (tot > (+p.mins || 0) && p.mins ? ' <span class="bad">&ndash; ' + (tot - p.mins) + ' min too long</span>' : '');
+  $("bUp").disabled = $("bDn").disabled = !cur;
+  if (MODE == "after") return after();
+  main();
+}
+function tileH(r, k, ix) { var p = r.path, e = isDir(p) ? "DIR" : ext(p), c = CHK && CHK[p], sb = r.cap || (e == "DIR" ? "folder" : p.replace(/\\[^\\]*$/, "")), cls = "tile card2";
+  if (c && c.miss) { cls += " tbad"; sb = "⚠ not found"; } else if (c && c.nw) { cls += " tbad"; sb = "⚠ " + c.nw.rev + " is in the folder – swap?"; }
+  return '<div class="' + cls + '" data-o="' + ix + '" title="' + esc(p) + '"><div class="ic" style="background:' + icCol(e) + '">' + esc(e.substring(0, 4)) + '</div><div class="nm">' + esc(fname(p)) + '</div><div class="sb muted">' + esc(sb) + '</div>' + (k ? '<span class="k kb">' + k + '</span>' : '') + '<span class="x" data-rx="' + ix + '">' + (c && c.nw ? '<b data-sw="' + ix + '">swap</b> · ' : '') + 'cap · ✕</span></div>'; }
+function main() { var q = pt(), h = []; if (!q) { $("pMain").innerHTML = '<div class="empty muted">Add the first agenda point: <b>+ Point</b></div>'; return; }
+  h.push('<h3><input type="text" id="qT" value="' + esc(q.title) + '" style="width:60%;font-size:15px;font-weight:bold"> <span class="muted" style="font-size:12px;font-weight:normal"><input type="text" id="qM" value="' + (+q.mins || 0) + '" style="width:52px"> min</span> <button class="btn small" id="bPtDel" title="Delete this point">✕ Delete point</button></h3>');
+  h.push('<div class="lbl muted">FILES TO OPEN &ndash; click opens it &middot; keys 1&ndash;9 in Present</div><div class="tiles" id="tiles">');
+  for (var i = 0; i < q.refs.length; i++) h.push(tileH(q.refs[i], i < 9 ? i + 1 : 0, i));
+  h.push('<div class="addb card2"><a id="aAdd">+ Add a file</a> <a id="aDir">+ Folder</a><br><a id="aPaste" title="In Explorer: Shift + right-click the files > Copy as path">+ Paste paths</a></div></div>');
+  h.push('<div class="lbl muted">SNIPS &ndash; shown big in Present</div><div class="snips" id="snips">');
+  for (i = 0; i < q.snips.length; i++) { var s = q.snips[i], ok = exists(s.path); h.push('<div class="snip card2" data-s="' + i + '" title="' + esc(s.path) + '">' + (ok ? '<img src="' + esc(fileUrl(s.path)) + '">' : '<div class="bad" style="padding:30px 10px;font-size:12px">⚠ not found</div>') + '<span>' + esc(s.cap || fname(s.path)) + '</span><b class="x" data-sx="' + i + '">cap · ✕</b></div>'); }
+  h.push('<div class="snip addb card2" style="width:180px;height:112px;padding-top:34px"><a id="sAdd">+ Add a picture</a><br><a id="sLast" title="The newest pictures in your Screenshots folder">+ Latest snips</a></div></div>');
+  h.push('<div class="two"><div class="a"><div class="lbl muted">TALKING POINTS &ndash; only you see these (N hides them)</div><textarea class="ta" id="qTalk" rows="6" placeholder="• what to say\n• options\n• what you need decided">' + esc(q.talk) + '</textarea></div>');
+  h.push('<div class="b"><div class="lbl muted">WHAT WE NEED FROM THEM</div><textarea class="ta" id="qNeed" rows="4" placeholder="ACTION: @MEP reroute the duct by Fri&#10;DECISION: ceiling stays at 2850">' + esc(q.need) + '</textarea><div class="hint wbox">These lines (and the notes you type in Present) go to <b>Tasks &gt; Meetings</b> from <b>&#128203; After</b>.</div></div></div>');
+  $("pMain").innerHTML = h.join("");
+  $("qT").onchange = function () { q.title = LT.trim(this.value) || q.title; save(); render(); };
+  $("qM").onchange = function () { q.mins = Math.max(0, parseInt(this.value, 10) || 0); save(); render(); };
+  $("qTalk").onchange = function () { q.talk = this.value; save(); }; $("qNeed").onchange = function () { q.need = this.value; save(); };
+  $("bPtDel").onclick = function () { if (!confirm('Delete the point "' + q.title + '"? (the files themselves are not touched)')) return; var P = pts(), i = ptIx(q); P.splice(i, 1); CUR = P[Math.min(i, P.length - 1)] ? P[Math.min(i, P.length - 1)].id : ""; save(); render(); };
+  $("aAdd").onclick = function () { LT.pickFile(function (v) { addRefs(q, [v]); }); };
+  $("aDir").onclick = function () { var f = LT.pickFolder("A folder to open in the meeting", true); if (f) addRefs(q, [f]); };
+  $("aPaste").onclick = function () { var L = LT.clipPaths ? LT.clipPaths() : []; if (!L.length) { alert(LT.PASTE_HINT || "Copy the files as paths first."); return; } addRefs(q, L); };
+  $("sAdd").onclick = function () { LT.pickFile(function (v) { if (!isImg(v)) { alert("Pick a picture (PNG / JPG)."); return; } q.snips.push({ path: v, cap: "" }); save(); render(); }); };
+  $("sLast").onclick = function () { lastSnips(q); };
+}
+function addRefs(q, L) { var n = 0; for (var i = 0; i < L.length; i++) { var p = L[i], dup = false; for (var j = 0; j < q.refs.length; j++) if (q.refs[j].path.toLowerCase() == p.toLowerCase()) dup = true; if (dup) continue;
+    if (isImg(p) && confirm(fname(p) + " is a picture.\n\nOK = show it as a snip (big in Present)\nCancel = add it as a file to open")) q.snips.push({ path: p, cap: "" }); else q.refs.push({ path: p, cap: "" }); n++; }
+  CHK = null; chkPaint(null); save(); render(); if (n) LT.toast(n + " added"); }
+/* the newest pictures in Pictures\Screenshots (Snipping Tool) - Lew ticks which to add */
+function snipDir() { try { var u = LT.env("%USERPROFILE%"), c = [u + "\\Pictures\\Screenshots", u + "\\OneDrive\\Pictures\\Screenshots", u + "\\Pictures"]; for (var i = 0; i < c.length; i++) if (fso.FolderExists(c[i])) return c[i]; } catch (e) { } return ""; }
+function lastSnips(q) { var d = (top.__snipDir) || snipDir(); if (!d) { alert("No Screenshots folder found - use + Add a picture."); return; }
+  var L = [], e = new Enumerator(fso.GetFolder(d).Files); for (; !e.atEnd(); e.moveNext()) { var f = e.item(); if (isImg("" + f.Name)) L.push({ p: "" + f.Path, t: +f.DateLastModified }); }
+  L.sort(function (a, b) { return b.t - a.t; }); L = L.slice(0, 6); if (!L.length) { alert("No pictures in " + d); return; }
+  var n = 0; for (var i = 0; i < L.length; i++) { var have = false; for (var j = 0; j < q.snips.length; j++) if (q.snips[j].path == L[i].p) have = true; if (!have && confirm("Add this snip?\n\n" + fname(L[i].p) + "\n" + new Date(L[i].t).toLocaleString() + "\n\n(OK = add, Cancel = skip)")) { q.snips.push({ path: L[i].p, cap: "" }); n++; } }
+  save(); render(); if (n) LT.toast(n + " snip" + (n == 1 ? "" : "s") + " added"); }
+/* a point with the tasks made at the last meeting (Tasks > Meetings): read only */
+function lastActions() { var T = LT.readJson(LT.dataPath("tracker.json"), null); if (!T || !T.meets || !T.meets.length) return null;
+  var M = T.meets.slice().sort(function (a, b) { return a.date < b.date ? -1 : 1; }), m = null, i; for (i = M.length - 1; i >= 0; i--) { var k, mk = M[i].made || {}, any = false; for (k in mk) any = true; if (any) { m = M[i]; break; } } if (!m) return null;
+  var by = {}, out = [], ts = T.tasks || [], tday = LT.today(); for (i = 0; i < ts.length; i++) by[ts[i].id] = ts[i];
+  for (var key in m.made) { var t = by[m.made[key]]; if (!t) continue; var st = t.status == "Done" ? "done" : t.due && t.due < tday ? "late" : "open"; out.push({ st: st, line: (st == "late" ? "LATE " : st == "done" ? "DONE " : "OPEN ") + (t.code || "") + " " + t.title + (t.who ? " (" + t.who + ")" : "") + (t.due ? " - due " + LT.fmtDate(t.due) : "") }); }
+  out.sort(function (a, b) { var o = { late: 0, open: 1, done: 2 }; return o[a.st] - o[b.st]; }); return { m: m, list: out }; }
+
+/* ---------- Present ---------- */
+function show(on) { var p = pack(); if (on && (!p || !p.points.length)) { alert("Add an agenda point first."); return; }
+  if (on) { MODE = "show"; var i = Math.max(0, ptIx(pt())); goTo(i); document.body.className = "showing"; S.tm = window.setInterval(tick, 1000); } else { saveQ(); MODE = "prep"; document.body.className = ""; if (S.tm) window.clearInterval(S.tm); S.tm = null; render(); } }
+function saveQ() { var q = pts()[S.i]; if (q && $("sQ")) { q.quick = $("sQ").value; save(); } }
+function goTo(i) { var P = pts(); if (!P.length) return; saveQ(); S.i = Math.max(0, Math.min(P.length - 1, i)); S.sn = 0; S.t0 = LT.now(); var q = P[S.i]; CUR = q.id; q.used = (q.used || 0); paintShow(); }
+function paintShow() { var p = pack(), P = pts(), q = P[S.i], h = [], i; if (!q) return;
+  $("sT").innerHTML = esc(p.title); for (i = 0; i < P.length; i++) h.push('<span data-g="' + i + '" class="' + (i == S.i ? 'on' : P[i].st == "done" ? 'd' : P[i].st == "next" ? 'nx' : '') + '" title="' + esc((i + 1) + " · " + P[i].title) + '"></span>'); $("sDots").innerHTML = h.join("");
+  $("sOf").innerHTML = "Point " + (S.i + 1) + " of " + P.length;
+  $("sH").innerHTML = (S.i + 1) + " · " + esc(q.title);
+  var sn = q.snips[S.sn]; $("sBig").className = "";
+  if (q.auto && !q.snips.length) $("sBig").innerHTML = '<div style="text-align:left;padding:24px 30px;font-size:18px;line-height:1.7;overflow:auto;height:100%;box-sizing:border-box">' + (esc(q.talk) || '<span style="color:#a89c90">Nothing from the last meeting</span>').replace(/\n/g, "<br>").replace(/^LATE|<br>LATE/g, function (s) { return s.replace("LATE", '<b style="color:#ff8a80">LATE</b>'); }) + '</div>';
+  else $("sBig").innerHTML = sn ? (exists(sn.path) ? '<img src="' + esc(fileUrl(sn.path)) + '">' : '<div class="none">⚠ picture not found: ' + esc(fname(sn.path)) + '</div>') + '<span class="cap">' + esc(sn.cap || fname(sn.path)) + (q.snips.length > 1 ? ' · ' + (S.sn + 1) + '/' + q.snips.length : '') + ' · click = zoom</span>' : '<div class="none">' + (q.refs.length ? 'Open a file below (or press 1–' + Math.min(9, q.refs.length) + ')' : 'No snips or files for this point') + '</div>';
+  h = []; for (i = 0; i < q.snips.length && q.snips.length > 1; i++) h.push('<img data-sn="' + i + '" class="' + (i == S.sn ? 'on' : '') + '" src="' + esc(fileUrl(q.snips[i].path)) + '">'); $("sTh").innerHTML = h.join(""); $("sTh").style.display = h.length ? "" : "none";
+  h = []; for (i = 0; i < q.refs.length && i < 9; i++) { var r = q.refs[i], e = isDir(r.path) ? "DIR" : ext(r.path); h.push('<div class="stl" data-o="' + i + '" title="' + esc(r.path) + '"><div class="ic" style="background:' + icCol(e) + '">' + esc(e.substring(0, 4)) + '</div><div class="tx"><div class="nm">' + esc(fname(r.path)) + '</div><div class="sb">' + esc(r.cap || (exists(r.path) ? "" : "⚠ not found")) + '</div></div><span class="n">' + (i + 1) + '</span></div>'); }
+  $("sTiles").innerHTML = h.join(""); $("sTiles").style.display = h.length ? "" : "none";
+  $("sTalk").innerHTML = q.auto ? '<span style="color:#8d827a">The list is on the big screen.</span>' : esc(q.talk || "") || '<span style="color:#8d827a">No talking points for this point.</span>';
+  $("sQ").value = q.quick || ""; var bs = $("sBtns").getElementsByTagName("span"); for (i = 0; i < bs.length; i++) { var st = bs[i].getAttribute("data-st"); if (st) bs[i].className = q.st == st ? "on" : ""; }
+  tick(); }
+function tick() { var q = pts()[S.i]; if (!q || MODE != "show") return; var s = Math.floor((LT.now() - S.t0) / 1000), lim = (+q.mins || 0) * 60, f = function (x) { return Math.floor(x / 60) + ":" + ("0" + x % 60).slice(-2); };
+  $("sTm").innerHTML = "⏱ " + f(s) + (lim ? " / " + f(lim) : ""); $("sTm").className = lim && s > lim ? "o" : lim && s > lim * 0.8 ? "w" : ""; }
+function openRef(i) { var q = pts()[S.i]; if (MODE != "show") q = pt(); var r = q && q.refs[i]; if (!r) return; if (!exists(r.path)) { alert("Not found:\n" + r.path); return; } try { LT.open(r.path); } catch (e) { alert("Couldn't open it: " + (e.message || e)); } }
+
+/* ---------- After ---------- */
+function lines(q) { var a = ((q.need || "") + "\n" + (q.quick || "")).split(/\r?\n/), o = [], seen = {}; for (var i = 0; i < a.length; i++) { var l = LT.trim(a[i]); if (!l || seen[l.toUpperCase()]) continue; seen[l.toUpperCase()] = 1; o.push(l); } return o; }
+function after() { var p = pack(), P = p.points, h = [], i, na = 0, nd = 0, nx = 0;
+  h.push('<h3>&#128203; After the meeting &ndash; ' + esc(p.title) + '</h3><div class="muted" style="font-size:12px;margin-bottom:10px">The notes from each point. <b>Send to Meetings</b> puts them in Tasks &gt; Meetings: you check them there and click <b>Create tasks</b> &ndash; nothing is made before that.</div>');
+  for (i = 0; i < P.length; i++) { var q = P[i], L = lines(q); if (q.auto) L = []; if (q.st == "done") nd++; if (q.st == "next") nx++;
+    h.push('<div class="afp card2"><span class="st">' + (q.st == "done" ? '<span class="tag okt">&#10004; discussed</span>' : q.st == "next" ? '<span class="tag wt">&#8631; next time</span>' : '<span class="tag">not marked</span>') + '</span><b>' + (i + 1) + ' &middot; ' + esc(q.title) + '</b>');
+    for (var j = 0; j < L.length; j++) { var k = /^(ACTION|TODO)\s*:/i.test(L[j]) ? "a" : /^(DECISION|AGREED)\s*:/i.test(L[j]) ? "d" : ""; if (k == "a") na++; h.push('<div class="afl">' + (k == "a" ? '<b class="acc">' : k == "d" ? '<b class="ok">' : '<span>') + esc(L[j]) + (k ? '</b>' : '</span>') + '</div>'); }
+    if (!L.length) h.push('<div class="afl muted">no notes</div>'); h.push('</div>'); }
+  h.push('<div style="margin-top:10px"><button class="btn primary" id="bSend">&#128221; Send to Meetings (' + na + ' action' + (na == 1 ? '' : 's') + ')</button> <button class="btn" id="bNext"' + (nx ? '' : ' disabled') + '>&#10697; Next pack with the ' + nx + ' point' + (nx == 1 ? '' : 's') + ' for next time</button> <span class="muted" style="font-size:12px">' + nd + ' of ' + P.length + ' discussed</span>' + (p.sent ? ' <span class="ok" style="font-size:12px">&#10004; sent to Meetings ' + esc(LT.fmtDate(p.sent)) + '</span>' : '') + '</div>');
+  $("pMain").innerHTML = h.join("");
+  $("bSend").onclick = sendMeet; $("bNext").onclick = function () { copyPack(true); };
+}
+function meetText(p) { var o = [], P = p.points; for (var i = 0; i < P.length; i++) { if (P[i].auto) continue; var L = lines(P[i]); if (!L.length) continue; o.push("INFO: " + (i + 1) + ". " + P[i].title); for (var j = 0; j < L.length; j++) o.push(/^[A-Z]+\s*:/.test(L[j]) || /^(after|todo|agreed|note|fyi)\s*:/i.test(L[j]) ? L[j] : "INFO: " + L[j]); } return o.join("\r\n"); }
+function sendMeet() { var p = pack(), tx = meetText(p); if (!tx) { alert("No notes to send yet."); return; } var m = LT.main(); if (!m) { if (LT.copyText(tx)) alert("Copied - paste it into Tasks > Meetings."); return; }
+  m.send("tracker", "meet-add", JSON.stringify({ title: p.title, date: p.date, text: tx, pack: p.id })); p.sent = LT.today(); save(); render(); LT.toast("Sent to Tasks > Meetings - check it there, then Create tasks"); }
+function copyPack(nextOnly) { var p = pack(); if (!p) return; var n = newPack(p.title.replace(/#(\d+)/, function (s, d) { return "#" + (+d + 1); })), P = p.points.slice(), i;
+  n.time = p.time; n.mins = p.mins; n.who = p.who; var d = LT.parseIso(p.date); if (d) { d.setDate(d.getDate() + 7); n.date = LT.iso(d); }
+  if (n.title == p.title) n.title = p.title + " (next)";
+  P.sort(function (a, b) { return (a.st == "next" ? 0 : 1) - (b.st == "next" ? 0 : 1); });
+  for (i = 0; i < P.length; i++) { if (nextOnly && P[i].st != "next") continue; if (P[i].auto) continue; var c = JSON.parse(JSON.stringify(P[i])); c.id = LT.uid("p"); c.st = ""; c.quick = ""; c.used = 0; if (P[i].st == "next") c.title = c.title.replace(/^(↷ )?/, "↷ "); n.points.push(c); }
+  CUR = n.points.length ? n.points[0].id : ""; MODE = "prep"; CHK = null; chkPaint(null); save(); render(); LT.toast("New pack: " + n.title + " · " + n.points.length + " point" + (n.points.length == 1 ? "" : "s")); }
+
+/* ---------- events ---------- */
+$("pMode").onclick = function (e) { var t = e ? e.target : window.event.srcElement, m = t.getAttribute && t.getAttribute("data-m"); if (!m) return; if (m == "show") { show(true); return; } MODE = m; render(); };
+$("pSel").onchange = function () { D.sel = this.value; CUR = ""; CHK = null; chkPaint(null); save(); render(); };
+$("bNew").onclick = function () { var t = prompt("Meeting title:", "Coordination meeting"); if (t == null) return; var p = newPack(LT.trim(t) || "Meeting"); CUR = ""; MODE = "prep"; CHK = null; chkPaint(null); save(); render(); };
+$("bCopy").onclick = function () { copyPack(false); };
+$("bDel").onclick = function () { var p = pack(); if (!p || !confirm('Delete the pack "' + p.title + '"?\n(the files themselves are not touched)')) return; D.packs.splice(D.packs.indexOf ? D.packs.indexOf(p) : 0, 1); D.sel = D.packs.length ? D.packs[D.packs.length - 1].id : ""; CUR = ""; save(); render(); };
+$("bChk").onclick = function () { var r = check(); chkPaint(r); render(); LT.toast(r.ms || r.nw ? (r.ms ? r.ms + " missing" : "") + (r.ms && r.nw ? " · " : "") + (r.nw ? r.nw + " with a newer revision" : "") + " – see the red tiles" : "All " + r.ok + " files OK"); };
+$("bGo").onclick = function () { show(true); };
+$("bPt").onclick = function () { var p = pack() || newPack("Meeting"); var q = newPoint("Point " + (p.points.length + 1)); var c = pt(), i = c ? ptIx(c) + 1 : p.points.length; p.points.splice(i, 0, q); CUR = q.id; save(); render(); try { $("qT").focus(); $("qT").select(); } catch (e) { } };
+$("bAct").onclick = function () { var p = pack() || newPack("Meeting"), r = lastActions(); if (!r) { alert("No tasks made from a meeting yet (Tasks > Meetings > Create tasks)."); return; }
+  var q = newPoint("Actions from last meeting"); q.auto = 1; q.mins = 5; q.talk = r.list.map(function (x) { return x.line; }).join("\n"); p.points.unshift(q); CUR = q.id; save(); render(); LT.toast(r.list.length + " actions from " + r.m.title); };
+function mv(d) { var P = pts(), q = pt(), i = ptIx(q), j = i + d; if (!q || j < 0 || j >= P.length) return; P[i] = P[j]; P[j] = q; save(); render(); }
+$("bUp").onclick = function () { mv(-1); }; $("bDn").onclick = function () { mv(1); };
+$("agL").onclick = function (e) { var t = LT.up(e ? e.target : window.event.srcElement, "data-p"); if (!t) return; CUR = t.getAttribute("data-p"); if (MODE == "after") MODE = "prep"; render(); };
+$("meetF").onchange = function () { var p = pack(); if (!p) return; p.title = LT.trim($("mT").value) || p.title; var d = toIso($("mD").value); if (d) p.date = d;
+  p.time = LT.trim($("mH").value); p.mins = Math.max(0, parseInt($("mM").value, 10) || 0); p.who = LT.trim($("mW").value); save(); render(); };
+$("pMain").onclick = function (e) { var t = e ? e.target : window.event.srcElement, q = pt(); if (!q) return;
+  var sw = t.getAttribute && t.getAttribute("data-sw"); if (sw != null) { var r = q.refs[+sw], c = CHK && CHK[r.path]; if (c && c.nw && confirm("Swap to the newer revision?\n\n" + fname(r.path) + "\n→ " + fname(c.nw.path))) { r.path = c.nw.path; CHK[r.path] = { ok: 1 }; save(); render(); } return; }
+  var rx = LT.up(t, "data-rx"); if (rx) { var k = +rx.getAttribute("data-rx"), rr = q.refs[k]; var a = prompt("A short note on this file (e.g. the viewpoint to click in Navisworks).\nType  x  to take the file off this point.", rr.cap || ""); if (a == null) return; if (LT.trim(a).toLowerCase() == "x") q.refs.splice(k, 1); else rr.cap = LT.trim(a); save(); render(); return; }
+  var sx = LT.up(t, "data-sx"); if (sx) { var m = +sx.getAttribute("data-sx"), ss = q.snips[m]; var b = prompt("A caption for this snip.\nType  x  to take it off this point (the picture file is not deleted).", ss.cap || ""); if (b == null) return; if (LT.trim(b).toLowerCase() == "x") q.snips.splice(m, 1); else ss.cap = LT.trim(b); save(); render(); return; }
+  var o = LT.up(t, "data-o"); if (o) { var p0 = q.refs[+o.getAttribute("data-o")].path; if (!exists(p0)) { alert("Not found:\n" + p0); return; } LT.open(p0); return; }
+  var s = LT.up(t, "data-s"); if (s) { var sp = q.snips[+s.getAttribute("data-s")].path; if (exists(sp)) LT.open(sp); } };
+$("sX").onclick = function () { show(false); };
+$("sDots").onclick = function (e) { var t = e ? e.target : window.event.srcElement, g = t.getAttribute && t.getAttribute("data-g"); if (g != null) goTo(+g); };
+$("sTiles").onclick = function (e) { var t = LT.up(e ? e.target : window.event.srcElement, "data-o"); if (t) openRef(+t.getAttribute("data-o")); };
+$("sTh").onclick = function (e) { var t = e ? e.target : window.event.srcElement, n = t.getAttribute && t.getAttribute("data-sn"); if (n != null) { S.sn = +n; paintShow(); } };
+$("sBig").onclick = function () { if (this.getElementsByTagName("img").length) this.className = this.className ? "" : "zoom"; };
+$("sQ").onchange = saveQ;
+$("sBtns").onclick = function (e) { var t = e ? e.target : window.event.srcElement, a = t.getAttribute && t.getAttribute("data-q"), st = t.getAttribute && t.getAttribute("data-st"), q = pts()[S.i]; if (!q) return;
+  if (a) { var x = $("sQ"), v = x.value; x.value = v + (v && !/\n$/.test(v) ? "\r\n" : "") + a; saveQ(); x.focus(); try { var r = x.createTextRange(); r.collapse(false); r.select(); } catch (z) { x.selectionStart = x.selectionEnd = x.value.length; } return; }
+  if (st) { q.st = q.st == st ? "" : st; saveQ(); save(); paintShow(); if (q.st && S.i < pts().length - 1) window.setTimeout(function () { goTo(S.i + 1); }, 250); } };
+document.onkeydown = function (e) { e = e || window.event; if (MODE != "show") return; var t = e.target || e.srcElement, typing = t && (t.tagName == "TEXTAREA" || t.tagName == "INPUT"), k = e.keyCode;
+  if (k == 27) { if (typing) { t.blur(); } else show(false); return false; }
+  if (typing) return;
+  if (k == 39 || k == 34) { goTo(S.i + 1); return false; } if (k == 37 || k == 33) { goTo(S.i - 1); return false; }
+  if (k == 78) { document.body.className = /nonotes/.test(document.body.className) ? "showing" : "showing nonotes"; return false; }
+  if (k >= 49 && k <= 57) { openRef(k - 49); return false; } if (k >= 97 && k <= 105) { openRef(k - 97); return false; }
+  if (k == 40) { var q = pts()[S.i]; if (q && q.snips.length > 1) { S.sn = (S.sn + 1) % q.snips.length; paintShow(); } return false; }
+  if (k == 38) { var q2 = pts()[S.i]; if (q2 && q2.snips.length > 1) { S.sn = (S.sn - 1 + q2.snips.length) % q2.snips.length; paintShow(); } return false; } };
+function look() { LT.applyLook(["#pTop{background:{panel};border-bottom:{bw}px solid {line}}", ".seg{background:{chip};border-radius:{r}px}", ".seg span{border-radius:{r}px;color:{muted}}", ".seg span.on{background:{accent};color:{accText};font-weight:bold}",
+  ".sc{background:{panel};border-radius:{r2}px}", ".sc h4 i{background:{accent};color:{accText};border-radius:50%}", ".ag{border-radius:{r}px}", ".ag:hover{background:{hover}}", ".ag.on{background:{accSoft}}", ".ag .n{background:{chip};border-radius:50%}", ".ag.on .n{background:{accent};color:{accText}}",
+  "#pMain{background:{panel};border-radius:{r2}px}", ".tile,.snip,.afp{border:{bw}px solid {line};border-radius:{r}px;background:{panel}}", ".tile:hover{border-color:{accent}}", ".tile.tbad{border-color:{bad};background:{badSoft}}", ".tile.tbad .sb{color:{bad}}", ".tile .ic,.snip{border-radius:{r}px}",
+  ".tile .k{background:{chip};border-radius:{rc}px}", ".tile .x{color:{muted}}", ".addb{border:1.5px dashed {line};border-radius:{r}px;color:{muted}}", ".lbl{color:{muted}}", ".wbox{background:{warnSoft};border-radius:{r}px}", "textarea.ta{border:{bw}px solid {line};border-radius:{r}px;background:{bg};color:{text}}",
+  ".chip{border-radius:{rc}px;background:{chip}}", ".chip.okc{background:{okSoft};color:{ok}}", ".chip.wc{background:{warnSoft};color:{warn}}", ".chip.bc{background:{badSoft};color:{bad}}", ".tag{border-radius:{rc}px;background:{chip};padding:1px 8px;font-size:11.5px}", ".tag.okt{background:{okSoft};color:{ok}}", ".tag.wt{background:{warnSoft};color:{warn}}", "b.acc{color:{accent}}"]); }
+window.ltReceive = function (what, v) { if (what == "reload") { load(); render(); } };
+LT.noSelect("#agL, #tiles, #snips, #sTiles, #sDots, #sTh");
+look(); load(); render(); LT.tabKeys();
+</script>
+</body>
+</html>

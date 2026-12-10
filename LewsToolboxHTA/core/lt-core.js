@@ -900,8 +900,15 @@ var LT = (function () {
     return o; };
 
   /* ---------- version + "What's new" (shown once after an update; newest first) ---------- */
-  L.VERSION = "2026.12.72";
+  L.VERSION = "2026.12.73";
   L.WHATS_NEW = [
+    { v: "2026.12.73", items: [
+      "\ud83c\udfa4 New tab: Present - for meetings you lead. A pack per meeting: agenda points with minutes, the files to open (one click), your snips and talking points.",
+      "\u2714 Check pack: every file still there? a newer revision in the folder? (red tile, one click to swap).",
+      "\u25b6 Present: one point at a time, big snip, keys 1-9 open the files, N hides your notes, \u2190 \u2192 points, a timer per point, quick ACTION / DECISION notes, Discussed / Next time.",
+      "\ud83d\udccb After: Send to Meetings (Tasks) - you check the lines there and Create tasks; Next pack carries the points left for next time. Copy as next = the same pack for next week.",
+      "+ Actions from last meeting: a point listing the tasks made at the last meeting (late first)."
+    ] },
     { v: "2026.12.72", items: [
       "Picking rows (click, Shift+click, Ctrl+click or dragging over them) no longer paints the text blue - Task manager, task list, Delegate, Transmittal and Find.",
       "Typing boxes (Time, notes) still select text as normal."

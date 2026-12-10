@@ -890,8 +890,13 @@ var LT = (function () {
     return o; };
 
   /* ---------- version + "What's new" (shown once after an update; newest first) ---------- */
-  L.VERSION = "2026.12.66";
+  L.VERSION = "2026.12.67";
   L.WHATS_NEW = [
+    { v: "2026.12.67", items: [
+      "\ud83d\udcdd Tasks \u203a Meetings (new view): type or paste your notes and mark the lines ACTION: / DECISION: / INFO:. The toolbox reads them with fixed rules - no AI, nothing leaves your PC.",
+      "What it read: who (@Sam or 'Sam to\u2026'), when (by Fri / by 12/12 / by 12 Dec), waits for (after: TL-003). Amber = check it (a name not in your team list, 'next week', no date) - fix the line, it reads again as you type.",
+      "Nothing is made until you click Create N tasks (nothing picked = the actions with nothing to check). Each task remembers its meeting + line. Decisions \u2192 Project Diary. \ud83d\udccb Actions from the last meeting: done / open / late, to copy or add to the notes."
+    ] },
     { v: "2026.12.66", items: [
       "\ud83d\udd17 Task manager \u203a 3 Links: Waits for\u2026 - link a task to a whole task, or only to some of its items (pick them like My sets). It's on hold until those items are done, then 'Can continue' + the bell.",
       "Real finish dates: each task's finish (your hours a day or its planned days) moves later when what it waits for is ready later; the top shows 'Really done Tue 22 Dec \u26a0 \u2013 waits for TL-001'.",

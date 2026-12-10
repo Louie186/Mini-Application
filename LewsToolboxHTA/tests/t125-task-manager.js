@@ -1,66 +1,70 @@
-// Tasks › 🧭 Task manager: one task in detail - side steps (task, items & time, links, plan), items in levels (Group › Person) with green/red bars d/t,
-// row picking like My sets, S/M/L + Group for the picked, click a day = the picked go there (Undo), + Items (paste "group ; item ; hours"), Space = done
+// Task manager (2026.12.70, simpler): 1 time for each item (type it, or S/M/L on picked rows) · 2 when will it finish (estimate from hours a day,
+// or squeeze to a date) · 3 move items to a day (bulk / one: click a day, next work day, to a date, no day, drag) + Undo
 module.exports = async ({ page, out }) => {
   const ok = (c, w) => console.log((c ? 'PASS ' : 'FAIL ') + w);
-  await page.setViewportSize({ width: 1700, height: 1000 });
-  await page.click('.nb[data-k="tracker"]'); await page.waitForTimeout(600);
+  await page.setViewportSize({ width: 1900, height: 1000 });
+  await page.click('.nb[data-k="tracker"]'); await page.waitForTimeout(700);
   const t = page.frame({ url: /tracker\.html/ });
-  await t.evaluate(() => { LT.today = () => '2026-12-10';
-    const x = blank(); x.title = 'Update walls - ARC models'; x.due = '2026-12-18'; addTask(x);
-    const W = [['ARC-T1', 'W01 Block 200', 3], ['ARC-T1', 'W02 Curtain wall', 3], ['ARC-T1', 'W03 Drywall 100', 0.5], ['ARC-T2', 'W01 Block 200', 1], ['ARC-T2', 'W02 Curtain wall', null]];
-    W.forEach((w, i) => { const s = { code: x.code + '.' + (i + 1), title: w[1], grp: w[0], who: i < 3 ? 'Lew' : 'Sam', status: i == 0 ? 'Done' : 'To do', refs: [] }; if (w[2] != null) s.hrs = w[2]; x.subs.push(s); });
-    x.subs[1].plan = '2026-12-08';   // late
-    save(); window.__id = x.id; data.pnTask = x.id; data.view = 'tm'; render(); });
-  ok(await t.evaluate(() => !!document.querySelector('.tmwrap .tmside') && !!$('tmList') && !!document.querySelector('.tmright .tmdays')), 'the Task manager view: side steps, Items card, Days card');
-  ok(await t.evaluate(() => [...document.querySelectorAll('.tmside h4')].map(h => h.innerText.replace(/\d/, '').trim()).join('|') == 'The task|Items & time|Links|Plan'), 'side steps: 1 The task · 2 Items & time · 3 Links · 4 Plan');
-  const bars = () => t.evaluate(() => [...document.querySelectorAll('#tmList .tmb')].map(b => b.innerText.replace(/\s+/g, ' ')));
-  let b = await bars();
-  ok(b.length == 2 && /ARC-T1 · 3 items · 6.5h · 1 late.*1\/3 · 33%/.test(b[0]) && /ARC-T2 · 2 items · 2h.*0\/2 · 0%/.test(b[1]), 'bars per group: ARC-T1 1/3 · 33% (1 late), ARC-T2 0/2 (' + b.join(' / ') + ')');
-  ok(await t.evaluate(() => /width:\s*33%/.test(document.querySelector('#tmList .tmb i').getAttribute('style'))), 'the bar is 33% green');
-  ok(await t.evaluate(() => { const r = document.querySelector('#tmList [data-ti="1"]'); return /late/.test(r.className) && /late/.test(r.innerText); }), 'W02 planned for Tue 8 Dec and not done = red "late"');
-  ok(await t.evaluate(() => /1 item late/.test(document.querySelector('.tmtop').innerText) && !!$('tmLate')), 'top chip "1 item late" + Move what\'s left button');
-  // two levels
-  await t.selectOption('#tmL2', 'who'); await page.waitForTimeout(150);
-  b = await bars();
-  ok(b.length == 4 && /Lew · 3 items/.test(b[1]) && /Sam · 2 items/.test(b[3]), 'levels Group › Person: ARC-T1 › Lew, ARC-T2 › Sam (' + b.join(' / ') + ')');
-  await t.selectOption('#tmL2', ''); await page.waitForTimeout(150);
-  // fold
-  await t.click('#tmList .tmb[data-tmg="g:ARC-T1"]'); await page.waitForTimeout(100);
-  ok(await t.evaluate(() => !document.querySelector('#tmList [data-ti="0"]') && !!document.querySelector('#tmList [data-ti="3"]')), 'click a bar = fold its items');
-  await t.click('#tmList .tmb[data-tmg="g:ARC-T1"]'); await page.waitForTimeout(100);
-  // pick + S
-  await t.click('#tmList [data-ti="3"]'); await t.click('#tmList [data-ti="4"]', { modifiers: ['Shift'] });
-  ok(await t.evaluate(() => Object.keys(TM.sel).sort().join() == '3,4' && document.querySelectorAll('#tmList .tmr.sel').length == 2 && $('tmN').innerText == '2'), 'click + Shift+click = 2 picked rows (highlighted)');
-  await t.click('.tmsz[data-sz="S"]'); await page.waitForTimeout(100);
-  ok(await t.evaluate(() => { const x = data.tasks.find(k => k.id == window.__id); return x.subs[3].hrs == 0.5 && x.subs[4].hrs == 0.5; }), 'S for the picked = 30m each');
-  // move to a day
-  await t.evaluate(() => { TM.sel = { 3: 1, 4: 1 }; tmPaint(); });
-  await t.click('.tmday[data-tday="2026-12-14"]'); await page.waitForTimeout(150);
-  ok(await t.evaluate(() => { const x = data.tasks.find(k => k.id == window.__id); return x.subs[3].plan == '2026-12-14' && x.subs[4].plan == '2026-12-14' && x.planUndo && x.planUndo.n == 2; }), 'click Mon 14 Dec = both picked items planned there (Undo kept)');
-  ok(await t.evaluate(() => document.querySelectorAll('.tmday[data-tday="2026-12-14"] .tmdi').length == 2), 'the Days card shows them on Mon 14');
-  await t.click('#tmUndo'); await page.waitForTimeout(150);
-  ok(await t.evaluate(() => { const x = data.tasks.find(k => k.id == window.__id); return !x.subs[3].plan && !x.subs[4].plan; }), 'Undo move: back to no day');
-  // hours a day -> load
-  await t.fill('#tmHpd', '2'); await t.dispatchEvent('#tmHpd', 'change'); await page.waitForTimeout(150);
-  await t.evaluate(() => { TM.sel = { 2: 1, 3: 1, 4: 1 }; tmPaint(); }); await t.evaluate(() => { const x = data.tasks.find(k => k.id == window.__id); x.subs[2].hrs = 2; save(); });
-  await t.click('.tmday[data-tday="2026-12-11"]'); await page.waitForTimeout(150);
-  ok(await t.evaluate(() => { const d = document.querySelector('.tmday[data-tday="2026-12-11"]'); return /3h\/2h/.test(d.innerText) && /1h too much/.test(d.innerText) && /ov/.test(d.querySelector('.tmhb').className); }), 'my hours a day 2: Fri 11 has 3h → "3h/2h", red bar, "1h too much"');
-  // space = done
-  await t.evaluate(() => { TM.sel = { 2: 1 }; tmPaint(); document.activeElement && document.activeElement.blur(); });
-  await t.press('body', ' '); await page.waitForTimeout(150);
-  ok(await t.evaluate(() => data.tasks.find(k => k.id == window.__id).subs[2].status == 'Done'), 'Space = picked item done');
-  b = await bars(); ok(/2\/3 · 67%/.test(b[0]), 'the ARC-T1 bar now 2/3 · 67%');
-  // add items
-  await t.evaluate(() => { window.prompt = () => 'ARC-T3\tW01 Block 200\t2\nARC-T3 ; W05 Fire wall ; 1.5\nLoose item'; });
-  await t.click('#tmAdd'); await page.waitForTimeout(150);
-  ok(await t.evaluate(() => { const x = data.tasks.find(k => k.id == window.__id), n = x.subs.slice(5); return n.length == 3 && n[0].grp == 'ARC-T3' && n[0].hrs == 2 && n[1].hrs == 1.5 && !n[2].grp && n[2].title == 'Loose item'; }), '+ Items: paste "group ; item ; hours" lines (tabs too) → 3 items added');
-  b = await bars(); ok(b.some(s => /ARC-T3 · 2 items · 3.5h/.test(s)) && b.some(s => /\(no group\)/.test(s)), 'new group bar ARC-T3 (2 items, 3.5h) + "(no group)"');
-  // ctrl+a / esc
-  await t.evaluate(() => document.activeElement && document.activeElement.blur());
-  await t.press('body', 'Control+a'); ok(await t.evaluate(() => Object.keys(TM.sel).length == 8), 'Ctrl+A = all 8 rows');
-  await t.press('body', 'Escape'); ok(await t.evaluate(() => Object.keys(TM.sel).length == 0), 'Esc = none');
-  await page.screenshot({ path: out + '/t125-tm.png' });
-  // view still fine with no tasks
-  await t.evaluate(() => { data.tasks = []; data.pnTask = ''; render(); });
-  ok(await t.evaluate(() => /No open task has items/.test($('main').innerText)), 'no task with items = a plain note');
+  await t.evaluate(() => { LT.today = () => '2026-12-10'; window.confirm = () => true;   // Thu
+    const x = blank(); x.title = 'Update wall types'; x.due = '2026-12-16';
+    [['ARC-T1', 'W01 Brick', 1], ['ARC-T1', 'W02 Block', 2], ['ARC-T1', 'W03 Curtain wall', 3], ['ARC-T1', 'W04 Partition', null], ['ARC-T2', 'W05 Glass', 1.5], ['ARC-T2', 'W06 Fire wall', 2]].forEach(r => { const s = { title: r[1], grp: r[0], status: 'To do' }; if (r[2] != null) s.hrs = r[2]; x.subs.push(s); });
+    addTask(x); window.__T = x.id; data.pnTask = x.id; data.view = 'tm'; save(); render(); });
+  const T = () => t.evaluate(() => byId(window.__T));
+  ok(await t.evaluate(() => document.querySelectorAll('.tqcard').length == 3 && /Time for each item/.test(document.querySelector('.tq1').innerText) && /When will it finish/.test(document.querySelector('.tq2').innerText) && /Move items to a day/.test(document.querySelector('.tq3').innerText)), '3 cards: 1 Time · 2 When will it finish · 3 Move items to a day');
+  ok(await t.evaluate(() => document.querySelectorAll('#tmList .tqg').length == 2 && document.querySelectorAll('#tmList .tqr').length == 6), 'items listed under their groups (ARC-T1, ARC-T2)');
+  ok(await t.evaluate(() => /1 without a time \(counted as 1h\)/.test(document.querySelector('.tqfoot').innerText)), 'footer: 1 without a time (counted as 1h)');
+  // 1 - time: type in the box
+  await t.fill('.tqin[data-hi="3"]', '2.5'); await t.dispatchEvent('.tqin[data-hi="3"]', 'change'); await page.waitForTimeout(100);
+  ok((await T()).subs[3].hrs == 2.5, 'type 2.5 in the Time box → W04 = 2.5 h');
+  // S / M / L for picked rows
+  await t.click('#tmList [data-ti="0"] .c2'); await t.click('#tmList [data-ti="1"] .c2', { modifiers: ['Shift'] });
+  ok(await t.evaluate(() => keys(TM.sel).length == 2 && $('tmN').innerText == '2'), 'click + Shift+click = 2 picked');
+  await t.click('.tmsz[data-sz="L"]'); let x = await T();
+  ok(x.subs[0].hrs == 3 && x.subs[1].hrs == 3, 'L on the 2 picked → 3 h each');
+  await t.evaluate(() => { TM.sel = { 0: 1 }; window.prompt = () => '1'; }); await t.click('.tmsz[data-sz="?"]'); x = await T();
+  ok(x.subs[0].hrs == 1, 'Hours… on 1 picked → 1 h');
+  // 2 - estimate
+  ok(await t.evaluate(() => /Type your hours a day/.test($('tmEst').innerText) && $('tmPlanE').disabled), 'no hours a day yet → "Type your hours a day", Plan disabled');
+  await t.fill('#tmHpd', '4'); await t.dispatchEvent('#tmHpd', 'change'); await page.waitForTimeout(100);
+  const est = await t.evaluate(() => $('tmEst').innerText.replace(/\s+/g, ' '));
+  ok(/Done Tue 15 Dec/.test(est) && /in time/.test(est), 'hours a day 4 (13 h left) → "Done Tue 15 Dec · in time" (' + est + ')');
+  await t.click('#tmPlanE'); x = await T();
+  ok(x.subs.every(s => s.plan) && x.subs[5].plan == '2026-12-15' && x.planUndo && x.planUndo.n == 6, 'Plan the days like this → every item on a day, the last on Tue 15 Dec, Undo kept');
+  ok(await t.evaluate(() => { const d = document.querySelector('.tmday[data-tday="2026-12-10"]'); return d && /4h\/4h/.test(d.innerText); }), 'day boxes show hours / my hours (Thu 4h/4h)');
+  // squeeze
+  await t.fill('#tmDue', '14/12/2026'); await t.dispatchEvent('#tmDue', 'change'); await page.waitForTimeout(100);
+  const sq = await t.evaluate(() => $('tmSq').innerText.replace(/\s+/g, ' '));
+  ok(/Needs 4\.4h a day/.test(sq) && /3 work days/.test(sq) && /more than your 4h/.test(sq) && await t.evaluate(() => /bad/.test($('tmSq').className)), 'finish by Mon 14 Dec → "Needs 4.4h a day · 3 work days · more than your 4h" in red (' + sq + ')');
+  ok(await t.evaluate(() => /after the due date/.test($('tmEst').innerText)), 'the estimate now says "after the due date"');
+  await t.click('#tmPlanQ'); x = await T();
+  ok(x.subs.every(s => s.plan && s.plan <= '2026-12-14'), 'Spread the items to fit → every item on or before Mon 14 Dec');
+  // 3 - move: click a day
+  await t.evaluate(() => { TM.sel = { 4: 1, 5: 1 }; tmPaint(); });
+  await t.click('.tmday[data-tday="2026-12-17"] .tmdh'); x = await T();
+  ok(x.subs[4].plan == '2026-12-17' && x.subs[5].plan == '2026-12-17', 'pick 2, click Thu 17 Dec → both moved there');
+  await t.click('#tmUndo'); x = await T();
+  ok(x.subs[4].plan != '2026-12-17' && x.subs[5].plan != '2026-12-17', 'Undo → back on their old days');
+  // next work day (Fri → Mon)
+  await t.evaluate(() => { var y = byId(window.__T); y.subs[2].plan = '2026-12-11'; save(); TM.sel = { 2: 1 }; render(); });
+  await t.click('#tmNext'); x = await T(); ok(x.subs[2].plan == '2026-12-14', '→ Next work day: Fri 11 → Mon 14 Dec (skips the weekend)');
+  await t.evaluate(() => { TM.sel = { 2: 1 }; window.prompt = () => '18/12/2026'; }); await t.click('#tmDate'); x = await T();
+  ok(x.subs[2].plan == '2026-12-18', 'To a date… 18/12/2026 → Fri 18 Dec');
+  await t.evaluate(() => { TM.sel = { 2: 1 }; }); await t.click('#tmUnplan'); x = await T(); ok(!x.subs[2].plan, '× No day → taken off its day');
+  // drag one item onto a day
+  const a = await t.evaluate(() => { const r = document.querySelector('#tmList [data-ti="1"] .c2').getBoundingClientRect(), d = document.querySelector('.tmday[data-tday="2026-12-21"]').getBoundingClientRect(); return [r.left + 20, r.top + r.height / 2, d.left + 40, d.top + 30]; });
+  const fb = await (await page.$('#f_tracker')).boundingBox();
+  await t.evaluate(() => { TM.sel = {}; tmPaint(); });
+  await page.mouse.move(fb.x + a[0], fb.y + a[1]); await page.mouse.down(); await page.mouse.move(fb.x + a[2], fb.y + a[3], { steps: 8 }); await page.mouse.up(); await page.waitForTimeout(150);
+  x = await T(); ok(x.subs[1].plan == '2026-12-21', 'drag W02 onto Mon 21 Dec → moved there');
+  // keys
+  await t.evaluate(() => document.body.focus()); await page.keyboard.press('Control+a');
+  ok(await t.evaluate(() => keys(TM.sel).length == 6), 'Ctrl+A = all 6 picked'); await page.keyboard.press('Escape'); ok(await t.evaluate(() => keys(TM.sel).length == 0), 'Esc = none');
+  await t.evaluate(() => { TM.sel = { 0: 1 }; tmPaint(); }); await page.keyboard.press('Space'); x = await T(); ok(x.subs[0].status == 'Done', 'Space = done');
+  // + Items
+  await t.evaluate(() => window.prompt = () => 'ARC-T2 ; W07 Cladding ; 2\nW08 Shaft wall'); await t.click('#tmAdd'); x = await T();
+  ok(x.subs.length == 8 && x.subs[6].grp == 'ARC-T2' && x.subs[6].hrs == 2 && x.subs[7].title == 'W08 Shaft wall', '+ Items… adds pasted lines (group ; item ; hours)');
+  // late items
+  await t.evaluate(() => { var y = byId(window.__T); y.subs[7].plan = '2026-12-08'; save(); render(); });
+  ok(await t.evaluate(() => !!$('tmLate') && !!document.querySelector('.tmday.late')), 'a late item → "Move what\'s left" button + a Late box');
+  await page.screenshot({ path: out + '/t125-task-manager.png' });
 };

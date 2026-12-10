@@ -890,8 +890,15 @@ var LT = (function () {
     return o; };
 
   /* ---------- version + "What's new" (shown once after an update; newest first) ---------- */
-  L.VERSION = "2026.12.69";
+  L.VERSION = "2026.12.70";
   L.WHATS_NEW = [
+    { v: "2026.12.70", items: [
+      "\ud83e\udded Task manager made simple - three cards: 1 Time for each item \u00b7 2 When will it finish? \u00b7 3 Move items to a day.",
+      "1 Time: type the hours straight into each item's Time box (Enter = next item), or pick rows and click S / M / L / Hours\u2026",
+      "2 Finish: Estimate from my hours (start + hours a day \u2192 \"Done Tue 15 Dec\", then Plan the days like this) or Squeeze to a finish date (\u2192 \"Needs 4.4h a day\", then Spread the items to fit).",
+      "3 Move: pick items (in the list or on a day), then click a day - or drag them onto a day. Also \u2192 Next work day, To a date\u2026, No day, Move what's left, Undo.",
+      "Links (waits for\u2026) are one click away (Links\u2026 at the top) instead of always on screen."
+    ] },
     { v: "2026.12.69", items: [
       "\ud83d\udc64 Delegate - new layout: steps on the left (1 Hand over \u00b7 2 Send \u00b7 3 Replies \u00b7 4 Chase up \u00b7 5 Show \u00b7 6 More), chips on top (with the team / no reply / late / replies on team boards / done this week) and the Tasks \u203a Delegate \u203a Transmittal \u203a Diary strip.",
       "New: \"no reply after N days\" (you set N, default 3) - a task sent N days ago with nothing back (no status change, no output) is flagged in the chips, in Chase up and on the task.",

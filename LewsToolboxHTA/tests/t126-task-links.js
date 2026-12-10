@@ -10,7 +10,7 @@ module.exports = async ({ page, out }) => {
     const A = mk('MIDP update', '2026-12-15', [['T1 wall types', 2], ['T2 wall types', 2], ['Podium', 4]], 2);       // 8h at 2h/day = 4 work days -> Tue 15
     const B = mk('Update walls', '2026-12-17', [['W01', 2], ['W02', 2]], 2);                                          // 4h = 2 days
     const C = mk('Wall schedules issue', '2026-12-21', [['Schedules', 3]], 3);                                       // 1 day
-    linkTasks(B, C); window.__A = A.id; window.__B = B.id; window.__C = C.id; data.pnTask = B.id; data.view = 'tm'; save(); render(); });
+    linkTasks(B, C); window.__A = A.id; window.__B = B.id; window.__C = C.id; data.pnTask = B.id; data.view = 'tm'; TM.lk = true; save(); render(); });
   const T = (k) => t.evaluate((k) => { RF = {}; const x = byId(window['__' + k]); const f = realFin(x); return { fin: f.fin, by: f.by && f.by.code, hold: holdOf(x).map(p => p.code).join() }; }, k);
   let b = await T('B'); ok(b.fin == '2026-12-11' && !b.by && !b.hold, 'B alone: 4h at 2h/day → really done Fri 11 Dec (' + JSON.stringify(b) + ')');
   // link B -> only 2 items of A

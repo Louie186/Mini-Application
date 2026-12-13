@@ -111,6 +111,7 @@ body.nonotes #sNotes{display:none}
     <span class="seg" id="pMode"><span data-m="prep">&#9998; Prepare</span><span data-m="show">&#9654; Present</span><span data-m="after">&#128203; After</span></span>
     <span class="muted">Pack:</span><select id="pSel"></select>
     <button class="btn small" id="bNew">+ New pack</button>
+    <button class="btn small" id="bSmp" title="Make a sample pack to try (basic or complex) - files go into the data folder">&#9733; Samples &#9662;</button>
     <button class="btn small" id="bCopy" title="A new pack with the same points and files (notes and ticks cleared; points left for next time come first)">&#10697; Copy as next</button>
     <button class="btn small" id="bDel" title="Delete this pack (the files are not touched)">&#128465;</button>
     <span class="sp"></span>
@@ -166,7 +167,7 @@ function newer(p) {
   try { var f = fso.GetFile(p), dir = fso.GetFolder(fso.GetParentFolderName(p)), nm = "" + f.Name, dot = nm.lastIndexOf("."), stem = dot > 0 ? nm.substring(0, dot) : nm, ex = dot > 0 ? nm.substring(dot).toLowerCase() : "";
     var m = REVRE.exec(stem); if (!m) return null; var base = m[1].toUpperCase(), best = null, bt = +f.DateLastModified;
     var e = new Enumerator(dir.Files); for (; !e.atEnd(); e.moveNext()) { var g = e.item(), gn = "" + g.Name, gd = gn.lastIndexOf("."); if (gn == nm || gd < 0 || gn.substring(gd).toLowerCase() != ex) continue;
-      var gm = REVRE.exec(gn.substring(0, gd)); if (!gm || gm[1].toUpperCase() != base || gm[2].toUpperCase() == m[2].toUpperCase()) continue; var gt = +g.DateLastModified; if (gt > bt) { bt = gt; best = { path: "" + g.Path, rev: gm[2].toUpperCase() }; } }
+      var gm = REVRE.exec(gn.substring(0, gd)); if (!gm || gm[1].toUpperCase() != base || gm[2].toUpperCase() == m[2].toUpperCase()) continue; var gt = +g.DateLastModified; if (gt > bt || (gt == bt && gm[2].toUpperCase() > (best ? best.rev : m[2].toUpperCase()))) { bt = gt; best = { path: "" + g.Path, rev: gm[2].toUpperCase() }; } }
     return best; } catch (x) { return null; }
 }
 function check() { var P = pts(), ok = 0, nw = 0, ms = 0, i, j; CHK = {};
@@ -181,7 +182,7 @@ function render() {
   $("pSel").innerHTML = h.join("") || '<option>(no pack yet)</option>';
   var ms = $("pMode").getElementsByTagName("span"); for (i = 0; i < ms.length; i++) ms[i].className = ms[i].getAttribute("data-m") == MODE ? "on" : "";
   $("bDel").disabled = $("bCopy").disabled = $("bGo").disabled = $("bChk").disabled = !p;
-  if (!p) { $("meetF").innerHTML = '<div class="muted" style="font-size:12px">No meeting pack yet.</div>'; $("agL").innerHTML = ""; $("agTot").innerHTML = ""; $("pMain").innerHTML = '<div class="empty muted">Make a pack for a meeting you lead: <b>+ New pack</b>.<br><br>Add the agenda points, the files you want to open, your snips and your talking points.<br>In the meeting, <b>&#9654; Start presenting</b> shows one point at a time.</div>'; chkPaint(null); return; }
+  if (!p) { $("meetF").innerHTML = '<div class="muted" style="font-size:12px">No meeting pack yet.</div>'; $("agL").innerHTML = ""; $("agTot").innerHTML = ""; $("pMain").innerHTML = '<div class="empty muted">Make a pack for a meeting you lead: <b>+ New pack</b>. Or try one first: <b>&#9733; Samples</b> (basic or complex).<br><br>Add the agenda points, the files you want to open, your snips and your talking points.<br>In the meeting, <b>&#9654; Start presenting</b> shows one point at a time.</div>'; chkPaint(null); return; }
   $("meetF").innerHTML = '<input type="text" id="mT" value="' + esc(p.title) + '" style="width:100%;margin-bottom:5px" placeholder="Title">' +
     '<input type="text" id="mD" value="' + esc(dmy(p.date)) + '" style="width:104px" placeholder="dd/mm/yyyy"> <input type="text" id="mH" value="' + esc(p.time || "") + '" style="width:66px" placeholder="10:00"> <input type="text" id="mM" value="' + esc(p.mins || "") + '" style="width:52px"> <span class="muted" style="font-size:11.5px">min</span>' +
     '<input type="text" id="mW" value="' + esc(p.who || "") + '" style="width:100%;margin-top:5px" placeholder="With (ARC, MEP, STR…)">';
@@ -273,6 +274,47 @@ function after() { var p = pack(), P = p.points, h = [], i, na = 0, nd = 0, nx =
 function meetText(p) { var o = [], P = p.points; for (var i = 0; i < P.length; i++) { if (P[i].auto) continue; var L = lines(P[i]); if (!L.length) continue; o.push("INFO: " + (i + 1) + ". " + P[i].title); for (var j = 0; j < L.length; j++) o.push(/^[A-Z]+\s*:/.test(L[j]) || /^(after|todo|agreed|note|fyi)\s*:/i.test(L[j]) ? L[j] : "INFO: " + L[j]); } return o.join("\r\n"); }
 function sendMeet() { var p = pack(), tx = meetText(p); if (!tx) { alert("No notes to send yet."); return; } var m = LT.main(); if (!m) { if (LT.copyText(tx)) alert("Copied - paste it into Tasks > Meetings."); return; }
   m.send("tracker", "meet-add", JSON.stringify({ title: p.title, date: p.date, text: tx, pack: p.id })); p.sent = LT.today(); save(); render(); LT.toast("Sent to Tasks > Meetings - check it there, then Create tasks"); }
+/* Samples (Lew, .74): 1 basic + 1 complex pack. Demo files go into <data>\present-samples - nothing else is touched */
+function smpPic(path, title, sub, col) { try { var c = document.createElement("canvas"); c.width = 800; c.height = 480; var g = c.getContext("2d"), i;
+  g.fillStyle = "#f4f1ec"; g.fillRect(0, 0, 800, 480); g.strokeStyle = "#d8d0c4"; g.lineWidth = 1;
+  for (i = 0; i <= 800; i += 40) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i, 480); g.stroke(); } for (i = 0; i <= 480; i += 40) { g.beginPath(); g.moveTo(0, i); g.lineTo(800, i); g.stroke(); }
+  g.fillStyle = "#c9c2b8"; g.fillRect(120, 120, 300, 220); g.fillStyle = "#b5ada2"; g.fillRect(440, 160, 220, 180);
+  g.strokeStyle = col || "#d23c3c"; g.lineWidth = 5; g.beginPath(); g.arc(430, 250, 70, 0, Math.PI * 2); g.stroke();
+  g.fillStyle = "#2b2622"; g.font = "bold 30px Segoe UI, Arial"; g.fillText(title, 24, 50); g.font = "20px Segoe UI, Arial"; g.fillStyle = "#6b6158"; g.fillText(sub || "", 24, 82);
+  g.font = "14px Segoe UI, Arial"; g.fillText("SAMPLE PICTURE - made by the toolbox", 24, 462);
+  LT.writeBinary(path, c.toDataURL("image/png")); return fso.FileExists(path); } catch (e) { return false; } }
+function smpFile(path, text) { try { if (!fso.FileExists(path)) LT.writeText(path, text); return true; } catch (e) { return false; } }
+function smpMake(kind) {
+  var dir = LT.dataPath("present-samples"), S = function (n) { return dir + "\\" + n; }, pic = function (n, t, s, c) { var p = S(n); if (!fso.FileExists(p)) smpPic(p, t, s, c); return fso.FileExists(p) ? [{ path: p, cap: t }] : []; };
+  var html = function (t, b) { return '<html><head><meta charset="utf-8"><title>' + t + '</title></head><body style="font-family:Segoe UI,Arial;padding:30px"><h2>' + t + '</h2>' + b + '<p style="color:#888">Sample file made by Lew\'s Toolbox - safe to delete.</p></body></html>'; };
+  try { LT.mkdirs(dir); } catch (e0) { }
+  smpFile(S("Design brief - Level 03.html"), html("Design brief - Level 03", "<ul><li>Open-plan office, 2 meeting rooms</li><li>Ceiling at 2700 mm</li><li>Riser in core B</li></ul>"));
+  var p, q;
+  if (kind == "basic") {
+    p = newPack("Sample - Basic: Design review"); p.mins = 30; p.who = "ARC, Client"; p.time = "10:00";
+    q = newPoint("Welcome and purpose"); q.mins = 5; q.talk = "Thank everyone for joining\nToday: agree the Level 03 layout\nWe finish by 10:30"; p.points.push(q);
+    q = newPoint("Walk through the model - Level 03"); q.mins = 15; q.refs = [{ path: S("Design brief - Level 03.html"), cap: "the brief we agreed" }]; q.snips = pic("L03 - plan view.png", "Level 03 - plan view", "Meeting rooms on the east side", "#2f7d5b");
+    q.talk = "Start with the plan view\nShow the 2 meeting rooms\nAsk: is the riser position OK?"; q.need = "DECISION: Level 03 layout agreed\nACTION: @ARC update the room names by Fri"; p.points.push(q);
+    q = newPoint("Next steps"); q.mins = 10; q.talk = "Recap the actions\nNext meeting: same time next week"; q.need = "ACTION: issue the updated model by next Wed"; p.points.push(q);
+  } else {
+    smpFile(S("Clash report L03_T1.csv"), "Clash,Grid,Level,Status\nDuct vs beam,C4,L03,Open\nPipe vs wall,D2,L03,Open\nCable tray vs duct,B6,L03,Resolved\n");
+    smpFile(S("Clash report L03_T2.csv"), "Clash,Grid,Level,Status\nDuct vs beam,C4,L03,Open\nPipe vs wall,D2,L03,Resolved\nCable tray vs duct,B6,L03,Resolved\nSprinkler vs light,E5,L03,Open\n");
+    smpFile(S("RFI log.csv"), "RFI,Subject,From,Due,Status\nRFI-021,Beam depth at C4,MEP,15/12/2026,Open\nRFI-022,Riser size core B,ARC,18/12/2026,Open\n");
+    smpFile(S("Drawing list - for issue.html"), html("Drawings for issue", "<table border=1 cellpadding=4><tr><th>Number</th><th>Rev</th><th>Title</th></tr><tr><td>5013-KEO-T1-L03-DR-A-1003</td><td>T2</td><td>Level 03 plan</td></tr><tr><td>5013-KEO-T1-ZZ-SEC-A-3011</td><td>T1</td><td>Section A-A</td></tr></table>"));
+    p = newPack("Sample - Complex: Coordination #12"); p.mins = 90; p.who = "ARC, MEP, STR, Client PM"; p.time = "14:00";
+    q = newPoint("Actions from last meeting"); q.mins = 10; q.auto = 1; q.talk = "LATE: TL-014 Riser sizes - MEP (due 05/12)\nOPEN: TL-016 Beam penetrations - STR (due 12/12)\nDONE: TL-011 Ceiling heights - ARC"; q.need = "ACTION: @MEP confirm riser sizes by Tue"; p.points.push(q);
+    q = newPoint("Clashes - Level 03"); q.mins = 20; q.refs = [{ path: S("Clash report L03_T1.csv"), cap: "old report on purpose - Check pack finds T2" }, { path: S("Design brief - Level 03.html"), cap: "viewpoint: L03 - C4 clash" }];
+    q.snips = pic("L03 - C4 duct vs beam.png", "C4 - duct vs beam", "Duct 600x400 hits the 700 deep beam", "#d23c3c").concat(pic("L03 - D2 pipe vs wall.png", "D2 - pipe vs wall", "Pipe needs a sleeve", "#d9822b"));
+    q.talk = "C4: duct must drop 150 mm or beam gets a hole\nD2: sleeve agreed last time - check it's modelled\nAsk STR about the hole size"; q.need = "DECISION: duct drops 150 mm at C4\nACTION: @MEP re-route the duct at C4 by Fri\nACTION: @STR confirm a 200 dia hole at D2"; p.points.push(q);
+    q = newPoint("RFIs open"); q.mins = 15; q.refs = [{ path: S("RFI log.csv"), cap: "2 open RFIs" }]; q.talk = "RFI-021 due Tue\nRFI-022 needs the client"; q.need = "ACTION: @Client PM answer RFI-022 by Thu"; p.points.push(q);
+    q = newPoint("Drawings for issue"); q.mins = 15; q.refs = [{ path: S("Drawing list - for issue.html"), cap: "this week's issue" }, { path: dir, cap: "the samples folder" }]; q.snips = pic("Section A-A.png", "Section A-A", "Ceiling void 650 mm", "#2f6fae");
+    q.talk = "2 drawings go out Friday\nSection A-A shows the new ceiling void"; q.need = "DECISION: issue on Friday as T2"; p.points.push(q);
+    q = newPoint("Programme - 2 weeks look-ahead"); q.mins = 15; q.refs = [{ path: S("Programme look-ahead.xlsx"), cap: "missing on purpose - shows a red tile" }]; q.talk = "Model freeze 19 Dec\nHoliday cover"; p.points.push(q);
+    q = newPoint("Any other business"); q.mins = 10; q.st = "next"; q.talk = "Moved from last time: room naming rules"; p.points.push(q);
+  }
+  save(); CUR = ""; MODE = "prep"; CHK = null; chkPaint(null); render();
+  LT.toast ? LT.toast("Sample ready: " + p.title) : 0; return p;
+}
 function copyPack(nextOnly) { var p = pack(); if (!p) return; var n = newPack(p.title.replace(/#(\d+)/, function (s, d) { return "#" + (+d + 1); })), P = p.points.slice(), i;
   n.time = p.time; n.mins = p.mins; n.who = p.who; var d = LT.parseIso(p.date); if (d) { d.setDate(d.getDate() + 7); n.date = LT.iso(d); }
   if (n.title == p.title) n.title = p.title + " (next)";
@@ -285,6 +327,7 @@ $("pMode").onclick = function (e) { var t = e ? e.target : window.event.srcEleme
 $("pSel").onchange = function () { D.sel = this.value; CUR = ""; CHK = null; chkPaint(null); save(); render(); };
 $("bNew").onclick = function () { var t = prompt("Meeting title:", "Coordination meeting"); if (t == null) return; var p = newPack(LT.trim(t) || "Meeting"); CUR = ""; MODE = "prep"; CHK = null; chkPaint(null); save(); render(); };
 $("bCopy").onclick = function () { copyPack(false); };
+$("bSmp").onclick = function (e) { var r = this.getBoundingClientRect(); LT.menu(r.left, r.bottom, [{ label: "Basic - Design review (3 points)", fn: function () { smpMake("basic"); } }, { label: "Complex - Coordination #12 (6 points, files, snips)", fn: function () { smpMake("complex"); } }]); };
 $("bDel").onclick = function () { var p = pack(); if (!p || !confirm('Delete the pack "' + p.title + '"?\n(the files themselves are not touched)')) return; D.packs.splice(D.packs.indexOf ? D.packs.indexOf(p) : 0, 1); D.sel = D.packs.length ? D.packs[D.packs.length - 1].id : ""; CUR = ""; save(); render(); };
 $("bChk").onclick = function () { var r = check(); chkPaint(r); render(); LT.toast(r.ms || r.nw ? (r.ms ? r.ms + " missing" : "") + (r.ms && r.nw ? " · " : "") + (r.nw ? r.nw + " with a newer revision" : "") + " – see the red tiles" : "All " + r.ok + " files OK"); };
 $("bGo").onclick = function () { show(true); };

@@ -5,7 +5,7 @@ module.exports = async ({ page, out }) => {
   await page.setViewportSize({ width: 1500, height: 900 });
   await page.click('.nb[data-k="tracker"]'); await page.waitForTimeout(600);
   const t = page.frame({ url: /tracker\.html/ });
-  await t.evaluate(() => { LT.today = () => '2026-12-10'; window.confirm = () => true;
+  await t.evaluate(() => { LT.today = () => '2026-12-10'; window.todayD = () => new Date(2026, 11, 10); window.confirm = () => true;
     const T = [['Update wall types ARC-T1', '2026-12-08', 'Sam'], ['MIDP update', '2026-12-11', ''], ['Wall schedules issue', '2026-12-12', 'Ana'], ['Clash report L03', '2026-12-10', ''], ['Check RFI drawings', '2026-12-18', ''], ['Old task', '2026-12-01', '']];
     T.forEach((r, i) => { const x = blank(); x.title = r[0]; x.due = r[1]; x.who = r[2]; x.project = 'Akala'; if (i == 0) x.subs = [{ title: 'W01 Brick', status: 'Done', hrs: 1 }, { title: 'W02 Block', status: 'To do', hrs: 2 }]; if (i == 5) { x.status = 'Done'; x.doneOn = '2026-12-10'; } addTask(x); });
     data.view = 'open'; data.tlGrp = ''; save(); render(); });

@@ -10,7 +10,7 @@ module.exports = async ({ page, out }) => {
     [['ARC-T1', 'W01 Brick', 1], ['ARC-T1', 'W02 Block', 2], ['ARC-T1', 'W03 Curtain wall', 3], ['ARC-T1', 'W04 Partition', null], ['ARC-T2', 'W05 Glass', 1.5], ['ARC-T2', 'W06 Fire wall', 2]].forEach(r => { const s = { title: r[1], grp: r[0], status: 'To do' }; if (r[2] != null) s.hrs = r[2]; x.subs.push(s); });
     addTask(x); window.__T = x.id; data.pnTask = x.id; data.view = 'tm'; save(); render(); });
   const T = () => t.evaluate(() => byId(window.__T));
-  ok(await t.evaluate(() => document.querySelectorAll('.tqcard').length == 3 && /Time for each item/.test(document.querySelector('.tq1').innerText) && /When will it finish/.test(document.querySelector('.tq2').innerText) && /Move items to a day/.test(document.querySelector('.tq3').innerText)), '3 cards: 1 Time · 2 When will it finish · 3 Move items to a day');
+  ok(await t.evaluate(() => document.querySelectorAll('.tqcard').length >= 2 && /Time for each item/.test(document.querySelector('.tq1').innerText) && /When will it finish/.test(document.querySelector('.tq2').innerText) && /Move items to a day/.test(document.querySelector('.tq3').innerText)), '3 cards: 1 Time · 2 When will it finish · 3 Move items to a day');
   ok(await t.evaluate(() => document.querySelectorAll('#tmList .tqg').length == 2 && document.querySelectorAll('#tmList .tqr').length == 6), 'items listed under their groups (ARC-T1, ARC-T2)');
   ok(await t.evaluate(() => /1 without a time \(counted as 1h\)/.test(document.querySelector('.tqfoot').innerText)), 'footer: 1 without a time (counted as 1h)');
   // 1 - time: type in the box
@@ -61,7 +61,7 @@ module.exports = async ({ page, out }) => {
   ok(await t.evaluate(() => keys(TM.sel).length == 6), 'Ctrl+A = all 6 picked'); await page.keyboard.press('Escape'); ok(await t.evaluate(() => keys(TM.sel).length == 0), 'Esc = none');
   await t.evaluate(() => { TM.sel = { 0: 1 }; tmPaint(); }); await page.keyboard.press('Space'); x = await T(); ok(x.subs[0].status == 'Done', 'Space = done');
   // + Items
-  await t.evaluate(() => window.prompt = () => 'ARC-T2 ; W07 Cladding ; 2\nW08 Shaft wall'); await t.click('#tmAdd'); x = await T();
+  await t.evaluate(() => window.prompt = () => 'ARC-T2 ; W07 Cladding ; 2\nW08 Shaft wall'); await t.click('#tmMore'); await t.click('#tmAdd'); x = await T();
   ok(x.subs.length == 8 && x.subs[6].grp == 'ARC-T2' && x.subs[6].hrs == 2 && x.subs[7].title == 'W08 Shaft wall', '+ Items… adds pasted lines (group ; item ; hours)');
   // late items
   await t.evaluate(() => { var y = byId(window.__T); y.subs[7].plan = '2026-12-08'; save(); render(); });

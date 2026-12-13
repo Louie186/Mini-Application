@@ -900,8 +900,15 @@ var LT = (function () {
     return o; };
 
   /* ---------- version + "What's new" (shown once after an update; newest first) ---------- */
-  L.VERSION = "2026.12.73";
+  L.VERSION = "2026.12.74";
   L.WHATS_NEW = [
+    { v: "2026.12.74", items: [
+      "\ud83e\udded Task manager - new layout: a slim 'When will it finish?' strip on top, then two panes side by side - 1 Time for each item | 2 Move items to a day.",
+      "Drag the line between the panes to make either one wider; drag a column heading's edge to change its width (double-click = back to normal). Both are remembered.",
+      "Planner is now inside the Task manager: the days show as a calendar (weeks x Mon-Fri), + Week shows more. An old Planner link opens the Task manager.",
+      "Fewer buttons: Show All / Open / No day / Late + Search; Group, Add items and Sizes are in the \u22ef menu; Report \u25be holds copy / Excel / print.",
+      "\ud83c\udfa4 Present: \u2605 Samples \u25be - a basic (Design review, 3 points) and a complex (Coordination #12, 6 points, files, snips, a newer revision and a missing file to see Check pack) sample pack to try."
+    ] },
     { v: "2026.12.73", items: [
       "\ud83c\udfa4 New tab: Present - for meetings you lead. A pack per meeting: agenda points with minutes, the files to open (one click), your snips and talking points.",
       "\u2714 Check pack: every file still there? a newer revision in the folder? (red tile, one click to swap).",

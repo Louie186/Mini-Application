@@ -58,7 +58,7 @@ module.exports = async ({ page, out }) => {
   await page.mouse.move(fr.x + a.x, fr.y + a.y); await page.mouse.down(); await page.mouse.move(fr.x + a.dx, fr.y + a.dy, { steps: 12 }); await page.mouse.up(); await page.waitForTimeout(400);
   x = await T(); ok(x.subs[k].plan == '2026-12-16', 'drag an item from the list onto Wed 16 Dec card → planned there');
   ok(await t.evaluate(k => !!document.querySelector('.tmfc[data-tday="2026-12-16"] .tmic[data-ti="' + k + '"]'), k), '... and it shows on that card');
-  await t.click('#tmUndo'); x = await T(); ok(!x.subs[k].plan, 'Undo puts it back');
+  await t.click('#tmMoveB').then(() => t.click('#tmUndo')); x = await T(); ok(!x.subs[k].plan, 'Undo puts it back');
   await t.evaluate(() => { data.tmShow = 'all'; save(); render(); });
   await page.screenshot({ path: out + '/t135-tm3.png' });
 };

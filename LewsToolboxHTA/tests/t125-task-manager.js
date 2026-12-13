@@ -19,9 +19,9 @@ module.exports = async ({ page, out }) => {
   // S / M / L for picked rows
   await t.click('#tmList [data-ti="0"] .c2'); await t.click('#tmList [data-ti="1"] .c2', { modifiers: ['Shift'] });
   ok(await t.evaluate(() => keys(TM.sel).length == 2 && $('tmN').innerText == '2'), 'click + Shift+click = 2 picked');
-  await t.click('.tmsz[data-sz="L"]'); let x = await T();
+  await t.click('#tmTimeB').then(() => t.click('.tmsz[data-sz="L"]')); let x = await T();
   ok(x.subs[0].hrs == 3 && x.subs[1].hrs == 3, 'L on the 2 picked → 3 h each');
-  await t.evaluate(() => { TM.sel = { 0: 1 }; window.prompt = () => '1'; }); await t.click('.tmsz[data-sz="?"]'); x = await T();
+  await t.evaluate(() => { TM.sel = { 0: 1 }; window.prompt = () => '1'; }); await t.click('#tmTimeB').then(() => t.click('.tmsz[data-sz="?"]')); x = await T();
   ok(x.subs[0].hrs == 1, 'Hours… on 1 picked → 1 h');
   // 2 - estimate
   ok(await t.evaluate(() => /Type your hours a day/.test($('tmEst').innerText) && $('tmPlanE').disabled), 'no hours a day yet → "Type your hours a day", Plan disabled');
@@ -42,14 +42,14 @@ module.exports = async ({ page, out }) => {
   await t.evaluate(() => { TM.sel = { 4: 1, 5: 1 }; tmPaint(); });
   await t.click('.tmday[data-tday="2026-12-17"] .tmdh'); x = await T();
   ok(x.subs[4].plan == '2026-12-17' && x.subs[5].plan == '2026-12-17', 'pick 2, click Thu 17 Dec → both moved there');
-  await t.click('#tmUndo'); x = await T();
+  await t.click('#tmMoveB').then(() => t.click('#tmUndo')); x = await T();
   ok(x.subs[4].plan != '2026-12-17' && x.subs[5].plan != '2026-12-17', 'Undo → back on their old days');
   // next work day (Fri → Mon)
   await t.evaluate(() => { var y = byId(window.__T); y.subs[2].plan = '2026-12-11'; save(); TM.sel = { 2: 1 }; render(); });
-  await t.click('#tmNext'); x = await T(); ok(x.subs[2].plan == '2026-12-14', '→ Next work day: Fri 11 → Mon 14 Dec (skips the weekend)');
-  await t.evaluate(() => { TM.sel = { 2: 1 }; window.prompt = () => '18/12/2026'; }); await t.click('#tmDate'); x = await T();
+  await t.click('#tmMoveB').then(() => t.click('#tmNext')); x = await T(); ok(x.subs[2].plan == '2026-12-14', '→ Next work day: Fri 11 → Mon 14 Dec (skips the weekend)');
+  await t.evaluate(() => { TM.sel = { 2: 1 }; window.prompt = () => '18/12/2026'; }); await t.click('#tmMoveB').then(() => t.click('#tmDate')); x = await T();
   ok(x.subs[2].plan == '2026-12-18', 'To a date… 18/12/2026 → Fri 18 Dec');
-  await t.evaluate(() => { TM.sel = { 2: 1 }; }); await t.click('#tmUnplan'); x = await T(); ok(!x.subs[2].plan, '× No day → taken off its day');
+  await t.evaluate(() => { TM.sel = { 2: 1 }; }); await t.click('#tmMoveB').then(() => t.click('#tmUnplan')); x = await T(); ok(!x.subs[2].plan, '× No day → taken off its day');
   // drag one item onto a day
   const a = await t.evaluate(() => { const r = document.querySelector('#tmList [data-ti="1"] .c2').getBoundingClientRect(), d = document.querySelector('.tmday[data-tday="2026-12-21"]').getBoundingClientRect(); return [r.left + 20, r.top + r.height / 2, d.left + 40, d.top + 30]; });
   const fb = await (await page.$('#f_tracker')).boundingBox();

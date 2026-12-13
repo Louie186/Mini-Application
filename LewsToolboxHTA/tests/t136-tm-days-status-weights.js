@@ -42,7 +42,7 @@ module.exports = async ({ page, out }) => {
   const per = used.map(d => x.subs.filter(s => s.plan == d).reduce((a, s) => a + hrsOfX(s), 0));
   function hrsOfX(s) { return s.hrs == null ? 1 : s.hrs; }
   ok(Math.max(...per) - Math.min(...per) <= 4.5, 'evenly by hours (' + per.join(' / ') + ')');
-  await t.click('#tmUndo'); x = await T(); ok(x.subs.every(s => !s.plan), 'Undo takes them off again');
+  await t.click('#tmMoveB').then(() => t.click('#tmUndo')); x = await T(); ok(x.subs.every(s => !s.plan), 'Undo takes them off again');
   // distribute Start to Finish, picked only
   await t.evaluate(() => { TM.sel = {}; for (let i = 0; i < 10; i++) TM.sel[i] = 1; tmPaint(); document.getElementById('tmDist').click(); });
   await t.evaluate(() => { const m = [...document.querySelectorAll('#menu .mi')].find(e => /10 picked item\(s\) → Start to Finish/.test(e.innerText)); m.click(); });
@@ -58,5 +58,20 @@ module.exports = async ({ page, out }) => {
   await t.click('#tmList .tqr[data-ti="0"] .tmst');
   await t.evaluate(() => { const m = [...document.querySelectorAll('#menu .mi')].find(e => /Done \(3 picked\)/.test(e.innerText)); m.click(); });
   x = await T(); ok([0, 1, 2].every(i => x.subs[i].status == 'Done' && x.subs[i].doneOn == '2026-12-13'), 'status chip on a picked row → all 3 picked Done');
+  // compact card 1: the toolbar is one line
+  await t.evaluate(() => { TM.sel = {}; delete data.tmSelD; data.tmShow = 'all'; save(); render(); });
+  ok(await t.evaluate(() => { const b = document.querySelector('.tq1 .tqbar'); return b.getBoundingClientRect().height < 40; }), 'card 1 toolbar on one line (' + await t.evaluate(() => Math.round(document.querySelector('.tq1 .tqbar').getBoundingClientRect().height)) + 'px)');
+  // double-click an item = next status
+  await t.evaluate(() => { const x = byId(window.__T); x.subs[5].status = 'To do'; save(); render(); });
+  await t.dblclick('#tmList .tqr[data-ti="5"] .c2'); x = await T(); ok(x.subs[5].status == 'Doing', 'double-click an item: To do → In progress');
+  await t.dblclick('#tmList .tqr[data-ti="5"] .c2'); x = await T(); ok(x.subs[5].status == 'Done', '... again → Done');
+  await t.dblclick('#tmList .tqr[data-ti="5"] .c2'); x = await T(); ok(x.subs[5].status == 'To do', '... again → To do');
+  // double-click a group heading = all items in it
+  const g2 = await t.evaluate(() => document.querySelectorAll('#tmList .tqg')[1].getAttribute('data-tg'));
+  await t.dblclick('#tmList .tqg[data-tg="' + g2 + '"]'); x = await T();
+  const inG = x.subs.filter(s => s.grp == g2);
+  ok(inG.length == 20 && inG.every(s => s.status == 'Doing'), 'double-click the ' + g2 + ' heading → all 20 items In progress');
+  await t.dblclick('#tmList .tqg[data-tg="' + g2 + '"]'); x = await T(); ok(x.subs.filter(s => s.grp == g2).every(s => s.status == 'Done'), '... again → all Done');
+  ok(x.subs.filter(s => s.grp != g2 && s.status == 'Done').length <= 4, 'the other group is not touched');
   await page.screenshot({ path: out + '/t136.png' });
 };

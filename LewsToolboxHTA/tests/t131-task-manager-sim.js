@@ -21,7 +21,7 @@ module.exports = async ({ page, out }) => {
   // Lew's example: the 3 T1 sections of 4BRA together = 1h
   const idx = await t.evaluate(() => { const y = byId(window.__T); return [0, 1, 2]; });
   await t.click('#tmList [data-ti="0"] .c2'); await t.click('#tmList [data-ti="2"] .c2', { modifiers: ['Shift'] });
-  await t.evaluate(() => window.prompt = () => '1'); await t.click('#tmTog');
+  await t.evaluate(() => window.prompt = () => '1'); await t.click('#tmTimeB').then(() => t.click('#tmTog'));
   let x = await T();
   ok(x.subs.slice(0, 3).every(s => Math.abs(s.hrs - 1 / 3) < 0.001 && s.tog && s.tog.h == 1 && s.tog.n == 3), '3 picked → ∑ Together… 1h → 20m each (shared out)');
   ok(Math.abs(x.subs.slice(0, 3).reduce((a, s) => a + s.hrs, 0) - 1) < 0.001, 'the 3 shares add up to exactly 1h');
@@ -29,7 +29,7 @@ module.exports = async ({ page, out }) => {
   ok(await t.evaluate(() => /4BRA · 0\/5 done · 3h left/.test([...document.querySelectorAll('#tmList .tqg')].map(g => g.innerText).join(' | '))), 'group 4BRA: 1h (3 together) + 2 × 1h = 3h left');
   // the other groups: 1BRA 2 at a time = 1h (pairs), 2BRA = 30m each, 4BRB = L
   await t.evaluate(() => { const y = byId(window.__T); for (let i = 8; i < 48; i += 2) { TM.sel = {}; TM.sel[i] = 1; TM.sel[i + 1] = 1; window.prompt = () => '1'; $('tmTog').click(); } TM.sel = {}; for (let i = 48; i < 108; i++) TM.sel[i] = 1; tmPaint(); });
-  await t.click('.tmsz[data-sz="S"]'); await t.evaluate(() => { TM.sel = { 5: 1, 6: 1, 7: 1 }; }); await t.click('.tmsz[data-sz="L"]');
+  await t.click('#tmTimeB').then(() => t.click('.tmsz[data-sz="S"]')); await t.evaluate(() => { TM.sel = { 5: 1, 6: 1, 7: 1 }; }); await t.click('#tmTimeB').then(() => t.click('.tmsz[data-sz="L"]'));
   x = await T(); const total = sum(x);
   ok(total == 1 + 2 + 9 + 20 + 30, 'total work: 4BRA 3h + 4BRB 9h + 1BRA 20h + 2BRA 30h = 62h (' + total + ')');
   // plan at 6h a day
@@ -62,7 +62,7 @@ module.exports = async ({ page, out }) => {
   await t.click('.tmday[data-tday="2026-12-21"] .tmdh'); x = await T();
   ok(x.subs.slice(48).every(s => s.plan == '2026-12-21'), 'bulk: 60 picked → click Mon 21 Dec → all 60 moved');
   ok(await t.evaluate(() => /60/.test(document.querySelector('.tmov[data-tday="2026-12-21"]').innerText) && /bad/.test(document.querySelector('.tmov[data-tday="2026-12-21"]').innerHTML)), 'the Overview day shows 60 items and its hours in red (30h/6h) (.75)');
-  await t.click('#tmUndo'); x = await T(); ok(x.subs.slice(48).every(s => s.plan != '2026-12-21'), 'Undo → the 60 go back');
+  await t.click('#tmMoveB').then(() => t.click('#tmUndo')); x = await T(); ok(x.subs.slice(48).every(s => s.plan != '2026-12-21'), 'Undo → the 60 go back');
   // one item: drag a chip from a day onto another day
   const src = await t.evaluate(() => { const c = document.querySelector('.tmday[data-tday="2026-12-11"] .tmdi'); return c ? +c.getAttribute('data-ti') : -1; });
   const a = await t.evaluate(() => { document.querySelector('.tqdays').scrollTop = 0; const r = document.querySelector('.tmday[data-tday="2026-12-11"] .tmdi').getBoundingClientRect(), d = document.querySelector('.tmday[data-tday="2026-12-16"]').getBoundingClientRect(); return [r.left + 20, r.top + r.height / 2, d.left + 40, d.top + 40]; });
@@ -72,7 +72,7 @@ module.exports = async ({ page, out }) => {
   x = await T(); ok(src >= 0 && x.subs[src].plan == '2026-12-16' && x.subs.filter(s => s.plan == '2026-12-16').length > 1, 'one item: drag it from Fri 11 onto Wed 16 Dec → moved, the rest stay');
   // next work day over the weekend for a bulk pick
   await t.evaluate(() => { const y = byId(window.__T); TM.sel = {}; y.subs.forEach((s, i) => { if (s.plan == '2026-12-11') TM.sel[i] = 1; }); tmPaint(); });
-  const nFri = await t.evaluate(() => keys(TM.sel).length); await t.click('#tmNext'); x = await T();
+  const nFri = await t.evaluate(() => keys(TM.sel).length); await t.click('#tmMoveB').then(() => t.click('#tmNext')); x = await T();
   ok(nFri > 0 && x.subs.filter(s => s.plan == '2026-12-11').length == 0, '→ Next work day: the ' + nFri + ' Friday items go to Monday (weekend skipped)');
   // done items: hours left + estimate drop
   const before = await t.evaluate(() => tmOpenH(byId(window.__T)));

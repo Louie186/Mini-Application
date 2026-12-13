@@ -900,8 +900,13 @@ var LT = (function () {
     return o; };
 
   /* ---------- version + "What's new" (shown once after an update; newest first) ---------- */
-  L.VERSION = "2026.12.76";
+  L.VERSION = "2026.12.77";
   L.WHATS_NEW = [
+    { v: "2026.12.77", items: [
+      "\ud83e\udded Task manager card 1 is more compact: one toolbar line - \u23f1 Time \u25be (S / M / L / hours / Together), \u2714 Done, \ud83d\udcc5 Move \u25be (Next day, To a date, No day, Move what's left, Undo) and smaller rows.",
+      "Double-click an item = next status (To do \u2192 In progress \u2192 Done \u2192 To do). Works in the list and on the day cards; with several picked, all of them change.",
+      "Double-click a group heading = every item in that group goes to the next status."
+    ] },
     { v: "2026.12.76", items: [
       "\ud83e\udded Task manager - new layout: 1 All items top left, 2 Overview under it, 3 Plan the days on the right at full height (drag the line between them).",
       "Click a day in the Overview = only that day's cards on the right. Ctrl+click adds a day, Shift+click picks a range. Show 3 days / Today go back.",

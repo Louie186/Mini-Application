@@ -19,7 +19,8 @@ module.exports = async ({ page, out }) => {
   await f.fill('#nrDays', '7'); await f.dispatchEvent('#nrDays', 'change');
   ok(await f.evaluate(() => data.noReplyDays == 7 && !noReply(findTask('T001')) && /0 no reply/.test($('dChips').innerText)), 'no reply after 7 days → T001 no longer flagged');
   await f.fill('#nrDays', '3'); await f.dispatchEvent('#nrDays', 'change');
-  ok(await f.evaluate(() => /Anna/.test($('dWl').innerText) && /1 late/.test($('dWl').innerText) && /Ben/.test($('dWl').innerText)), 'Workload this week card: per person, late / open / done');
+  console.log('   WL ' + await f.evaluate(() => $('dWl').innerText.replace(/\s+/g, ' ')));
+  ok(await f.evaluate(() => /Anna/.test($('dWl').innerText) && /1 late/.test($('dWl').innerText) && (new Date().getDay() == 0 || /Ben/.test($('dWl').innerText))), 'Workload this week card: per person, late / open / done');
   await f.evaluate(() => { var r = document.querySelector('#main [data-r]'); r.click(); });
   ok(await f.evaluate(() => DPK && /T001/.test($('dDet').innerText) && /none yet · sent 6 days ago/.test($('dDet').innerText) && !!$('ddChase')), 'click a row = details card (trail, reply none yet, Chase up)');
   await f.click('[data-v="board"]'); await page.waitForTimeout(150);

@@ -14,9 +14,9 @@ module.exports = async ({ page, out }) => {
   const T = () => t.evaluate(() => byId(window.__T));
   const fr = await (await t.frameElement()).boundingBox();
   // panel 1
-  const p1 = await t.evaluate(() => { const r = s => document.querySelector(s).getBoundingClientRect(); return { h: r('.tq1').height, rows: [...document.querySelectorAll('#tmList .tqr')].filter(e => { const b = e.getBoundingClientRect(), l = r('#tmList'); return b.top >= l.top - 1 && b.bottom <= l.bottom + 1; }).length, b1: r('.tq1').bottom, t2: r('.tqov').top, t3: r('.tq3').top }; });
+  const p1 = await t.evaluate(() => { const r = s => document.querySelector(s).getBoundingClientRect(); return { h: r('.tq1').height, rows: [...document.querySelectorAll('#tmList .tqr')].filter(e => { const b = e.getBoundingClientRect(), l = r('#tmList'); return b.top >= l.top - 1 && b.bottom <= l.bottom + 1; }).length, b1: r('.tq1').bottom, t1: r('.tq1').top, t2: r('.tqov').top, l1: r('.tq1').left, l2: r('.tqov').left, t3: r('.tq3').top, x3: r('.tq3').left, r1: r('.tq1').right }; });
   ok(p1.rows >= 10, 'panel 1 shows at least 10 items (' + p1.rows + ')');
-  ok(p1.b1 <= p1.t2 && Math.abs(p1.t2 - p1.t3) < 2, 'panel 1 on top, Overview and day cards side by side below it');
+  ok(p1.b1 <= p1.t2 && Math.abs(p1.l1 - p1.l2) < 2 && Math.abs(p1.t1 - p1.t3) < 2 && p1.x3 > p1.r1, 'layout like Lew\'s snap: 1 items top-left, 2 Overview under it, 3 day cards full height on the right');
   const g = await t.evaluate(() => { const r = document.getElementById('tmHg').getBoundingClientRect(); return { x: r.left + 200, y: r.top + r.height / 2 }; });
   await page.mouse.move(fr.x + g.x, fr.y + g.y); await page.mouse.down(); await page.mouse.move(fr.x + g.x, fr.y + g.y - 200, { steps: 5 }); await page.mouse.up();
   ok(await t.evaluate(() => Math.round(document.querySelector('.tq1').getBoundingClientRect().height) >= TQMIN - 1), 'drag the bottom edge up → never smaller than 10 rows');
@@ -49,7 +49,8 @@ module.exports = async ({ page, out }) => {
   await t.click('#tmFn [data-fn="3"]'); await t.click('#tmFf');
   ok(await t.evaluate(() => document.querySelector('.tmfc').getAttribute('data-tday') == '2026-12-17'), 'Next › = the next 3 work days (Thu 17, skips the weekend)');
   await t.click('.tmov[data-tday="2026-12-15"]');
-  ok(await t.evaluate(() => document.querySelector('.tmfc').getAttribute('data-tday') == '2026-12-15' && /foc/.test(document.querySelector('.tmov[data-tday="2026-12-15"]').className)), 'nothing picked: click a day in the Overview = shown on the right (outlined)');
+  ok(await t.evaluate(() => document.querySelectorAll('.tmfc').length == 1 && document.querySelector('.tmfc').getAttribute('data-tday') == '2026-12-15' && /foc/.test(document.querySelector('.tmov[data-tday="2026-12-15"]').className)), 'nothing picked: click a day in the Overview = only that day on the right (outlined)');
+  await t.click('#tmSdx'); ok(await t.evaluate(() => document.querySelectorAll('.tmfc').length == 3 && document.querySelector('.tmfc').getAttribute('data-tday') == '2026-12-15'), '"show 3 days" = back to 3 cards from that day');
   // drag an unplanned item from the list onto a day card
   const k = await t.evaluate(() => { const x = byId(window.__T); for (let i = 0; i < x.subs.length; i++) if (!x.subs[i].plan) return i; });
   await t.evaluate(k => { data.tmShow = 'un'; save(); render(); }, k);

@@ -24,7 +24,7 @@ module.exports = async ({ page, out }) => {
   const sp = await t2.evaluate(() => { const r = document.getElementById('tmSpl').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + 60 }; });
   const fr = await (await t2.frameElement()).boundingBox();
   await page.mouse.move(fr.x + sp.x, fr.y + sp.y); await page.mouse.down(); await page.mouse.move(fr.x + sp.x + 200, fr.y + sp.y, { steps: 5 }); await page.mouse.up();
-  ok(await t2.evaluate(() => +data.tmSplit > 46), 'drag the splitter = wider items pane, remembered (' + await t2.evaluate(() => data.tmSplit) + '%)');
+  ok(await t2.evaluate(() => +data.tmSplit > 56), 'drag the splitter = wider items pane, remembered (' + await t2.evaluate(() => data.tmSplit) + '%)');
   // column grip drag
   const g = await t2.evaluate(() => { const r = document.querySelector('.tqgr[data-cw]').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, k: document.querySelector('.tqgr[data-cw]').getAttribute('data-cw') }; });
   await page.mouse.move(fr.x + g.x, fr.y + g.y); await page.mouse.down(); await page.mouse.move(fr.x + g.x + 40, fr.y + g.y, { steps: 4 }); await page.mouse.up();

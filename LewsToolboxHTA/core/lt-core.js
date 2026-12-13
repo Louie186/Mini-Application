@@ -900,8 +900,16 @@ var LT = (function () {
     return o; };
 
   /* ---------- version + "What's new" (shown once after an update; newest first) ---------- */
-  L.VERSION = "2026.12.75";
+  L.VERSION = "2026.12.76";
   L.WHATS_NEW = [
+    { v: "2026.12.76", items: [
+      "\ud83e\udded Task manager - new layout: 1 All items top left, 2 Overview under it, 3 Plan the days on the right at full height (drag the line between them).",
+      "Click a day in the Overview = only that day's cards on the right. Ctrl+click adds a day, Shift+click picks a range. Show 3 days / Today go back.",
+      "Status for each item: click its status chip (list or card) = To do / In progress / Done - for all picked items when that one is picked.",
+      "\u2696 Distribute\u2026 (Plan the days): share the picked or all open items evenly over the days shown, or from Start to Finish. Checked first, Undo.",
+      "\u2696 Weights view (All items \u203a Weights): one weight per typology / model / tower / group (e.g. 2BR 1.5, 5BR 3) \u2192 Apply sets each item's time = 1x hours \u00d7 weight. Suggest from the name; Undo.",
+      "Group headings show Tower \u00b7 Typology \u00b7 Model tags (from the MIDP, or read from names like UNIT TYPE 5 BR)."
+    ] },
     { v: "2026.12.75", items: [
       "\ud83e\udded Task manager - 3 panels: 1 All items on top (drag its bottom edge to make it taller; never less than 10 rows), 2 Overview bottom left, 3 Plan the days bottom right.",
       "Changing a column's width no longer moves the other columns - the list scrolls sideways when it gets wide. New Status column, colour-coded (Done / In progress / To do / Late).",

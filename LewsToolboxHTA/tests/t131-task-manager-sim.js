@@ -17,7 +17,7 @@ module.exports = async ({ page, out }) => {
   // speed
   const ms = await t.evaluate(() => { const a = Date.now(); for (let i = 0; i < 5; i++) render(); return (Date.now() - a) / 5; });
   ok(ms < 400, 'redraw with 108 items: ' + Math.round(ms) + ' ms (< 400)');
-  ok(await t.evaluate(() => { const l = $('tmList'); return l.scrollWidth <= l.clientWidth + 1 && document.querySelector('.tq1').getBoundingClientRect().right < document.querySelector('.tqcol').getBoundingClientRect().left; }), 'long drawing names cut with "…" - no sideways scroll, the cards stay side by side');
+  ok(await t.evaluate(() => { const l = $('tmList'); const c = document.querySelector('#tmList .tqr .c2'); return c.scrollWidth > c.clientWidth && getComputedStyle(c).textOverflow == 'ellipsis' && document.querySelector('.tq1').getBoundingClientRect().bottom <= document.querySelector('.tqov').getBoundingClientRect().top; }), 'long drawing names cut with "…" (full name on hover); the list sits above the Overview and day cards (.75)');
   // Lew's example: the 3 T1 sections of 4BRA together = 1h
   const idx = await t.evaluate(() => { const y = byId(window.__T); return [0, 1, 2]; });
   await t.click('#tmList [data-ti="0"] .c2'); await t.click('#tmList [data-ti="2"] .c2', { modifiers: ['Shift'] });
@@ -61,7 +61,7 @@ module.exports = async ({ page, out }) => {
   await t.evaluate(() => { TM.sel = {}; for (let i = 48; i < 108; i++) TM.sel[i] = 1; tmPaint(); });
   await t.click('.tmday[data-tday="2026-12-21"] .tmdh'); x = await T();
   ok(x.subs.slice(48).every(s => s.plan == '2026-12-21'), 'bulk: 60 picked → click Mon 21 Dec → all 60 moved');
-  ok(await t.evaluate(() => /\+ 52 more/.test(document.querySelector('.tmday[data-tday="2026-12-21"]').innerText) && /bad/.test(document.querySelector('.tmday[data-tday="2026-12-21"] .tmdh span').className)), 'the day shows 8 + "+ 52 more" and its hours in red (30h/6h)');
+  ok(await t.evaluate(() => /60/.test(document.querySelector('.tmov[data-tday="2026-12-21"]').innerText) && /bad/.test(document.querySelector('.tmov[data-tday="2026-12-21"]').innerHTML)), 'the Overview day shows 60 items and its hours in red (30h/6h) (.75)');
   await t.click('#tmUndo'); x = await T(); ok(x.subs.slice(48).every(s => s.plan != '2026-12-21'), 'Undo → the 60 go back');
   // one item: drag a chip from a day onto another day
   const src = await t.evaluate(() => { const c = document.querySelector('.tmday[data-tday="2026-12-11"] .tmdi'); return c ? +c.getAttribute('data-ti') : -1; });

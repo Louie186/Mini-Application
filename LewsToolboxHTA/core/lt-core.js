@@ -900,8 +900,14 @@ var LT = (function () {
     return o; };
 
   /* ---------- version + "What's new" (shown once after an update; newest first) ---------- */
-  L.VERSION = "2026.12.74";
+  L.VERSION = "2026.12.75";
   L.WHATS_NEW = [
+    { v: "2026.12.75", items: [
+      "\ud83e\udded Task manager - 3 panels: 1 All items on top (drag its bottom edge to make it taller; never less than 10 rows), 2 Overview bottom left, 3 Plan the days bottom right.",
+      "Changing a column's width no longer moves the other columns - the list scrolls sideways when it gets wide. New Status column, colour-coded (Done / In progress / To do / Late).",
+      "Overview: Start and Finish by are typed here; Work days M T W T F S S (click to switch Saturday / Sunday on); weekends are striped and say Weekend; \u25b6 Start and \u2691 Finish markers; a colour bar per day.",
+      "Plan the days: 1, 3 or 5 big day cards with the full item names and hours vs your hours a day. Drag items from the list (or between days) onto a card. Back / Today / Next; click a day in the Overview to show it."
+    ] },
     { v: "2026.12.74", items: [
       "\ud83e\udded Task manager - new layout: a slim 'When will it finish?' strip on top, then two panes side by side - 1 Time for each item | 2 Move items to a day.",
       "Drag the line between the panes to make either one wider; drag a column heading's edge to change its width (double-click = back to normal). Both are remembered.",

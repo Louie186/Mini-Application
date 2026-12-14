@@ -17,3 +17,6 @@ description: Developer steps for the Lew's Toolbox web core and HTA. Use when bu
    - HTA files: ES5 only.
 5. Run `node tools/core-web/test-core.js` before handing back.
 6. Write to BOARD.md: points done, files changed, test output (pass/fail), anything left out and why.
+
+## Looks: the unslop skill
+- New or changed screens follow the unslop skill (`/root/.claude/plugins/synced/f2270b70-a2af-4f85-9347-5f965600ad5d_a1012838-cca3-4aa6-b74c-e704731e41e4/unslop/skills/unslop/SKILL.md`, exact values in `references/tokens.md`): 4px spacing grid, neutral surfaces, one accent, no glow or hue gradients, no emoji icons, sentence case, weights 400-600, tabular figures, motion only where it explains something.

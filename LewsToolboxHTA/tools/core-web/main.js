@@ -21,7 +21,7 @@ $("#motion").onclick = e => { const b = e.target.closest("button"); if (b) setMo
 function setFold(on) { document.body.classList.toggle("fold", on); $("#fold").innerHTML = on ? "&#8250;" : "&#8249;"; $("#fold").title = on ? "Open the menu (Ctrl+[)" : "Fold the menu (Ctrl+[)"; }
 $("#fold").onclick = () => setFold(!document.body.classList.contains("fold"));
 $("#hLoad").onclick = () => loadMidp();
-$("#hTask").onclick = () => newTask([], "");
+$("#hTask").onclick = () => openTask(null);
 $("#fresh").onclick = () => reread(true);
 $("#hData").onclick = async () => { const ok = await dialog("Toolbox data folder", '<p>Now: <b class="mono">' + esc(DIR ? DIR.name : "none") + '</b></p><p class="muted small">This is the folder the core and the toolbox share. Pick another only if the toolbox\'s Settings use another data folder.</p>', "Pick another", "Close"); if (ok) connect(true); };
 /* ---------- projects: every project with its drawings and open tasks; click one to switch ---------- */
@@ -45,6 +45,12 @@ $("#proj").onclick = projPicker;
 
 /* ---------- logs: the shared diary + what's new ---------- */
 const WHATS_NEW = [
+  ["2026.12.8", "Task opens on a List: views with counts (Today, This week, Overdue, To delegate, Waiting, On hold, Open, Done, All), search, this project or all, group by due, person, project or status. Pick like My sets; Space marks the picked done; a bar for done, status, due, who, priority, delegate and group, each with one undo."],
+  ["2026.12.8", "Quick add above the list, the toolbox's words: fri, tomorrow, 18/12, #Project_name, @waiting on, &who, ! for high. New tasks go in the project you are in."],
+  ["2026.12.8", "Open a task (double-click, or New task): every field, repeat, links, history, and its items with who, due and status. Add items from My list, a My set or part of the MIDP. Done on a repeating task makes the next one."],
+  ["2026.12.8", "Task map: each task has a receive dot (left) and a send dot (right). Drag send onto another task and say how they are linked: waits for, came up while doing, or continues. Lines show the kind; click one to change or remove it. Pan, zoom, fit, tidy up, and a tray of tasks not connected yet."],
+  ["2026.12.8", "Planner: pick the working days (Sun–Thu, Mon–Fri, Sun–Sat, Mon–Sat or any days) per task, or save them as your default (the toolbox's planner uses it too). Days show as a week grid of equal cards sized to the window."],
+  ["2026.12.8", "Delegate: drag the order you hand tasks out in, change due, who, priority and status in the row, filter can be given / with someone. Handing out now writes the toolbox's Delegate record, so the task shows there with its items. Take back undoes a hand-out."],
   ["2026.12.8", "Memory is first in the menu, and has a list view: every item in a table. Drag over cells, click a heading for a column, Ctrl+C copies for Excel. Double-click a row for its history."],
   ["2026.12.8", "My list: collect drawings from the sphere, the list or a history, then send them to a task, Quick check them, or save them as a My set the toolbox shows too. Undo for add, take out and clear."],
   ["2026.12.8", "Sphere: Still stops the turning and the pulses (dragging still turns it). Connections draws lines between drawings that share a task or a transmittal; pick or point at a dot to see its own."],
@@ -87,21 +93,21 @@ function refreshAll() {
   $("#projName").textContent = S.P ? S.P.name : "None yet";
   buildSphere(); renderTask(); renderCheck(); if ($("#v-logs").classList.contains("on")) renderLogs();
 }
-addEventListener("focus", () => { if (Date.now() - S.read > 4000 && !dragId && !mDrag) reread(); });
+addEventListener("focus", () => { if (Date.now() - S.read > 4000 && !dragId && !MP.drag && !edOn()) reread(); });
 const gridShown = g => !!(g && g.table && g.table.offsetParent !== null);
-const GRIDS = () => [qcGrid, fcP, fdP, ibP, mlP];
+const GRIDS = () => [qcGrid, fcP, fdP, ibP, mlP, TL.grid];
 addEventListener("keydown", e => {
   const typing = /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName), ctrl = e.ctrlKey || e.metaKey, dlg = $("#scrim").classList.contains("on"), k = e.key.toLowerCase();
-  if (ctrl && k === "z" && !typing && !dlg) { e.preventDefault(); undo(); }
+  if (ctrl && k === "z" && !typing && !dlg && !edOn()) { e.preventDefault(); undo(); }
   if (ctrl && k === "c" && !typing && !dlg && !String(getSelection())) { const g = gridShown(GRID_ON) ? GRID_ON : GRIDS().find(x => gridShown(x) && x.has()); if (g && g.has()) { e.preventDefault(); g.copy(); } }
-  if (ctrl && k === "a" && !typing && !dlg) {
+  if (ctrl && k === "a" && !typing && !dlg && !edOn()) {
     const mem = $("#v-memory").classList.contains("on");
     if (mem && myOpen && myFocus) { e.preventDefault(); MY.forEach(x => myPick[x] = 1); myPickUI(); }
     else if (mem && openHub && mView === "sphere") { e.preventDefault(); openHub.items.forEach(i => picks[i.key] = 1); pickUI(); }
     else if (!$("#tk-dele").hidden && $("#v-task").classList.contains("on")) { e.preventDefault(); DGL.list.forEach(t => DGL.pick[t.id] = 1); dgPickUI(); }
     else { const g = gridShown(GRID_ON) ? GRID_ON : GRIDS().find(gridShown); if (g) { e.preventDefault(); g.all(); } }
   }
-  if (e.key === "Escape") { if (dlg) closeDlg(false); else { $("#pmenu") && ($("#pmenu").hidden = true); hideList(); myPick = {}; myPickUI(); DGL.pick = {}; PL.pick = {}; plPickUI(); if (DGL.list.length) dgPickUI(); GRIDS().forEach(g => { if (g.has()) g.none(); }); } }
+  if (e.key === "Escape") { if (dlg) closeDlg(false); else if (edOn()) edClose(true); else { $("#pmenu") && ($("#pmenu").hidden = true); hideList(); myPick = {}; myPickUI(); DGL.pick = {}; PL.pick = {}; plPickUI(); if (DGL.list.length) dgPickUI(); GRIDS().forEach(g => { if (g.has()) g.none(); }); } }
   if (ctrl && e.key === "[") setFold(!document.body.classList.contains("fold"));
 });
 
@@ -123,7 +129,7 @@ async function connect(pickNew) {
 async function start(h) {
   DIR = h; $("#connect").hidden = true;
   try { await loadAll(); } catch (e) { toast(e.message, 8000); }
-  TK_ALL = !!(await kvGet("tkAll")); await initMemory(); size(); colours(); await initCheck(); await initQuick(); await initFind(); await initInbox(); refreshAll(); $("#freshAt").textContent = "last read " + new Date().toTimeString().slice(0, 5);
+  TK_ALL = !!(await kvGet("tkAll")); await initMemory(); size(); colours(); await initCheck(); await initQuick(); await initTasks(); await initFind(); await initInbox(); refreshAll(); $("#freshAt").textContent = "last read " + new Date().toTimeString().slice(0, 5);
   const v = await kvGet("view"); go(TITLES[v] ? v : "memory"); const k = await kvGet("tk"); if (k) tkTab(k);
 }
 (async () => {
@@ -133,4 +139,4 @@ async function start(h) {
   colours(); requestAnimationFrame(frame); connect(false);
 })();
 /* for the automatic tests only: read-only look at the state */
-window.LTcore = { S, CK, FD, IB, RUN, QC, THEMES, setTheme, get hubs() { return hubs; }, get items() { return items; }, get links() { return LINKS.length; }, get still() { return still; }, get dirty() { return dirty; }, myList, showList, showHistory };
+window.LTcore = { S, CK, TL, MP, DGL, get NP() { return NP; }, openTask, tlPick, parseQuick, daysOn, weekOrder, FD, IB, RUN, QC, THEMES, setTheme, get hubs() { return hubs; }, get items() { return items; }, get links() { return LINKS.length; }, get still() { return still; }, get dirty() { return dirty; }, myList, showList, showHistory };

@@ -72,18 +72,134 @@ console.log('finish:',(await p.textContent('#plFinish')));
 await p.locator('.pc').first().dragTo(p.locator('.pday').nth(4));await p.waitForTimeout(600);
 r=await rd('tracker.json');console.log('first item now',r.o.tasks.find(t=>t.id===nt.id).subs.map(s=>s.plan).join(' '));
 await p.screenshot({path:SHOT+'c2-plan.png'});
-// map: link tA -> new task
+// ---------- round 3: Task list, quick add, bulk done + undo, open task, map ports, planner working days, delegate ----------
+let FAILS=0;const ok=(c,w,x)=>{if(!c)FAILS++;console.log((c?'PASS ':'FAIL ')+w+(x!==undefined?'  | '+x:''));};
+const TR=async()=>(await rd('tracker.json')).o, byT=(o,f)=>o.tasks.find(f);
+const blur=()=>p.evaluate(()=>document.activeElement&&document.activeElement.blur());
+const isoD=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const nextDow=w=>{const d=new Date();let a=(w-d.getDay()+7)%7;if(!a)a=7;d.setDate(d.getDate()+a);return isoD(d);};
+await p.click('#tkTabs [data-k=list]');await p.waitForTimeout(300);
+ok(await p.isVisible('#tk-list')&&await p.getAttribute('#tkTabs [data-k=list]','aria-pressed')==='true','Task opens on the List');
+console.log('views:',(await p.textContent('#tlViews')).replace(/\s+/g,' '));
+await p.click('#tlViews [data-v=all]');await p.waitForTimeout(200);let o=await TR();
+ok(await p.locator('#tlBody tr[data-i]').count()===o.tasks.length,'All shows every task of this project',await p.locator('#tlBody tr[data-i]').count());
+// quick add, the toolbox's words
+await p.fill('#tlQuick','Check RFI drawings fri #Tower_1 &Sam !');await p.press('#tlQuick','Enter');await p.waitForTimeout(500);
+await p.fill('#tlQuick','Write minutes tomorrow @Client');await p.press('#tlQuick','Enter');await p.waitForTimeout(500);
+o=await TR();const q1=byT(o,t=>t.title==='Check RFI drawings'),q2=byT(o,t=>t.title==='Write minutes');
+ok(q1&&q1.project==='Tower 1'&&q1.who==='Sam'&&q1.priority==='High'&&q1.due===nextDow(5)&&/^TL-\d{3}$/.test(q1.code),'quick add: #project, &who, !, fri',q1&&JSON.stringify({p:q1.project,w:q1.who,pr:q1.priority,d:q1.due,c:q1.code}));
+ok(q2&&q2.waitingOn==='Client'&&q2.status==='Waiting'&&q2.project==='5013 Akala Hotels and Residences'&&q2.due===isoD(new Date(Date.now()+864e5)),'quick add: @waiting on, tomorrow, project = this project',q2&&JSON.stringify({w:q2.waitingOn,s:q2.status,p:q2.project,d:q2.due}));
+ok(o.zzKeep===42,'tracker.json keeps fields the core does not use');
+// the Tower 1 task is in another project: All projects shows it
+ok(!(await p.locator(`#tlBody tr[data-id="${q1.id}"]`).count()),'a task of another project is hidden in This project');
+await p.click('#tkScope [data-a="1"]');await p.waitForTimeout(200);ok(await p.locator(`#tlBody tr[data-id="${q1.id}"]`).count()===1,'All projects shows it');
+// bulk done with Space, one undo
+await p.click(`#tlBody tr[data-id="${q1.id}"] td:nth-child(2)`);await p.click(`#tlBody tr[data-id="${q2.id}"] td:nth-child(2)`,{modifiers:['Control']});
+ok((await p.textContent('#tlN'))==='2 picked','Ctrl+click picks two',await p.textContent('#tlN'));
+ok((await p.textContent('#tlDet')).includes(q2.code),'details panel shows the clicked task');
+await blur();await p.keyboard.press(' ');await p.waitForTimeout(600);o=await TR();
+ok(byT(o,t=>t.id===q1.id).status==='Done'&&byT(o,t=>t.id===q2.id).status==='Done','Space marks the picked done');
+await blur();await p.keyboard.press('Control+z');await p.waitForTimeout(600);o=await TR();
+ok(byT(o,t=>t.id===q1.id).status==='To do'&&byT(o,t=>t.id===q2.id).status==='Waiting','one Ctrl+Z puts both back',byT(o,t=>t.id===q1.id).status+'/'+byT(o,t=>t.id===q2.id).status);
+await p.keyboard.press('Control+a');ok((await p.textContent('#tlN'))===(await p.locator('#tlBody tr[data-i]').count())+' picked','Ctrl+A picks all');await p.keyboard.press('Escape');ok((await p.textContent('#tlN'))==='Nothing picked','Esc picks none');
+await p.click('#tlGrp [data-g=due]');await p.waitForTimeout(200);ok(await p.locator('#tlBody tr.sec').count()>=2,'group by due',(await p.locator('#tlBody tr.sec').allTextContents()).join(' / '));await p.click('#tlGrp [data-g=""]');
+await p.click('#tlViews [data-v=waiting]');await p.waitForTimeout(200);ok(await p.locator(`#tlBody tr[data-id="${q2.id}"]`).count()===1,'Waiting view has the @Client task');
+await p.click('#tlViews [data-v=all]');await p.click('#tkScope [data-a="0"]');await p.waitForTimeout(200);
+await p.screenshot({path:SHOT+'c3-list.png'});
+// bulk priority (menu) + undo
+await p.click('#tlBody tr[data-id=tB] td:nth-child(2)');await p.click('#tlBar [data-b=prio]');await p.click('#pmenu button:has-text("Low")');await p.waitForTimeout(500);o=await TR();ok(byT(o,t=>t.id==='tB').priority==='Low','bulk priority');
+await blur();await p.keyboard.press('Control+z');await p.waitForTimeout(500);o=await TR();ok((byT(o,t=>t.id==='tB').priority||'Normal')!=='Low','undo bulk priority');
+// open task: edit fields, add items, save, undo, keep unknown fields
+await p.dblclick('#tlBody tr[data-id=tA] td:nth-child(2)');await p.waitForTimeout(300);ok(await p.isVisible('#edScrim.on'),'double-click opens the task');
+await p.fill('#edT','Lobby RCP update rev B');await p.selectOption('#edPr','High');await p.selectOption('#edR','Weekly');await p.fill('#edN','Ceiling heights from the client');
+await p.click('#edAddI');await p.fill('#edIBody tr[data-r="0"] input[data-f=title]','Check soffit levels');await p.fill('#edIBody tr[data-r="0"] input[data-f=who]','Ana');
+await p.click('#edFromI');await p.click('#pmenu button:has-text("Part of the MIDP")');await p.waitForTimeout(200);await p.selectOption('#edCat',{index:1});await p.click('#dYes');await p.waitForTimeout(200);
+const nI=await p.locator('#edIBody tr[data-r]').count();ok(nI>2,'items added from the MIDP',nI);
+await p.screenshot({path:SHOT+'c3-open.png'});
+await p.click('#edSave');await p.waitForTimeout(600);o=await TR();let tA2=byT(o,t=>t.id==='tA');
+ok(tA2.title==='Lobby RCP update rev B'&&tA2.priority==='High'&&tA2.repeat==='Weekly'&&tA2.subs.length===nI&&tA2.subs[0].code==='TL-001.1'&&tA2.subs[0].who==='Ana'&&tA2.zz===1&&/Edited/.test(tA2.events.slice(-1)[0].text),'open task saves fields + items, keeps unknown fields',JSON.stringify({t:tA2.title,n:tA2.subs.length,c:tA2.subs[0].code,zz:tA2.zz}));
+await blur();await p.keyboard.press('Control+z');await p.waitForTimeout(500);o=await TR();ok(byT(o,t=>t.id==='tA').title==='Lobby RCP update'&&byT(o,t=>t.id==='tA').subs.length===0,'undo puts the task back');
+await blur();await p.keyboard.press('Control+y');
+// redo by hand, then Done -> the next repeat
+await p.dblclick('#tlBody tr[data-id=tA] td:nth-child(2)');await p.waitForTimeout(200);await p.selectOption('#edR','Weekly');await p.click('#edAddI');await p.fill('#edIBody tr[data-r="0"] input[data-f=title]','Check soffit levels');await p.click('#edSave');await p.waitForTimeout(500);
+await p.dblclick('#tlBody tr[data-id=tA] td:nth-child(2)');await p.waitForTimeout(200);await p.selectOption('#edS','Done');await p.click('#edSave');await p.waitForTimeout(600);o=await TR();
+const rep=o.tasks.filter(t=>t.title==='Lobby RCP update'&&t.id!=='tA');ok(byT(o,t=>t.id==='tA').status==='Done'&&rep.length===1&&rep[0].due==='2026-12-25'&&rep[0].status==='To do'&&rep[0].subs[0].status==='To do','Done on a weekly task makes the next one',rep[0]&&rep[0].code+' '+rep[0].due);
+await blur();await p.keyboard.press('Control+z');await p.waitForTimeout(500);o=await TR();ok(byT(o,t=>t.id==='tA').status==='To do'&&!o.tasks.some(t=>t.title==='Lobby RCP update'&&t.id!=='tA'),'undo takes the repeat away too');
+// new task from the header: the full editor
+await p.click('#hTask');await p.waitForTimeout(200);await p.fill('#edT','Coordinate MEP ceiling');await p.click('#edSave');await p.waitForTimeout(500);o=await TR();const nt2=byT(o,t=>t.title==='Coordinate MEP ceiling');ok(nt2&&nt2.project==='5013 Akala Hotels and Residences','New task opens the editor; project = this project');
+// map: send dot -> another task, each kind, undo, line click, zoom + drag maths, tidy, tray
 await p.click('#tkTabs [data-k=map]');await p.waitForTimeout(300);await p.check('#mapAll');await p.waitForTimeout(400);
-const hd=await p.locator('.node[data-id=tA] .handle').boundingBox(),tg=await p.locator(`.node[data-id="${nt.id}"]`).boundingBox();
-await p.mouse.move(hd.x+6,hd.y+6);await p.mouse.down();await p.mouse.move(tg.x+60,tg.y+30,{steps:8});await p.mouse.up();await p.waitForTimeout(600);
-r=await rd('tracker.json');console.log('link from:',r.o.tasks.find(t=>t.id===nt.id).from);
-await p.click('.node[data-id=tA]');await p.click('#mapAdd');await p.fill('#sbT','Client comment on lobby');await p.click('#dYes');await p.waitForTimeout(700);
-r=await rd('tracker.json');const sb=r.o.tasks.find(t=>t.title==='Client comment on lobby');console.log('subtask',sb.code,'from',sb.from,'pos',JSON.stringify(r.o.nodePos[sb.id]));
-await p.screenshot({path:SHOT+'c2-map.png'});
-// delegate
-await p.click('#tkTabs [data-k=dele]');await p.waitForTimeout(300);await p.click('#dgBody tr >> nth=0');await p.fill('#dgWho','Sam');await p.click('#dgGo');await p.waitForTimeout(600);
-r=await rd('tracker.json');console.log('delegated:',r.o.tasks.filter(t=>t.waitingOn==='Sam').map(t=>t.code+' '+t.status).join(', '));
-await p.screenshot({path:SHOT+'c2-dele.png'});
+const portLink=async(a,b,kind,why)=>{await p.click('#mapZoom [data-z=fit]');await p.waitForTimeout(150);const hd=await p.locator(`#mapIn .node[data-id="${a}"] .port.out`).boundingBox(),tg=await p.locator(`#mapIn .node[data-id="${b}"]`).boundingBox();
+  await p.mouse.move(hd.x+6,hd.y+6);await p.mouse.down();await p.mouse.move(tg.x+40,tg.y+40,{steps:8});await p.mouse.up();await p.waitForTimeout(200);
+  await p.click(`#pmenu [data-lk=${kind}]`);await p.waitForTimeout(200);if(kind==='after'){await p.fill('#lkWhy',why||'');await p.click('#dYes');}await p.waitForTimeout(500);};
+await p.click('#mapZoom [data-z=fit]');await p.waitForTimeout(200);
+await portLink('tA',nt.id,'from');o=await TR();ok(byT(o,t=>t.id===nt.id).from==='tA','send → receive: came up while doing (t.from)');
+await portLink(nt.id,'tB','after','needs the RCP first');o=await TR();ok((byT(o,t=>t.id==='tB').after||[]).includes(nt.id)&&byT(o,t=>t.id==='tB').holdWhy==='needs the RCP first','waits for (t.after + holdWhy)');
+await portLink('tB',nt2.id,'cont');o=await TR();ok(byT(o,t=>t.id===nt2.id).cont==='tB','continues (t.cont)');
+ok(await p.locator('#mapSvg .lk-after').count()===1&&await p.locator('#mapSvg .lk-from').count()===1&&await p.locator('#mapSvg .lk-cont').count()===1,'three line styles drawn');
+await blur();await p.keyboard.press('Control+z');await p.waitForTimeout(500);o=await TR();ok(!byT(o,t=>t.id===nt2.id).cont,'undo takes the last link away');
+await portLink('tB',nt2.id,'cont');
+// loop refused
+await portLink('tB','tA','from');o=await TR();ok(!byT(o,t=>t.id==='tA').from,'a link that makes a loop is refused',await p.textContent('#toast'));
+await p.screenshot({path:SHOT+'c3-map.png'});
+// click a line: remove + undo
+const hit=p.locator(`#mapSvg .lk-hit[data-k=after]`);const hb=await hit.boundingBox();await p.evaluate(()=>{const e=document.querySelector('#mapSvg .lk-hit[data-k=after]');e.dispatchEvent(new MouseEvent('click',{bubbles:true,clientX:300,clientY:300}));});await p.waitForTimeout(200);
+await p.click('#pmenu [data-lk=rm]');await p.waitForTimeout(500);o=await TR();ok(!(byT(o,t=>t.id==='tB').after||[]).length&&!byT(o,t=>t.id==='tB').holdWhy,'click a line → remove the link');
+await blur();await p.keyboard.press('Control+z');await p.waitForTimeout(500);o=await TR();ok((byT(o,t=>t.id==='tB').after||[]).includes(nt.id),'undo puts the link back');
+// side panel disconnect
+await p.click(`#mapIn .node[data-id="${nt2.id}"] b`);await p.waitForTimeout(200);ok((await p.textContent('#mapSide')).includes('Continues'),'side panel lists the links');
+// zoom + scroll: dragging moves by the right amount
+await p.click('#mapZoom [data-z="1"]');await p.click('#mapZoom [data-z="+"]');await p.click('#mapZoom [data-z="+"]');await p.waitForTimeout(200);const z=await p.evaluate(()=>LTcore.MP.z);
+await p.evaluate(()=>{const m=document.querySelector('#map'),n=document.querySelector('#mapIn .node[data-id=tB]'),z=LTcore.MP.z;m.scrollLeft=Math.max(30,n.offsetLeft*z-120);m.scrollTop=Math.max(20,n.offsetTop*z-80);});await p.waitForTimeout(100);console.log('map scroll',await p.evaluate(()=>[document.querySelector('#map').scrollLeft,document.querySelector('#map').scrollTop].join(',')));
+const before0=await p.evaluate(id=>({...LTcore.NP[id]}),'tB');const nb=await p.locator('#mapIn .node[data-id=tB] b').boundingBox();
+await p.mouse.move(nb.x+10,nb.y+5);await p.mouse.down();await p.mouse.move(nb.x+60,nb.y+25,{steps:5});await p.mouse.move(nb.x+110,nb.y+45,{steps:5});await p.mouse.up();await p.waitForTimeout(500);
+o=await TR();const np=(o.nodePos||{}).tB||[0,0];ok(Math.abs(np[0]-before0.x-100/z)<=2&&Math.abs(np[1]-before0.y-40/z)<=2,'drag when zoomed '+z+' and scrolled: moves 100/z, 40/z',JSON.stringify({from:before0,to:np}));
+await p.click('#mapTidy');await p.waitForTimeout(500);o=await TR();ok(!o.nodePos.tB,'Tidy up clears the places');await blur();await p.keyboard.press('Control+z');await p.waitForTimeout(500);o=await TR();ok(!!o.nodePos.tB,'undo Tidy up');
+// tray: not connected yet -> drag onto the map
+await p.uncheck('#mapAll');await p.waitForTimeout(300);const trayN=await p.locator('#mapTray li[data-id]').count();ok(trayN>=1,'Not connected yet lists open tasks',trayN);
+const li=p.locator('#mapTray li[data-id]').first(),lid=await li.getAttribute('data-id'),lb=await li.boundingBox(),mb=await p.locator('#map').boundingBox();
+await p.mouse.move(lb.x+20,lb.y+10);await p.mouse.down();await p.mouse.move(mb.x+mb.width-120,mb.y+mb.height-80,{steps:10});await p.mouse.up();await p.waitForTimeout(500);o=await TR();
+ok(!!(o.nodePos||{})[lid]&&await p.locator(`#mapIn .node[data-id="${lid}"]`).count()===1,'drag from the tray puts it on the map');
+await p.click('#mapZoom [data-z="1"]');
+await p.screenshot({path:SHOT+'c3-map2.png'});
+// planner: working days
+await p.click('#tkTabs [data-k=plan]');await p.waitForTimeout(300);await p.selectOption('#plTask',nt.id);await p.waitForTimeout(300);
+const heads=()=>p.evaluate(()=>[...document.querySelectorAll('#plDays .pwh')].map(x=>x.textContent).filter(Boolean).join(','));
+await p.click('#plPre [data-p="1111100"]');await p.waitForTimeout(500);o=await TR();
+ok(JSON.stringify(byT(o,t=>t.id===nt.id).plan.days)==='[1,1,1,1,1,0,0]'&&(await heads())==='Sunday,Monday,Tuesday,Wednesday,Thursday','Sun–Thu: t.plan.days + columns Sunday..Thursday',await heads());
+await p.click('#plPre [data-p="0111110"]');await p.waitForTimeout(500);ok((await heads())==='Monday,Tuesday,Wednesday,Thursday,Friday','Mon–Fri columns',await heads());
+await p.click('#plWd [data-d="6"]');await p.waitForTimeout(500);ok((await heads()).split(',').length===6&&(await heads()).endsWith('Saturday'),'Saturday toggled on: 6 columns',await heads());
+await p.click('#plDist');await p.waitForTimeout(500);o=await TR();ok(byT(o,t=>t.id===nt.id).subs.every(s=>!s.plan||new Date(s.plan+'T00:00').getDay()!==0),'share out by weight uses the working days only');
+const sz=await p.evaluate(()=>{const L=[...document.querySelectorAll('#plDays .pday')];return {n:L.length,w:[...new Set(L.map(x=>Math.round(x.getBoundingClientRect().width)))],h:[...new Set(L.map(x=>Math.round(x.getBoundingClientRect().height)))]};});
+ok(sz.n>=12&&sz.w.length===1&&sz.h.length===1&&sz.h[0]>=140&&sz.h[0]<=260,'every day card the same size',JSON.stringify(sz));
+await p.click('#plDef');await p.waitForTimeout(400);o=await TR();ok(JSON.stringify(o.planDays)==='[0,1,1,1,1,1,1]','Use as my default writes tracker.json planDays',JSON.stringify(o.planDays));
+for(let i=0;i<7;i++){if(i!==1){}}await p.click('#plWd [data-d="1"]');await p.click('#plWd [data-d="2"]');await p.click('#plWd [data-d="3"]');await p.click('#plWd [data-d="4"]');await p.click('#plWd [data-d="5"]');await p.waitForTimeout(400);await p.click('#plWd [data-d="6"]');await p.waitForTimeout(400);
+o=await TR();ok((byT(o,t=>t.id===nt.id).plan.days||[]).some(Boolean),'keeps at least one working day',await p.textContent('#toast'));
+await p.screenshot({path:SHOT+'c3-plan.png'});
+// delegate: order, inline edit, hand out to the toolbox's Delegate, undo, take back
+await p.click('#tkTabs [data-k=dele]');await p.waitForTimeout(300);await p.click('#dgF [data-f=all]');await p.waitForTimeout(200);
+const rows=async()=>p.evaluate(()=>[...document.querySelectorAll('#dgBody tr[data-id]')].map(r=>r.dataset.id));let R0=await rows();
+const h3=await p.locator('#dgBody tr[data-id] td.hd').nth(2).boundingBox(),r1=await p.locator('#dgBody tr[data-id]').first().boundingBox();
+await p.mouse.move(h3.x+8,h3.y+8);await p.mouse.down();await p.mouse.move(r1.x+40,r1.y+6,{steps:8});await p.mouse.up();await p.waitForTimeout(500);
+o=await TR();ok(o.dgOrder&&o.dgOrder[0]===R0[2]&&(await rows())[0]===R0[2],'drag ⋮⋮ sets the hand-out order (tracker.json dgOrder)',JSON.stringify(o.dgOrder&&o.dgOrder.slice(0,3)));
+await blur();await p.keyboard.press('Control+z');await p.waitForTimeout(400);ok((await rows())[0]===R0[0],'undo the order');
+await p.fill(`#dgBody tr[data-id="${nt.id}"] input[data-e=due]`,'2026-12-30');await p.dispatchEvent(`#dgBody tr[data-id="${nt.id}"] input[data-e=due]`,'change');await p.waitForTimeout(400);
+await p.selectOption(`#dgBody tr[data-id="${nt.id}"] select[data-e=priority]`,'High');await p.waitForTimeout(400);o=await TR();ok(byT(o,t=>t.id===nt.id).due==='2026-12-30'&&byT(o,t=>t.id===nt.id).priority==='High','due + priority edited in the row');
+await blur();await p.keyboard.press('Control+z');await p.waitForTimeout(400);o=await TR();ok(byT(o,t=>t.id===nt.id).priority!=='High','undo a row edit');
+await p.click(`#dgBody tr[data-id="${nt.id}"] td.tt`);await p.fill('#dgWho','Sam');await p.fill('#dgDue','2026-12-28');await p.click('#dgGo');await p.waitForTimeout(800);
+let dg=await rd('delegate.json'),fd=await rd('delegate-feed.json');o=await TR();const ntT=byT(o,t=>t.id===nt.id),rec=dg.o.tasks.find(x=>x.log===ntT.code);
+ok(dg.bom&&rec&&rec.code===ntT.code&&rec.who==='Sam'&&rec.status==='Not started'&&rec.due==='2026-12-28'&&rec.subs.length===ntT.subs.length&&rec.subs[0].code===ntT.subs[0].code&&/From Tasks/.test(rec.history[0]),'hand out writes the toolbox Delegate record (delegate.json, BOM)',rec&&JSON.stringify({code:rec.code,who:rec.who,n:rec.subs.length,h:rec.history[0]}));
+ok(fd.bom&&fd.o.some(f=>f.log===ntT.code&&f.who==='Sam'),'delegate-feed.json written for Tasks');
+ok(ntT.who==='Sam'&&ntT.delegated&&ntT.delegated.code===rec.code&&ntT.status==='Waiting','task: who + delegated + Waiting, like the toolbox',JSON.stringify(ntT.delegated));
+await blur();await p.keyboard.press('Control+z');await p.waitForTimeout(700);dg=await rd('delegate.json');o=await TR();ok(!dg.o.tasks.some(x=>x.log===ntT.code)&&!byT(o,t=>t.id===nt.id).delegated&&!byT(o,t=>t.id===nt.id).who,'undo takes the hand-out back from both files');
+await p.click(`#dgBody tr[data-id="${nt.id}"] td.tt`);await p.fill('#dgWho','Sam');await p.click('#dgGo');await p.waitForTimeout(800);
+await p.screenshot({path:SHOT+'c3-dele.png'});
+await p.click('#dgF [data-f=with]');await p.waitForTimeout(200);ok(await p.locator(`#dgBody tr[data-id="${nt.id}"]`).count()===1,'With someone shows it');
+await p.click(`#dgBody tr[data-id="${nt.id}"] td.tt`);await p.click('#dgBack');await p.waitForTimeout(200);ok((await p.textContent('#dTitle')).startsWith('Take back'),'Take back asks first');await p.click('#dYes');await p.waitForTimeout(800);
+dg=await rd('delegate.json');o=await TR();ok(!dg.o.tasks.some(x=>x.log===ntT.code)&&byT(o,t=>t.id===nt.id).status==='To do'&&!byT(o,t=>t.id===nt.id).who&&!byT(o,t=>t.id===nt.id).delegated,'Take back: To do, nobody, out of delegate.json');
+await blur();await p.keyboard.press('Control+z');await p.waitForTimeout(700);dg=await rd('delegate.json');ok(dg.o.tasks.some(x=>x.log===ntT.code),'undo take back puts the record back');
+await p.click('#dgF [data-f=all]');await p.waitForTimeout(100);
+await p.click('#tkTabs [data-k=list]');
 // folder check: against a list, superseded + undo, names + rename
 const ls=dir=>p.evaluate(async dir=>{const out=[];const go=async(d,pre)=>{for await(const [n,h] of d.entries()){if(h.kind==='file')out.push(pre+n);else await go(h,pre+n+'/');}};await go(await(await navigator.storage.getDirectory()).getDirectoryHandle(dir),'');return out.sort();},dir);
 await p.evaluate(async()=>{const o=await(await navigator.storage.getDirectory()).getDirectoryHandle('OUT');const w=await(await o.getFileHandle('5013_keo_xx_zz_drg_int_00003_t1 (1).pdf',{create:true})).createWritable();await w.write('y');await w.close();});
@@ -175,4 +291,4 @@ console.log('motion on: html.still',await p.evaluate(()=>document.documentElemen
 await p.click('#proj');await p.waitForTimeout(300);await p.click('#dYes');await p.waitForTimeout(300);await p.fill('#npName','5013 akala hotels and residences');await p.click('#dYes');await p.waitForTimeout(400);
 console.log('new project with an existing name refused:',await p.isVisible('#scrim.on'),'|',await p.textContent('#dErr'));await p.fill('#npName','');await p.click('#dYes');await p.waitForTimeout(200);console.log('empty name refused:',await p.textContent('#dErr'));await p.click('#dNo');
 for(const th of themes){await p.click('#themeBtn');await p.click(`#pmenu [data-t=${th}]`);await p.click('.tab[data-v=memory]');await p.waitForTimeout(500);await p.screenshot({path:SHOT+`c2-memory-${th}.png`});await p.click('.tab[data-v=check]');await p.click('#fcTools [data-t=quick]');await p.waitForTimeout(300);await p.screenshot({path:SHOT+`c2-check-${th}.png`});console.log('theme',th,await p.evaluate(()=>document.documentElement.dataset.theme));}
-console.log(errs.length?'FAIL page errors '+errs.join(' | '):'PASS no page errors');console.log('screenshots in',SP);await b.close();srv.close();})();
+console.log(errs.length?'FAIL page errors '+errs.join(' | '):'PASS no page errors');console.log(FAILS?'FAIL '+FAILS+' check(s) failed':'PASS all checks');if(errs.length||FAILS)process.exitCode=1;console.log('screenshots in',SP);await b.close();srv.close();})();

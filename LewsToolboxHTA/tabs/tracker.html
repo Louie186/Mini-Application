@@ -2156,7 +2156,7 @@ window.setInterval(timer, 1000);
    Done items keep x.doneOn (stamped on save). Ahead / behind = done so far against planned up to today.
    The window spreads the items (so many a day); open a day to see its drawings and drag them to another day (by hand from then on). */
 var PL = null;
-function plDaysOn() { var s = LT.settings().planDays; return s && s.length == 7 ? s : [0, 1, 1, 1, 1, 1, 0]; }
+function plDaysOn() { var s = LT.settings().planDays; if (s && s.length == 7) return s; var d = data && data.planDays; return d && d.length == 7 ? d : [0, 1, 1, 1, 1, 1, 0]; }   /* per-PC setting first, then the default the web core saves in tracker.json (planDays) */
 function isoAdd(iso, n) { var d = D(iso); d.setDate(d.getDate() + n); return LT.iso(d); }
 function nextWork(iso, days, incl) { var d = incl ? iso : isoAdd(iso, 1), k = 0; while (!days[D(d).getDay()] && k++ < 14) d = isoAdd(d, 1); return d; }
 function workBetween(a, b, days) { var n = 0, d = a, k = 0; while (d <= b && k++ < 3000) { if (days[D(d).getDay()]) n++; d = isoAdd(d, 1); } return n; }

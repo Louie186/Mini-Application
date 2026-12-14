@@ -53,12 +53,25 @@
 
   <!-- TASK -->
   <section class="view" id="v-task">
-    <div class="subtabs" id="tkTabs"><button data-k="board" aria-pressed="true">Board</button><button data-k="plan" aria-pressed="false">Planner</button><button data-k="map" aria-pressed="false">Task map</button><button data-k="dele" aria-pressed="false">Delegate</button></div>
+    <div class="row tkhead"><div class="subtabs" id="tkTabs"><button data-k="list" aria-pressed="true">List</button><button data-k="board" aria-pressed="false">Board</button><button data-k="plan" aria-pressed="false">Planner</button><button data-k="map" aria-pressed="false">Task map</button><button data-k="dele" aria-pressed="false">Delegate</button></div>
+      <span class="sp"></span><div class="seg" id="tkScope" title="Show the tasks of this project, or of every project"><button data-a="0" aria-pressed="true">This project</button><button data-a="1" aria-pressed="false">All projects</button></div><span class="muted small" id="tkScopeN"></span></div>
 
-    <div class="tk" id="tk-board">
-      <div class="row tkscope"><div class="seg" id="tkScope"><button data-a="0" aria-pressed="true">This project</button><button data-a="1" aria-pressed="false">All projects</button></div><span class="muted small" id="tkScopeN"></span></div>
+    <div class="tk" id="tk-list">
+      <div class="tl">
+        <aside class="card tlv"><div class="tlvl" id="tlViews"></div></aside>
+        <div class="card flush tlm">
+          <div class="tlq"><input class="ctl" id="tlQuick" placeholder="Quick add: Check RFI drawings fri #Tower_1 &amp;Sam !" title="today, tomorrow, fri, next week, 18/12 = due · #Project (_ for spaces) · @name = waiting on · &amp;name = who does it · ! or !! = high, !low = low"><button class="btn sm pri" id="tlAdd">Add</button><button class="btn sm" id="tlNew">New task…</button></div>
+          <div class="tlf"><input class="ctl" id="tlFind" placeholder="Search tasks" type="search"><span class="lbl">Group by</span><div class="seg" id="tlGrp"><button data-g="">None</button><button data-g="due">Due</button><button data-g="who">Person</button><button data-g="proj">Project</button><button data-g="st">Status</button></div><span class="sp"></span><span class="muted small" id="tlCount"></span></div>
+          <div class="tbl tall" id="tlWrap"><table id="tlTab"><thead><tr><th>Code</th><th>Task</th><th>Project</th><th>Who</th><th>Due</th><th>Priority</th><th>Items</th><th>Status</th></tr></thead><tbody id="tlBody"></tbody></table></div>
+          <div class="actbar" id="tlBar"><span class="cnt" id="tlN">Nothing picked</span><button class="btn sm" data-b="done">Done</button><button class="btn sm" data-b="status">Status…</button><button class="btn sm" data-b="due">Due…</button><button class="btn sm" data-b="who">Who…</button><button class="btn sm" data-b="prio">Priority…</button><button class="btn sm" data-b="dele">Delegate…</button><button class="btn sm" data-b="grp">Group…</button><span class="sp"></span><span class="muted small"><span class="kc">Space</span> done · <span class="kc">Esc</span> none</span></div>
+        </div>
+        <aside class="card tld" id="tlDet"></aside>
+      </div>
+    </div>
+
+    <div class="tk" id="tk-board" hidden>
       <div class="board" id="board"></div>
-      <p class="note">Drag a card to another column to change its status. Double-click a card to open its planner. <span class="kc">Ctrl</span> <span class="kc">Z</span> undoes</p>
+      <p class="note">Drag a card to another column to change its status. Double-click a card to open it. <span class="kc">Ctrl</span> <span class="kc">Z</span> undoes</p>
     </div>
 
     <div class="tk" id="tk-plan" hidden>
@@ -69,7 +82,10 @@
         <div class="field"><span>Base hours per item</span><input type="number" id="plBase" value="2" min="0.25" step="0.25"></div>
         <div class="field"><span>Must finish by</span><input type="date" id="plDue"></div>
         <div class="finish" id="plFinish"></div>
-        <div class="row"><button class="btn" id="plDist">Share out by weight</button><button class="btn" id="plClear">Clear days</button><button class="btn ghost" id="plUndo">Undo</button></div>
+        <div class="row plrow"><span class="lbl">Working days</span><div class="seg" id="plPre"><button data-p="1111100">Sun–Thu</button><button data-p="0111110">Mon–Fri</button><button data-p="1111111">Sun–Sat</button><button data-p="0111111">Mon–Sat</button></div>
+          <div class="wdays" id="plWd" title="Click a day to make it a working day or a day off"><button data-d="0" title="Sunday">S</button><button data-d="1" title="Monday">M</button><button data-d="2" title="Tuesday">T</button><button data-d="3" title="Wednesday">W</button><button data-d="4" title="Thursday">T</button><button data-d="5" title="Friday">F</button><button data-d="6" title="Saturday">S</button></div>
+          <button class="btn sm ghost" id="plDef" title="Tasks with no working days of their own use these">Use as my default</button><span class="muted small" id="plDefN"></span>
+          <span class="sp"></span><button class="btn sm" id="plDist">Share out by weight</button><button class="btn sm" id="plClear">Clear days</button><button class="btn sm ghost" id="plUndo">Undo</button></div>
       </div>
       <div class="pl-body">
         <div class="card pl-items"><div class="pl-h"><b>Items</b><span class="muted small" id="plNo"></span></div>
@@ -81,21 +97,28 @@
     </div>
 
     <div class="tk" id="tk-map" hidden>
-      <div class="row" style="margin-bottom:12px"><span class="chip"><i class="ln ln-from"></i>Came up while doing</span><span class="chip"><i class="ln"></i>Must finish first</span><span class="sp"></span><label class="muted small"><input type="checkbox" id="mapAll"> Show every open task</label><button class="btn sm" id="mapAdd">Subtask of picked</button></div>
-      <div class="map card" id="map"><svg id="mapSvg"></svg><p class="muted map-empty" id="mapEmpty" hidden>No linked tasks yet. Tick "Show every open task", then drag from one task's dot onto another</p></div>
-      <p class="note">Drag a task to move it. Drag from a task's dot onto another task to link them. Click a line to change or remove it. Positions are shared with the toolbox's Links view</p>
+      <div class="row mapbar"><span class="chip"><i class="ln"></i>Finish first</span><span class="chip"><i class="ln ln-from"></i>Came up while doing</span><span class="chip"><i class="ln ln-cont"></i>Continues</span><span class="sp"></span>
+        <label class="muted small"><input type="checkbox" id="mapAll"> Show every open task</label><button class="btn sm" id="mapAdd">Subtask of picked</button><button class="btn sm" id="mapTidy" title="Place every task again, in rows by its links">Tidy up</button>
+        <div class="seg zoom" id="mapZoom"><button data-z="-" title="Zoom out (Ctrl + wheel)">−</button><button data-z="1" id="mapZv" title="Back to 100%">100%</button><button data-z="+" title="Zoom in (Ctrl + wheel)">+</button><button data-z="fit" title="Fit every task in the window">Fit</button></div></div>
+      <div class="mapw">
+        <aside class="card mtray"><div class="ch"><b>Not connected yet</b><span class="sp"></span><span class="muted small" id="mapTrayN"></span></div><ul id="mapTray"></ul><p class="note">Drag a task onto the map</p></aside>
+        <div class="map card" id="map"><div class="mapsz" id="mapSz"><div class="mapin" id="mapIn"><svg id="mapSvg"></svg></div></div><p class="muted map-empty" id="mapEmpty" hidden>No linked tasks yet. Drag a task from the left onto the map, or tick "Show every open task". Then drag from a task's right dot (send) to another task's left dot (receive)</p></div>
+        <aside class="card mside" id="mapSide"></aside>
+      </div>
+      <p class="note">Drag a task to move it; drag the empty map to pan. Drag from the right dot (send) onto another task to link them. Click a line to change or remove it</p>
     </div>
 
     <div class="tk" id="tk-dele" hidden>
       <div class="dg">
-        <div class="card flush"><div class="ch"><b>Tasks you can hand out</b><span class="sp"></span><span class="muted small">Click, Ctrl, Shift, Ctrl+A</span></div>
-          <table><thead><tr><th>Task</th><th>Items</th><th class="r">Hours</th><th>Due</th><th>Now with</th></tr></thead><tbody id="dgBody"></tbody></table></div>
+        <div class="card flush dgm"><div class="ch"><b>Tasks to hand out</b><div class="seg" id="dgF"><button data-f="free" aria-pressed="true" title="Not with anyone yet">Can be given</button><button data-f="with" aria-pressed="false">With someone</button><button data-f="all" aria-pressed="false">All</button></div><span class="sp"></span><span class="muted small">Drag &#8942;&#8942; to set the order · click, Ctrl, Shift, Ctrl+A</span></div>
+          <div class="tbl"><table id="dgTab"><thead><tr><th></th><th>Task</th><th class="r">Items</th><th class="r">Hours</th><th>Due</th><th>Who</th><th>Priority</th><th>Status</th><th>With</th></tr></thead><tbody id="dgBody"></tbody></table></div>
+          <div class="actbar"><span class="cnt" id="dgPN">Nothing picked</span><button class="btn sm" id="dgBack">Take back</button><button class="btn sm" id="dgDone">Mark done</button><span class="sp"></span><span class="muted small">Due, who, priority and status save as you change them</span></div></div>
         <div class="card"><h2 id="dgN">Pick tasks on the left</h2>
           <div class="field"><span>To</span><input id="dgWho" list="dgPeople" placeholder="Name or team"><datalist id="dgPeople"></datalist></div>
           <div class="field"><span>Due back</span><input type="date" id="dgDue"></div>
+          <button class="btn pri" id="dgGo" style="margin-top:12px;width:100%;justify-content:center">Delegate to…</button>
           <div class="team" id="team"></div>
-          <button class="btn pri" id="dgGo" style="margin-top:12px;width:100%;justify-content:center">Delegate</button>
-          <p class="note">The task moves to Waiting, with the person's name, in both the core and the toolbox. Task packs are still made in the toolbox's Delegate tab</p></div>
+          <p class="note">Handed out in the order of the list. Each task goes to the toolbox's Delegate tab too, with its items, ready to send</p></div>
       </div>
     </div>
   </section>
@@ -208,6 +231,28 @@
   </section>
 </main>
 
+<div class="edscrim" id="edScrim"><div class="ed" id="ed" role="dialog" aria-label="Task">
+  <div class="edh"><span class="mono muted" id="edCode"></span><span class="tag" id="edState"></span><input id="edT" class="edtitle" placeholder="What is the task?"><button class="btn sm ghost" id="edClose" title="Close (Esc)">Close</button></div>
+  <div class="edb">
+    <div class="edl">
+      <div class="field"><span>Project</span><input id="edP" list="edPL"><datalist id="edPL"></datalist></div>
+      <div class="grid2"><div class="field"><span>Due</span><input type="date" id="edD"></div><div class="field"><span>Priority</span><select id="edPr"><option>High</option><option>Normal</option><option>Low</option></select></div></div>
+      <div class="grid2"><div class="field"><span>Status</span><select id="edS"><option>To do</option><option>Doing</option><option>Waiting</option><option>Done</option></select></div><div class="field"><span>Repeat</span><select id="edR"><option value="">No</option><option>Daily</option><option>Weekdays</option><option>Weekly</option><option>Monthly</option></select></div></div>
+      <div class="grid2"><div class="field"><span>Who does it</span><input id="edW" list="edPeople" placeholder="me"></div><div class="field"><span>Waiting on</span><input id="edWo" list="edPeople"></div></div><datalist id="edPeople"></datalist>
+      <div class="field"><span>Notes</span><textarea id="edN" rows="4"></textarea></div>
+      <h3>Links</h3>
+      <div class="edlk"><span class="lbl">Waits for</span><div id="edAfter" class="edchips"></div><select id="edAfterAdd" class="ctl"><option value="">Add a task it waits for…</option></select></div>
+      <div class="field"><span>Why it waits</span><input id="edWhy" placeholder="Optional, shows in the toolbox's list"></div>
+      <div class="grid2"><div class="field"><span>Came up while doing</span><select id="edFrom"></select></div><div class="field"><span>Continues</span><select id="edCont"></select></div></div>
+    </div>
+    <div class="edr">
+      <div class="card flush edit"><div class="ch"><b id="edIN">Items</b><span class="sp"></span><button class="btn sm" id="edAddI">+ Item</button><button class="btn sm" id="edFromI">Add from &#9662;</button></div>
+        <div class="tbl"><table id="edItems"><thead><tr><th>No.</th><th>Item</th><th>Tower · typology</th><th>Who</th><th>Due</th><th>Status</th><th></th></tr></thead><tbody id="edIBody"></tbody></table></div></div>
+      <h3>History</h3><ul class="timeline edev" id="edEv"></ul>
+    </div>
+  </div>
+  <div class="edf"><button class="btn ghost" id="edDel">Delete task</button><span class="sp"></span><span class="muted small"><span class="kc">Ctrl</span> <span class="kc">S</span> saves</span><button class="btn" id="edCancel">Cancel</button><button class="btn pri" id="edSave">Save</button></div>
+</div></div>
 <div class="scrim" id="scrim"><div class="dlg"><h2 id="dTitle">New task</h2><div id="dBody"></div><div class="row" style="justify-content:flex-end;margin-top:16px"><button class="btn" id="dNo">Cancel</button><button class="btn pri" id="dYes">Make task</button></div></div></div>
 <div class="toast" id="toast"></div>
 <div class="connect" id="connect" hidden><div class="card"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 3h10l4 4v14H5z"/><path d="M15 3v4h4"/><path d="M5 16h14M12 16v5"/></svg><h2>Open your toolbox data folder</h2>

@@ -80,6 +80,8 @@ function gridPicker(table, opt = {}) {
     /* columns hidden because they are empty (until Lew shows or hides them himself) */
     autoHide(cols) { const a = {}; cols.forEach(c => a[c] = 1); if (JSON.stringify(a) === JSON.stringify(auto)) return; auto = a; style(); },
     none() { B = []; paint(); },
+    /* pick these rows (indexes among the data rows), as plain clicks would */
+    pickRows(L) { B = L.map(r => ({ r0: r, r1: r, c0: 0, c1: 0, row: true })); paint(); },
     reset() { B = []; style(); if (opt.onChange) opt.onChange(); },
     has: () => B.length > 0,
     copy(whole, heads) {

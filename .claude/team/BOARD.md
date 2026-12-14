@@ -2,6 +2,34 @@
 
 Each entry: round, who, what was done, files, result (pass / fail with output), what is open.
 
+## Round 3 — technical
+Not committed. Built + `node --check` OK. Version stays 2026.12.8 (6 new WHATS_NEW lines).
+
+**Done**
+- 2 List (new first sub-tab, default): views with counts (Today, This week, Overdue, To delegate, Waiting, On hold, Open, Done, All), search, This project / All projects (shared switch for every sub-tab), group by None/Due/Person/Project/Status (HTA due buckets). Table: Code, Task, Project, Who, Due (Today / Friday / 3d late), Priority, Items n/m + bar, HTA-style status text. Picking like My sets, Space = done, Ctrl+A, Esc. Bulk bar: Done, Status, Due, Who, Priority, Delegate, Group — one undo each. Details panel with Open / Planner / Task map / Delegate.
+- Quick add with the HTA syntax (dates, #Project_name, @waiting, &who, ! / !! / !high / !low); asks before adding a duplicate. New tasks get the current project unless All projects.
+- Open task: full editor (title, project list, due, priority, status, who, waiting on, repeat, notes, links waits for + why / came up while doing / continues, items table with tower · typology, who, due, To do/Doing/Done, add/remove, Add from My list / My sets / part of the MIDP, history). Save keeps every HTA field and item field; undo. Done on a repeating task makes the next one (HTA nextRepeat). Delete task with undo. Ctrl+S, Esc asks if changed.
+- 3 Task map: in/out ports (labelled on hover), drag out → task → menu (waits for + why → `holdWhy`, came up while doing → `from`, continues → `cont`, cancel); loops refused; line styles solid/dashed/dotted with arrows; click a line = change or remove; pan, zoom − / + / Fit, Ctrl+wheel; Tidy up (undo); Not connected yet tray (drag onto map); side panel with Disconnect. Pointer maths right when scrolled/zoomed. Positions in tracker.json `nodePos` only (no `flPos`).
+- 4 Planner working days: presets Sun–Thu, Mon–Fri, Sun–Sat, Mon–Sat + 7 day toggles; per task `t.plan.days` (7 slots, Sun = 0; reads HTA array or object form); default `planDays` in tracker.json via "Use as my default" (undo); at least one day kept. Share-out and finish date follow the days.
+- 5 Day cards: week grid, columns = working days in week order, day names on top, week label (W51 14 Dec) per row, all cards the same size (1fr wide, clamp(140px, …, 260px) high), items scroll inside, days before start greyed, due day marked.
+- 6 Delegate: hand-out now writes what the HTA writes — delegate.json record (code, outline, log, title, group, project, who, due, status, subs with item codes …), delegate-feed.json line, tracker `who` / `delegated {code,to,on,tr}` / Waiting. One undo removes all of it. ⋮⋮ drag order saved in tracker.json `dgOrder` (undo). Due / Who (people + delegate.json people/groups) / Priority / Status edited in the row, saved on change with undo. Filter Can be given / With someone / All. Take back (asks first; To do, clears who/waiting/record; undo). Mark done. Team load bars kept.
+- HTA (ES5): `tabs/tracker.html` plDaysOn falls back to tracker.json `planDays` when the per-PC setting is not set. New `tests/t139-core-tasks.js`.
+- Looks: unslop pass on the new block (4px steps, neutral surfaces, one accent, no glow, sentence case). Checked shots at 1366×657 in all 6 themes and 1920×1080; fixed cut-off Task column, editor fields/items table, map card title, delegate handle/priority.
+
+**Files**: `tools/core-web/task.js` (rewritten), `body.html` (Task section + editor), `extra.css` (Task round 3 block), `grid.js` (`pickRows`), `main.js` (editor keys, focus guard, start, WHATS_NEW), `test-core.js` (new steps), `LewsToolbox-Core.html` (built), `tabs/tracker.html` (1 line), `tests/t139-core-tasks.js` (new).
+
+**Tests**
+- test-core.js: 59 PASS, "PASS no page errors", "PASS all checks", exit 0.
+- QA probe: SUMMARY 67 pass 0 fail.
+- t138: 6 PASS, no page errors. t139: 8 PASS, no page errors.
+- tracker.html ES5 (acorn) OK; "powershell" 0 in all changed files; no eval / new Function / fetch in task.js.
+
+**Not done (why)**
+- HTA extras not in this round's points: timer, close-how panel, templates, snips, outline, refs editor, calendar, checklist view, meetings, milestones, present/export, duplicate merge, full right-click task menu.
+- Map cards: no avatars or health ring (kept cards plain and the same size).
+- Group by "Group" left out (optional); no sticky group headers.
+- HTA VERSION not bumped (t138 expects 2026.12.79). README / CLAUDE.md not updated (manager's routine). Other HTA planner tests (t96, t99, t123, t124, t126) not re-run — the change only acts when no per-PC days are set.
+
 ## Round 2 — technical
 Not committed. Only HTA file touched: `tests/t138-core-files.js` (line 7). Built + `node --check` OK.
 

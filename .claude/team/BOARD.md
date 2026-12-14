@@ -2,6 +2,136 @@
 
 Each entry: round, who, what was done, files, result (pass / fail with output), what is open.
 
+## Round 2 — technical
+Not committed. Only HTA file touched: `tests/t138-core-files.js` (line 7). Built + `node --check` OK.
+
+**Design must-fix**
+1. Laptop height: done (body 100vh, nav scrolls on its own, `nav>*{flex:none}`). Header stays at 1366×657.
+2. Graphite: done (accent2 #f0f0f0, pick white .09, todo #707070, ok #5fd08f).
+3. Drafting: done (accent/accent2 #1f5f5b, pick .10, todo #8a7f70).
+4. Carbon: dropped; a saved "carbon" falls back to Slate (tested).
+5. Sphere dots: done (r = (3+pri)·f, back .45, hit 14; todo darker in Paper/Studio/Drafting).
+6. Group labels: done (front labels placed first; an overlapping one moves down 26px up to 3 times, else only its dot shows).
+7. Toast: done (bottom 64px).
+8. Memory list at 1366: done (≤1500px My list takes the history panel's place; asking for a history (dot, double-click, History) closes My list; `#mTab` fixed widths, scrolls sideways; number column 250px so the My list dot fits).
+9. No single-cell box on a plain click: done in grid.js (box only after a drag to a 2nd cell, a heading click or Shift on a cell block).
+10. My list marker: done (green • after the number, no left bar).
+11. Quick check at 1366: done (tools = one row of tabs under 1440px, 4 cards in a row). Table starts at y≈455 at 1366×768 and 1366×657.
+12. `#qcTab`: done (fixed widths, files/title in normal font with "…", Tower/Typology/Model each hidden while empty, until Lew shows them from the column menu).
+13. Nowrap Names numbers + Find Modified: done; Smart Inbox new name: ellipsis + title.
+14. Quick check clears cards/table/list when the folder list changes (remove or add); empty text "Add a folder, then Check": done.
+15. Motion On | Still in the side foot (kv "motion", default prefers-reduced-motion, old kv "still" still read): done. One source of truth: `still` in memory.js; side switch and the sphere's Still button both call `setMotion`. Still = `html.still` (no transitions/animations) + no spin/pulses/ripples/grow-in. Travelling dot and wobbling ring removed.
+16. accent-color on checkboxes/radios: done.
+
+**Nice-to-have**: all done. Theme = one "Theme: Slate ▾" button → menu grouped Dark (Slate, Graphite, Blueprint) / Light (Paper, Drafting, Studio), opens upward. "Read again" + muted "last read 16:05". Card wording ("N with a different revision from the MIDP", "N names not as the register", PDF line "8/20 · 12 without · 1 extra"), "Saved checks", group "Accepted" / "Accepted rows", "Check" instead of "Look". Against list tags line up after the dot (grid), ✓ shows on hover only, title "Accept this (it is right for a reason)". History buttons 2×2. My list rows two lines. Find: "All types" before the filter on one line, read-only note shrinks with "…"; counts agree ("13 files, 12 with a drawing number"). Fold arrow turns to ›. History heading 16px/500.
+
+**QA fixes**
+1. popMenu: measured while shown with visibility hidden, kept 8px inside the window, max-height = window − 16 with scroll. Probe: column menu fits at 1366×768.
+2. New project: empty or same name (case-insensitive) refused with the reason, dialog stays open (new `check` option on `dialog()`); checked again on the fresh register.json before saving.
+3. t138 line 7: any core version ≥ 2026.12.7. t138 alone: 6 PASS.
+4. Keep latest, same revision: file named as the register first, then newest modified, then folder order. Probe: correct name kept, lowercase one to _Superseded.
+5. Ctrl+click blocks: chose one grid — columns of all blocks, a blank where that row's cell was not picked (rows stay lined up for Excel). A row picked by a plain click copies all its shown cells.
+
+**Also fixed**: the "This folder has no toolbox files" dialog sat under the connect screen (could not be clicked); dialog layer raised above it.
+
+**Tests**
+- `node tools/core-web/test-core.js`: PASS no page errors. New steps: theme menu lists 6 in 2 groups, carbon → slate, Motion Still sets `html.still` + sphere still + #mStill, back to On; new project same name / empty name refused with message; all 6 themes via the menu.
+- QA probe: 67 pass, 0 fail, no page errors. Probe updated only where needed: themes via the menu; closes the refused same-name dialog; grid steps use the Problem column (Tower/Typology/Model now hidden when empty) and count shown columns. Round-1 copy kept as `qa/probe.round1.js`.
+- Screenshots (shoot.js copy with the theme menu, `tech/shoot2.js`) at 1366×657 and 1366×768, Slate/Graphite/Drafting: `/tmp/claude-0/s/993412231382/scratchpad/tech/shots/`. Looked at items 1, 5/6/7 (sphere), 8 (list + My list), 9 (graphite list), 11 (quick), 13 (names, find, inbox), 14 (no folder), theme menu. No page errors.
+- Safety grep (eval / new Function / fetch / XHR / WebSocket / powershell) clean.
+
+**Not done / open**: full HTA suite not re-run (only t138 changed). 1920×1080 not re-shot.
+
+## Round 1 — design-analyst
+Read only, no program code changed. Built core, seeded like test-core.js (+ a 2nd project, 13 files in OUT incl. a long name, 5 in INB, My list of 5). 137 shots: 7 themes at 1366×768, Slate + Paper at 1920×1080, Paper at 1366×657 (a real laptop browser window). Shots + contact sheets + a CSS mock-up of the fixes: `/tmp/claude-0/s/993412231382/scratchpad/design/` (`shots/`, `sheet-*.png`, `fix.css`, `mock/`). No page errors.
+
+### Must fix
+1. **Whole app slides up on a laptop** (every screen, all themes, 1366×657 = 1366 screen with browser bars): nav is 705px tall, so the body grows past the window and the header + brand scroll out of sight (`1366x657-paper-01-sphere.png`). page.css: `body{height:100vh;grid-template-rows:minmax(0,1fr)}` `nav{min-height:0;overflow-y:auto;overflow-x:hidden}` `nav>*{flex:none}` (the last one stops the project box being squashed). Also see 14 (smaller theme chooser).
+2. **Graphite: accent = error colour.** `--accent2` and `--bad` are both `#ff5a36`, so picked rows, focus rings, Connections and pressed chips all look like errors. `[data-theme=graphite]{--accent2:#f0f0f0;--pick:rgba(255,255,255,.09);--todo:#707070}` (orange stays only for warn/bad; checked in mock-up).
+3. **Drafting: accent = error colour.** Accent hue 3°, bad hue 0°: the red Check/New task buttons and the pressed PDF/DWG chips look like the red "missing" dots. `[data-theme=drafting]{--accent:#1f5f5b;--accent2:#1f5f5b;--pick:rgba(31,95,91,.10);--todo:#8a7f70}` (drafting-film green; red stays for problems only; checked in mock-up `mock/1366x657-drafting-08-quick.png`).
+4. **Carbon: accent = warning colour.** Amber accent (37°) vs orange warn (23°): pressed check chips and Check button read as warnings (`1366x768-carbon-09-quick-scrolled.png`). Drop Carbon (it is also too close to Graphite). If kept: `--accent:#8fb4d9;--accent2:#8fb4d9;--acc-text:#0d1620;--pick:rgba(143,180,217,.13)`.
+5. **Sphere looks empty** (Memory sphere, all themes): 22 drawings, about 4 dots visible; dots are 2–3px and back dots are at 30%. memory.js frame(): `r = (3 + it.pri) * o.p.f`, back alpha `.3` → `.45`; `hitDot` radius 12 → 14. Light themes: "Not started" dot contrast is 2.5–2.7 (graphics need 3): `--todo` Paper `#8a8276`, Studio `#7d8693`, Drafting `#8a7f70`.
+6. **Group labels on the sphere overlap** ("MODELS 2" under "RESIDENTIAL - GENERAL DRAWINGS 6", "RESIDENCE 1 … 14" under it in `1366x768-slate-01-sphere.png`). Hub labels: after placing the boxes, push any box that overlaps one in front down by 26px (front ones win), or hide back labels (`z > .2`) when they overlap a front one.
+7. **Toast covers the legend** (Memory sphere, every theme: "Added 5 to my list" sits on "Overdue / Same task…"). page.css `.toast{bottom:64px}`.
+8. **Memory list is cut off at 1366** (list view): only 4 of 10 columns show, Section cut mid-word, no sign there is more. With My list open it is worse: 3 panels, filter and action bar wrap (`1366x768-slate-06-list-mylist.png`). Fix: `@media (max-width:1500px){.mbody.tray{grid-template-columns:minmax(0,1fr) 300px}.mbody.tray .side{display:none}}` (tray takes the history panel's place; double-click still opens history and closes the tray). And `#mTab{table-layout:fixed}` with widths: number 230, rev 72, title auto, section 200, tower 72, typology 96, model 96, status 112, last sent 120, tasks 72, inside `.tbl{overflow-x:auto}` so the scrollbar is visible.
+9. **Clicking a row draws a stray one-cell box** (Memory list, Folder Check, Find, Inbox; very loud in Graphite): a plain click picks the row and also draws `td.cs` on the clicked cell. grid.js: only paint `td.cs` after the mouse moved to a second cell (a drag) or after a heading click; a plain click = row pick only.
+10. **Two meanings on the same left bar** (Memory list): green inset = in My list, blue inset = picked, same place. extra.css: drop `.mlist tr.inmy td:first-child{box-shadow}`; show it as a small `•` in `--ok` after the number (`td:first-child::after{content:" \2022";color:var(--ok)}`) or a "My list" column.
+11. **Quick check at 1366: the table starts below the window** and the tool list wastes 216px. Change the existing `@media (max-width:1280px)` for `.files/.tools` to `1440px` (tools become one row of tabs, mock-up shows it), and keep 4 cards in a row: `.qcards{grid-template-columns:repeat(4,minmax(0,1fr))}` `.qc{padding:8px 12px}` in that same query.
+12. **Quick check table is cut off at both sizes** (Files / title clipped with no "…", even at 1920): `#qcTab{table-layout:fixed}` with widths number 230, rev 120, tower 64, typology 88, model 72, problem 180, files/title auto; titles in sans: `#qcTab td:last-child{font-family:var(--font)}`. Hide Tower/Typology/Model by default when they are all empty.
+13. **Names table breaks drawing numbers over 5 lines** (`1366x768-slate-10-names.png`): `#fcTab td.mono, #fcTab td:nth-child(2){white-space:nowrap}`. **Find** "Modified" wraps to 2 lines: `#fTab td:nth-child(5){white-space:nowrap}`. **Smart Inbox** new name runs past the card edge: `#iTab td:nth-child(4){max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}` + `title` with the full name.
+14. **Quick check keeps old results after the last folder is removed** (cards + table still show OUT's numbers with "Folders: None yet", `1366x768-slate-90-quick-nofolder.png`). quick.js: when the folder list changes, clear `#qcCards`, `#qcBody`, `#qcPg` and show the empty text "Add a folder, then Check".
+15. **No still option for the whole app** (Lew asked for one; Still is only on the sphere) and **two loops with no meaning on the sphere**: the dot that travels along the spokes forever (memory.js "if (!still) { const pi = …" line) and the wobbling pick ring (`Math.sin(t * 4)`). Remove both. Add "Motion: On | Still" (`.seg`) in the side menu foot; Still = `html.still *,html.still *::before{transition:none!important;animation:none!important}` + `setStill(true)`, saved in kv "still"; default from `prefers-reduced-motion`. Keep: slow turn, overdue ripple, grow-in, 150ms hovers.
+16. **Checkboxes are Chrome blue in every theme** (Subfolders, Models, Inbox options). page.css `input[type=checkbox],input[type=radio]{accent-color:var(--accent2)}`.
+
+### Nice to have
+- Theme chooser: 7 swatches take 150px and Paper/Studio, Graphite/Carbon look alike. Make it one button "Theme: Slate ▾" opening the existing `.pmenu` with two groups "Dark" (Slate, Graphite, Blueprint) and "Light" (Paper, Drafting, Studio).
+- Side foot wording: "Read 16:05" → "Read again" + small muted "last read 16:05".
+- Wording (Quick check cards): "5 revision not as the MIDP" → "5 with a different revision from the MIDP"; "2 name not as the register" → "2 names not as the register"; "+1 extra" under the PDF bar → put on the PDF line: "8/20 · 12 without · 1 extra". "Saved" button → "Saved checks". "Kept / Review" in the tool list → group "Accepted", button "Accepted rows".
+- Same button word for the same job: Quick check says "Check", other tools say "Look" (`#fcRun`) → "Check" everywhere.
+- Quick check "Against" list: problem tags that wrap start under the dot. `.pl2{display:grid;grid-template-columns:8px auto minmax(0,1fr);}` with the tags in a `span{display:flex;flex-wrap:wrap;gap:4px}` in column 3.
+- Accept tick inside each tag (`no DWG ✓`) reads as "already OK". Use `title="Accept this (it is right for a reason)"` and show the ✓ only on hover: `.tag .acc{opacity:0}.tag:hover .acc{opacity:1}`.
+- History panel buttons: "Copy number" drops to its own line, indented. Put the 4 actions in `display:grid;grid-template-columns:1fr 1fr;gap:8px` (same as the My list tray).
+- My list tray rows cut the number at 260px ("…00000 …"). Two lines per row: number in mono 12px, title muted 12px below; `min-height:40px`.
+- Find: "All types" drops to a 2nd line at 1366. Put `#fType` before `#fF` and let `.ro` shrink: `.ro{min-width:0;overflow:hidden;text-overflow:ellipsis}`. Also "OUT 13 files" vs "Read … 12 files" disagree. Use the same count, or say "12 drawings files".
+- Folded menu: the fold arrow stays "‹". Make it "›" when `body.fold`.
+- Graphite: `--ok` is white, so new names in Names and "Latest" in Find lose their green. Consider `--ok:#5fd08f` there.
+- MIDP titles come in capitals (history heading "LIST OF DRAWINGS"). Leave the data as it is, but set the heading at 16px/500 so the capitals don't shout.
+
+### Theme verdicts
+- Slate: keep (raise `--bad` to `#ef5b60`, small red text is 4.4:1 now)
+- Graphite: adjust (accent2 must not be the error orange, see 2)
+- Paper: keep (todo dot darker)
+- Blueprint: keep (best of the new ones, all colours readable)
+- Drafting: adjust (green accent instead of red, see 3)
+- Carbon: drop (amber accent fights the warning colour; too close to Graphite)
+- Studio: keep (todo dot darker; close to Paper, fine if the chooser groups Light/Dark)
+
+## Round 1 — qa-qc
+Build checked: `LewsToolboxHTA/LewsToolbox-Core.html` (rebuilt from tools/core-web: byte-identical, so the build is current). Commit 0ab3b1a, working tree clean.
+
+**test-core.js** (`node tools/core-web/test-core.js` from LewsToolboxHTA/): **PASS no page errors** (exit 0). Log: /tmp/claude-0/s/993412231382/scratchpad/qa/testcore.log
+
+**Own probe** (/tmp/claude-0/s/993412231382/scratchpad/qa/probe.js, 1366×768, OPFS folders OUT1 + OUT2 + INB): **66 pass, 2 fail**, no page errors. Screenshots: /tmp/claude-0/s/993412231382/scratchpad/qa/run-Vf0gu2/
+- PASS Quick check, two folders: files from both read, existing `_Superseded` skipped, same folder added twice refused ("OUT2 is already in")
+- PASS duplicates across two folders (00001 PDF T0+T1 in OUT1, T2 in OUT2 = ×3); 0 KB file flagged
+- PASS ignore revision on/off (rev count 1 → 0, card says "Revision ignored"); types toggle (DWG off → gone from cards); no types picked → uses the types found (sensible)
+- PASS "Only what is in the folder" (5 drawings, 0 missing); against My set (2); against My list (2)
+- PASS keep latest across two folders: T2 kept, T1 → OUT1\_Superseded; T0 whose name already sits in OUT1\_Superseded shown "already there, kept" and NOT run; the old _Superseded file still reads "OLD-ALREADY-THERE"; no "(2)"; Undo puts every file back exactly (full tree compare)
+- PASS rename onto a name that exists (`5013_keo_..._00004_t0.pdf` → `...-00004-T0.pdf` already there): shown "already there, kept", no Run button, existing file unchanged, no "(2)"
+- PASS Accept (✓ in the list) stores the key; Ctrl+Z un-accepts
+- PASS Export: CSV downloads ("Quick check 2026-12-14.csv", BOM, header + 25 lines); Copy summary
+- PASS grid copy: drag 2×3 block, Shift extends to 4 rows, Ctrl+click second block (2 rows picked), heading click = whole column (5 lines, no tabs), right-click heading hides a column and Copy skips it, Show all brings it back, Ctrl+A = all rows, Esc = none
+- PASS grouping buttons (tower/typology/model/section/none) no errors
+- PASS Memory list filter ("00001" → 1 of 22), status filter (all/not started/in progress/issued/overdue), Ctrl+A / Esc in the list
+- PASS My list per project: 2 in p1 → new project shows 0 → Ctrl+Z there does not touch it → switch back → 2 again
+- PASS Save as My set: written to register/p1.json, BOM kept, unknown field kept; Ctrl+Z removes it, BOM + field still kept, My list untouched
+- PASS Still on/off, Connections on/off
+- PASS new project: made and opened; register.json keeps BOM + unknown field `zzIx`; picker lists all; click switches back
+- PASS task board "This project" 1 card / "All projects" 2 cards
+- PASS all 7 themes (slate graphite paper blueprint drafting carbon studio): Memory sphere + list, Task (board/planner/map/delegate), Folder Check Quick check run: no page errors in any
+- PASS Find never writes: whole OPFS (data folder + OUT1 + OUT2) identical before/after a search + copy
+- PASS Smart Inbox: copy mode files 3, no "(2)", Undo puts it back
+- **FAIL 1 — right-click column menu runs off the bottom of the window.** Output: `FAIL column menu fits in the window (1366x768)  | menu top 596 bottom 855 window 768`. Playwright could not click "Show all and reset the widths" ("element is outside of the viewport"). Steps: 1366×768, Folder Check → Quick check → Check → right-click a table heading low on the page. Cause (grid.js popMenu): `m.offsetHeight` is read while the menu is still `hidden` (= 0), so the "keep it inside the window" sum does nothing. Same for every popMenu (Against, Export, Saved, Accept).
+- **FAIL 2 — "New project" makes a second project with the same name.** Output: `projects after same-name new: 5013 Akala | 7777 QA Project | 7777 QA Project` / `FAIL new project with an existing name is refused  | 3 projects`. Steps: project picker → New project → "7777 QA Project" → again with the same name. midp.js newProject() has no name check (the HTA register would then show two identical projects).
+
+**Seen, not failures (for technical / design):**
+- Keep latest with two files of the SAME revision (`5013_keo_xx_zz_drg_int_00004_t0.pdf` and `5013-KEO-XX-ZZ-DRG-INT-00004-T0.pdf`) moves the correctly named one to _Superseded and keeps the badly named one. Same as the HTA (tie → folder order), but "better" would prefer the register-correct name, then the newest modified date.
+- Ctrl+click two blocks in different columns copies the cross of rows × columns (row of block 1 also gets block 2's column). Fine for column picks; odd for scattered cells.
+- Memory list at 1366×768: the table is cut on the right (Tower column cut) because the side panel stays open.
+
+**Safety**: scan of LewsToolbox-Core.html + tools/core-web/*.js/*.html for `eval(` `new Function` `fetch(` `XMLHttpRequest` `WebSocket` `sendBeacon` `ActiveX` `WScript` `powershell` `importScripts` `document.write`: **clean**. Only "http://" is the xlsx XML namespace string (not a request). `window.fetch !== undefined` in the old-browser check is a test, not a call.
+**HTA**: `git diff 0ad2882 HEAD` touches only tools/core-web + LewsToolbox-Core.html; no HTA file changed → ES5 and powershell scans of HTA files not needed (nothing to scan). Full HTA suite (135 tests, one at a time, in the background; logs /tmp/claude-0/s/993412231382/scratchpad/qa/hta/): 1974 PASS lines, **1 FAIL**, no script errors (the "PAGE ERRORS:" blocks in 14 logs are only the expected confirm/alert DIALOG lines). t122 first stopped with ENOENT because my out folder was missing; re-run with the folder: PASS, no page errors.
+- **FAIL 3 — t138-core-files**: `FAIL core version 2026.12.7` (tests/t138-core-files.js:7 expects `const VERSION = "2026.12.7"`; the core is now 2026.12.8). The other 5 t138 checks pass (incl. no eval / internet / shell, never overwrites, Find never writes). Old test, new version: update the test (or the new t139) to 2026.12.8 when the toolbox version is bumped.
+
+**Not tested and why**: points 2–6, 14, 16 (not built this round); t139 (not written yet); 1920×1080 and design look (design reviewer's job; I only looked at 2 screenshots: paper check, carbon list — fine); real folders (OPFS stands in); HTA reading the My set the core wrote (only the JSON shape was checked: `{id,name,keys,made}`).
+
+**Fix list for technical (priority order)**
+1. grid.js `popMenu`: unhide (or measure with visibility:hidden) before reading `offsetHeight`, then clamp top to `innerHeight - h - 8` (and to ≥ 8); long menus get max-height + scroll.
+2. midp.js `newProject`: refuse an empty name or a name already in register.json (case-insensitive), say so, keep the dialog open.
+3. tests/t138-core-files.js line 7: expect 2026.12.8 (or match any version) so the full suite is 0 FAIL.
+4. (nice) Keep latest tie-break: same rev → keep the register-correct name, then newest modified, before folder order.
+5. (nice) Memory list at 1366: let the side panel fold, or the table scroll sideways with the number column sticky.
+
 ## Round 1 — technical
 Points done: 1 (picker + helper/switch on board), 7, 8, 9, 10, 11, 12, 13, 15. Not committed (manager does that). No HTA files touched.
 

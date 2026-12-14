@@ -74,13 +74,16 @@ function workEnd() { $("#working").hidden = true; }
 $("#workStop").onclick = () => { work.stop = true; $("#workSub").textContent = "Stopping"; };
 
 /* ---------- dialog ---------- */
-let dlgDone = null;
-function dialog(title, html, yes = "ok", no = "cancel") {
+let dlgDone = null, dlgCheck = null;
+/* check (optional): called on the yes button; returns a message to keep the dialog open and show it, or "" to close */
+function dialog(title, html, yes = "ok", no = "cancel", check = null) {
+  dlgCheck = check;
   $("#dTitle").textContent = title; $("#dBody").innerHTML = html; $("#dYes").textContent = yes; $("#dNo").textContent = no; $("#dNo").hidden = !no; $("#dYes").hidden = !yes;
   $("#scrim").classList.add("on"); setTimeout(() => { const f = $("#dBody input, #dBody select"); if (f) f.focus(); }, 60);
   return new Promise(res => { dlgDone = res; });
 }
-function closeDlg(v) { $("#scrim").classList.remove("on"); if (dlgDone) { const d = dlgDone; dlgDone = null; d(v); } }
-$("#dYes").onclick = () => closeDlg(true); $("#dNo").onclick = () => closeDlg(false);
+function dlgYes() { if (dlgCheck) { const m = dlgCheck(); if (m) { let e = $("#dErr"); if (!e) { e = document.createElement("p"); e.id = "dErr"; e.className = "small bad-t"; $("#dBody").appendChild(e); } e.textContent = m; const f = $("#dBody input"); if (f) f.focus(); return; } } closeDlg(true); }
+function closeDlg(v) { dlgCheck = null; $("#scrim").classList.remove("on"); if (dlgDone) { const d = dlgDone; dlgDone = null; d(v); } }
+$("#dYes").onclick = dlgYes; $("#dNo").onclick = () => closeDlg(false);
 $("#scrim").addEventListener("pointerdown", e => { if (e.target.id === "scrim") closeDlg(false); });
-$("#dBody").addEventListener("keydown", e => { if (e.key === "Enter" && e.target.tagName === "INPUT") closeDlg(true); });
+$("#dBody").addEventListener("keydown", e => { if (e.key === "Enter" && e.target.tagName === "INPUT") dlgYes(); });

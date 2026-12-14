@@ -59,10 +59,14 @@ function midpApply(P, list, file) {
 function blankProject(name) { return { name, setup: { sheet: "", num: "", title: "", prefix: "", towerPart: 0 }, rules: [{ find: "Unit Type {n} BR - Type {x} {y}", typo: "{n}BR{x}{y}" }, { find: "Unit Type {n} BR - Type {x}", typo: "{n}BR{x}" }], models: [], drawings: {}, history: [], last: null, changes: {} }; }
 
 async function newProject() {
-  const ok = await dialog("New project", '<div class="field"><span>Project name (number and name)</span><input id="npName"></div><p class="muted small">It is added to the toolbox\'s Drawing Register too.</p>', "Make project");
+  const have = ((S.ix && S.ix.projects) || []).map(p => String(p.name || "").trim().toLowerCase());
+  const why = () => { const n = $("#npName") ? $("#npName").value.trim() : ""; return !n ? "Type a name for the project" : have.includes(n.toLowerCase()) ? "There is already a project called " + n + ". Pick it in the project list, or use another name" : ""; };
+  const ok = await dialog("New project", '<div class="field"><span>Project name (number and name)</span><input id="npName"></div><p class="muted small">It is added to the toolbox\'s Drawing Register too.</p>', "Make project", "cancel", why);
   const name = ok && $("#npName") ? $("#npName").value.trim() : ""; if (!name) return false;
   const id = "p" + Date.now().toString(36);
-  S.ix = await update("register.json", x => { x.projects = x.projects || []; x.projects.push({ id, name }); }, { projects: [], current: "" });
+  let dupe = false;   // checked again on the fresh file, in case the toolbox added it meanwhile
+  S.ix = await update("register.json", x => { x.projects = x.projects || []; if (x.projects.some(p => String(p.name || "").trim().toLowerCase() === name.toLowerCase())) { dupe = true; return false; } x.projects.push({ id, name }); }, { projects: [], current: "" });
+  if (dupe) { toast("There is already a project called " + name); return false; }
   await update(regPath(id), p => { Object.assign(p, blankProject(name)); }, {});
   S.pid = id; await kvSet("pid", id); await loadAll(); diary("register", "New project: " + name); refreshAll(); return true;
 }

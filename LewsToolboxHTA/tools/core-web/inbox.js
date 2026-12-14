@@ -76,7 +76,7 @@ function ibRender() {
   $("#nInb").textContent = L.length || "";
   $("#iBody").innerHTML = L.map((it, i) => '<tr data-i="' + i + '"><td class="mono">' + esc(it.f.path) + "</td><td>" + (it.d ? '<span class="mono">' + esc(it.d.num.split("-").pop()) + "</span> " + rv(parseName(it.newName).rev) : '<span class="muted">' + (it.p.key ? "Not on the register" : "—") + "</span>") +
     '</td><td><span class="dest' + (it.block ? " none" : "") + '">' + esc(it.block && !it.rel ? it.block : (IB.root ? IB.root.name : "") + (it.rel ? "\\" + it.rel : "")) + '</span><span class="why">' + esc(it.block && it.rel ? it.block : it.why) + "</span></td><td>" +
-    (it.newName !== it.f.name ? '<div class="ren"><del>' + esc(it.f.name) + "</del><br><ins>" + esc(it.newName) + "</ins></div>" : '<span class="muted">Fine</span>') + '</td><td class="muted small">' + (it.old.length ? it.old.map(x => rv(x.rev, "old")).join(" ") + " to Superseded" : "") + "</td></tr>").join("") ||
+    (it.newName !== it.f.name ? '<div class="ren" title="' + esc(it.newName) + '"><del>' + esc(it.f.name) + "</del><br><ins>" + esc(it.newName) + "</ins></div>" : '<span class="muted">Fine</span>') + '</td><td class="muted small">' + (it.old.length ? it.old.map(x => rv(x.rev, "old")).join(" ") + " to Superseded" : "") + "</td></tr>").join("") ||
     '<tr><td colspan="5" class="empty">' + (IB.inDir ? "Nothing waiting in " + esc(IB.inDir.name) : "Pick the Incoming folder with the loose files, and the filing folder they are sorted into") + "</td></tr>";
   ibP.reset();
 }

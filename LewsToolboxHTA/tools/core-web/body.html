@@ -11,8 +11,9 @@
   <button class="tab" data-v="inbox" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 13l3-8h12l3 8v6H3z"/><path d="M3 13h5l1 2h6l1-2h5"/></svg><span>Smart Inbox</span><span class="n" id="nInb"></span></button>
   <div class="nav-g">Record</div>
   <button class="tab" data-v="logs" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M6 4h12v16H6z"/><path d="M9 8h6M9 12h6M9 16h4"/></svg><span>Logs</span></button>
-  <div class="side-foot"><button class="fresh" id="fresh" title="Read the toolbox files again">Read just now</button>Theme
-    <div class="themes" id="themes" role="group" aria-label="Theme"><button data-t="slate" aria-pressed="false" title="Blue-grey, dark"><i class="sw" style="--sa:#181b1f;--sb:#6aa6c6"></i>Slate</button><button data-t="graphite" aria-pressed="false" title="Black, orange line"><i class="sw" style="--sa:#0b0b0c;--sb:#ff5a36"></i>Graphite</button><button data-t="paper" aria-pressed="false" title="Light, ink blue"><i class="sw" style="--sa:#fcfbf8;--sb:#1f4e79"></i>Paper</button><button data-t="blueprint" aria-pressed="false" title="Deep navy, cyan line-work"><i class="sw" style="--sa:#0f2238;--sb:#5cc8e8"></i>Blueprint</button><button data-t="drafting" aria-pressed="false" title="Warm paper, red pencil"><i class="sw" style="--sa:#fbf8f2;--sb:#b8322a"></i>Drafting</button><button data-t="carbon" aria-pressed="false" title="Charcoal, amber"><i class="sw" style="--sa:#1c1c1c;--sb:#f0a830"></i>Carbon</button><button data-t="studio" aria-pressed="false" title="Light grey, blue"><i class="sw" style="--sa:#f7f8f9;--sb:#0f6cbd"></i>Studio</button></div>
+  <div class="side-foot"><button class="fresh" id="fresh" title="Read the toolbox files again">Read again <span class="muted" id="freshAt"></span></button>
+    <div class="footrow"><span class="lbl">Motion</span><div class="seg" id="motion" role="group" aria-label="Motion"><button data-m="on" aria-pressed="true" title="Turning sphere, pulses and smooth changes">On</button><button data-m="still" aria-pressed="false" title="Nothing moves on its own: no turning, pulses or animations">Still</button></div></div>
+    <button class="thbtn" id="themeBtn" title="Change the colours"><i class="sw" id="themeSw"></i>Theme: <span id="themeName">Slate</span> &#9662;</button>
   </div>
 </nav>
 
@@ -111,15 +112,15 @@
         <button data-t="names">Names</button>
         <button data-t="super">Superseded</button>
         <button data-t="sort">Sort &amp; copy</button>
-        <div class="g">Kept</div>
-        <button data-t="review">Review<small id="fcKept"></small></button>
+        <div class="g">Accepted</div>
+        <button data-t="review">Accepted rows<small id="fcKept"></small></button>
       </div>
       <div class="qpane" id="qcPane">
         <div class="card qbar">
           <div class="qstep"><span class="qn">1</span><span class="lbl">Folders</span><span class="qfold" id="qcFolders"></span><button class="btn sm" id="qcAdd">Add folder</button><label class="small"><input type="checkbox" id="qcSubs" checked> Subfolders</label></div>
           <div class="qstep"><span class="qn">2</span><span class="lbl">Against</span><button class="btn sm qag" id="qcAg" title="What the folders should hold">The whole MIDP</button></div>
           <div class="qstep"><span class="qn">3</span><span class="lbl">Types</span><span class="qtypes" id="qcTypes"></span><button class="tchip" id="qcRev" aria-pressed="false" title="Check the revision against the MIDP, or ignore it">Check revision</button></div>
-          <span class="sp"></span><button class="btn sm ghost" id="qcSaved">Saved</button><button class="btn sm" id="qcExp">Export</button><button class="btn sm pri" id="qcRun">Check</button>
+          <span class="sp"></span><button class="btn sm ghost" id="qcSaved">Saved checks</button><button class="btn sm" id="qcExp">Export</button><button class="btn sm pri" id="qcRun">Check</button>
         </div>
         <div class="qcards" id="qcCards"></div>
         <div class="qsplit">
@@ -165,9 +166,9 @@
           <div class="row" style="margin-top:8px"><span class="muted small">Revision is ignored</span><span class="sp"></span><button class="btn sm pri" id="fGo">Find</button></div></div></div>
       </div>
       <div>
-        <div class="row" style="margin-bottom:16px"><span class="ro"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>Read only: nothing in these folders can change here</span><span class="sp"></span>
-          <div class="seg" id="fF"><button data-f="all" aria-pressed="true">All revisions</button><button data-f="latest" aria-pressed="false">Latest only</button><button data-f="missing" aria-pressed="false">Not found</button></div>
-          <select id="fType" class="btn sm"><option value="">All types</option></select></div>
+        <div class="row" style="margin-bottom:16px;flex-wrap:nowrap"><span class="ro" title="Read only: nothing in these folders can change here"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><span>Read only: nothing in these folders can change here</span></span><span class="sp"></span>
+          <select id="fType" class="btn sm"><option value="">All types</option></select>
+          <div class="seg" id="fF"><button data-f="all" aria-pressed="true">All revisions</button><button data-f="latest" aria-pressed="false">Latest only</button><button data-f="missing" aria-pressed="false">Not found</button></div></div>
         <div class="sum" id="fSum"></div>
         <div class="card flush"><div class="tbl"><table id="fTab"><thead><tr><th>Drawing</th><th>Revision</th><th>Type</th><th>Folder</th><th>Modified</th><th></th></tr></thead><tbody id="fBody"><tr><td colspan="6" class="empty">Add the folders to look in, read them once, then paste drawing numbers and click Find</td></tr></tbody></table></div>
           <div class="actbar"><span class="cnt" id="fN">0 picked</span><span class="sp"></span><button class="btn sm" data-c="paths">Copy paths</button><button class="btn sm" data-c="folders">Copy folders</button><button class="btn sm" data-c="list">Copy list</button><button class="btn sm" data-c="csv">Save as CSV</button></div></div>

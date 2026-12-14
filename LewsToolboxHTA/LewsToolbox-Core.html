@@ -11,22 +11,22 @@
 :root, [data-theme="slate"] {
   --bg: #121417; --panel: #181b1f; --panel2: #1f2328; --hover: #23282e; --line: rgba(230,236,242,.08); --line2: rgba(230,236,242,.14);
   --text: #e6eaee; --text2: #a9b1ba; --muted: #808a95; --accent: #3a7697; --accent2: #6aa6c6; --acc-text: #ffffff;
-  --ok: #4cc38a; --warn: #d9a24a; --bad: #e5484d; --todo: #6e7782;
+  --ok: #4cc38a; --warn: #d9a24a; --bad: #ef5b60; --todo: #6e7782;
   --glow: rgba(106,166,198,.30); --grid: rgba(230,236,242,.035); --pick: rgba(106,166,198,.14);
   --font: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; --mono: "Cascadia Mono", Consolas, monospace;
   --r: 8px; --rc: 12px; --shadow: 0 12px 32px rgba(0,0,0,.45);
 }
 [data-theme="graphite"] {
   --bg: #000; --panel: #0b0b0c; --panel2: #141415; --hover: #1a1a1b; --line: rgba(255,255,255,.08); --line2: rgba(255,255,255,.15);
-  --text: #f0f0f0; --text2: #a8a8a8; --muted: #858585; --accent: #ededed; --accent2: #ff5a36; --acc-text: #000;
-  --ok: #e8e8e8; --warn: #ff9a3c; --bad: #ff5a36; --todo: #5c5c5c;
-  --glow: rgba(255,90,54,.22); --grid: rgba(255,255,255,.03); --pick: rgba(255,90,54,.13);
+  --text: #f0f0f0; --text2: #a8a8a8; --muted: #858585; --accent: #ededed; --accent2: #f0f0f0; --acc-text: #000;
+  --ok: #5fd08f; --warn: #ff9a3c; --bad: #ff5a36; --todo: #707070;
+  --glow: rgba(255,255,255,.16); --grid: rgba(255,255,255,.03); --pick: rgba(255,255,255,.09);
   --shadow: 0 12px 32px rgba(0,0,0,.8);
 }
 [data-theme="paper"] {
   --bg: #f4f2ed; --panel: #fcfbf8; --panel2: #efece5; --hover: #e9e5dc; --line: rgba(31,27,22,.09); --line2: rgba(31,27,22,.16);
   --text: #1f1b16; --text2: #5e554a; --muted: #7b7266; --accent: #1f4e79; --accent2: #1f4e79; --acc-text: #fff;
-  --ok: #2f7d4f; --warn: #a96400; --bad: #c0352b; --todo: #a19a8f;
+  --ok: #2f7d4f; --warn: #a96400; --bad: #c0352b; --todo: #8a8276;
   --glow: rgba(31,78,121,.16); --grid: rgba(31,78,121,.05); --pick: rgba(31,78,121,.10);
   --shadow: 0 8px 24px rgba(40,34,26,.10);
 }
@@ -39,28 +39,21 @@
 }
 [data-theme="drafting"] {
   --bg: #f2eee5; --panel: #fbf8f2; --panel2: #eee8dc; --hover: #e7e0d2; --line: rgba(60,45,30,.10); --line2: rgba(60,45,30,.19);
-  --text: #2a231b; --text2: #5c5144; --muted: #6c6052; --accent: #b8322a; --accent2: #b8322a; --acc-text: #ffffff;
-  --ok: #2f7a4c; --warn: #965a00; --bad: #8f1d1d; --todo: #a2978a;
-  --glow: rgba(184,50,42,.12); --grid: rgba(60,45,30,.05); --pick: rgba(184,50,42,.09);
+  --text: #2a231b; --text2: #5c5144; --muted: #6c6052; --accent: #1f5f5b; --accent2: #1f5f5b; --acc-text: #ffffff;
+  --ok: #2f7a4c; --warn: #965a00; --bad: #8f1d1d; --todo: #8a7f70;
+  --glow: rgba(31,95,91,.12); --grid: rgba(60,45,30,.05); --pick: rgba(31,95,91,.10);
   --shadow: 0 8px 24px rgba(60,45,30,.12);
-}
-[data-theme="carbon"] {
-  --bg: #141414; --panel: #1b1b1b; --panel2: #232323; --hover: #2a2a2a; --line: rgba(255,255,255,.08); --line2: rgba(255,255,255,.15);
-  --text: #ececec; --text2: #b3b3b3; --muted: #8c8c8c; --accent: #f0a830; --accent2: #f2b24a; --acc-text: #1a1200;
-  --ok: #5cc98d; --warn: #e5803f; --bad: #ef5350; --todo: #6e6e6e;
-  --glow: rgba(240,168,48,.18); --grid: rgba(255,255,255,.03); --pick: rgba(240,168,48,.13);
-  --shadow: 0 12px 32px rgba(0,0,0,.6);
 }
 [data-theme="studio"] {
   --bg: #e8eaed; --panel: #f7f8f9; --panel2: #eceef1; --hover: #e0e3e7; --line: rgba(20,30,45,.10); --line2: rgba(20,30,45,.19);
   --text: #1b2430; --text2: #485363; --muted: #5d6674; --accent: #0f6cbd; --accent2: #0f6cbd; --acc-text: #ffffff;
-  --ok: #2b7a33; --warn: #925d00; --bad: #c42b2b; --todo: #98a1ab;
+  --ok: #2b7a33; --warn: #925d00; --bad: #c42b2b; --todo: #7d8693;
   --glow: rgba(15,108,189,.14); --grid: rgba(20,30,45,.045); --pick: rgba(15,108,189,.11);
   --shadow: 0 8px 24px rgba(20,30,45,.12);
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); font: 14px/20px var(--font); }
-body { display: grid; grid-template-columns: auto 1fr; overflow: hidden; }
+body { display: grid; grid-template-columns: auto 1fr; grid-template-rows: minmax(0, 1fr); height: 100vh; overflow: hidden; }
 button, select, input, textarea { font: inherit; color: inherit; }
 select option { background: var(--panel); color: var(--text); }
 .mono, .num { font-family: var(--mono); font-size: 12px; font-variant-numeric: tabular-nums; }
@@ -78,7 +71,8 @@ select option { background: var(--panel); color: var(--text); }
 .rv.none::before { content: "REV"; } .rv.none b { color: var(--muted); }
 
 /* side menu */
-nav { width: 248px; background: var(--panel); border-right: 1px solid var(--line); display: flex; flex-direction: column; transition: width .2s cubic-bezier(.22,1,.36,1); }
+nav { width: 248px; min-height: 0; overflow-y: auto; overflow-x: hidden; background: var(--panel); border-right: 1px solid var(--line); display: flex; flex-direction: column; transition: width .2s cubic-bezier(.22,1,.36,1); }
+nav > * { flex: none; }
 body.fold nav { width: 64px; }
 .brand { display: flex; align-items: center; gap: 10px; height: 56px; padding: 0 16px; white-space: nowrap; overflow: hidden; border-bottom: 1px solid var(--line); }
 .brand svg { flex: none; width: 20px; height: 20px; color: var(--accent2); }
@@ -96,14 +90,17 @@ body.fold .proj, body.fold .tab span, body.fold .brand b, body.fold .side-foot, 
 .tab[aria-selected="true"] svg { color: var(--accent2); }
 .tab .n { margin-left: auto; font-family: var(--mono); font-size: 11px; color: var(--muted); }
 .tab .n.bad { color: var(--bad); }
-.side-foot { margin-top: auto; padding: 12px 16px 16px; border-top: 1px solid var(--line); font-size: 12px; color: var(--muted); }
-.fresh { display: block; margin: 0 0 12px; padding: 0; border: 0; background: none; color: var(--muted); font-size: 12px; cursor: pointer; }
+.side-foot { margin-top: auto; display: grid; gap: 8px; padding: 12px 16px 16px; border-top: 1px solid var(--line); font-size: 12px; color: var(--muted); }
+.fresh { display: flex; align-items: baseline; gap: 8px; padding: 0; border: 0; background: none; color: var(--text2); font-size: 12px; cursor: pointer; text-align: left; }
 .fresh:hover { color: var(--text); }
-.themes { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin-top: 8px; }
-.themes button { display: flex; align-items: center; gap: 8px; height: 28px; padding: 0 8px; border: 1px solid transparent; border-radius: 6px; background: none; cursor: pointer; font-size: 12px; color: var(--text2); text-align: left; }
-.themes button:hover { background: var(--hover); color: var(--text); }
-.themes button[aria-pressed="true"] { background: var(--panel2); border-color: var(--line2); color: var(--text); }
-.themes .sw { flex: none; width: 16px; height: 16px; border-radius: 4px; background: linear-gradient(135deg, var(--sa) 0 55%, var(--sb) 55%); box-shadow: inset 0 0 0 1px rgba(128,128,128,.45); }
+.fresh .muted { font-size: 11px; }
+.footrow { display: flex; align-items: center; gap: 8px; }
+.footrow .lbl { width: 48px; color: var(--muted); }
+.footrow .seg button { height: 26px; padding: 0 10px; font-size: 12px; }
+.thbtn { justify-self: start; display: inline-flex; align-items: center; gap: 8px; height: 28px; padding: 0 10px; border: 1px solid var(--line2); border-radius: var(--r); background: none; color: var(--text2); font-size: 12px; cursor: pointer; }
+.thbtn:hover { background: var(--hover); color: var(--text); }
+.sw { flex: none; width: 14px; height: 14px; border-radius: 4px; background: linear-gradient(135deg, var(--sa) 0 55%, var(--sb) 55%); box-shadow: inset 0 0 0 1px rgba(128,128,128,.45); }
+.pmenu .mg { padding: 6px 10px 2px; color: var(--muted); font-size: 11px; }
 
 /* main */
 main { position: relative; overflow: hidden; display: flex; flex-direction: column; min-width: 0; }
@@ -184,7 +181,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; cursor: grab; 
 .grouplist .gf { display: flex; gap: 8px; padding: 8px 12px; border-top: 1px solid var(--line); }
 .side { border-left: 1px solid var(--line); background: var(--panel); overflow: auto; padding: 24px; }
 .side .code { color: var(--muted); font-family: var(--mono); font-size: 12px; }
-.side h2 { font-size: 18px; line-height: 24px; margin: 4px 0 12px; font-weight: 500; }
+.side h2 { font-size: 16px; line-height: 22px; margin: 4px 0 12px; font-weight: 500; }
 .tags { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 4px; }
 .timeline { list-style: none; margin: 8px 0 0; padding: 0 0 0 20px; position: relative; }
 .timeline::before { content: ""; position: absolute; left: 4px; top: 6px; bottom: 6px; width: 1px; background: var(--line2); }
@@ -303,17 +300,21 @@ td.old, tr.old td { color: var(--muted); }
 .logs { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
 
 /* dialog */
-.scrim { position: fixed; inset: 0; background: rgba(0,0,0,.45); display: none; place-items: center; z-index: 20; }
+.scrim { position: fixed; inset: 0; background: rgba(0,0,0,.45); display: none; place-items: center; z-index: 55; }
 .scrim.on { display: grid; }
 .dlg { width: min(720px, 92vw); max-height: 86vh; overflow: auto; background: var(--panel); border: 1px solid var(--line2); border-radius: 16px; box-shadow: var(--shadow); padding: 20px 24px; }
 .field { display: grid; gap: 4px; margin-top: 12px; font-size: 12px; color: var(--muted); }
 .field input, .field select, .field textarea { min-height: 32px; padding: 0 10px; border: 1px solid var(--line2); border-radius: var(--r); background: var(--panel2); color: var(--text); font-size: 13px; }
 .field textarea { padding: 8px 10px; }
 .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-.toast { position: fixed; left: 50%; bottom: 24px; transform: translate(-50%, 8px); padding: 8px 16px; border-radius: var(--r); background: var(--panel2); border: 1px solid var(--line2); box-shadow: var(--shadow); opacity: 0; pointer-events: none; transition: opacity .18s, transform .18s cubic-bezier(.22,1,.36,1); font-size: 13px; z-index: 30; display: flex; gap: 12px; align-items: center; }
+.toast { position: fixed; left: 50%; bottom: 64px; transform: translate(-50%, 8px); padding: 8px 16px; border-radius: var(--r); background: var(--panel2); border: 1px solid var(--line2); box-shadow: var(--shadow); opacity: 0; pointer-events: none; transition: opacity .18s, transform .18s cubic-bezier(.22,1,.36,1); font-size: 13px; z-index: 30; display: flex; gap: 12px; align-items: center; }
 .toast.on { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
-@media (prefers-reduced-motion: reduce) { *, *::before { transition: none !important; } }
-@media (max-width: 1280px) { .files { grid-template-columns: 1fr; } .tools { flex-direction: row; flex-wrap: wrap; } .tools .g { display: none; } .col2 { grid-template-columns: 1fr; } }
+/* Motion: Still (side menu) turns off every transition and animation */
+html.still *, html.still *::before, html.still *::after { transition: none !important; animation: none !important; }
+html.still .btn:active { transform: none; }
+input[type=checkbox], input[type=radio] { accent-color: var(--accent2); }
+@media (max-width: 1440px) { .files { grid-template-columns: 1fr; } .tools { flex-direction: row; flex-wrap: wrap; padding: 4px; } .tools .g { display: none; } }
+@media (max-width: 1280px) { .col2 { grid-template-columns: 1fr; } }
 [hidden] { display: none !important; }
 button.proj { display: grid; gap: 2px; text-align: left; width: calc(100% - 24px); cursor: pointer; color: var(--text); font-size: 12px; transition: border-color .15s; }
 button.proj:hover { border-color: var(--line2); }
@@ -368,15 +369,16 @@ tbody tr.pick td.cs:first-child { box-shadow: inset 0 0 0 1px var(--accent2), in
 .mlist .filt input.ctl { width: 280px; }
 .mlist .filt label { display: inline-flex; gap: 6px; align-items: center; }
 .mlist td { white-space: nowrap; max-width: 360px; overflow: hidden; text-overflow: ellipsis; }
-.mlist tr.inmy td:first-child { box-shadow: inset 2px 0 0 var(--ok); }
+.mlist tr.inmy td:first-child::after { content: " \2022"; color: var(--ok); font-size: 14px; }   /* in My list: a small green dot after the number */
 .side ul.links { list-style: none; margin: 8px 0 0; padding: 0; }
 .side ul.links li { display: grid; grid-template-columns: 8px auto minmax(0, 1fr); gap: 8px; align-items: center; min-height: 28px; padding: 2px 6px; border-radius: 6px; cursor: pointer; font-size: 12px; }
 .side ul.links li:hover { background: var(--hover); }
 .side ul.links .why { color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mytray { display: flex; flex-direction: column; min-height: 0; border-left: 1px solid var(--line); background: var(--panel); }
 .mytray ul { list-style: none; margin: 0; padding: 4px; overflow: auto; flex: 1; min-height: 0; }
-.mytray li { display: grid; grid-template-columns: 8px 1fr; gap: 8px; align-items: center; min-height: 30px; padding: 0 8px; border-radius: 6px; font-size: 12px; cursor: pointer; user-select: none; }
-.mytray li > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mytray li { display: grid; grid-template-columns: 8px minmax(0, 1fr); gap: 8px; align-items: center; min-height: 40px; padding: 4px 8px; border-radius: 6px; font-size: 12px; cursor: pointer; user-select: none; }
+.mytray li .two { display: grid; min-width: 0; line-height: 16px; }
+.mytray li .two > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; }
 .mytray li:hover { background: var(--hover); }
 .mytray li.pick { background: var(--pick); box-shadow: inset 2px 0 0 var(--accent2); }
 .mytray li.empty { display: block; padding: 24px 12px; cursor: default; white-space: normal; text-align: center; }
@@ -438,7 +440,7 @@ tbody tr.pick td.cs:first-child { box-shadow: inset 0 0 0 1px var(--accent2), in
 .pgh { display: grid; grid-template-columns: 12px auto minmax(40px, 1fr) auto auto; gap: 8px; align-items: center; min-height: 30px; padding: 0 8px; margin-top: 4px; border-radius: 6px; background: var(--panel2); font-size: 12px; cursor: pointer; user-select: none; }
 .pgh b { font-weight: 600; }
 .pgh .tw { color: var(--muted); }
-.pl2 { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-height: 28px; padding: 2px 8px; border-radius: 6px; font-size: 12px; cursor: pointer; }
+.pl2 { display: grid; grid-template-columns: 8px auto minmax(0, 1fr); align-items: center; gap: 8px; min-height: 28px; padding: 2px 8px; border-radius: 6px; font-size: 12px; cursor: pointer; }
 .pl2:hover { background: var(--hover); }
 .pl2.td .mono { color: var(--muted); }
 .tag { display: inline-flex; align-items: center; gap: 2px; height: 20px; padding: 0 2px 0 6px; border: 1px solid var(--line2); border-radius: 4px; font-size: 11px; color: var(--text2); }
@@ -446,14 +448,36 @@ tbody tr.pick td.cs:first-child { box-shadow: inset 0 0 0 1px var(--accent2), in
 .tag.acc-d { color: var(--muted); text-decoration: line-through; }
 .tag .acc { width: 18px; height: 18px; border: 0; border-radius: 3px; background: none; color: inherit; cursor: pointer; font-size: 11px; line-height: 18px; padding: 0; }
 .tag .acc:hover { background: var(--hover); color: var(--ok); }
+.tag .acc { opacity: 0; } .tag:hover .acc, .tag .acc:focus-visible, .tag.acc-d .acc { opacity: 1; }
+.pl2 .tgs { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; min-width: 0; }
 @media (max-width: 1500px) { .qcards { grid-template-columns: repeat(2, minmax(0, 1fr)); } .qsplit { grid-template-columns: 1fr; } .qsplit .tbl, .qpg { max-height: 60vh; } }
 @media (max-width: 1400px) { .mbody { grid-template-columns: minmax(0, 1fr) 320px; } .mbody.tray { grid-template-columns: minmax(0, 1fr) 300px 260px; } }
 .stage .hint { top: 12px; bottom: auto; }
 #qcTab td { white-space: nowrap; }
-#qcTab td:last-child { max-width: 420px; overflow: hidden; text-overflow: ellipsis; }
+#qcTab td { overflow: hidden; text-overflow: ellipsis; }
+#qcTab td:last-child { font-family: var(--font); }
+/* fixed column widths so nothing is cut without a "…"; the table scrolls sideways when the window is narrow */
+#qcTab { table-layout: fixed; min-width: 860px; }
+#qcTab th:nth-child(1) { width: 230px; } #qcTab th:nth-child(2) { width: 120px; } #qcTab th:nth-child(3) { width: 64px; } #qcTab th:nth-child(4) { width: 88px; } #qcTab th:nth-child(5) { width: 72px; } #qcTab th:nth-child(6) { width: 180px; }
+#mTab { table-layout: fixed; min-width: 1380px; }
+#mTab th:nth-child(1) { width: 250px; } #mTab th:nth-child(2) { width: 72px; } #mTab th:nth-child(4) { width: 200px; } #mTab th:nth-child(5) { width: 72px; } #mTab th:nth-child(6) { width: 96px; } #mTab th:nth-child(7) { width: 96px; } #mTab th:nth-child(8) { width: 112px; } #mTab th:nth-child(9) { width: 120px; } #mTab th:nth-child(10) { width: 72px; }
+.mlist .tbl { overflow-x: auto; }
+#fcTab td.mono, #fcTab td:nth-child(2), #fTab td:nth-child(5) { white-space: nowrap; }
+#iTab td:nth-child(4) { max-width: 260px; }
+#iTab td:nth-child(4) .ren { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* history panel: the four actions in two columns */
+.hbtns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 12px 0 4px; }
+.hbtns .btn { justify-content: center; }
+.ro { min-width: 0; overflow: hidden; }
+.ro svg { flex: none; }
+.ro span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#v-find .seg, #fType { flex: none; }
+/* under 1500px: My list takes the history panel's place */
+@media (max-width: 1500px) { .mbody.tray { grid-template-columns: minmax(0, 1fr) 300px; } .mbody.tray .side { display: none; } }
+/* under 1440px: Folder Check tools become one row of tabs, four cards in one row */
+@media (max-width: 1440px) { .qcards { grid-template-columns: repeat(4, minmax(0, 1fr)); } .qc { padding: 8px 12px; } }
 .ql > span, .ql .num { white-space: nowrap; }
 .ql.ty { grid-template-columns: 40px minmax(40px, 1fr) auto auto; }
-.ql.ty > span:nth-child(5) { grid-column: 2 / -1; }
 </style>
 </head>
 <body>
@@ -470,8 +494,9 @@ tbody tr.pick td.cs:first-child { box-shadow: inset 0 0 0 1px var(--accent2), in
   <button class="tab" data-v="inbox" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 13l3-8h12l3 8v6H3z"/><path d="M3 13h5l1 2h6l1-2h5"/></svg><span>Smart Inbox</span><span class="n" id="nInb"></span></button>
   <div class="nav-g">Record</div>
   <button class="tab" data-v="logs" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M6 4h12v16H6z"/><path d="M9 8h6M9 12h6M9 16h4"/></svg><span>Logs</span></button>
-  <div class="side-foot"><button class="fresh" id="fresh" title="Read the toolbox files again">Read just now</button>Theme
-    <div class="themes" id="themes" role="group" aria-label="Theme"><button data-t="slate" aria-pressed="false" title="Blue-grey, dark"><i class="sw" style="--sa:#181b1f;--sb:#6aa6c6"></i>Slate</button><button data-t="graphite" aria-pressed="false" title="Black, orange line"><i class="sw" style="--sa:#0b0b0c;--sb:#ff5a36"></i>Graphite</button><button data-t="paper" aria-pressed="false" title="Light, ink blue"><i class="sw" style="--sa:#fcfbf8;--sb:#1f4e79"></i>Paper</button><button data-t="blueprint" aria-pressed="false" title="Deep navy, cyan line-work"><i class="sw" style="--sa:#0f2238;--sb:#5cc8e8"></i>Blueprint</button><button data-t="drafting" aria-pressed="false" title="Warm paper, red pencil"><i class="sw" style="--sa:#fbf8f2;--sb:#b8322a"></i>Drafting</button><button data-t="carbon" aria-pressed="false" title="Charcoal, amber"><i class="sw" style="--sa:#1c1c1c;--sb:#f0a830"></i>Carbon</button><button data-t="studio" aria-pressed="false" title="Light grey, blue"><i class="sw" style="--sa:#f7f8f9;--sb:#0f6cbd"></i>Studio</button></div>
+  <div class="side-foot"><button class="fresh" id="fresh" title="Read the toolbox files again">Read again <span class="muted" id="freshAt"></span></button>
+    <div class="footrow"><span class="lbl">Motion</span><div class="seg" id="motion" role="group" aria-label="Motion"><button data-m="on" aria-pressed="true" title="Turning sphere, pulses and smooth changes">On</button><button data-m="still" aria-pressed="false" title="Nothing moves on its own: no turning, pulses or animations">Still</button></div></div>
+    <button class="thbtn" id="themeBtn" title="Change the colours"><i class="sw" id="themeSw"></i>Theme: <span id="themeName">Slate</span> &#9662;</button>
   </div>
 </nav>
 
@@ -570,15 +595,15 @@ tbody tr.pick td.cs:first-child { box-shadow: inset 0 0 0 1px var(--accent2), in
         <button data-t="names">Names</button>
         <button data-t="super">Superseded</button>
         <button data-t="sort">Sort &amp; copy</button>
-        <div class="g">Kept</div>
-        <button data-t="review">Review<small id="fcKept"></small></button>
+        <div class="g">Accepted</div>
+        <button data-t="review">Accepted rows<small id="fcKept"></small></button>
       </div>
       <div class="qpane" id="qcPane">
         <div class="card qbar">
           <div class="qstep"><span class="qn">1</span><span class="lbl">Folders</span><span class="qfold" id="qcFolders"></span><button class="btn sm" id="qcAdd">Add folder</button><label class="small"><input type="checkbox" id="qcSubs" checked> Subfolders</label></div>
           <div class="qstep"><span class="qn">2</span><span class="lbl">Against</span><button class="btn sm qag" id="qcAg" title="What the folders should hold">The whole MIDP</button></div>
           <div class="qstep"><span class="qn">3</span><span class="lbl">Types</span><span class="qtypes" id="qcTypes"></span><button class="tchip" id="qcRev" aria-pressed="false" title="Check the revision against the MIDP, or ignore it">Check revision</button></div>
-          <span class="sp"></span><button class="btn sm ghost" id="qcSaved">Saved</button><button class="btn sm" id="qcExp">Export</button><button class="btn sm pri" id="qcRun">Check</button>
+          <span class="sp"></span><button class="btn sm ghost" id="qcSaved">Saved checks</button><button class="btn sm" id="qcExp">Export</button><button class="btn sm pri" id="qcRun">Check</button>
         </div>
         <div class="qcards" id="qcCards"></div>
         <div class="qsplit">
@@ -624,9 +649,9 @@ tbody tr.pick td.cs:first-child { box-shadow: inset 0 0 0 1px var(--accent2), in
           <div class="row" style="margin-top:8px"><span class="muted small">Revision is ignored</span><span class="sp"></span><button class="btn sm pri" id="fGo">Find</button></div></div></div>
       </div>
       <div>
-        <div class="row" style="margin-bottom:16px"><span class="ro"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>Read only: nothing in these folders can change here</span><span class="sp"></span>
-          <div class="seg" id="fF"><button data-f="all" aria-pressed="true">All revisions</button><button data-f="latest" aria-pressed="false">Latest only</button><button data-f="missing" aria-pressed="false">Not found</button></div>
-          <select id="fType" class="btn sm"><option value="">All types</option></select></div>
+        <div class="row" style="margin-bottom:16px;flex-wrap:nowrap"><span class="ro" title="Read only: nothing in these folders can change here"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><span>Read only: nothing in these folders can change here</span></span><span class="sp"></span>
+          <select id="fType" class="btn sm"><option value="">All types</option></select>
+          <div class="seg" id="fF"><button data-f="all" aria-pressed="true">All revisions</button><button data-f="latest" aria-pressed="false">Latest only</button><button data-f="missing" aria-pressed="false">Not found</button></div></div>
         <div class="sum" id="fSum"></div>
         <div class="card flush"><div class="tbl"><table id="fTab"><thead><tr><th>Drawing</th><th>Revision</th><th>Type</th><th>Folder</th><th>Modified</th><th></th></tr></thead><tbody id="fBody"><tr><td colspan="6" class="empty">Add the folders to look in, read them once, then paste drawing numbers and click Find</td></tr></tbody></table></div>
           <div class="actbar"><span class="cnt" id="fN">0 picked</span><span class="sp"></span><button class="btn sm" data-c="paths">Copy paths</button><button class="btn sm" data-c="folders">Copy folders</button><button class="btn sm" data-c="list">Copy list</button><button class="btn sm" data-c="csv">Save as CSV</button></div></div>
@@ -755,16 +780,19 @@ function workEnd() { $("#working").hidden = true; }
 $("#workStop").onclick = () => { work.stop = true; $("#workSub").textContent = "Stopping"; };
 
 /* ---------- dialog ---------- */
-let dlgDone = null;
-function dialog(title, html, yes = "ok", no = "cancel") {
+let dlgDone = null, dlgCheck = null;
+/* check (optional): called on the yes button; returns a message to keep the dialog open and show it, or "" to close */
+function dialog(title, html, yes = "ok", no = "cancel", check = null) {
+  dlgCheck = check;
   $("#dTitle").textContent = title; $("#dBody").innerHTML = html; $("#dYes").textContent = yes; $("#dNo").textContent = no; $("#dNo").hidden = !no; $("#dYes").hidden = !yes;
   $("#scrim").classList.add("on"); setTimeout(() => { const f = $("#dBody input, #dBody select"); if (f) f.focus(); }, 60);
   return new Promise(res => { dlgDone = res; });
 }
-function closeDlg(v) { $("#scrim").classList.remove("on"); if (dlgDone) { const d = dlgDone; dlgDone = null; d(v); } }
-$("#dYes").onclick = () => closeDlg(true); $("#dNo").onclick = () => closeDlg(false);
+function dlgYes() { if (dlgCheck) { const m = dlgCheck(); if (m) { let e = $("#dErr"); if (!e) { e = document.createElement("p"); e.id = "dErr"; e.className = "small bad-t"; $("#dBody").appendChild(e); } e.textContent = m; const f = $("#dBody input"); if (f) f.focus(); return; } } closeDlg(true); }
+function closeDlg(v) { dlgCheck = null; $("#scrim").classList.remove("on"); if (dlgDone) { const d = dlgDone; dlgDone = null; d(v); } }
+$("#dYes").onclick = dlgYes; $("#dNo").onclick = () => closeDlg(false);
 $("#scrim").addEventListener("pointerdown", e => { if (e.target.id === "scrim") closeDlg(false); });
-$("#dBody").addEventListener("keydown", e => { if (e.key === "Enter" && e.target.tagName === "INPUT") closeDlg(true); });
+$("#dBody").addEventListener("keydown", e => { if (e.key === "Enter" && e.target.tagName === "INPUT") dlgYes(); });
 async function readXlsx(buf) {
   const u8 = new Uint8Array(buf), dv = new DataView(u8.buffer);
   if (u8[0] !== 0x50 || u8[1] !== 0x4b) throw new Error("This is not an .xlsx file. Old .xls files need saving as .xlsx first.");
@@ -993,10 +1021,14 @@ function midpApply(P, list, file) {
 function blankProject(name) { return { name, setup: { sheet: "", num: "", title: "", prefix: "", towerPart: 0 }, rules: [{ find: "Unit Type {n} BR - Type {x} {y}", typo: "{n}BR{x}{y}" }, { find: "Unit Type {n} BR - Type {x}", typo: "{n}BR{x}" }], models: [], drawings: {}, history: [], last: null, changes: {} }; }
 
 async function newProject() {
-  const ok = await dialog("New project", '<div class="field"><span>Project name (number and name)</span><input id="npName"></div><p class="muted small">It is added to the toolbox\'s Drawing Register too.</p>', "Make project");
+  const have = ((S.ix && S.ix.projects) || []).map(p => String(p.name || "").trim().toLowerCase());
+  const why = () => { const n = $("#npName") ? $("#npName").value.trim() : ""; return !n ? "Type a name for the project" : have.includes(n.toLowerCase()) ? "There is already a project called " + n + ". Pick it in the project list, or use another name" : ""; };
+  const ok = await dialog("New project", '<div class="field"><span>Project name (number and name)</span><input id="npName"></div><p class="muted small">It is added to the toolbox\'s Drawing Register too.</p>', "Make project", "cancel", why);
   const name = ok && $("#npName") ? $("#npName").value.trim() : ""; if (!name) return false;
   const id = "p" + Date.now().toString(36);
-  S.ix = await update("register.json", x => { x.projects = x.projects || []; x.projects.push({ id, name }); }, { projects: [], current: "" });
+  let dupe = false;   // checked again on the fresh file, in case the toolbox added it meanwhile
+  S.ix = await update("register.json", x => { x.projects = x.projects || []; if (x.projects.some(p => String(p.name || "").trim().toLowerCase() === name.toLowerCase())) { dupe = true; return false; } x.projects.push({ id, name }); }, { projects: [], current: "" });
+  if (dupe) { toast("There is already a project called " + name); return false; }
   await update(regPath(id), p => { Object.assign(p, blankProject(name)); }, {});
   S.pid = id; await kvSet("pid", id); await loadAll(); diary("register", "New project: " + name); refreshAll(); return true;
 }
@@ -1051,7 +1083,8 @@ async function showMidp(R, file) {
 /* ---------- Memory: every deliverable in the register, as a sphere or a list ----------
    Sphere: groups (MIDP section, tower, typology, model, status) with their drawings around them.
    Connections: faint lines between drawings that share a task or a transmittal; a picked or hovered dot shows its own strongly.
-   Still: no turning, no pulses; the sphere is only drawn again when something changes (drag still turns it).
+   Still (the Motion switch in the side menu, also on the sphere bar): no turning, no pulses, no grow-in;
+   the sphere is only drawn again when something changes (drag still turns it).
    List: every item in a table you can copy from. My list: drawings you collect for one job (kv "mylist:" + project). */
 let items = [], hubs = [], picks = {}, openHub = null, sel = null, anchor = -1, byKey = new Map();
 const cv = $("#cv"), cx = cv.getContext("2d"), DPR = Math.min(devicePixelRatio || 1, 2);
@@ -1133,31 +1166,38 @@ function frame(now) {
       for (const x of focus.list) { const q = proj[x.it.id].p; cx.moveTo(pf.x, pf.y); cx.quadraticCurveTo((pf.x + q.x) / 2 + (W / 2 - (pf.x + q.x) / 2) * .15, (pf.y + q.y) / 2 + (H / 2 - (pf.y + q.y) / 2) * .15, q.x, q.y); }
       cx.stroke(); }
   }
-  if (!still) { const pi = Math.floor(t * .7) % proj.length, pt = (t * .7) % 1, po = proj[pi], ph = hp[po.it.group]; cx.globalAlpha = .9; cx.fillStyle = C["--accent2"]; cx.beginPath(); cx.arc(ph.x + (po.p.x - ph.x) * pt, ph.y + (po.p.y - ph.y) * pt, 2, 0, 6.283); cx.fill(); }
   proj.slice().sort((a, b) => b.p.z - a.p.z).forEach(o => {
-    const it = o.it, r = (1.6 + it.pri * .8) * o.p.f, back = o.p.z > 0, col = C["--" + it.st], dim = focus && focus.list.length && it !== fIt && !focus.ids.has(it.id);
-    cx.globalAlpha = (back ? .3 : 1) * (dim ? .55 : 1); cx.fillStyle = col;
+    const it = o.it, r = (3 + it.pri) * o.p.f, back = o.p.z > 0, col = C["--" + it.st], dim = focus && focus.list.length && it !== fIt && !focus.ids.has(it.id);
+    cx.globalAlpha = (back ? .45 : 1) * (dim ? .55 : 1); cx.fillStyle = col;
     if (it.isModel) { cx.strokeStyle = col; cx.lineWidth = 1.4; cx.beginPath(); cx.rect(o.p.x - r, o.p.y - r, r * 2, r * 2); cx.stroke(); }
     else { cx.beginPath(); cx.arc(o.p.x, o.p.y, r, 0, 6.283); cx.fill(); }
     if (it.st === "bad" && !back && !still) { const w = (t * .8 + it.id * .1) % 1; cx.globalAlpha = (1 - w) * .6; cx.strokeStyle = col; cx.lineWidth = 1; cx.beginPath(); cx.arc(o.p.x, o.p.y, r + w * 10, 0, 6.283); cx.stroke(); }
     if (it.fresh && !back) { cx.globalAlpha = dim ? .3 : .9; cx.strokeStyle = C["--accent2"]; cx.lineWidth = 1; cx.beginPath(); cx.arc(o.p.x, o.p.y, r + 3, 0, 6.283); cx.stroke(); }
-    if (picks[it.key] || it === sel || it === hoverDot) { cx.globalAlpha = 1; cx.strokeStyle = C["--text"]; cx.lineWidth = 1.5; cx.beginPath(); cx.arc(o.p.x, o.p.y, r + 4 + (still ? 0 : Math.sin(t * 4)), 0, 6.283); cx.stroke(); }
+    if (picks[it.key] || it === sel || it === hoverDot) { cx.globalAlpha = 1; cx.strokeStyle = C["--text"]; cx.lineWidth = 1.5; cx.beginPath(); cx.arc(o.p.x, o.p.y, r + 4, 0, 6.283); cx.stroke(); }
   });
   cx.font = "500 12px " + C["--font"];
+  /* group labels: the front ones are placed first and win; a label that would sit on one already placed moves down 26px (up to 3 times), else it is hidden */
+  const placed = [], hit = (a, b) => a.x < b.x + b.w + 4 && b.x < a.x + a.w + 4 && a.y < b.y + b.h + 2 && b.y < a.y + a.h + 2;
+  for (const o of hubProj.slice().sort((a, b) => a.p.z - b.p.z)) {
+    const txt = o.h.name + "  " + o.h.items.length, w = cx.measureText(txt).width + 22, lx = Math.max(w / 2 + 4, Math.min(W - w / 2 - 4, o.p.x));
+    let box = { x: lx - w / 2, y: o.p.y - 30, w, h: 22 }, n = 0;
+    while (placed.some(b => hit(box, b)) && n < 3) { box = Object.assign({}, box, { y: box.y + 26 }); n++; }
+    o.box = placed.some(b => hit(box, b)) && !(hoverHub === o.h || openHub === o.h) ? null : box; o.txt = txt; o.lx = lx; if (o.box) placed.push(box);
+  }
   for (const o of hubProj) {
-    const back = o.p.z > .2, txt = o.h.name + "  " + o.h.items.length, w = cx.measureText(txt).width + 22, on = hoverHub === o.h || openHub === o.h;
-    const lx = Math.max(w / 2 + 4, Math.min(W - w / 2 - 4, o.p.x));
-    o.box = { x: lx - w / 2, y: o.p.y - 30, w, h: 22 };
+    const back = o.p.z > .2, on = hoverHub === o.h || openHub === o.h;
+    if (!o.box) { cx.globalAlpha = back ? .35 : 1; cx.fillStyle = C["--accent2"]; cx.beginPath(); cx.arc(o.p.x, o.p.y, 3, 0, 6.283); cx.fill(); continue; }
+    const w = o.box.w, lx = o.lx, txt = o.txt;
     cx.globalAlpha = back ? .35 : 1; cx.fillStyle = C["--panel"]; cx.strokeStyle = on ? C["--accent2"] : C["--line2"]; cx.lineWidth = 1;
     cx.beginPath(); cx.roundRect(o.box.x, o.box.y, w, 22, 11); cx.fill(); cx.stroke();
-    cx.fillStyle = on ? C["--accent2"] : C["--text"]; cx.textAlign = "center"; cx.textBaseline = "middle"; cx.fillText(txt, lx, o.p.y - 19);
+    cx.fillStyle = on ? C["--accent2"] : C["--text"]; cx.textAlign = "center"; cx.textBaseline = "middle"; cx.fillText(txt, lx, o.box.y + 11);
     cx.fillStyle = C["--accent2"]; cx.beginPath(); cx.arc(o.p.x, o.p.y, 3, 0, 6.283); cx.fill();
   }
   cx.globalAlpha = 1;
   if (openHub) placeList();
 }
 function hitHub(x, y) { for (let i = hubProj.length - 1; i >= 0; i--) { const b = hubProj[i].box; if (b && hubProj[i].p.z < .2 && x > b.x && x < b.x + b.w && y > b.y && y < b.y + b.h) return hubProj[i].h; } return null; }
-function hitDot(x, y) { let best = null, d = 12; for (const o of proj) { if (o.p.z > .1) continue; const dd = Math.hypot(o.p.x - x, o.p.y - y); if (dd < d) { d = dd; best = o.it; } } return best; }
+function hitDot(x, y) { let best = null, d = 14; for (const o of proj) { if (o.p.z > .1) continue; const dd = Math.hypot(o.p.x - x, o.p.y - y); if (dd < d) { d = dd; best = o.it; } } return best; }
 cv.onpointerdown = e => { drag = { x: e.clientX, y: e.clientY, ry: rotY, rx: rotX, moved: false }; cv.setPointerCapture(e.pointerId); };
 cv.onpointermove = e => { const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
   if (drag) { const dx = e.clientX - drag.x, dy = e.clientY - drag.y; if (Math.abs(dx) + Math.abs(dy) > 4) drag.moved = true; rotY = drag.ry + dx * .006; rotX = Math.max(-1.2, Math.min(1.2, drag.rx + dy * .006)); redraw(); return; }
@@ -1180,7 +1220,7 @@ function pickUI() { let n = 0; $$("#glList li").forEach(li => { const it = openH
 $("#glList").onclick = e => { const li = e.target.closest("li"); if (!li) return; const i = +li.dataset.i, it = openHub.items[i];
   if (e.shiftKey && anchor >= 0) { for (let k = Math.min(anchor, i); k <= Math.max(anchor, i); k++) picks[openHub.items[k].key] = 1; }
   else if (e.ctrlKey || e.metaKey) { picks[it.key] ? delete picks[it.key] : picks[it.key] = 1; anchor = i; }
-  else { picks = {}; picks[it.key] = 1; anchor = i; showHistory(it, true); }
+  else { picks = {}; picks[it.key] = 1; anchor = i; showHistory(it, true, true); }
   pickUI(); };
 $("#glClose").onclick = hideList;
 const glPicked = () => { const p = openHub ? openHub.items.filter(i => picks[i.key]) : []; return p.length ? p : openHub ? openHub.items : []; };
@@ -1189,15 +1229,18 @@ $("#glAdd").onclick = () => myAdd(glPicked().filter(i => !i.isModel).map(i => i.
 $("#gby").onchange = () => { kvSet("gby", $("#gby").value); hideList(); buildSphere(); };
 $("#mFind").addEventListener("change", () => { const v = splitNo($("#mFind").value).key; if (!v) return; const it = byKey.get(v) || items.find(i => i.key.includes(v)); $("#mFind").value = ""; if (it) { if (mView === "sphere") face(it); showHistory(it); } else toast("Not in this project's register."); });
 
-/* ---------- the history panel ---------- */
-function showHistory(it, keep) {
-  sel = it; if (!keep) hideList(); redraw();
+/* ---------- the history panel ----------
+   Under 1500px wide My list takes the history panel's place: asking for a history there closes My list
+   (soft = a pick in a list, which only updates the panel behind it). */
+const narrow = () => matchMedia("(max-width: 1500px)").matches;
+function showHistory(it, keep, soft) {
+  sel = it; if (!keep) hideList(); if (!soft && myOpen && narrow()) myShow(false); redraw();
   const side = $("#side");
   const tags = '<div class="tags"><span class="chip"><span class="dot ' + it.st + '"></span>' + ST_NAME[it.st] + "</span>" + (it.rev ? rv(it.rev) : "") + (it.tower ? '<span class="chip">' + esc(it.tower) + "</span>" : "") + (it.typo ? '<span class="chip">' + esc(it.typo) + "</span>" : "") + (it.model ? '<span class="chip">model ' + esc(it.model) + "</span>" : "") + '<span class="chip">' + esc(it.cat) + "</span></div>";
   if (it.isModel) { side.innerHTML = '<div class="code mono">' + esc(it.num) + "</div><h2>" + esc(it.title) + "</h2>" + tags + '<p class="muted">Models are kept for the Tower / Typology / Model look-up, but have no history.</p>'; return; }
   const ev = historyOf(it.key), cn = linksOf(it.key), inMy = MY.includes(it.key);
   side.innerHTML = '<div class="code mono">' + esc(it.num) + "</div><h2>" + esc(it.title) + "</h2>" + tags +
-    '<div class="row" style="margin:12px 0 4px"><button class="btn sm pri" id="hNew">New task</button><button class="btn sm" id="hChk">Check output</button><button class="btn sm" id="hMy"' + (inMy ? " disabled" : "") + ">" + (inMy ? "In my list" : "Add to my list") + '</button><button class="btn sm ghost" id="hCopy">Copy number</button></div>' +
+    '<div class="hbtns"><button class="btn sm pri" id="hNew">New task</button><button class="btn sm" id="hChk">Check output</button><button class="btn sm" id="hMy"' + (inMy ? " disabled" : "") + ">" + (inMy ? "In my list" : "Add to my list") + '</button><button class="btn sm ghost" id="hCopy">Copy number</button></div>' +
     "<h3>History</h3>" + (ev.length ? '<ul class="timeline">' + ev.map(e => '<li style="--ev:var(' + e.c + ')"><span class="when">' + esc(e.at ? niceD(e.at) + (e.at.length > 10 ? e.at.slice(10) : "") : "") + "</span><b>" + e.t + '</b><span class="what">' + e.w + "</span></li>").join("") + "</ul>" : '<p class="muted">Nothing yet.</p>') +
     (cn.length ? '<h3>Connected to <span class="muted">' + cn.length + '</span></h3><ul class="links">' + cn.slice(0, 40).map(x => '<li data-ck="' + esc(x.it.key) + '" title="Show its history"><span class="dot ' + x.it.st + '"></span><span class="mono">' + esc(x.it.num) + '</span><span class="why">' + esc(x.it.title) + " &middot; same " + esc(x.why.join(", ")) + "</span></li>").join("") + "</ul>" + (cn.length > 40 ? '<p class="muted small">and ' + (cn.length - 40) + " more</p>" : "") : "");
   $("#hNew").onclick = () => newTask([it], it.num);
@@ -1243,7 +1286,7 @@ $("#mSeg").onclick = e => { const b = e.target.closest("button"); if (b) setMVie
 /* ---------- still and connections ---------- */
 function setStill(v) { still = !!v; $("#mStill").setAttribute("aria-pressed", still); redraw(); }
 function setLinks(v) { showLinks = !!v; $("#mLinks").setAttribute("aria-pressed", showLinks); $$(".legend .ln-link").forEach(x => x.parentElement.hidden = !showLinks); redraw(); }
-$("#mStill").onclick = () => { setStill(!still); kvSet("still", still); };
+$("#mStill").onclick = () => setMotion(!still, true);   // the same switch as Motion in the side menu
 $("#mLinks").onclick = () => { setLinks(!showLinks); kvSet("links", showLinks); };
 
 /* ---------- My list: drawings collected for one job, kept per project ---------- */
@@ -1258,7 +1301,7 @@ function myItems() { return MY.map(k => byKey.get(k) || { key: k, num: (S.P && S
 function myRender() {
   $("#myN").textContent = MY.length || ""; $("#myCnt").textContent = MY.length + " drawing" + (MY.length === 1 ? "" : "s");
   if (!myOpen) return;
-  $("#myList").innerHTML = MY.length ? myItems().map((it, i) => '<li data-i="' + i + '"' + (myPick[it.key] ? ' class="pick"' : "") + '><span class="dot ' + it.st + '"></span><span><span class="mono">' + esc(it.num) + '</span> <span class="' + (it.gone ? "muted" : "") + '">' + esc(it.title) + "</span></span></li>").join("") : '<li class="empty muted">Empty. Add drawings from a group list, the list view or a drawing\'s history</li>';
+  $("#myList").innerHTML = MY.length ? myItems().map((it, i) => '<li data-i="' + i + '"' + (myPick[it.key] ? ' class="pick"' : "") + ' title="' + esc(it.num + "\n" + it.title) + '"><span class="dot ' + it.st + '"></span><span class="two"><span class="mono">' + esc(it.num) + '</span><span class="muted">' + esc(it.title) + "</span></span></li>").join("") : '<li class="empty muted">Empty. Add drawings from a group list, the list view or a drawing\'s history</li>';
 }
 function myPickUI() { $$("#myList li[data-i]").forEach(li => li.classList.toggle("pick", !!myPick[MY[+li.dataset.i]])); const n = Object.keys(myPick).length; $("#myCnt").textContent = (n ? n + " picked of " : "") + MY.length + " drawing" + (MY.length === 1 ? "" : "s"); }
 function myShow(on) { myOpen = !!on; $("#myTray").hidden = !myOpen; $(".mbody").classList.toggle("tray", myOpen); $("#myBtn").setAttribute("aria-pressed", myOpen); kvSet("myOpen", myOpen); myRender(); if (mView === "sphere") setTimeout(size, 20); }
@@ -1269,7 +1312,7 @@ addEventListener("pointerdown", e => { if (!e.target.closest || !e.target.closes
 $("#myList").onclick = e => { const li = e.target.closest("li[data-i]"); if (!li) return; const i = +li.dataset.i, k = MY[i];
   if (e.shiftKey && myAnchor >= 0) { for (let j = Math.min(myAnchor, i); j <= Math.max(myAnchor, i); j++) myPick[MY[j]] = 1; }
   else if (e.ctrlKey || e.metaKey) { myPick[k] ? delete myPick[k] : myPick[k] = 1; myAnchor = i; }
-  else { const only = myPick[k] && Object.keys(myPick).length === 1; myPick = {}; if (!only) myPick[k] = 1; myAnchor = i; const it = byKey.get(k); if (it && !only) showHistory(it, true); }
+  else { const only = myPick[k] && Object.keys(myPick).length === 1; myPick = {}; if (!only) myPick[k] = 1; myAnchor = i; const it = byKey.get(k); if (it && !only && !narrow()) showHistory(it, true, true); }
   myPickUI(); };
 const myPicked = () => { const p = MY.filter(k => myPick[k]); return p.length ? p : MY.slice(); };
 $("#myTask").onclick = () => { if (!MY.length) { toast("My list is empty"); return; } newTask(myItems().filter(i => myPicked().includes(i.key) && !i.gone), "My list"); };
@@ -1290,8 +1333,8 @@ $("#mySet").onclick = async () => {
 };
 async function initMemory() {
   $("#gby").value = (await kvGet("gby")) || "cat";
-  const st = await kvGet("still"), ln = await kvGet("links");
-  setStill(st == null ? calm : st); setLinks(ln == null ? true : ln);
+  const mo = await kvGet("motion"), st = await kvGet("still"), ln = await kvGet("links");
+  setMotion(mo ? mo === "still" : st == null ? calm : !!st, false); setLinks(ln == null ? true : ln);
   setMView((await kvGet("mview")) || "sphere"); myShow(!!(await kvGet("myOpen")));
 }
 addEventListener("resize", () => { size(); colours(); });
@@ -1647,24 +1690,33 @@ const fmtMod = t => { const d = new Date(t); return d.toLocaleDateString("en-GB"
    Drag over cells (any direction) = a block; click a heading = the whole column; Shift extends;
    Ctrl + click or drag adds another block; Ctrl+A = everything; Esc = nothing; Ctrl+C copies (tabs, for Excel).
    Right-click a heading = show / hide columns; drag a heading's right edge = its width (both remembered).
-   The rows a block touches are the "picked" rows the buttons work on. Only classes change: still view. */
+   The rows a block touches are the "picked" rows the buttons work on. Only classes change: still view.
+   A plain click (or Ctrl+click, Shift+click from it, Ctrl+A) picks whole rows: no cell box. The cell box shows only
+   after a drag to a second cell or a heading click. Copy: a row picked whole gives all its shown cells; scattered
+   blocks give one grid (the columns of all blocks), with a blank where that row's cell was not picked. */
 let GRID_ON = null;   // the table Ctrl+C / Ctrl+A / Esc go to
-function popMenu(x, y, list) {
+/* a small menu at x, y (up = its bottom at y). Measured while shown but invisible, then kept 8px inside the window; long menus scroll */
+function popMenu(x, y, list, up) {
   let m = $("#pmenu"); if (!m) { m = document.createElement("div"); m.id = "pmenu"; m.className = "pmenu"; document.body.appendChild(m); }
-  m.innerHTML = list.map((it, i) => it === "-" ? "<hr>" : '<button data-i="' + i + '"' + (it.on ? ' class="on"' : "") + ">" + it.label + "</button>").join("");
-  m.style.left = Math.min(x, innerWidth - 260) + "px"; m.style.top = Math.min(y, innerHeight - m.offsetHeight - 8 || y) + "px"; m.hidden = false;
+  m.innerHTML = list.map((it, i) => it === "-" ? "<hr>" : it.head ? '<div class="mg">' + esc(it.head) + "</div>" : '<button data-i="' + i + '"' + (it.on ? ' class="on"' : "") + (it.attr ? " " + it.attr : "") + ">" + it.label + "</button>").join("");
+  m.style.maxHeight = (innerHeight - 16) + "px"; m.style.visibility = "hidden"; m.style.left = "0px"; m.style.top = "0px"; m.hidden = false;
+  const w = m.offsetWidth, h = m.offsetHeight, M = 8;
+  m.style.left = Math.max(M, Math.min(x, innerWidth - w - M)) + "px";
+  m.style.top = Math.max(M, Math.min(up ? y - h - 4 : y, innerHeight - h - M)) + "px"; m.style.visibility = "";
   m.onclick = e => { const b = e.target.closest("button"); if (!b) return; const it = list[+b.dataset.i]; if (!it.keep) m.hidden = true; it.fn(); };
   setTimeout(() => addEventListener("pointerdown", function off(e) { if (!m.contains(e.target)) { m.hidden = true; removeEventListener("pointerdown", off, true); } }, true), 0);
 }
 function gridPicker(table, opt = {}) {
   const id = opt.id || table.id, tbody = table.tBodies[0], thead = table.tHead;
-  let B = [], drag = false, hide = {}, widths = {};
+  let B = [], drag = false, hide = {}, widths = {}, auto = {};
   const rows = () => [...tbody.querySelectorAll("tr[data-i]")];
   const ncols = () => (thead && thead.rows[0] ? thead.rows[0].cells.length : 0);
-  const vis = () => { const o = []; for (let c = 0; c < ncols(); c++) if (!hide[c]) o.push(c); return o; };
+  const isHid = c => hide[c] != null ? !!hide[c] : !!auto[c];   // hidden by Lew, else hidden because empty
+  const vis = () => { const o = []; for (let c = 0; c < ncols(); c++) if (!isHid(c)) o.push(c); return o; };
   function style() {
     let s = $("#gs-" + id); if (!s) { s = document.createElement("style"); s.id = "gs-" + id; document.head.appendChild(s); }
-    s.textContent = Object.keys(hide).filter(c => hide[c]).map(c => "#" + table.id + " tr > :nth-child(" + (+c + 1) + "){display:none}").join("");
+    const H = []; for (let c = 0; c < ncols(); c++) if (isHid(c)) H.push(c);
+    s.textContent = H.map(c => "#" + table.id + " tr > :nth-child(" + (+c + 1) + "){display:none}").join("");
     const ths = thead && thead.rows[0] ? [...thead.rows[0].cells] : [];
     ths.forEach((th, c) => { th.style.width = widths[c] ? widths[c] + "px" : ""; if (!th.querySelector(".crz")) th.insertAdjacentHTML("beforeend", '<span class="crz" data-crz="' + c + '"></span>'); });
     table.classList.toggle("fixed", Object.keys(widths).length > 0);
@@ -1672,19 +1724,20 @@ function gridPicker(table, opt = {}) {
   (async () => { const s = (await kvGet("grid:" + id)) || {}; hide = s.hide || {}; widths = s.widths || {}; style(); })();
   const keep = () => kvSet("grid:" + id, { hide, widths });
   function cellOf(t) { const td = t.closest && t.closest("td"); const tr = td && td.closest("tr[data-i]"); if (!tr || !tbody.contains(tr)) return null; return { r: rows().indexOf(tr), c: td.cellIndex }; }
+  const inR = (b, r) => r >= Math.min(b.r0, b.r1) && r <= Math.max(b.r0, b.r1), inC = (b, c) => c >= Math.min(b.c0, b.c1) && c <= Math.max(b.c0, b.c1);
   function paint() {
-    const R = rows(), on = new Set();
-    R.forEach((tr, r) => { let any = false; [...tr.cells].forEach((td, c) => { const hit = B.some(b => r >= Math.min(b.r0, b.r1) && r <= Math.max(b.r0, b.r1) && c >= Math.min(b.c0, b.c1) && c <= Math.max(b.c0, b.c1)); td.classList.toggle("cs", hit); if (hit) any = true; }); tr.classList.toggle("pick", any); if (any) on.add(r); });
+    rows().forEach((tr, r) => { const on = B.filter(b => inR(b, r)); tr.classList.toggle("pick", on.length > 0); const cells = on.filter(b => !b.row);
+      [...tr.cells].forEach((td, c) => td.classList.toggle("cs", cells.some(b => inC(b, c)))); });
     if (opt.onChange) opt.onChange();
   }
   tbody.addEventListener("mousedown", e => {
     if (e.button !== 0 || e.target.closest("button,input,select,a,textarea")) return; const p = cellOf(e.target); if (!p) return; GRID_ON = api;
     if (e.shiftKey && B.length) { const b = B[B.length - 1]; b.r1 = p.r; b.c1 = p.c; }
-    else if (e.ctrlKey || e.metaKey) B.push({ r0: p.r, c0: p.c, r1: p.r, c1: p.c });
-    else { const b = B.length === 1 ? B[0] : null; if (b && b.r0 === p.r && b.r1 === p.r && b.c0 === p.c && b.c1 === p.c && !opt.keepOne) { B = []; paint(); return; } B = [{ r0: p.r, c0: p.c, r1: p.r, c1: p.c }]; }
+    else if (e.ctrlKey || e.metaKey) B.push({ r0: p.r, c0: p.c, r1: p.r, c1: p.c, row: true });
+    else { const b = B.length === 1 ? B[0] : null; if (b && b.row && b.r0 === p.r && b.r1 === p.r && !opt.keepOne) { B = []; paint(); return; } B = [{ r0: p.r, c0: p.c, r1: p.r, c1: p.c, row: true }]; }
     drag = true; paint(); e.preventDefault();
   });
-  tbody.addEventListener("mouseover", e => { if (!drag || !B.length) return; if (e.buttons === 0) { drag = false; return; } const p = cellOf(e.target); if (!p) return; const b = B[B.length - 1]; if (b.r1 !== p.r || b.c1 !== p.c) { b.r1 = p.r; b.c1 = p.c; paint(); } });
+  tbody.addEventListener("mouseover", e => { if (!drag || !B.length) return; if (e.buttons === 0) { drag = false; return; } const p = cellOf(e.target); if (!p) return; const b = B[B.length - 1]; if (b.r1 !== p.r || b.c1 !== p.c) { b.r1 = p.r; b.c1 = p.c; b.row = false; paint(); } });
   addEventListener("mouseup", () => { drag = false; });
   if (thead) {
     let rz = null;
@@ -1692,7 +1745,7 @@ function gridPicker(table, opt = {}) {
       const z = e.target.closest("[data-crz]"); const th = e.target.closest("th"); if (!th) return; GRID_ON = api;
       if (z) { rz = { c: +z.dataset.crz, x: e.clientX, w: th.offsetWidth }; e.preventDefault(); return; }
       if (e.button !== 0) return; const c = th.cellIndex, n = rows().length - 1; if (n < 0) return;
-      if (e.shiftKey && B.length) B[B.length - 1].c1 = c; else if (e.ctrlKey || e.metaKey) B.push({ r0: 0, r1: n, c0: c, c1: c }); else B = [{ r0: 0, r1: n, c0: c, c1: c }];
+      if (e.shiftKey && B.length) { const b = B[B.length - 1]; b.c1 = c; b.row = false; } else if (e.ctrlKey || e.metaKey) B.push({ r0: 0, r1: n, c0: c, c1: c }); else B = [{ r0: 0, r1: n, c0: c, c1: c }];
       paint(); e.preventDefault();
     });
     addEventListener("mousemove", e => { if (!rz) return; if (e.buttons === 0) { rz = null; keep(); return; } widths[rz.c] = Math.max(40, rz.w + e.clientX - rz.x); style(); });
@@ -1700,26 +1753,29 @@ function gridPicker(table, opt = {}) {
     thead.addEventListener("dblclick", e => { if (e.target.closest("[data-crz]")) { widths = {}; style(); keep(); } });
     thead.addEventListener("contextmenu", e => { e.preventDefault(); colMenu(e.clientX, e.clientY); });
   }
-  tbody.addEventListener("contextmenu", e => { const p = cellOf(e.target); if (!p) return; e.preventDefault(); if (!B.some(b => p.r >= Math.min(b.r0, b.r1) && p.r <= Math.max(b.r0, b.r1))) { B = [{ r0: p.r, c0: p.c, r1: p.r, c1: p.c }]; paint(); }
+  tbody.addEventListener("contextmenu", e => { const p = cellOf(e.target); if (!p) return; e.preventDefault(); if (!B.some(b => inR(b, p.r))) { B = [{ r0: p.r, c0: p.c, r1: p.r, c1: p.c, row: true }]; paint(); }
     popMenu(e.clientX, e.clientY, [{ label: "Copy <span class=\"kc\">Ctrl</span> <span class=\"kc\">C</span>", fn: () => api.copy() }, { label: "Copy whole rows", fn: () => api.copy(true) }, { label: "Copy with headings", fn: () => api.copy(true, true) }, "-", { label: "Show / hide columns", fn: () => colMenu(e.clientX, e.clientY) }].concat(opt.menu ? opt.menu(api) : [])); });
   function colMenu(x, y) {
     const names = thead ? [...thead.rows[0].cells].map(th => th.textContent.trim() || "(no name)") : [];
-    popMenu(x, y, names.map((n, c) => ({ label: (hide[c] ? "&#9744; " : "&#9745; ") + esc(n), keep: true, fn: () => { if (!hide[c] && vis().length < 2) { toast("Keep at least one column"); return; } if (hide[c]) delete hide[c]; else hide[c] = 1; style(); keep(); colMenu(x, y); } }))
-      .concat(["-", { label: "Show all and reset the widths", fn: () => { hide = {}; widths = {}; style(); keep(); } }]));
+    popMenu(x, y, names.map((n, c) => ({ label: (isHid(c) ? "&#9744; " : "&#9745; ") + esc(n), keep: true, fn: () => { const h = isHid(c); if (!h && vis().length < 2) { toast("Keep at least one column"); return; } hide[c] = h ? 0 : 1; style(); keep(); colMenu(x, y); } }))
+      .concat(["-", { label: "Show all and reset the widths", fn: () => { hide = {}; for (let c = 0; c < ncols(); c++) hide[c] = 0; widths = {}; style(); keep(); } }]));
   }
   const cellText = td => (td ? td.innerText : "").replace(/\s+/g, " ").trim();
   const api = {
     table,
     picked() { const R = rows(), o = []; R.forEach((tr, r) => { if (tr.classList.contains("pick")) o.push(+tr.dataset.i); }); return o; },
-    all() { const n = rows().length; B = n ? [{ r0: 0, r1: n - 1, c0: 0, c1: ncols() - 1 }] : []; GRID_ON = api; paint(); },
+    all() { const n = rows().length; B = n ? [{ r0: 0, r1: n - 1, c0: 0, c1: ncols() - 1, row: true }] : []; GRID_ON = api; paint(); },
+    /* columns hidden because they are empty (until Lew shows or hides them himself) */
+    autoHide(cols) { const a = {}; cols.forEach(c => a[c] = 1); if (JSON.stringify(a) === JSON.stringify(auto)) return; auto = a; style(); },
     none() { B = []; paint(); },
     reset() { B = []; style(); if (opt.onChange) opt.onChange(); },
     has: () => B.length > 0,
     copy(whole, heads) {
       if (!B.length) { toast("Pick cells first: drag over them, or click a heading"); return; }
-      const R = rows(), rs = [...new Set(B.flatMap(b => { const o = []; for (let r = Math.min(b.r0, b.r1); r <= Math.max(b.r0, b.r1); r++) o.push(r); return o; }))].sort((a, b) => a - b);
-      let cs = whole ? vis() : vis().filter(c => B.some(b => c >= Math.min(b.c0, b.c1) && c <= Math.max(b.c0, b.c1)));
-      const lines = rs.map(r => cs.map(c => cellText(R[r] && R[r].cells[c])).join("\t"));
+      const R = rows(), V = vis(), rs = [...new Set(B.flatMap(b => { const o = []; for (let r = Math.min(b.r0, b.r1); r <= Math.max(b.r0, b.r1); r++) o.push(r); return o; }))].sort((a, b) => a - b);
+      const own = r => { const on = B.filter(b => inR(b, r)); return whole || on.some(b => b.row) ? V : V.filter(c => on.some(b => inC(b, c))); };
+      const cs = V.filter(c => rs.some(r => own(r).includes(c)));
+      const lines = rs.map(r => { const o = own(r); return cs.map(c => o.includes(c) ? cellText(R[r] && R[r].cells[c]) : "").join("\t"); });
       if (heads && thead) lines.unshift(cs.map(c => cellText(thead.rows[0].cells[c])).join("\t"));
       navigator.clipboard.writeText(lines.join("\r\n")).then(() => toast("Copied " + rs.length + " line" + (rs.length === 1 ? "" : "s") + (cs.length > 1 ? ", " + cs.length + " columns" : "")), () => toast("Couldn't copy"));
     }
@@ -1836,14 +1892,14 @@ function qcLine(q, cls, html) { return '<div class="ql' + (QC.SEL === q ? " on" 
 function qcNdw() { return Object.keys(QC.M ? QC.M.byK : {}).length; }
 function qcDraw() {
   qcBar(); const o = QC.M;
-  if (!o) { $("#qcCards").innerHTML = '<div class="card qempty"><b>Quick check</b><p class="muted">Add the folder(s), pick what they should hold and the file types, then Check. You get: drawing numbers against the MIDP, how many of each file type, duplicates, and names. Then copy what you need, or fix it.</p></div>'; $("#qcBody").innerHTML = ""; $("#qcPg").innerHTML = ""; $("#qcPgF").textContent = ""; $("#qcLH").textContent = "In the folder"; qcGrid.reset(); return; }
+  if (!o) { $("#qcCards").innerHTML = '<div class="card qempty"><b>' + (QC.cfg.dirs.length ? "Quick check" : "Add a folder, then Check") + '</b><p class="muted">Add the folder(s), pick what they should hold and the file types, then Check. You get: drawing numbers against the MIDP, how many of each file type, duplicates, and names. Then copy what you need, or fix it.</p></div>'; $("#qcBody").innerHTML = '<tr><td colspan="7" class="empty">' + (QC.cfg.dirs.length ? "Click Check" : "Add a folder, then Check") + "</td></tr>"; $("#qcPg").innerHTML = '<div class="empty">' + (QC.cfg.dirs.length ? "Click Check to see the list here" : "Add a folder, then Check") + "</div>"; $("#qcPgF").textContent = ""; $("#qcRT").textContent = ""; $("#qcN").textContent = ""; $("#nChk").textContent = ""; $("#qcLH").textContent = "In the folder"; qcGrid.reset(); return; }
   const n = o.order.length, ag = QC.cfg.against.kind === "folder" ? "" : QC.cfg.against.kind === "midp" ? " against the MIDP" : " against the list", h = [];
   h.push('<div class="qc"><h4>Drawing numbers' + ag + '</h4><div class="big' + (o.ok.length === n && !o.notList.length ? " ok" : "") + '" data-q="num">' + o.ok.length + ' <span class="muted">of ' + n + " fine</span></div>" + qcLine("all", "", "All " + qcNdw() + " drawings in the folder") +
     (o.miss.length ? qcLine("miss", "bad", o.miss.length + " missing") : "") + (o.notList.length ? qcLine("notlist", "bad", o.notList.length + " not on the list") : "") +
-    (QC.cfg.ignoreRev ? '<div class="muted small">Revision ignored</div>' : o.rev.length ? qcLine("rev", "warn", o.rev.length + " revision not as the MIDP") : '<div class="small ok-t">Revisions as the MIDP</div>') + "</div>");
-  h.push('<div class="qc"><h4>File types, drawings that have each</h4>' + (o.tys.map(t => { const c = o.types[t], xf = c.files - c.dw; return '<div class="ql ty' + (QC.SEL === "t:" + t ? " on" : "") + '" data-q="t:' + esc(t) + '"><b class="mono">' + esc(t.toUpperCase()) + "</b>" + pbar(c.dw, c.exp) + '<span class="num">' + c.dw + "/" + c.exp + "</span>" + (c.exp - c.dw ? '<span class="bad-t small">' + (c.exp - c.dw) + " without</span>" : '<span class="ok-t small">all</span>') + (xf > 0 ? '<span class="warn-t small">+' + xf + " extra</span>" : "") + "</div>"; }).join("") || '<div class="muted small">No file types picked</div>') + (o.other ? qcLine("other", "warn", o.other + " other files") : "") + "</div>");
+    (QC.cfg.ignoreRev ? '<div class="muted small">Revision ignored</div>' : o.rev.length ? qcLine("rev", "warn", o.rev.length + " with a different revision from the MIDP") : '<div class="small ok-t">Revisions as the MIDP</div>') + "</div>");
+  h.push('<div class="qc"><h4>File types, drawings that have each</h4>' + (o.tys.map(t => { const c = o.types[t], xf = c.files - c.dw; return '<div class="ql ty' + (QC.SEL === "t:" + t ? " on" : "") + '" data-q="t:' + esc(t) + '"><b class="mono">' + esc(t.toUpperCase()) + "</b>" + pbar(c.dw, c.exp) + '<span class="num">' + c.dw + "/" + c.exp + '</span><span class="small">' + (c.exp - c.dw ? '<span class="bad-t">' + (c.exp - c.dw) + " without</span>" : '<span class="ok-t">all</span>') + (xf > 0 ? ' · <span class="warn-t">' + xf + " extra</span>" : "") + "</span></div>"; }).join("") || '<div class="muted small">No file types picked</div>') + (o.other ? qcLine("other", "warn", o.other + " other files") : "") + "</div>");
   h.push('<div class="qc"><h4>Duplicates</h4><div class="big' + (o.dup.length ? " bad" : " ok") + '" data-q="dup">' + o.dup.length + '</div><div class="small muted">' + (o.dup.length ? "Drawings with the same file type twice or more. Keep the latest: the old ones go to _Superseded" : "One file per type for every drawing") + "</div></div>");
-  const a4 = (o.pair.length ? qcLine("pair", "warn", o.pair.length + " missing one of its types") : "") + (o.empty.length ? qcLine("empty", "bad", o.empty.length + " empty, 0 KB") : "") + (o.loose.length ? qcLine("loose", "warn", o.loose.length + " named differently") : "") + (o.notDwg.length ? qcLine("notdwg", "warn", o.notDwg.length + " not a drawing") : "") + (o.name.length ? qcLine("name", "warn", o.name.length + " name not as the register") : "");
+  const a4 = (o.pair.length ? qcLine("pair", "warn", o.pair.length + " missing one of its types") : "") + (o.empty.length ? qcLine("empty", "bad", o.empty.length + " empty, 0 KB") : "") + (o.loose.length ? qcLine("loose", "warn", o.loose.length + " named differently") : "") + (o.notDwg.length ? qcLine("notdwg", "warn", o.notDwg.length + " not a drawing") : "") + (o.name.length ? qcLine("name", "warn", o.name.length + (o.name.length === 1 ? " name" : " names") + " not as the register") : "");
   h.push('<div class="qc"><h4>Also checked</h4>' + (a4 || '<div class="small ok-t">Nothing else to flag</div>') + "</div>");
   $("#qcCards").innerHTML = h.join("");
   qcDrawList(); qcDrawPg();
@@ -1883,6 +1939,7 @@ function qcDrawList() {
     const files = r.fs.length ? fcell(r.fs) : r.t || "";
     return '<tr data-i="' + i + '"><td class="mono">' + esc(r.n || "") + "</td><td>" + revs.map(x => rv(x, x === top ? "" : "old")).join(" ") + "</td><td>" + esc(d ? d.tower : "") + "</td><td>" + esc(d ? d.typo : "") + "</td><td>" + esc(d ? modelOf(d) : "") + "</td><td>" + r.p + (r.acc && QC.acc[r.acc] ? " " + pTag("ok", "accepted") : "") + '</td><td class="mono small">' + esc(files) + "</td></tr>";
   }).join("") || '<tr><td colspan="7" class="empty">Nothing here</td></tr>';
+  const em = [2, 3, 4].filter(c => ![...$$("#qcBody tr[data-i]")].some(tr => tr.cells[c].textContent.trim())); qcGrid.autoHide(em);
   qcGrid.reset();
 }
 function qcPickUI() { const p = qcGrid.picked().length; $("#qcN").textContent = p ? p + " picked" : QC.rows.length ? "Nothing picked = every row" : ""; $("#qcUndo").disabled = !(RUN.last.qc && RUN.last.qc.done.length); }
@@ -1908,9 +1965,9 @@ function qcDrawPg() {
   if (!T) { $("#qcPg").innerHTML = '<div class="empty">' + (QC.cfg.against.kind === "folder" ? "No drawings found in the folder" : "Nothing on this list. Is the MIDP loaded?") + "</div>"; $("#qcPgF").textContent = ""; return; }
   const h = ['<div class="pgbig">' + pbar(Dn, T, A) + '<span><b>All</b>' + (A ? ' <span class="warn-t">' + A + " with problems</span>" : "") + '</span><span class="num"><b>' + Dn + "/" + T + "</b> " + Math.round(Dn / T * 100) + "%</span></div>"];
   const line = (k, st) => { const e = o.E[k], fs = o.byK[k] || [], rl = [...new Set(fs.map(f => f.rev).filter(Boolean))].sort(revCmp), P = st === "am" ? act(k) : [];
-    let tags = P.map(p => '<span class="tag warn" data-it="' + esc(p.c + "|" + p.t) + '">' + esc(p.t) + '<button class="acc" data-acc="' + esc(p.key) + '" title="Accept: it is right as it is. Right-click: accept all like it">&#10003;</button></span>').join("");
+    let tags = P.map(p => '<span class="tag warn" data-it="' + esc(p.c + "|" + p.t) + '">' + esc(p.t) + '<button class="acc" data-acc="' + esc(p.key) + '" title="Accept this (it is right for a reason). Right-click: accept all like it">&#10003;</button></span>').join("");
     if (st !== "td") tags += o.accd.filter(a => a.k === k).map(a => '<span class="tag acc-d">' + esc(a.t) + '<button class="acc" data-unacc="' + esc(a.key) + '" title="Count it as a problem again">&#8630;</button></span>').join("");
-    return '<div class="pl2 ' + st + '" data-k="' + esc(k) + '" title="' + esc(e.title || "") + '">' + qmark(st === "dn" ? "ok" : st === "am" ? "warn" : "bad") + '<span class="mono">' + esc(e.num) + "</span>" + (st !== "td" ? (rl.length ? rv(rl[rl.length - 1]) : "") + tags : '<span class="muted small">still to come</span>') + "</div>"; };
+    return '<div class="pl2 ' + st + '" data-k="' + esc(k) + '" title="' + esc(e.title || "") + '">' + qmark(st === "dn" ? "ok" : st === "am" ? "warn" : "bad") + '<span class="mono">' + esc(e.num) + '</span><span class="tgs">' + (st !== "td" ? (rl.length ? rv(rl[rl.length - 1]) : "") + tags : '<span class="muted small">still to come</span>') + "</span></div>"; };
   for (const gn of ord) { const c = G[gn], op = !QC.cfg.grp || (gn in QC.OPEN ? QC.OPEN[gn] : c.d < c.t || c.a > 0);
     if (QC.cfg.grp) h.push('<div class="pgh" data-g="' + esc(gn) + '"><span class="tw">' + (op ? "&#9662;" : "&#9656;") + "</span><b>" + esc(gn) + "</b>" + pbar(c.d, c.t, c.a) + '<span class="num">' + c.d + "/" + c.t + "</span>" + (c.a ? '<span class="warn-t small">' + c.a + "</span>" : "") + "</div>");
     if (!op) continue; c.td.forEach(k => h.push(line(k, "td"))); c.am.forEach(k => h.push(line(k, "am"))); c.dn.forEach(k => h.push(line(k, "dn"))); }
@@ -1932,7 +1989,7 @@ async function qcFix(a) {
       R.forEach(r => (r.ren || []).forEach(x => { if (!QC.acc[qcAccKey("name", { f: x.f })]) steps.push({ op: "move", f: x.f, to: x.f.dir, toRel: x.f.rel, toSame: true, name: x.name }); }));
       title = "Rename to the register"; note = "Each file keeps its folder and gets the register's number and its revision."; }
     if (a === "keep") { const L = QC.SEL === "dup" ? qcTargets().map(r => r.dup).filter(Boolean) : QC.M.dup;
-      for (const x of L) { const G = x.fs.slice().sort((p, q) => revCmp(q.rev, p.rev) || (p.copy ? 1 : 0) - (q.copy ? 1 : 0) || String(p.rel).localeCompare(q.rel)); G.slice(1).forEach(f => steps.push({ op: "move", f, toMake: [f.dir, "_Superseded"], toRel: (f.rel ? f.rel + "\\" : "") + "_Superseded", name: f.name, why: "keeping " + G[0].name })); }
+      for (const x of L) { const G = x.fs.slice().sort((p, q) => revCmp(q.rev, p.rev) || (p.fixTo ? 1 : 0) - (q.fixTo ? 1 : 0) || (p.copy ? 1 : 0) - (q.copy ? 1 : 0) || (q.mod || 0) - (p.mod || 0) || String(p.rel).localeCompare(q.rel)); /* same revision: the name as the register wins, then the newest */ G.slice(1).forEach(f => steps.push({ op: "move", f, toMake: [f.dir, "_Superseded"], toRel: (f.rel ? f.rel + "\\" : "") + "_Superseded", name: f.name, why: "keeping " + G[0].name })); }
       title = "Keep the latest, old ones to _Superseded"; note = "For each duplicate the latest revision stays; the others move into a _Superseded folder next to them."; }
     if (!steps.length) { toast(a === "rename" ? "No names to fix" : "No duplicates to tidy"); return; }
     await qcWrite(); const done = await runSteps("qc", title, steps, note);
@@ -1947,16 +2004,18 @@ async function qcRun() {
     const o = QC.M; diary("check", "Quick check of " + QC.cfg.dirs.map(d => d.name).join(", ") + " (" + qcAgText() + "): " + o.ok.length + "/" + o.order.length + " fine, " + o.miss.length + " missing, " + o.dup.length + " duplicates");
   } catch (e) { toast(e.message || String(e)); }
 }
-async function qcAddDir() { const d = await pickDir("ltout", "read"); if (!d) return; for (const x of QC.cfg.dirs) if (await x.isSameEntry(d)) { toast(d.name + " is already in"); return; } QC.cfg.dirs.push(d); await qcSave(); qcBar(); }
+async function qcAddDir() { const d = await pickDir("ltout", "read"); if (!d) return; for (const x of QC.cfg.dirs) if (await x.isSameEntry(d)) { toast(d.name + " is already in"); return; } QC.cfg.dirs.push(d); await qcSave(); qcClear(); }
+/* the folder list changed: the last results no longer fit, so they go */
+function qcClear() { QC.M = null; QC.FL = []; QC.rows = []; QC.SEL = "num"; qcDraw(); }
 function qcSummary() { const o = QC.M, n = o.order.length, a = ["Quick check " + niceD(today()) + ", " + QC.cfg.dirs.map(d => d.name).join(", ") + ", " + qcAgText()];
-  a.push("Drawings: " + o.ok.length + "/" + n + " fine" + (o.miss.length ? ", " + o.miss.length + " missing" : "") + (o.notList.length ? ", " + o.notList.length + " not on the list" : "") + (!QC.cfg.ignoreRev && o.rev.length ? ", " + o.rev.length + " revision not as the MIDP" : "") + (QC.cfg.ignoreRev ? " (revision ignored)" : ""));
+  a.push("Drawings: " + o.ok.length + "/" + n + " fine" + (o.miss.length ? ", " + o.miss.length + " missing" : "") + (o.notList.length ? ", " + o.notList.length + " not on the list" : "") + (!QC.cfg.ignoreRev && o.rev.length ? ", " + o.rev.length + " with a different revision from the MIDP" : "") + (QC.cfg.ignoreRev ? " (revision ignored)" : ""));
   o.tys.forEach(t => { const c = o.types[t]; a.push(t.toUpperCase() + ": " + c.dw + "/" + c.exp + " drawings, " + c.files + " files"); });
   a.push("Duplicates: " + o.dup.length + (o.pair.length ? ", missing a type: " + o.pair.length : "") + (o.empty.length ? ", empty files: " + o.empty.length : "") + (o.notDwg.length ? ", not drawings: " + o.notDwg.length : "")); return a.join("\r\n"); }
 function qcCsv() { const Q = [["miss", "Missing"], ["notlist", "Not on the list"], ["rev", "Revision"], ["dup", "Duplicate"], ["pair", "Missing a type"], ["empty", "Empty file"], ["loose", "Named differently"], ["notdwg", "Not a drawing"], ["name", "Name"]], out = [["Check", "Drawing", "What", "Files"]];
   for (const [q, l] of Q) { if (q === "rev" && QC.cfg.ignoreRev) continue; (qcList(q) || { rows: [] }).rows.forEach(r => out.push([l, r.n || "", r.p.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim(), fcell(r.fs) || r.t || ""])); }
   download("Quick check " + today() + ".csv", out.map(r => r.map(csvCell).join(",")).join("\r\n")); }
 $("#qcAdd").onclick = async () => { await qcAddDir(); };
-$("#qcFolders").onclick = async e => { const b = e.target.closest("[data-rmf]"); if (!b) return; QC.cfg.dirs.splice(+b.dataset.rmf, 1); await qcSave(); qcBar(); };
+$("#qcFolders").onclick = async e => { const b = e.target.closest("[data-rmf]"); if (!b) return; QC.cfg.dirs.splice(+b.dataset.rmf, 1); await qcSave(); qcClear(); };
 $("#qcSubs").onchange = async () => { QC.cfg.subs = $("#qcSubs").checked; await qcSave(); };
 $("#qcTypes").onclick = async e => { const b = e.target.closest("[data-ty]"); if (!b) return; let t = b.dataset.ty, T = QC.cfg.types;
   if (t === "+") { t = await askText("Another file type", "Type (like nwd)"); if (!t) return; t = t.replace(/^\./, "").toLowerCase(); if (!T.includes(t)) T.push(t); }
@@ -2007,8 +2066,8 @@ const FC_TOOLS = {
   quick: { run: "Check", cols: [] },
   contents: { run: "Read", cols: ["Drawing", "Title", "Revisions", "Files", "Types", "Folders"] },
   compare: { run: "Compare", cols: ["Drawing", "Title", "First folder", "Second folder", "Result"] },
-  names: { run: "Look", cols: ["File", "Drawing", "Problem", "New name"] },
-  super: { run: "Look", cols: ["Drawing", "Title", "Stays", "Old revisions", "Folder"] },
+  names: { run: "Check", cols: ["File", "Drawing", "Problem", "New name"] },
+  super: { run: "Check", cols: ["Drawing", "Title", "Stays", "Old revisions", "Folder"] },
   sort: { run: "List", cols: ["File", "Drawing", "Revision", "Goes in"] },
   review: { run: "Show", cols: ["What", "Result", "Accepted"] }
 };
@@ -2184,7 +2243,7 @@ function fdFolders() {
 $("#fFolders").addEventListener("click", async e => { const b = e.target.closest("[data-x]"); if (!b) return; FD.folders.splice(+b.dataset.x, 1); FD.idx = null; await fdSave(); fdFolders(); fdStatus(); });
 $("#fFolders").addEventListener("change", async e => { const i = e.target.dataset.b; if (i == null) return; FD.folders[+i].base = e.target.value.trim().replace(/[\\/]+$/, ""); await fdSave(); renderFind(); });
 $("#fAdd").onclick = async () => { const d = await pickDir("ltfind", "read"); if (!d) return; for (const x of FD.folders) if (await x.h.isSameEntry(d)) { toast("Already in the list"); return; } FD.folders.push({ h: d, base: "" }); FD.idx = null; await fdSave(); fdFolders(); fdStatus(); };
-function fdStatus() { $("#fRead").textContent = FD.idx ? "Read " + FD.readAt + ", " + FD.idx.length.toLocaleString("en-GB") + " files" : FD.folders.length ? "Not read yet" : "Add a folder first"; $("#nFind").textContent = ""; }
+function fdStatus() { $("#fRead").textContent = FD.idx ? "Read " + FD.readAt + ": " + FD.folders.reduce((n, x) => n + (x.n || 0), 0).toLocaleString("en-GB") + " files, " + FD.idx.length.toLocaleString("en-GB") + " with a drawing number" : FD.folders.length ? "Not read yet" : "Add a folder first"; $("#nFind").textContent = ""; }
 async function fdRead() {
   if (!FD.folders.length) { toast("Add a folder to look in"); return false; }
   const all = []; workStart("Reading the folders");
@@ -2355,7 +2414,7 @@ function ibRender() {
   $("#nInb").textContent = L.length || "";
   $("#iBody").innerHTML = L.map((it, i) => '<tr data-i="' + i + '"><td class="mono">' + esc(it.f.path) + "</td><td>" + (it.d ? '<span class="mono">' + esc(it.d.num.split("-").pop()) + "</span> " + rv(parseName(it.newName).rev) : '<span class="muted">' + (it.p.key ? "Not on the register" : "—") + "</span>") +
     '</td><td><span class="dest' + (it.block ? " none" : "") + '">' + esc(it.block && !it.rel ? it.block : (IB.root ? IB.root.name : "") + (it.rel ? "\\" + it.rel : "")) + '</span><span class="why">' + esc(it.block && it.rel ? it.block : it.why) + "</span></td><td>" +
-    (it.newName !== it.f.name ? '<div class="ren"><del>' + esc(it.f.name) + "</del><br><ins>" + esc(it.newName) + "</ins></div>" : '<span class="muted">Fine</span>') + '</td><td class="muted small">' + (it.old.length ? it.old.map(x => rv(x.rev, "old")).join(" ") + " to Superseded" : "") + "</td></tr>").join("") ||
+    (it.newName !== it.f.name ? '<div class="ren" title="' + esc(it.newName) + '"><del>' + esc(it.f.name) + "</del><br><ins>" + esc(it.newName) + "</ins></div>" : '<span class="muted">Fine</span>') + '</td><td class="muted small">' + (it.old.length ? it.old.map(x => rv(x.rev, "old")).join(" ") + " to Superseded" : "") + "</td></tr>").join("") ||
     '<tr><td colspan="5" class="empty">' + (IB.inDir ? "Nothing waiting in " + esc(IB.inDir.name) : "Pick the Incoming folder with the loose files, and the filing folder they are sorted into") + "</td></tr>";
   ibP.reset();
 }
@@ -2398,10 +2457,20 @@ function go(v) {
   if (v === "task") renderTask(); if (v === "check") renderCheck(); if (v === "find") renderFind(); if (v === "inbox") ibRender(); if (v === "logs") renderLogs(); if (v === "memory") { setTimeout(() => { size(); colours(); }, 30); mlRender(); }
 }
 $$(".tab").forEach(b => b.onclick = () => go(b.dataset.v));
-const THEMES = ["slate", "graphite", "paper", "blueprint", "drafting", "carbon", "studio"];
-$$(".themes button").forEach(b => b.onclick = () => setTheme(b.dataset.t));
-function setTheme(t) { if (!THEMES.includes(t)) t = "slate"; document.documentElement.dataset.theme = t; $$(".themes button").forEach(b => b.setAttribute("aria-pressed", b.dataset.t === t)); kvSet("theme", t); setTimeout(colours, 50); }
-$("#fold").onclick = () => document.body.classList.toggle("fold");
+/* themes: one menu, grouped Dark / Light. A saved theme that is gone (Carbon) falls back to Slate */
+const THEME_INFO = { slate: ["Slate", "#181b1f", "#6aa6c6", "Blue-grey"], graphite: ["Graphite", "#0b0b0c", "#f0f0f0", "Black and white"], blueprint: ["Blueprint", "#0f2238", "#5cc8e8", "Deep navy, cyan line-work"],
+  paper: ["Paper", "#fcfbf8", "#1f4e79", "Warm white, ink blue"], drafting: ["Drafting", "#fbf8f2", "#1f5f5b", "Drafting film, green"], studio: ["Studio", "#f7f8f9", "#0f6cbd", "Light grey, blue"] };
+const THEMES = Object.keys(THEME_INFO), THEME_GROUPS = [["Dark", ["slate", "graphite", "blueprint"]], ["Light", ["paper", "drafting", "studio"]]];
+const swatch = t => '<i class="sw" style="--sa:' + THEME_INFO[t][1] + ";--sb:" + THEME_INFO[t][2] + '"></i>';
+function setTheme(t) { if (!THEMES.includes(t)) t = "slate"; document.documentElement.dataset.theme = t; $("#themeName").textContent = THEME_INFO[t][0]; $("#themeSw").style.cssText = "--sa:" + THEME_INFO[t][1] + ";--sb:" + THEME_INFO[t][2]; kvSet("theme", t); setTimeout(colours, 50); }
+$("#themeBtn").onclick = e => { const r = e.currentTarget.getBoundingClientRect(), cur = document.documentElement.dataset.theme, m = [];
+  THEME_GROUPS.forEach(([g, L], i) => { if (i) m.push("-"); m.push({ head: g }); L.forEach(t => m.push({ label: swatch(t) + THEME_INFO[t][0] + '<span class="muted">' + THEME_INFO[t][3] + "</span>", on: t === cur, attr: 'data-t="' + t + '"', fn: () => setTheme(t) })); });
+  popMenu(r.left, r.top, m, true); };
+/* motion: On, or Still (no transitions, no animations, no turning sphere). One switch for the whole app */
+function setMotion(v, save) { setStill(v); document.documentElement.classList.toggle("still", still); $$("#motion button").forEach(b => b.setAttribute("aria-pressed", (b.dataset.m === "still") === still)); if (save) kvSet("motion", still ? "still" : "on"); }
+$("#motion").onclick = e => { const b = e.target.closest("button"); if (b) setMotion(b.dataset.m === "still", true); };
+function setFold(on) { document.body.classList.toggle("fold", on); $("#fold").innerHTML = on ? "&#8250;" : "&#8249;"; $("#fold").title = on ? "Open the menu (Ctrl+[)" : "Fold the menu (Ctrl+[)"; }
+$("#fold").onclick = () => setFold(!document.body.classList.contains("fold"));
 $("#hLoad").onclick = () => loadMidp();
 $("#hTask").onclick = () => newTask([], "");
 $("#fresh").onclick = () => reread(true);
@@ -2433,7 +2502,13 @@ const WHATS_NEW = [
   ["2026.12.8", "Folder Check: the toolbox's Quick check moved over. Several folders, against the MIDP, part of it, My list, a My set, a task or one drawing. Four cards, the files table, the list it should hold with groups and accept, rename to the register, keep the latest, Undo."],
   ["2026.12.8", "Tables in Folder Check, Find and Smart Inbox copy like Quick check: cells, rows or whole columns. Right-click a heading to hide columns; drag its edge for the width."],
   ["2026.12.8", "Projects: click the project in the menu for every project with its drawings and open tasks; switch with one click or make a new one. The task board shows this project's tasks, or all."],
-  ["2026.12.8", "Seven themes: Slate, Graphite, Paper, Blueprint, Drafting, Carbon and Studio."],
+  ["2026.12.8", "Six themes in one menu (Theme, bottom of the side menu): dark Slate, Graphite and Blueprint; light Paper, Drafting and Studio. Graphite and Drafting no longer use the error colour as their accent."],
+  ["2026.12.8", "Motion: On or Still, at the bottom of the side menu. Still turns off every animation in the app and stops the sphere turning. The sphere's travelling dot and wobbling ring are gone."],
+  ["2026.12.8", "Fits a laptop: the side menu scrolls on its own, so the page no longer slides up. Under 1440px wide the Folder Check tools are one row of tabs and the four Quick check cards sit in one row."],
+  ["2026.12.8", "Sphere: bigger dots, group names no longer sit on top of each other. Memory list: fixed column widths that scroll sideways; a green dot after the number means it is in My list. On a laptop My list takes the history panel's place."],
+  ["2026.12.8", "Tables: a click picks the row (no box round one cell); the cell box shows only when you drag over cells or click a heading. Copying scattered blocks keeps the rows lined up, with blanks where a cell was not picked."],
+  ["2026.12.8", "Quick check: clearer wording, the table keeps its columns with “…” for long names, empty Tower / Typology / Model columns are hidden, results clear when you change the folders. Keep the latest with the same revision keeps the file named as the register, then the newest."],
+  ["2026.12.8", "New project refuses an empty name or one that is already there. Menus stay inside the window."],
   ["2026.12.7", "New look: calm grey surfaces, one accent, revisions shown as title-block boxes. The menu is grouped into Work, Files and Record."],
   ["2026.12.7", "Folder Check: against a list, contents, compare two folders, names, superseded, sort & copy, review. Fixes show a check list first, never overwrite, and Undo puts the last run back."],
   ["2026.12.7", "Find: drawings across many folders, revision ignored, short numbers allowed, latest marked. Read only: copy paths, copy folders, copy list, save as CSV, open a PDF."],
@@ -2456,7 +2531,7 @@ function renderLogs() {
 let rereading = false;
 async function reread(say) {
   if (!DIR || rereading) return; rereading = true;
-  try { await loadAll(); refreshAll(); $("#fresh").textContent = "Read " + new Date().toTimeString().slice(0, 5); if (say) toast("Read the toolbox files again"); }
+  try { await loadAll(); refreshAll(); $("#freshAt").textContent = "last read " + new Date().toTimeString().slice(0, 5); if (say) toast("Read the toolbox files again"); }
   catch (e) { toast(e.message); } finally { rereading = false; }
 }
 function refreshAll() {
@@ -2478,7 +2553,7 @@ addEventListener("keydown", e => {
     else { const g = gridShown(GRID_ON) ? GRID_ON : GRIDS().find(gridShown); if (g) { e.preventDefault(); g.all(); } }
   }
   if (e.key === "Escape") { if (dlg) closeDlg(false); else { $("#pmenu") && ($("#pmenu").hidden = true); hideList(); myPick = {}; myPickUI(); DGL.pick = {}; PL.pick = {}; plPickUI(); if (DGL.list.length) dgPickUI(); GRIDS().forEach(g => { if (g.has()) g.none(); }); } }
-  if (ctrl && e.key === "[") document.body.classList.toggle("fold");
+  if (ctrl && e.key === "[") setFold(!document.body.classList.contains("fold"));
 });
 
 /* ---------- connect to the data folder ---------- */
@@ -2499,16 +2574,17 @@ async function connect(pickNew) {
 async function start(h) {
   DIR = h; $("#connect").hidden = true;
   try { await loadAll(); } catch (e) { toast(e.message, 8000); }
-  TK_ALL = !!(await kvGet("tkAll")); await initMemory(); size(); colours(); await initCheck(); await initQuick(); await initFind(); await initInbox(); refreshAll(); $("#fresh").textContent = "Read " + new Date().toTimeString().slice(0, 5);
+  TK_ALL = !!(await kvGet("tkAll")); await initMemory(); size(); colours(); await initCheck(); await initQuick(); await initFind(); await initInbox(); refreshAll(); $("#freshAt").textContent = "last read " + new Date().toTimeString().slice(0, 5);
   const v = await kvGet("view"); go(TITLES[v] ? v : "memory"); const k = await kvGet("tk"); if (k) tkTab(k);
 }
 (async () => {
   setTheme((await kvGet("theme")) || "slate");
+  const mo = await kvGet("motion"); setMotion(mo ? mo === "still" : calm, false);
   if (!window.showDirectoryPicker) { $("#connect").hidden = false; $("#cGo").hidden = true; $("#cMsg").textContent = "This browser can't open folders. Open this file in Microsoft Edge or Google Chrome."; return; }
   colours(); requestAnimationFrame(frame); connect(false);
 })();
 /* for the automatic tests only: read-only look at the state */
-window.LTcore = { S, CK, FD, IB, RUN, QC, THEMES, get hubs() { return hubs; }, get items() { return items; }, get links() { return LINKS.length; }, get still() { return still; }, get dirty() { return dirty; }, myList, showList, showHistory };
+window.LTcore = { S, CK, FD, IB, RUN, QC, THEMES, setTheme, get hubs() { return hubs; }, get items() { return items; }, get links() { return LINKS.length; }, get still() { return still; }, get dirty() { return dirty; }, myList, showList, showHistory };
 </script>
 </body>
 </html>

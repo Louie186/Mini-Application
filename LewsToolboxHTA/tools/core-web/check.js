@@ -6,8 +6,8 @@ const FC_TOOLS = {
   quick: { run: "Check", cols: [] },
   contents: { run: "Read", cols: ["Drawing", "Title", "Revisions", "Files", "Types", "Folders"] },
   compare: { run: "Compare", cols: ["Drawing", "Title", "First folder", "Second folder", "Result"] },
-  names: { run: "Look", cols: ["File", "Drawing", "Problem", "New name"] },
-  super: { run: "Look", cols: ["Drawing", "Title", "Stays", "Old revisions", "Folder"] },
+  names: { run: "Check", cols: ["File", "Drawing", "Problem", "New name"] },
+  super: { run: "Check", cols: ["Drawing", "Title", "Stays", "Old revisions", "Folder"] },
   sort: { run: "List", cols: ["File", "Drawing", "Revision", "Goes in"] },
   review: { run: "Show", cols: ["What", "Result", "Accepted"] }
 };

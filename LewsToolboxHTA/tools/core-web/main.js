@@ -6,10 +6,20 @@ function go(v) {
   if (v === "task") renderTask(); if (v === "check") renderCheck(); if (v === "find") renderFind(); if (v === "inbox") ibRender(); if (v === "logs") renderLogs(); if (v === "memory") { setTimeout(() => { size(); colours(); }, 30); mlRender(); }
 }
 $$(".tab").forEach(b => b.onclick = () => go(b.dataset.v));
-const THEMES = ["slate", "graphite", "paper", "blueprint", "drafting", "carbon", "studio"];
-$$(".themes button").forEach(b => b.onclick = () => setTheme(b.dataset.t));
-function setTheme(t) { if (!THEMES.includes(t)) t = "slate"; document.documentElement.dataset.theme = t; $$(".themes button").forEach(b => b.setAttribute("aria-pressed", b.dataset.t === t)); kvSet("theme", t); setTimeout(colours, 50); }
-$("#fold").onclick = () => document.body.classList.toggle("fold");
+/* themes: one menu, grouped Dark / Light. A saved theme that is gone (Carbon) falls back to Slate */
+const THEME_INFO = { slate: ["Slate", "#181b1f", "#6aa6c6", "Blue-grey"], graphite: ["Graphite", "#0b0b0c", "#f0f0f0", "Black and white"], blueprint: ["Blueprint", "#0f2238", "#5cc8e8", "Deep navy, cyan line-work"],
+  paper: ["Paper", "#fcfbf8", "#1f4e79", "Warm white, ink blue"], drafting: ["Drafting", "#fbf8f2", "#1f5f5b", "Drafting film, green"], studio: ["Studio", "#f7f8f9", "#0f6cbd", "Light grey, blue"] };
+const THEMES = Object.keys(THEME_INFO), THEME_GROUPS = [["Dark", ["slate", "graphite", "blueprint"]], ["Light", ["paper", "drafting", "studio"]]];
+const swatch = t => '<i class="sw" style="--sa:' + THEME_INFO[t][1] + ";--sb:" + THEME_INFO[t][2] + '"></i>';
+function setTheme(t) { if (!THEMES.includes(t)) t = "slate"; document.documentElement.dataset.theme = t; $("#themeName").textContent = THEME_INFO[t][0]; $("#themeSw").style.cssText = "--sa:" + THEME_INFO[t][1] + ";--sb:" + THEME_INFO[t][2]; kvSet("theme", t); setTimeout(colours, 50); }
+$("#themeBtn").onclick = e => { const r = e.currentTarget.getBoundingClientRect(), cur = document.documentElement.dataset.theme, m = [];
+  THEME_GROUPS.forEach(([g, L], i) => { if (i) m.push("-"); m.push({ head: g }); L.forEach(t => m.push({ label: swatch(t) + THEME_INFO[t][0] + '<span class="muted">' + THEME_INFO[t][3] + "</span>", on: t === cur, attr: 'data-t="' + t + '"', fn: () => setTheme(t) })); });
+  popMenu(r.left, r.top, m, true); };
+/* motion: On, or Still (no transitions, no animations, no turning sphere). One switch for the whole app */
+function setMotion(v, save) { setStill(v); document.documentElement.classList.toggle("still", still); $$("#motion button").forEach(b => b.setAttribute("aria-pressed", (b.dataset.m === "still") === still)); if (save) kvSet("motion", still ? "still" : "on"); }
+$("#motion").onclick = e => { const b = e.target.closest("button"); if (b) setMotion(b.dataset.m === "still", true); };
+function setFold(on) { document.body.classList.toggle("fold", on); $("#fold").innerHTML = on ? "&#8250;" : "&#8249;"; $("#fold").title = on ? "Open the menu (Ctrl+[)" : "Fold the menu (Ctrl+[)"; }
+$("#fold").onclick = () => setFold(!document.body.classList.contains("fold"));
 $("#hLoad").onclick = () => loadMidp();
 $("#hTask").onclick = () => newTask([], "");
 $("#fresh").onclick = () => reread(true);
@@ -41,7 +51,13 @@ const WHATS_NEW = [
   ["2026.12.8", "Folder Check: the toolbox's Quick check moved over. Several folders, against the MIDP, part of it, My list, a My set, a task or one drawing. Four cards, the files table, the list it should hold with groups and accept, rename to the register, keep the latest, Undo."],
   ["2026.12.8", "Tables in Folder Check, Find and Smart Inbox copy like Quick check: cells, rows or whole columns. Right-click a heading to hide columns; drag its edge for the width."],
   ["2026.12.8", "Projects: click the project in the menu for every project with its drawings and open tasks; switch with one click or make a new one. The task board shows this project's tasks, or all."],
-  ["2026.12.8", "Seven themes: Slate, Graphite, Paper, Blueprint, Drafting, Carbon and Studio."],
+  ["2026.12.8", "Six themes in one menu (Theme, bottom of the side menu): dark Slate, Graphite and Blueprint; light Paper, Drafting and Studio. Graphite and Drafting no longer use the error colour as their accent."],
+  ["2026.12.8", "Motion: On or Still, at the bottom of the side menu. Still turns off every animation in the app and stops the sphere turning. The sphere's travelling dot and wobbling ring are gone."],
+  ["2026.12.8", "Fits a laptop: the side menu scrolls on its own, so the page no longer slides up. Under 1440px wide the Folder Check tools are one row of tabs and the four Quick check cards sit in one row."],
+  ["2026.12.8", "Sphere: bigger dots, group names no longer sit on top of each other. Memory list: fixed column widths that scroll sideways; a green dot after the number means it is in My list. On a laptop My list takes the history panel's place."],
+  ["2026.12.8", "Tables: a click picks the row (no box round one cell); the cell box shows only when you drag over cells or click a heading. Copying scattered blocks keeps the rows lined up, with blanks where a cell was not picked."],
+  ["2026.12.8", "Quick check: clearer wording, the table keeps its columns with “…” for long names, empty Tower / Typology / Model columns are hidden, results clear when you change the folders. Keep the latest with the same revision keeps the file named as the register, then the newest."],
+  ["2026.12.8", "New project refuses an empty name or one that is already there. Menus stay inside the window."],
   ["2026.12.7", "New look: calm grey surfaces, one accent, revisions shown as title-block boxes. The menu is grouped into Work, Files and Record."],
   ["2026.12.7", "Folder Check: against a list, contents, compare two folders, names, superseded, sort & copy, review. Fixes show a check list first, never overwrite, and Undo puts the last run back."],
   ["2026.12.7", "Find: drawings across many folders, revision ignored, short numbers allowed, latest marked. Read only: copy paths, copy folders, copy list, save as CSV, open a PDF."],
@@ -64,7 +80,7 @@ function renderLogs() {
 let rereading = false;
 async function reread(say) {
   if (!DIR || rereading) return; rereading = true;
-  try { await loadAll(); refreshAll(); $("#fresh").textContent = "Read " + new Date().toTimeString().slice(0, 5); if (say) toast("Read the toolbox files again"); }
+  try { await loadAll(); refreshAll(); $("#freshAt").textContent = "last read " + new Date().toTimeString().slice(0, 5); if (say) toast("Read the toolbox files again"); }
   catch (e) { toast(e.message); } finally { rereading = false; }
 }
 function refreshAll() {
@@ -86,7 +102,7 @@ addEventListener("keydown", e => {
     else { const g = gridShown(GRID_ON) ? GRID_ON : GRIDS().find(gridShown); if (g) { e.preventDefault(); g.all(); } }
   }
   if (e.key === "Escape") { if (dlg) closeDlg(false); else { $("#pmenu") && ($("#pmenu").hidden = true); hideList(); myPick = {}; myPickUI(); DGL.pick = {}; PL.pick = {}; plPickUI(); if (DGL.list.length) dgPickUI(); GRIDS().forEach(g => { if (g.has()) g.none(); }); } }
-  if (ctrl && e.key === "[") document.body.classList.toggle("fold");
+  if (ctrl && e.key === "[") setFold(!document.body.classList.contains("fold"));
 });
 
 /* ---------- connect to the data folder ---------- */
@@ -107,13 +123,14 @@ async function connect(pickNew) {
 async function start(h) {
   DIR = h; $("#connect").hidden = true;
   try { await loadAll(); } catch (e) { toast(e.message, 8000); }
-  TK_ALL = !!(await kvGet("tkAll")); await initMemory(); size(); colours(); await initCheck(); await initQuick(); await initFind(); await initInbox(); refreshAll(); $("#fresh").textContent = "Read " + new Date().toTimeString().slice(0, 5);
+  TK_ALL = !!(await kvGet("tkAll")); await initMemory(); size(); colours(); await initCheck(); await initQuick(); await initFind(); await initInbox(); refreshAll(); $("#freshAt").textContent = "last read " + new Date().toTimeString().slice(0, 5);
   const v = await kvGet("view"); go(TITLES[v] ? v : "memory"); const k = await kvGet("tk"); if (k) tkTab(k);
 }
 (async () => {
   setTheme((await kvGet("theme")) || "slate");
+  const mo = await kvGet("motion"); setMotion(mo ? mo === "still" : calm, false);
   if (!window.showDirectoryPicker) { $("#connect").hidden = false; $("#cGo").hidden = true; $("#cMsg").textContent = "This browser can't open folders. Open this file in Microsoft Edge or Google Chrome."; return; }
   colours(); requestAnimationFrame(frame); connect(false);
 })();
 /* for the automatic tests only: read-only look at the state */
-window.LTcore = { S, CK, FD, IB, RUN, QC, THEMES, get hubs() { return hubs; }, get items() { return items; }, get links() { return LINKS.length; }, get still() { return still; }, get dirty() { return dirty; }, myList, showList, showHistory };
+window.LTcore = { S, CK, FD, IB, RUN, QC, THEMES, setTheme, get hubs() { return hubs; }, get items() { return items; }, get links() { return LINKS.length; }, get still() { return still; }, get dirty() { return dirty; }, myList, showList, showHistory };

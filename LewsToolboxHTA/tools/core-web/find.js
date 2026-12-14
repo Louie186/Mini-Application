@@ -9,7 +9,7 @@ function fdFolders() {
 $("#fFolders").addEventListener("click", async e => { const b = e.target.closest("[data-x]"); if (!b) return; FD.folders.splice(+b.dataset.x, 1); FD.idx = null; await fdSave(); fdFolders(); fdStatus(); });
 $("#fFolders").addEventListener("change", async e => { const i = e.target.dataset.b; if (i == null) return; FD.folders[+i].base = e.target.value.trim().replace(/[\\/]+$/, ""); await fdSave(); renderFind(); });
 $("#fAdd").onclick = async () => { const d = await pickDir("ltfind", "read"); if (!d) return; for (const x of FD.folders) if (await x.h.isSameEntry(d)) { toast("Already in the list"); return; } FD.folders.push({ h: d, base: "" }); FD.idx = null; await fdSave(); fdFolders(); fdStatus(); };
-function fdStatus() { $("#fRead").textContent = FD.idx ? "Read " + FD.readAt + ", " + FD.idx.length.toLocaleString("en-GB") + " files" : FD.folders.length ? "Not read yet" : "Add a folder first"; $("#nFind").textContent = ""; }
+function fdStatus() { $("#fRead").textContent = FD.idx ? "Read " + FD.readAt + ": " + FD.folders.reduce((n, x) => n + (x.n || 0), 0).toLocaleString("en-GB") + " files, " + FD.idx.length.toLocaleString("en-GB") + " with a drawing number" : FD.folders.length ? "Not read yet" : "Add a folder first"; $("#nFind").textContent = ""; }
 async function fdRead() {
   if (!FD.folders.length) { toast("Add a folder to look in"); return false; }
   const all = []; workStart("Reading the folders");

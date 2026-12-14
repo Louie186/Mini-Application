@@ -1,7 +1,8 @@
 /* ---------- Memory: every deliverable in the register, as a sphere or a list ----------
    Sphere: groups (MIDP section, tower, typology, model, status) with their drawings around them.
    Connections: faint lines between drawings that share a task or a transmittal; a picked or hovered dot shows its own strongly.
-   Still: no turning, no pulses; the sphere is only drawn again when something changes (drag still turns it).
+   Still (the Motion switch in the side menu, also on the sphere bar): no turning, no pulses, no grow-in;
+   the sphere is only drawn again when something changes (drag still turns it).
    List: every item in a table you can copy from. My list: drawings you collect for one job (kv "mylist:" + project). */
 let items = [], hubs = [], picks = {}, openHub = null, sel = null, anchor = -1, byKey = new Map();
 const cv = $("#cv"), cx = cv.getContext("2d"), DPR = Math.min(devicePixelRatio || 1, 2);
@@ -83,31 +84,38 @@ function frame(now) {
       for (const x of focus.list) { const q = proj[x.it.id].p; cx.moveTo(pf.x, pf.y); cx.quadraticCurveTo((pf.x + q.x) / 2 + (W / 2 - (pf.x + q.x) / 2) * .15, (pf.y + q.y) / 2 + (H / 2 - (pf.y + q.y) / 2) * .15, q.x, q.y); }
       cx.stroke(); }
   }
-  if (!still) { const pi = Math.floor(t * .7) % proj.length, pt = (t * .7) % 1, po = proj[pi], ph = hp[po.it.group]; cx.globalAlpha = .9; cx.fillStyle = C["--accent2"]; cx.beginPath(); cx.arc(ph.x + (po.p.x - ph.x) * pt, ph.y + (po.p.y - ph.y) * pt, 2, 0, 6.283); cx.fill(); }
   proj.slice().sort((a, b) => b.p.z - a.p.z).forEach(o => {
-    const it = o.it, r = (1.6 + it.pri * .8) * o.p.f, back = o.p.z > 0, col = C["--" + it.st], dim = focus && focus.list.length && it !== fIt && !focus.ids.has(it.id);
-    cx.globalAlpha = (back ? .3 : 1) * (dim ? .55 : 1); cx.fillStyle = col;
+    const it = o.it, r = (3 + it.pri) * o.p.f, back = o.p.z > 0, col = C["--" + it.st], dim = focus && focus.list.length && it !== fIt && !focus.ids.has(it.id);
+    cx.globalAlpha = (back ? .45 : 1) * (dim ? .55 : 1); cx.fillStyle = col;
     if (it.isModel) { cx.strokeStyle = col; cx.lineWidth = 1.4; cx.beginPath(); cx.rect(o.p.x - r, o.p.y - r, r * 2, r * 2); cx.stroke(); }
     else { cx.beginPath(); cx.arc(o.p.x, o.p.y, r, 0, 6.283); cx.fill(); }
     if (it.st === "bad" && !back && !still) { const w = (t * .8 + it.id * .1) % 1; cx.globalAlpha = (1 - w) * .6; cx.strokeStyle = col; cx.lineWidth = 1; cx.beginPath(); cx.arc(o.p.x, o.p.y, r + w * 10, 0, 6.283); cx.stroke(); }
     if (it.fresh && !back) { cx.globalAlpha = dim ? .3 : .9; cx.strokeStyle = C["--accent2"]; cx.lineWidth = 1; cx.beginPath(); cx.arc(o.p.x, o.p.y, r + 3, 0, 6.283); cx.stroke(); }
-    if (picks[it.key] || it === sel || it === hoverDot) { cx.globalAlpha = 1; cx.strokeStyle = C["--text"]; cx.lineWidth = 1.5; cx.beginPath(); cx.arc(o.p.x, o.p.y, r + 4 + (still ? 0 : Math.sin(t * 4)), 0, 6.283); cx.stroke(); }
+    if (picks[it.key] || it === sel || it === hoverDot) { cx.globalAlpha = 1; cx.strokeStyle = C["--text"]; cx.lineWidth = 1.5; cx.beginPath(); cx.arc(o.p.x, o.p.y, r + 4, 0, 6.283); cx.stroke(); }
   });
   cx.font = "500 12px " + C["--font"];
+  /* group labels: the front ones are placed first and win; a label that would sit on one already placed moves down 26px (up to 3 times), else it is hidden */
+  const placed = [], hit = (a, b) => a.x < b.x + b.w + 4 && b.x < a.x + a.w + 4 && a.y < b.y + b.h + 2 && b.y < a.y + a.h + 2;
+  for (const o of hubProj.slice().sort((a, b) => a.p.z - b.p.z)) {
+    const txt = o.h.name + "  " + o.h.items.length, w = cx.measureText(txt).width + 22, lx = Math.max(w / 2 + 4, Math.min(W - w / 2 - 4, o.p.x));
+    let box = { x: lx - w / 2, y: o.p.y - 30, w, h: 22 }, n = 0;
+    while (placed.some(b => hit(box, b)) && n < 3) { box = Object.assign({}, box, { y: box.y + 26 }); n++; }
+    o.box = placed.some(b => hit(box, b)) && !(hoverHub === o.h || openHub === o.h) ? null : box; o.txt = txt; o.lx = lx; if (o.box) placed.push(box);
+  }
   for (const o of hubProj) {
-    const back = o.p.z > .2, txt = o.h.name + "  " + o.h.items.length, w = cx.measureText(txt).width + 22, on = hoverHub === o.h || openHub === o.h;
-    const lx = Math.max(w / 2 + 4, Math.min(W - w / 2 - 4, o.p.x));
-    o.box = { x: lx - w / 2, y: o.p.y - 30, w, h: 22 };
+    const back = o.p.z > .2, on = hoverHub === o.h || openHub === o.h;
+    if (!o.box) { cx.globalAlpha = back ? .35 : 1; cx.fillStyle = C["--accent2"]; cx.beginPath(); cx.arc(o.p.x, o.p.y, 3, 0, 6.283); cx.fill(); continue; }
+    const w = o.box.w, lx = o.lx, txt = o.txt;
     cx.globalAlpha = back ? .35 : 1; cx.fillStyle = C["--panel"]; cx.strokeStyle = on ? C["--accent2"] : C["--line2"]; cx.lineWidth = 1;
     cx.beginPath(); cx.roundRect(o.box.x, o.box.y, w, 22, 11); cx.fill(); cx.stroke();
-    cx.fillStyle = on ? C["--accent2"] : C["--text"]; cx.textAlign = "center"; cx.textBaseline = "middle"; cx.fillText(txt, lx, o.p.y - 19);
+    cx.fillStyle = on ? C["--accent2"] : C["--text"]; cx.textAlign = "center"; cx.textBaseline = "middle"; cx.fillText(txt, lx, o.box.y + 11);
     cx.fillStyle = C["--accent2"]; cx.beginPath(); cx.arc(o.p.x, o.p.y, 3, 0, 6.283); cx.fill();
   }
   cx.globalAlpha = 1;
   if (openHub) placeList();
 }
 function hitHub(x, y) { for (let i = hubProj.length - 1; i >= 0; i--) { const b = hubProj[i].box; if (b && hubProj[i].p.z < .2 && x > b.x && x < b.x + b.w && y > b.y && y < b.y + b.h) return hubProj[i].h; } return null; }
-function hitDot(x, y) { let best = null, d = 12; for (const o of proj) { if (o.p.z > .1) continue; const dd = Math.hypot(o.p.x - x, o.p.y - y); if (dd < d) { d = dd; best = o.it; } } return best; }
+function hitDot(x, y) { let best = null, d = 14; for (const o of proj) { if (o.p.z > .1) continue; const dd = Math.hypot(o.p.x - x, o.p.y - y); if (dd < d) { d = dd; best = o.it; } } return best; }
 cv.onpointerdown = e => { drag = { x: e.clientX, y: e.clientY, ry: rotY, rx: rotX, moved: false }; cv.setPointerCapture(e.pointerId); };
 cv.onpointermove = e => { const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
   if (drag) { const dx = e.clientX - drag.x, dy = e.clientY - drag.y; if (Math.abs(dx) + Math.abs(dy) > 4) drag.moved = true; rotY = drag.ry + dx * .006; rotX = Math.max(-1.2, Math.min(1.2, drag.rx + dy * .006)); redraw(); return; }
@@ -130,7 +138,7 @@ function pickUI() { let n = 0; $$("#glList li").forEach(li => { const it = openH
 $("#glList").onclick = e => { const li = e.target.closest("li"); if (!li) return; const i = +li.dataset.i, it = openHub.items[i];
   if (e.shiftKey && anchor >= 0) { for (let k = Math.min(anchor, i); k <= Math.max(anchor, i); k++) picks[openHub.items[k].key] = 1; }
   else if (e.ctrlKey || e.metaKey) { picks[it.key] ? delete picks[it.key] : picks[it.key] = 1; anchor = i; }
-  else { picks = {}; picks[it.key] = 1; anchor = i; showHistory(it, true); }
+  else { picks = {}; picks[it.key] = 1; anchor = i; showHistory(it, true, true); }
   pickUI(); };
 $("#glClose").onclick = hideList;
 const glPicked = () => { const p = openHub ? openHub.items.filter(i => picks[i.key]) : []; return p.length ? p : openHub ? openHub.items : []; };
@@ -139,15 +147,18 @@ $("#glAdd").onclick = () => myAdd(glPicked().filter(i => !i.isModel).map(i => i.
 $("#gby").onchange = () => { kvSet("gby", $("#gby").value); hideList(); buildSphere(); };
 $("#mFind").addEventListener("change", () => { const v = splitNo($("#mFind").value).key; if (!v) return; const it = byKey.get(v) || items.find(i => i.key.includes(v)); $("#mFind").value = ""; if (it) { if (mView === "sphere") face(it); showHistory(it); } else toast("Not in this project's register."); });
 
-/* ---------- the history panel ---------- */
-function showHistory(it, keep) {
-  sel = it; if (!keep) hideList(); redraw();
+/* ---------- the history panel ----------
+   Under 1500px wide My list takes the history panel's place: asking for a history there closes My list
+   (soft = a pick in a list, which only updates the panel behind it). */
+const narrow = () => matchMedia("(max-width: 1500px)").matches;
+function showHistory(it, keep, soft) {
+  sel = it; if (!keep) hideList(); if (!soft && myOpen && narrow()) myShow(false); redraw();
   const side = $("#side");
   const tags = '<div class="tags"><span class="chip"><span class="dot ' + it.st + '"></span>' + ST_NAME[it.st] + "</span>" + (it.rev ? rv(it.rev) : "") + (it.tower ? '<span class="chip">' + esc(it.tower) + "</span>" : "") + (it.typo ? '<span class="chip">' + esc(it.typo) + "</span>" : "") + (it.model ? '<span class="chip">model ' + esc(it.model) + "</span>" : "") + '<span class="chip">' + esc(it.cat) + "</span></div>";
   if (it.isModel) { side.innerHTML = '<div class="code mono">' + esc(it.num) + "</div><h2>" + esc(it.title) + "</h2>" + tags + '<p class="muted">Models are kept for the Tower / Typology / Model look-up, but have no history.</p>'; return; }
   const ev = historyOf(it.key), cn = linksOf(it.key), inMy = MY.includes(it.key);
   side.innerHTML = '<div class="code mono">' + esc(it.num) + "</div><h2>" + esc(it.title) + "</h2>" + tags +
-    '<div class="row" style="margin:12px 0 4px"><button class="btn sm pri" id="hNew">New task</button><button class="btn sm" id="hChk">Check output</button><button class="btn sm" id="hMy"' + (inMy ? " disabled" : "") + ">" + (inMy ? "In my list" : "Add to my list") + '</button><button class="btn sm ghost" id="hCopy">Copy number</button></div>' +
+    '<div class="hbtns"><button class="btn sm pri" id="hNew">New task</button><button class="btn sm" id="hChk">Check output</button><button class="btn sm" id="hMy"' + (inMy ? " disabled" : "") + ">" + (inMy ? "In my list" : "Add to my list") + '</button><button class="btn sm ghost" id="hCopy">Copy number</button></div>' +
     "<h3>History</h3>" + (ev.length ? '<ul class="timeline">' + ev.map(e => '<li style="--ev:var(' + e.c + ')"><span class="when">' + esc(e.at ? niceD(e.at) + (e.at.length > 10 ? e.at.slice(10) : "") : "") + "</span><b>" + e.t + '</b><span class="what">' + e.w + "</span></li>").join("") + "</ul>" : '<p class="muted">Nothing yet.</p>') +
     (cn.length ? '<h3>Connected to <span class="muted">' + cn.length + '</span></h3><ul class="links">' + cn.slice(0, 40).map(x => '<li data-ck="' + esc(x.it.key) + '" title="Show its history"><span class="dot ' + x.it.st + '"></span><span class="mono">' + esc(x.it.num) + '</span><span class="why">' + esc(x.it.title) + " &middot; same " + esc(x.why.join(", ")) + "</span></li>").join("") + "</ul>" + (cn.length > 40 ? '<p class="muted small">and ' + (cn.length - 40) + " more</p>" : "") : "");
   $("#hNew").onclick = () => newTask([it], it.num);
@@ -193,7 +204,7 @@ $("#mSeg").onclick = e => { const b = e.target.closest("button"); if (b) setMVie
 /* ---------- still and connections ---------- */
 function setStill(v) { still = !!v; $("#mStill").setAttribute("aria-pressed", still); redraw(); }
 function setLinks(v) { showLinks = !!v; $("#mLinks").setAttribute("aria-pressed", showLinks); $$(".legend .ln-link").forEach(x => x.parentElement.hidden = !showLinks); redraw(); }
-$("#mStill").onclick = () => { setStill(!still); kvSet("still", still); };
+$("#mStill").onclick = () => setMotion(!still, true);   // the same switch as Motion in the side menu
 $("#mLinks").onclick = () => { setLinks(!showLinks); kvSet("links", showLinks); };
 
 /* ---------- My list: drawings collected for one job, kept per project ---------- */
@@ -208,7 +219,7 @@ function myItems() { return MY.map(k => byKey.get(k) || { key: k, num: (S.P && S
 function myRender() {
   $("#myN").textContent = MY.length || ""; $("#myCnt").textContent = MY.length + " drawing" + (MY.length === 1 ? "" : "s");
   if (!myOpen) return;
-  $("#myList").innerHTML = MY.length ? myItems().map((it, i) => '<li data-i="' + i + '"' + (myPick[it.key] ? ' class="pick"' : "") + '><span class="dot ' + it.st + '"></span><span><span class="mono">' + esc(it.num) + '</span> <span class="' + (it.gone ? "muted" : "") + '">' + esc(it.title) + "</span></span></li>").join("") : '<li class="empty muted">Empty. Add drawings from a group list, the list view or a drawing\'s history</li>';
+  $("#myList").innerHTML = MY.length ? myItems().map((it, i) => '<li data-i="' + i + '"' + (myPick[it.key] ? ' class="pick"' : "") + ' title="' + esc(it.num + "\n" + it.title) + '"><span class="dot ' + it.st + '"></span><span class="two"><span class="mono">' + esc(it.num) + '</span><span class="muted">' + esc(it.title) + "</span></span></li>").join("") : '<li class="empty muted">Empty. Add drawings from a group list, the list view or a drawing\'s history</li>';
 }
 function myPickUI() { $$("#myList li[data-i]").forEach(li => li.classList.toggle("pick", !!myPick[MY[+li.dataset.i]])); const n = Object.keys(myPick).length; $("#myCnt").textContent = (n ? n + " picked of " : "") + MY.length + " drawing" + (MY.length === 1 ? "" : "s"); }
 function myShow(on) { myOpen = !!on; $("#myTray").hidden = !myOpen; $(".mbody").classList.toggle("tray", myOpen); $("#myBtn").setAttribute("aria-pressed", myOpen); kvSet("myOpen", myOpen); myRender(); if (mView === "sphere") setTimeout(size, 20); }
@@ -219,7 +230,7 @@ addEventListener("pointerdown", e => { if (!e.target.closest || !e.target.closes
 $("#myList").onclick = e => { const li = e.target.closest("li[data-i]"); if (!li) return; const i = +li.dataset.i, k = MY[i];
   if (e.shiftKey && myAnchor >= 0) { for (let j = Math.min(myAnchor, i); j <= Math.max(myAnchor, i); j++) myPick[MY[j]] = 1; }
   else if (e.ctrlKey || e.metaKey) { myPick[k] ? delete myPick[k] : myPick[k] = 1; myAnchor = i; }
-  else { const only = myPick[k] && Object.keys(myPick).length === 1; myPick = {}; if (!only) myPick[k] = 1; myAnchor = i; const it = byKey.get(k); if (it && !only) showHistory(it, true); }
+  else { const only = myPick[k] && Object.keys(myPick).length === 1; myPick = {}; if (!only) myPick[k] = 1; myAnchor = i; const it = byKey.get(k); if (it && !only && !narrow()) showHistory(it, true, true); }
   myPickUI(); };
 const myPicked = () => { const p = MY.filter(k => myPick[k]); return p.length ? p : MY.slice(); };
 $("#myTask").onclick = () => { if (!MY.length) { toast("My list is empty"); return; } newTask(myItems().filter(i => myPicked().includes(i.key) && !i.gone), "My list"); };
@@ -240,8 +251,8 @@ $("#mySet").onclick = async () => {
 };
 async function initMemory() {
   $("#gby").value = (await kvGet("gby")) || "cat";
-  const st = await kvGet("still"), ln = await kvGet("links");
-  setStill(st == null ? calm : st); setLinks(ln == null ? true : ln);
+  const mo = await kvGet("motion"), st = await kvGet("still"), ln = await kvGet("links");
+  setMotion(mo ? mo === "still" : st == null ? calm : !!st, false); setLinks(ln == null ? true : ln);
   setMView((await kvGet("mview")) || "sphere"); myShow(!!(await kvGet("myOpen")));
 }
 addEventListener("resize", () => { size(); colours(); });

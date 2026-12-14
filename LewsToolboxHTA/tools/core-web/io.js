@@ -3,7 +3,7 @@
    (and only reads an output folder you pick for checking). Files are saved the toolbox's way:
    UTF-16 with a BOM, the previous copy kept as .backup. Every save reads the file fresh first,
    so a change the toolbox made a moment ago is never lost. */
-const VERSION = "2026.12.5";
+const VERSION = "2026.12.6";
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const pad = n => String(n).padStart(2, "0");

@@ -19,6 +19,7 @@ $("#proj").onclick = async () => {
 
 /* ---------- logs: the shared diary + what's new ---------- */
 const WHATS_NEW = [
+  ["2026.12.6", "Still view: picking items in the planner or delegate only highlights them; nothing redraws or replays an animation."],
   ["2026.12.5", "One set of files with the HTA toolbox: Drawing Register, Tasks, Transmittals, Delegate and the Diary. A change in either shows in the other."],
   ["2026.12.5", "No folder per deliverable any more: each drawing keeps a history only (MIDP changes, row moves, tasks, transmittals, diary)."],
   ["2026.12.5", "Load new MIDP: matched by drawing number, not by row. Rows that moved because something was added above are kept as the same drawing."],
@@ -49,9 +50,9 @@ addEventListener("keydown", e => {
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z" && !typing && !$("#scrim").classList.contains("on")) { e.preventDefault(); undo(); }
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "a" && !typing) {
     if (openHub && $("#v-memory").classList.contains("on")) { e.preventDefault(); openHub.items.forEach(i => picks[i.key] = 1); pickUI(); }
-    else if (!$("#tk-dele").hidden && $("#v-task").classList.contains("on")) { e.preventDefault(); DGL.list.forEach(t => DGL.pick[t.id] = 1); renderDele(); }
+    else if (!$("#tk-dele").hidden && $("#v-task").classList.contains("on")) { e.preventDefault(); DGL.list.forEach(t => DGL.pick[t.id] = 1); dgPickUI(); }
   }
-  if (e.key === "Escape") { if ($("#scrim").classList.contains("on")) closeDlg(false); else { hideList(); DGL.pick = {}; PL.pick = {}; if ($("#v-task").classList.contains("on")) renderTask(); } }
+  if (e.key === "Escape") { if ($("#scrim").classList.contains("on")) closeDlg(false); else { hideList(); DGL.pick = {}; PL.pick = {}; plPickUI(); if (DGL.list.length) dgPickUI(); } }
   if ((e.ctrlKey || e.metaKey) && e.key === "[") document.body.classList.toggle("fold");
 });
 

@@ -246,6 +246,10 @@ button.proj:hover { border-color: var(--accent2); }
 .stage .hint { top: auto; bottom: 54px; }
 #plTask { width: 100%; margin-top: 4px; padding: 7px 10px; border: 1px solid var(--line2); border-radius: 8px; background: var(--panel2); color: var(--text); font: inherit; font-size: 13px; font-weight: 600; }
 .pit { grid-template-columns: 74px 1fr auto 40px; }
+/* still view (Lew): lists, cards and tables never replay an animation when they are redrawn or picked */
+.tcard, .pday, .pit, .pc, .grouplist li, .timeline li, tbody tr, .tk.in, .node, .bar i, .landed, .view, .sum div, .md { animation: none !important; }
+.view { transition: opacity .15s !important; transform: none !important; }
+.tcard:hover { transform: none; }
 </style>
 </head>
 <body>
@@ -367,7 +371,7 @@ button.proj:hover { border-color: var(--accent2); }
    (and only reads an output folder you pick for checking). Files are saved the toolbox's way:
    UTF-16 with a BOM, the previous copy kept as .backup. Every save reads the file fresh first,
    so a change the toolbox made a moment ago is never lost. */
-const VERSION = "2026.12.5";
+const VERSION = "2026.12.6";
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const pad = n => String(n).padStart(2, "0");
@@ -958,7 +962,8 @@ $("#tk-plan").addEventListener("click", e => { const it = e.target.closest("[dat
   if (e.shiftKey && PL.anchor >= 0) { const L = $$("#tk-plan [data-i]").map(x => +x.dataset.i), a = L.indexOf(PL.anchor), b = L.indexOf(i); for (let k = Math.min(a, b); k <= Math.max(a, b); k++) PL.pick[L[k]] = 1; }
   else if (e.ctrlKey || e.metaKey) { PL.pick[i] ? delete PL.pick[i] : PL.pick[i] = 1; PL.anchor = i; }
   else { const only = PL.pick[i] && Object.keys(PL.pick).length === 1; PL.pick = {}; if (!only) PL.pick[i] = 1; PL.anchor = i; }
-  renderPlan(); });
+  plPickUI(); });
+function plPickUI() { $$("#tk-plan [data-i]").forEach(el => el.classList.toggle("pick", !!PL.pick[+el.dataset.i])); }
 $("#tk-plan").addEventListener("dragstart", e => { const it = e.target.closest("[data-i]"); if (!it) return; const i = +it.dataset.i; if (!PL.pick[i]) { PL.pick = {}; PL.pick[i] = 1; } plDrag = Object.keys(PL.pick).map(Number); e.dataTransfer.setData("text/plain", plDrag.join(",")); it.classList.add("ghost"); });
 $("#tk-plan").addEventListener("dragover", e => { const d = e.target.closest(".pday,.pl-items"); if (!d) return; e.preventDefault(); $$(".pday,.pl-items").forEach(x => x.classList.toggle("over", x === d)); });
 $("#tk-plan").addEventListener("drop", e => { const d = e.target.closest(".pday,.pl-items"); if (!d || !plDrag) return; e.preventDefault(); const day = d.dataset.day || "", L = plDrag; plDrag = null; PL.pick = {};
@@ -1043,7 +1048,8 @@ function renderDele() {
   const P = Object.keys(load).sort(); $("#team").innerHTML = P.length ? "<h3>with each person now</h3>" + P.map(p => { const h = load[p], c = h > 30 ? "--bad" : h > 24 ? "--warn" : "--ok"; return '<div class="tm"><span>' + esc(p) + '</span><div class="hb"><i style="width:' + Math.min(100, h / 30 * 100) + "%;background:var(" + c + ')"></i></div><span class="small muted">' + fmtH(h) + "</span></div>"; }).join("") : "";
 }
 $("#dgBody").onclick = e => { const tr = e.target.closest("tr[data-i]"); if (!tr) return; const i = +tr.dataset.i, id = DGL.list[i].id;
-  if (e.shiftKey && DGL.anchor >= 0) { for (let k = Math.min(DGL.anchor, i); k <= Math.max(DGL.anchor, i); k++) DGL.pick[DGL.list[k].id] = 1; } else if (e.ctrlKey || e.metaKey) { DGL.pick[id] ? delete DGL.pick[id] : DGL.pick[id] = 1; DGL.anchor = i; } else { DGL.pick = {}; DGL.pick[id] = 1; DGL.anchor = i; } renderDele(); };
+  if (e.shiftKey && DGL.anchor >= 0) { for (let k = Math.min(DGL.anchor, i); k <= Math.max(DGL.anchor, i); k++) DGL.pick[DGL.list[k].id] = 1; } else if (e.ctrlKey || e.metaKey) { DGL.pick[id] ? delete DGL.pick[id] : DGL.pick[id] = 1; DGL.anchor = i; } else { DGL.pick = {}; DGL.pick[id] = 1; DGL.anchor = i; } dgPickUI(); };
+function dgPickUI() { $$("#dgBody tr[data-i]").forEach(tr => tr.classList.toggle("pick", !!DGL.pick[DGL.list[+tr.dataset.i].id])); const n = Object.keys(DGL.pick).length; $("#dgN").textContent = n ? n + " task" + (n > 1 ? "s" : "") + " to hand out" : "pick tasks on the left"; }
 $("#dgGo").onclick = async () => { const ids = Object.keys(DGL.pick), who = $("#dgWho").value.trim(), due = $("#dgDue").value; if (!ids.length) { toast("Pick one or more tasks first."); return; } if (!who) { toast("Type who it goes to."); $("#dgWho").focus(); return; }
   const before = ids.map(id => { const t = byId(id); return { id, status: t.status, waitingOn: t.waitingOn || "", due: t.due || "" }; });
   try { S.TR = await update("tracker.json", d => { ids.forEach(id => { const t = d.tasks.find(x => x.id === id); if (!t) return; t.waitingOn = who; t.status = "Waiting"; if (due) t.due = due; taskEvent(t, "Delegated to " + who + (due ? ", due back " + due : "")); }); }); index();
@@ -1134,6 +1140,7 @@ $("#proj").onclick = async () => {
 
 /* ---------- logs: the shared diary + what's new ---------- */
 const WHATS_NEW = [
+  ["2026.12.6", "Still view: picking items in the planner or delegate only highlights them; nothing redraws or replays an animation."],
   ["2026.12.5", "One set of files with the HTA toolbox: Drawing Register, Tasks, Transmittals, Delegate and the Diary. A change in either shows in the other."],
   ["2026.12.5", "No folder per deliverable any more: each drawing keeps a history only (MIDP changes, row moves, tasks, transmittals, diary)."],
   ["2026.12.5", "Load new MIDP: matched by drawing number, not by row. Rows that moved because something was added above are kept as the same drawing."],
@@ -1164,9 +1171,9 @@ addEventListener("keydown", e => {
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z" && !typing && !$("#scrim").classList.contains("on")) { e.preventDefault(); undo(); }
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "a" && !typing) {
     if (openHub && $("#v-memory").classList.contains("on")) { e.preventDefault(); openHub.items.forEach(i => picks[i.key] = 1); pickUI(); }
-    else if (!$("#tk-dele").hidden && $("#v-task").classList.contains("on")) { e.preventDefault(); DGL.list.forEach(t => DGL.pick[t.id] = 1); renderDele(); }
+    else if (!$("#tk-dele").hidden && $("#v-task").classList.contains("on")) { e.preventDefault(); DGL.list.forEach(t => DGL.pick[t.id] = 1); dgPickUI(); }
   }
-  if (e.key === "Escape") { if ($("#scrim").classList.contains("on")) closeDlg(false); else { hideList(); DGL.pick = {}; PL.pick = {}; if ($("#v-task").classList.contains("on")) renderTask(); } }
+  if (e.key === "Escape") { if ($("#scrim").classList.contains("on")) closeDlg(false); else { hideList(); DGL.pick = {}; PL.pick = {}; plPickUI(); if (DGL.list.length) dgPickUI(); } }
   if ((e.ctrlKey || e.metaKey) && e.key === "[") document.body.classList.toggle("fold");
 });
 

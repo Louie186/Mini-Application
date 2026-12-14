@@ -119,7 +119,8 @@ $("#tk-plan").addEventListener("click", e => { const it = e.target.closest("[dat
   if (e.shiftKey && PL.anchor >= 0) { const L = $$("#tk-plan [data-i]").map(x => +x.dataset.i), a = L.indexOf(PL.anchor), b = L.indexOf(i); for (let k = Math.min(a, b); k <= Math.max(a, b); k++) PL.pick[L[k]] = 1; }
   else if (e.ctrlKey || e.metaKey) { PL.pick[i] ? delete PL.pick[i] : PL.pick[i] = 1; PL.anchor = i; }
   else { const only = PL.pick[i] && Object.keys(PL.pick).length === 1; PL.pick = {}; if (!only) PL.pick[i] = 1; PL.anchor = i; }
-  renderPlan(); });
+  plPickUI(); });
+function plPickUI() { $$("#tk-plan [data-i]").forEach(el => el.classList.toggle("pick", !!PL.pick[+el.dataset.i])); }
 $("#tk-plan").addEventListener("dragstart", e => { const it = e.target.closest("[data-i]"); if (!it) return; const i = +it.dataset.i; if (!PL.pick[i]) { PL.pick = {}; PL.pick[i] = 1; } plDrag = Object.keys(PL.pick).map(Number); e.dataTransfer.setData("text/plain", plDrag.join(",")); it.classList.add("ghost"); });
 $("#tk-plan").addEventListener("dragover", e => { const d = e.target.closest(".pday,.pl-items"); if (!d) return; e.preventDefault(); $$(".pday,.pl-items").forEach(x => x.classList.toggle("over", x === d)); });
 $("#tk-plan").addEventListener("drop", e => { const d = e.target.closest(".pday,.pl-items"); if (!d || !plDrag) return; e.preventDefault(); const day = d.dataset.day || "", L = plDrag; plDrag = null; PL.pick = {};
@@ -204,7 +205,8 @@ function renderDele() {
   const P = Object.keys(load).sort(); $("#team").innerHTML = P.length ? "<h3>with each person now</h3>" + P.map(p => { const h = load[p], c = h > 30 ? "--bad" : h > 24 ? "--warn" : "--ok"; return '<div class="tm"><span>' + esc(p) + '</span><div class="hb"><i style="width:' + Math.min(100, h / 30 * 100) + "%;background:var(" + c + ')"></i></div><span class="small muted">' + fmtH(h) + "</span></div>"; }).join("") : "";
 }
 $("#dgBody").onclick = e => { const tr = e.target.closest("tr[data-i]"); if (!tr) return; const i = +tr.dataset.i, id = DGL.list[i].id;
-  if (e.shiftKey && DGL.anchor >= 0) { for (let k = Math.min(DGL.anchor, i); k <= Math.max(DGL.anchor, i); k++) DGL.pick[DGL.list[k].id] = 1; } else if (e.ctrlKey || e.metaKey) { DGL.pick[id] ? delete DGL.pick[id] : DGL.pick[id] = 1; DGL.anchor = i; } else { DGL.pick = {}; DGL.pick[id] = 1; DGL.anchor = i; } renderDele(); };
+  if (e.shiftKey && DGL.anchor >= 0) { for (let k = Math.min(DGL.anchor, i); k <= Math.max(DGL.anchor, i); k++) DGL.pick[DGL.list[k].id] = 1; } else if (e.ctrlKey || e.metaKey) { DGL.pick[id] ? delete DGL.pick[id] : DGL.pick[id] = 1; DGL.anchor = i; } else { DGL.pick = {}; DGL.pick[id] = 1; DGL.anchor = i; } dgPickUI(); };
+function dgPickUI() { $$("#dgBody tr[data-i]").forEach(tr => tr.classList.toggle("pick", !!DGL.pick[DGL.list[+tr.dataset.i].id])); const n = Object.keys(DGL.pick).length; $("#dgN").textContent = n ? n + " task" + (n > 1 ? "s" : "") + " to hand out" : "pick tasks on the left"; }
 $("#dgGo").onclick = async () => { const ids = Object.keys(DGL.pick), who = $("#dgWho").value.trim(), due = $("#dgDue").value; if (!ids.length) { toast("Pick one or more tasks first."); return; } if (!who) { toast("Type who it goes to."); $("#dgWho").focus(); return; }
   const before = ids.map(id => { const t = byId(id); return { id, status: t.status, waitingOn: t.waitingOn || "", due: t.due || "" }; });
   try { S.TR = await update("tracker.json", d => { ids.forEach(id => { const t = d.tasks.find(x => x.id === id); if (!t) return; t.waitingOn = who; t.status = "Waiting"; if (due) t.due = due; taskEvent(t, "Delegated to " + who + (due ? ", due back " + due : "")); }); }); index();

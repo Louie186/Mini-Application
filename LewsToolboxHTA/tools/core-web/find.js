@@ -75,10 +75,10 @@ function renderFind() {
     }
   }
   $("#fBody").innerHTML = h || '<tr><td colspan="6" class="empty">' + (FD.rows.length ? "Nothing in this filter" : "Add the folders to look in, read them once, then paste drawing numbers and click Find") + "</td></tr>";
-  fdPickUI();
+  fdP.reset();
 }
 function fdPickUI() { const n = fdP.picked().length; $("#fN").textContent = n ? n + " picked" : "None picked = every row"; }
-const fdP = rowPicker($("#fBody"), fdPickUI);
+const fdP = gridPicker($("#fTab"), { id: "fTab", onChange: () => fdPickUI() });
 $("#fBody").addEventListener("dblclick", async e => { const tr = e.target.closest("tr[data-i]"); if (!tr) return; const f = fdShown[+tr.dataset.i]; if (!/^pdf$/i.test(f.ext)) { toast("Only PDFs open here. Copy the path to open it in Explorer"); return; } const blob = await f.h.getFile(); window.open(URL.createObjectURL(blob), "_blank"); });
 $("#fF").onclick = e => { const b = e.target.closest("button"); if (!b) return; FD.f = b.dataset.f; $$("#fF button").forEach(x => x.setAttribute("aria-pressed", x === b)); renderFind(); };
 $("#fType").onchange = () => { FD.type = $("#fType").value; renderFind(); };

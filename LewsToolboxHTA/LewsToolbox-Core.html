@@ -30,6 +30,34 @@
   --glow: rgba(31,78,121,.16); --grid: rgba(31,78,121,.05); --pick: rgba(31,78,121,.10);
   --shadow: 0 8px 24px rgba(40,34,26,.10);
 }
+[data-theme="blueprint"] {
+  --bg: #0a1828; --panel: #0e2034; --panel2: #13283f; --hover: #18314c; --line: rgba(140,200,255,.10); --line2: rgba(140,200,255,.19);
+  --text: #e3edf7; --text2: #a9bfd4; --muted: #8099b2; --accent: #5cc8e8; --accent2: #5cc8e8; --acc-text: #04121f;
+  --ok: #52c98f; --warn: #e3b450; --bad: #f06b66; --todo: #6c86a3;
+  --glow: rgba(92,200,232,.20); --grid: rgba(140,200,255,.06); --pick: rgba(92,200,232,.15);
+  --shadow: 0 12px 32px rgba(0,8,20,.55);
+}
+[data-theme="drafting"] {
+  --bg: #f2eee5; --panel: #fbf8f2; --panel2: #eee8dc; --hover: #e7e0d2; --line: rgba(60,45,30,.10); --line2: rgba(60,45,30,.19);
+  --text: #2a231b; --text2: #5c5144; --muted: #6c6052; --accent: #b8322a; --accent2: #b8322a; --acc-text: #ffffff;
+  --ok: #2f7a4c; --warn: #965a00; --bad: #8f1d1d; --todo: #a2978a;
+  --glow: rgba(184,50,42,.12); --grid: rgba(60,45,30,.05); --pick: rgba(184,50,42,.09);
+  --shadow: 0 8px 24px rgba(60,45,30,.12);
+}
+[data-theme="carbon"] {
+  --bg: #141414; --panel: #1b1b1b; --panel2: #232323; --hover: #2a2a2a; --line: rgba(255,255,255,.08); --line2: rgba(255,255,255,.15);
+  --text: #ececec; --text2: #b3b3b3; --muted: #8c8c8c; --accent: #f0a830; --accent2: #f2b24a; --acc-text: #1a1200;
+  --ok: #5cc98d; --warn: #e5803f; --bad: #ef5350; --todo: #6e6e6e;
+  --glow: rgba(240,168,48,.18); --grid: rgba(255,255,255,.03); --pick: rgba(240,168,48,.13);
+  --shadow: 0 12px 32px rgba(0,0,0,.6);
+}
+[data-theme="studio"] {
+  --bg: #e8eaed; --panel: #f7f8f9; --panel2: #eceef1; --hover: #e0e3e7; --line: rgba(20,30,45,.10); --line2: rgba(20,30,45,.19);
+  --text: #1b2430; --text2: #485363; --muted: #5d6674; --accent: #0f6cbd; --accent2: #0f6cbd; --acc-text: #ffffff;
+  --ok: #2b7a33; --warn: #925d00; --bad: #c42b2b; --todo: #98a1ab;
+  --glow: rgba(15,108,189,.14); --grid: rgba(20,30,45,.045); --pick: rgba(15,108,189,.11);
+  --shadow: 0 8px 24px rgba(20,30,45,.12);
+}
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); font: 14px/20px var(--font); }
 body { display: grid; grid-template-columns: auto 1fr; overflow: hidden; }
@@ -71,10 +99,11 @@ body.fold .proj, body.fold .tab span, body.fold .brand b, body.fold .side-foot, 
 .side-foot { margin-top: auto; padding: 12px 16px 16px; border-top: 1px solid var(--line); font-size: 12px; color: var(--muted); }
 .fresh { display: block; margin: 0 0 12px; padding: 0; border: 0; background: none; color: var(--muted); font-size: 12px; cursor: pointer; }
 .fresh:hover { color: var(--text); }
-.themes { display: flex; margin-top: 8px; border: 1px solid var(--line2); border-radius: var(--r); overflow: hidden; }
-.themes button { flex: 1; height: 28px; border: 0; background: none; cursor: pointer; font-size: 12px; color: var(--text2); }
-.themes button + button { border-left: 1px solid var(--line2); }
-.themes button[aria-pressed="true"] { background: var(--panel2); color: var(--text); }
+.themes { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin-top: 8px; }
+.themes button { display: flex; align-items: center; gap: 8px; height: 28px; padding: 0 8px; border: 1px solid transparent; border-radius: 6px; background: none; cursor: pointer; font-size: 12px; color: var(--text2); text-align: left; }
+.themes button:hover { background: var(--hover); color: var(--text); }
+.themes button[aria-pressed="true"] { background: var(--panel2); border-color: var(--line2); color: var(--text); }
+.themes .sw { flex: none; width: 16px; height: 16px; border-radius: 4px; background: linear-gradient(135deg, var(--sa) 0 55%, var(--sb) 55%); box-shadow: inset 0 0 0 1px rgba(128,128,128,.45); }
 
 /* main */
 main { position: relative; overflow: hidden; display: flex; flex-direction: column; min-width: 0; }
@@ -134,7 +163,7 @@ tr.sec td .muted { font-weight: 400; }
 
 /* memory: sphere + group list + history (the moment of the app) */
 #v-memory { padding: 0; }
-#v-memory.on { display: grid; grid-template-columns: 1fr 400px; }
+#v-memory.on { display: flex; flex-direction: column; }
 .stage { position: relative; background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px); background-size: 40px 40px; }
 canvas { position: absolute; inset: 0; width: 100%; height: 100%; cursor: grab; }
 .legend { position: absolute; left: 16px; bottom: 16px; display: flex; gap: 8px; flex-wrap: wrap; }
@@ -179,7 +208,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; cursor: grab; 
 .tcard .meta { display: flex; gap: 8px; flex-wrap: wrap; font-size: 12px; color: var(--muted); }
 .bar { height: 3px; border-radius: 2px; background: var(--line); margin-top: 8px; overflow: hidden; }
 .bar i { display: block; height: 100%; background: var(--accent2); }
-.ghost { opacity: .35; }
+.ghost:not(.btn) { opacity: .35; }
 .pl-top { display: grid; grid-template-columns: 1.4fr repeat(4, .8fr) 1.4fr; gap: 12px; align-items: end; padding: 16px; }
 .pl-top .field { margin: 0; }
 .pl-top .row { grid-column: 1 / -1; }
@@ -297,6 +326,134 @@ button.proj:hover { border-color: var(--line2); }
 .md summary { cursor: pointer; display: flex; gap: 8px; align-items: center; font-size: 13px; }
 .md .ic { width: 18px; text-align: center; color: var(--muted); }
 .md ul { margin: 8px 0 4px; padding-left: 24px; font-size: 13px; max-height: 180px; overflow: auto; }
+
+/* ---------- 2026.12.8: shared controls ---------- */
+.ctl { height: 32px; padding: 0 10px; border: 1px solid var(--line2); border-radius: var(--r); background: var(--panel); color: var(--text); font-size: 13px; }
+input.ctl { width: 240px; }
+.tchip { display: inline-flex; align-items: center; height: 28px; padding: 0 10px; border: 1px solid var(--line2); border-radius: 6px; background: none; color: var(--text2); font-size: 12px; cursor: pointer; white-space: nowrap; }
+.tchip:hover { background: var(--hover); color: var(--text); }
+.tchip[aria-pressed="true"] { background: var(--pick); border-color: var(--accent2); color: var(--text); }
+.btn[aria-pressed="true"] { border-color: var(--accent2); }
+.btn .n { font-family: var(--mono); font-size: 11px; color: var(--muted); }
+.btn .n:empty { display: none; }
+button.lk { height: 24px; padding: 0 4px; border: 0; background: none; color: var(--accent2); font-size: 12px; cursor: pointer; }
+button.lk:hover { text-decoration: underline; }
+.ok-t { color: var(--ok); } .warn-t { color: var(--warn); } .bad-t { color: var(--bad); }
+.pmenu { position: fixed; z-index: 40; min-width: 200px; max-width: 420px; max-height: 70vh; overflow: auto; padding: 4px; background: var(--panel); border: 1px solid var(--line2); border-radius: var(--r); box-shadow: var(--shadow); }
+.pmenu button { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 30px; padding: 4px 10px; border: 0; border-radius: 6px; background: none; color: var(--text); font-size: 13px; text-align: left; cursor: pointer; }
+.pmenu button:hover { background: var(--hover); }
+.pmenu button.on { background: var(--pick); }
+.pmenu button .muted { margin-left: auto; padding-left: 12px; font-size: 12px; }
+.pmenu hr { margin: 4px 0; border: 0; border-top: 1px solid var(--line); }
+/* copyable tables (grid.js) */
+table.fixed { table-layout: fixed; }
+table.fixed td { overflow: hidden; text-overflow: ellipsis; }
+th { position: sticky; }
+th .crz { position: absolute; top: 0; right: 0; width: 6px; height: 100%; cursor: col-resize; }
+th .crz:hover { background: var(--line2); }
+thead th { cursor: pointer; user-select: none; }
+td.cs { background: var(--pick) !important; box-shadow: inset 0 0 0 1px var(--accent2); }
+tbody tr.pick td.cs:first-child { box-shadow: inset 0 0 0 1px var(--accent2), inset 2px 0 0 var(--accent2); }
+.tbl.tall { max-height: none; flex: 1; min-height: 0; }
+
+/* ---------- Memory: top bar, sphere or list, history, My list ---------- */
+.mtop { display: flex; align-items: center; gap: 8px; padding: 12px 16px; border-bottom: 1px solid var(--line); background: var(--panel); flex: none; flex-wrap: wrap; }
+.mbody { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 380px; grid-template-rows: minmax(0, 1fr); }
+.mbody.tray { grid-template-columns: minmax(0, 1fr) 360px 300px; }
+.stage { min-height: 0; overflow: hidden; }
+.ln-link { border-top: 1px solid var(--accent2); opacity: .8; }
+.mlist { min-height: 0; padding: 16px; display: flex; flex-direction: column; }
+.mlist .card { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.mlist .filt { padding: 12px 16px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+.mlist .filt input.ctl { width: 280px; }
+.mlist .filt label { display: inline-flex; gap: 6px; align-items: center; }
+.mlist td { white-space: nowrap; max-width: 360px; overflow: hidden; text-overflow: ellipsis; }
+.mlist tr.inmy td:first-child { box-shadow: inset 2px 0 0 var(--ok); }
+.side ul.links { list-style: none; margin: 8px 0 0; padding: 0; }
+.side ul.links li { display: grid; grid-template-columns: 8px auto minmax(0, 1fr); gap: 8px; align-items: center; min-height: 28px; padding: 2px 6px; border-radius: 6px; cursor: pointer; font-size: 12px; }
+.side ul.links li:hover { background: var(--hover); }
+.side ul.links .why { color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mytray { display: flex; flex-direction: column; min-height: 0; border-left: 1px solid var(--line); background: var(--panel); }
+.mytray ul { list-style: none; margin: 0; padding: 4px; overflow: auto; flex: 1; min-height: 0; }
+.mytray li { display: grid; grid-template-columns: 8px 1fr; gap: 8px; align-items: center; min-height: 30px; padding: 0 8px; border-radius: 6px; font-size: 12px; cursor: pointer; user-select: none; }
+.mytray li > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mytray li:hover { background: var(--hover); }
+.mytray li.pick { background: var(--pick); box-shadow: inset 2px 0 0 var(--accent2); }
+.mytray li.empty { display: block; padding: 24px 12px; cursor: default; white-space: normal; text-align: center; }
+.mytray .mtf { padding: 12px 16px 16px; border-top: 1px solid var(--line); }
+.mytray .mtf p { margin: 0 0 12px; }
+.mytray .grid2 { gap: 8px; }
+.mytray .grid2 .btn { justify-content: center; }
+
+/* ---------- projects ---------- */
+.pjl { display: grid; gap: 4px; margin-top: 4px; max-height: 50vh; overflow: auto; }
+.pjrow { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 8px 12px; border: 1px solid var(--line); border-radius: var(--r); background: var(--panel2); color: var(--text); text-align: left; cursor: pointer; }
+.pjrow:hover { border-color: var(--line2); background: var(--hover); }
+.pjrow.on { border-color: var(--accent2); }
+.pjrow b { font-weight: 500; font-size: 13px; }
+.pjrow .num { color: var(--muted); min-width: 96px; text-align: right; }
+.tkscope { margin: 0 0 12px; }
+
+/* ---------- Folder Check: Quick check ---------- */
+.qpane { display: grid; gap: 12px; min-width: 0; }
+.qbar { display: flex; align-items: center; gap: 8px 20px; flex-wrap: wrap; padding: 12px 16px; }
+.qstep { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-width: 0; }
+.qstep .lbl { color: var(--muted); font-size: 12px; }
+.qstep label { display: inline-flex; gap: 6px; align-items: center; color: var(--text2); }
+.qn { display: inline-grid; place-items: center; width: 20px; height: 20px; border: 1px solid var(--line2); border-radius: 50%; font-family: var(--mono); font-size: 11px; color: var(--text2); }
+.qfold, .qtypes { display: inline-flex; gap: 4px; flex-wrap: wrap; align-items: center; }
+.fchip { height: 28px; padding: 0 2px 0 10px; font-family: var(--mono); font-size: 12px; color: var(--text); background: var(--panel2); }
+.fchip .x { width: 22px; height: 22px; }
+.qag { max-width: 360px; overflow: hidden; text-overflow: ellipsis; }
+.qcards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.qcards .qempty { grid-column: 1 / -1; }
+.qcards .qempty p { margin: 4px 0 0; max-width: 720px; }
+.qc { padding: 12px 16px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--rc); display: grid; gap: 4px; align-content: start; min-width: 0; }
+.qc h4 { margin: 0 0 4px; font-size: 12px; font-weight: 500; color: var(--muted); }
+.qc .big { font-family: var(--mono); font-size: 24px; line-height: 32px; font-variant-numeric: tabular-nums; cursor: pointer; color: var(--text); }
+.qc .big .muted { font-size: 12px; font-family: var(--font); }
+.qc .big.ok { color: var(--ok); } .qc .big.bad { color: var(--bad); }
+.ql { display: flex; align-items: center; gap: 8px; min-height: 26px; padding: 0 6px; margin: 0 -6px; border-radius: 6px; font-size: 12px; color: var(--text2); cursor: pointer; }
+.ql:hover { background: var(--hover); color: var(--text); }
+.ql.on { background: var(--pick); color: var(--text); }
+.ql.ty { display: grid; grid-template-columns: 40px minmax(40px, 1fr) auto auto auto; }
+.ql .num { color: var(--text); }
+.pbar { display: inline-flex; height: 4px; min-width: 40px; flex: 1; border-radius: 2px; background: var(--line); overflow: hidden; }
+.pbar i { display: block; height: 100%; background: var(--ok); }
+.pbar i.a { background: var(--warn); }
+.qsplit { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(300px, 1fr); gap: 12px; align-items: start; }
+.qsplit .tbl { max-height: calc(100vh - 420px); min-height: 200px; }
+.qsplit td.small { max-width: 420px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.qagainst { display: flex; flex-direction: column; }
+.qrt { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.qgrp { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 8px 16px; border-bottom: 1px solid var(--line); }
+.qgrp .seg button { height: 26px; padding: 0 10px; font-size: 12px; }
+.qchk { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; padding: 8px 16px; border-bottom: 1px solid var(--line); }
+.qchk .seg button { height: 26px; padding: 0 10px; font-size: 12px; }
+.qchk .tchip { height: 24px; padding: 0 8px; }
+.qpg { max-height: calc(100vh - 470px); min-height: 200px; overflow: auto; padding: 4px 8px; }
+.qpgf { padding: 8px 16px; border-top: 1px solid var(--line); background: var(--panel2); }
+.pgbig { display: grid; grid-template-columns: minmax(60px, 1fr) auto auto; gap: 12px; align-items: center; padding: 8px; border-bottom: 1px solid var(--line); font-size: 12px; }
+.pgbig .pbar { height: 6px; }
+.pgh { display: grid; grid-template-columns: 12px auto minmax(40px, 1fr) auto auto; gap: 8px; align-items: center; min-height: 30px; padding: 0 8px; margin-top: 4px; border-radius: 6px; background: var(--panel2); font-size: 12px; cursor: pointer; user-select: none; }
+.pgh b { font-weight: 600; }
+.pgh .tw { color: var(--muted); }
+.pl2 { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-height: 28px; padding: 2px 8px; border-radius: 6px; font-size: 12px; cursor: pointer; }
+.pl2:hover { background: var(--hover); }
+.pl2.td .mono { color: var(--muted); }
+.tag { display: inline-flex; align-items: center; gap: 2px; height: 20px; padding: 0 2px 0 6px; border: 1px solid var(--line2); border-radius: 4px; font-size: 11px; color: var(--text2); }
+.tag.warn { border-color: var(--warn); color: var(--warn); }
+.tag.acc-d { color: var(--muted); text-decoration: line-through; }
+.tag .acc { width: 18px; height: 18px; border: 0; border-radius: 3px; background: none; color: inherit; cursor: pointer; font-size: 11px; line-height: 18px; padding: 0; }
+.tag .acc:hover { background: var(--hover); color: var(--ok); }
+@media (max-width: 1500px) { .qcards { grid-template-columns: repeat(2, minmax(0, 1fr)); } .qsplit { grid-template-columns: 1fr; } .qsplit .tbl, .qpg { max-height: 60vh; } }
+@media (max-width: 1400px) { .mbody { grid-template-columns: minmax(0, 1fr) 320px; } .mbody.tray { grid-template-columns: minmax(0, 1fr) 300px 260px; } }
+.stage .hint { top: 12px; bottom: auto; }
+#qcTab td { white-space: nowrap; }
+#qcTab td:last-child { max-width: 420px; overflow: hidden; text-overflow: ellipsis; }
+.ql > span, .ql .num { white-space: nowrap; }
+.ql.ty { grid-template-columns: 40px minmax(40px, 1fr) auto auto; }
+.ql.ty > span:nth-child(5) { grid-column: 2 / -1; }
 </style>
 </head>
 <body>
@@ -305,8 +462,8 @@ button.proj:hover { border-color: var(--line2); }
   <div class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 3h10l4 4v14H5z"/><path d="M15 3v4h4"/><path d="M5 16h14M12 16v5"/></svg><b>Lew's Toolbox</b><button class="fold-btn" id="fold" title="Fold the menu (Ctrl+[)">&#8249;</button></div>
   <button class="proj" id="proj" title="Change project"><span class="muted">Project</span><b id="projName">None yet</b></button>
   <div class="nav-g">Work</div>
-  <button class="tab" data-v="task" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 12l3 3 5-6"/></svg><span>Task</span><span class="n" id="nTask"></span></button>
   <button class="tab" data-v="memory" aria-selected="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="8"/><ellipse cx="12" cy="12" rx="8" ry="3.2"/><ellipse cx="12" cy="12" rx="3.2" ry="8"/></svg><span>Memory</span><span class="n" id="nMem"></span></button>
+  <button class="tab" data-v="task" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 12l3 3 5-6"/></svg><span>Task</span><span class="n" id="nTask"></span></button>
   <div class="nav-g">Files</div>
   <button class="tab" data-v="check" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 7h6l2 2h8v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><path d="M9 14l2 2 4-4"/></svg><span>Folder Check</span><span class="n" id="nChk"></span></button>
   <button class="tab" data-v="find" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg><span>Find</span><span class="n" id="nFind"></span></button>
@@ -314,7 +471,7 @@ button.proj:hover { border-color: var(--line2); }
   <div class="nav-g">Record</div>
   <button class="tab" data-v="logs" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M6 4h12v16H6z"/><path d="M9 8h6M9 12h6M9 16h4"/></svg><span>Logs</span></button>
   <div class="side-foot"><button class="fresh" id="fresh" title="Read the toolbox files again">Read just now</button>Theme
-    <div class="themes"><button data-t="slate" aria-pressed="true">Slate</button><button data-t="graphite" aria-pressed="false">Graphite</button><button data-t="paper" aria-pressed="false">Paper</button></div>
+    <div class="themes" id="themes" role="group" aria-label="Theme"><button data-t="slate" aria-pressed="false" title="Blue-grey, dark"><i class="sw" style="--sa:#181b1f;--sb:#6aa6c6"></i>Slate</button><button data-t="graphite" aria-pressed="false" title="Black, orange line"><i class="sw" style="--sa:#0b0b0c;--sb:#ff5a36"></i>Graphite</button><button data-t="paper" aria-pressed="false" title="Light, ink blue"><i class="sw" style="--sa:#fcfbf8;--sb:#1f4e79"></i>Paper</button><button data-t="blueprint" aria-pressed="false" title="Deep navy, cyan line-work"><i class="sw" style="--sa:#0f2238;--sb:#5cc8e8"></i>Blueprint</button><button data-t="drafting" aria-pressed="false" title="Warm paper, red pencil"><i class="sw" style="--sa:#fbf8f2;--sb:#b8322a"></i>Drafting</button><button data-t="carbon" aria-pressed="false" title="Charcoal, amber"><i class="sw" style="--sa:#1c1c1c;--sb:#f0a830"></i>Carbon</button><button data-t="studio" aria-pressed="false" title="Light grey, blue"><i class="sw" style="--sa:#f7f8f9;--sb:#0f6cbd"></i>Studio</button></div>
   </div>
 </nav>
 
@@ -324,15 +481,32 @@ button.proj:hover { border-color: var(--line2); }
 
   <!-- MEMORY -->
   <section class="view on" id="v-memory">
-    <div class="stage" id="stage">
-      <canvas id="cv"></canvas>
-      <div class="gb"><select id="gby" title="Group by"><option value="cat">By MIDP section</option><option value="tower">By tower</option><option value="typo">By typology</option><option value="model">By model</option><option value="st">By status</option></select><input id="mFind" placeholder="Drawing number" list="mFindL"><datalist id="mFindL"></datalist></div>
-      <p class="hint">Drag to turn. Click a ring's name for its list, a dot for its history</p>
-      <div class="legend"><span class="chip"><span class="dot todo"></span>Not started</span><span class="chip"><span class="dot warn"></span>In progress</span><span class="chip"><span class="dot ok"></span>Issued</span><span class="chip"><span class="dot bad"></span>Overdue</span><span class="chip">&#9711; Changed in the last MIDP</span></div>
-      <div class="grouplist" id="gl"><div class="gh"><b id="glName"></b><span class="chip" id="glN"></span><span class="sp"></span><button class="x" id="glClose" title="Close">&times;</button></div><ul id="glList"></ul>
-        <div class="gf"><span class="muted small" id="glPick" style="align-self:center">Click, Ctrl, Shift, Ctrl+A</span><span class="sp"></span><button class="btn sm" id="glHist">History</button><button class="btn sm pri" id="glTask">Task for picked</button></div></div>
+    <div class="mtop"><div class="seg" id="mSeg"><button data-m="sphere" aria-pressed="true">Sphere</button><button data-m="list" aria-pressed="false">List</button></div>
+      <select id="gby" class="ctl" title="Group by"><option value="cat">By MIDP section</option><option value="tower">By tower</option><option value="typo">By typology</option><option value="model">By model</option><option value="st">By status</option></select>
+      <input id="mFind" class="ctl" placeholder="Drawing number" list="mFindL"><datalist id="mFindL"></datalist>
+      <span class="sp"></span>
+      <button class="tchip" id="mStill" aria-pressed="false" title="Stop the sphere turning and the pulses. Drag still turns it">Still</button>
+      <button class="tchip" id="mLinks" aria-pressed="true" title="Lines between drawings that share a task or a transmittal">Connections</button>
+      <button class="btn sm" id="myBtn">My list <span class="n" id="myN"></span></button></div>
+    <div class="mbody">
+      <div class="stage" id="stage">
+        <canvas id="cv"></canvas>
+        <p class="hint">Drag to turn. Click a group name for its list, a dot for its history</p>
+        <div class="legend"><span class="chip"><span class="dot todo"></span>Not started</span><span class="chip"><span class="dot warn"></span>In progress</span><span class="chip"><span class="dot ok"></span>Issued</span><span class="chip"><span class="dot bad"></span>Overdue</span><span class="chip"><i class="ln ln-link"></i>Same task or transmittal</span><span class="chip">&#9711; Changed in the last MIDP</span></div>
+        <div class="grouplist" id="gl"><div class="gh"><b id="glName"></b><span class="chip" id="glN"></span><span class="sp"></span><button class="x" id="glClose" title="Close">&times;</button></div><ul id="glList"></ul>
+          <div class="gf"><span class="muted small" id="glPick" style="align-self:center">Click, Ctrl, Shift, Ctrl+A</span><span class="sp"></span><button class="btn sm" id="glAdd">Add to my list</button><button class="btn sm pri" id="glTask">Task</button></div></div>
+      </div>
+      <div class="mlist" id="mList" hidden>
+        <div class="card flush"><div class="filt"><input class="ctl" id="mlF" placeholder="Filter: number, title, tower, typology"><div class="seg" id="mlSt"><button data-s="" aria-pressed="true">All</button><button data-s="todo" aria-pressed="false">Not started</button><button data-s="warn" aria-pressed="false">In progress</button><button data-s="ok" aria-pressed="false">Issued</button><button data-s="bad" aria-pressed="false">Overdue</button></div><label class="small muted"><input type="checkbox" id="mlModels"> Models</label><span class="sp"></span><span class="muted small" id="mlCount"></span></div>
+          <div class="tbl tall"><table id="mTab"><thead><tr><th>Drawing number</th><th>Rev</th><th>Title</th><th>Section</th><th>Tower</th><th>Typology</th><th>Model</th><th>Status</th><th>Last sent</th><th>Tasks</th></tr></thead><tbody id="mlBody"></tbody></table></div>
+          <div class="actbar"><span class="cnt" id="mlN"></span><span class="muted small">Drag over cells, click a heading for a column, Ctrl+C copies</span><span class="sp"></span><button class="btn sm" id="mlCopy">Copy</button><button class="btn sm" id="mlHist">History</button><button class="btn sm" id="mlAdd">Add to my list</button><button class="btn sm pri" id="mlTask">Task</button></div></div>
+      </div>
+      <aside class="side" id="side"><div class="empty">Pick a drawing on the sphere, or a group name for its list.<br><br>Models are shown but have no history.</div></aside>
+      <aside class="mytray" id="myTray" hidden><div class="ch"><b>My list</b><span class="muted small" id="myCnt"></span><span class="sp"></span><button class="x" id="myClose" title="Close">&times;</button></div>
+        <ul id="myList"></ul>
+        <div class="mtf"><p class="muted small">Drawings you collect from the sphere or the list, for one job. Kept for this project.</p>
+          <div class="grid2"><button class="btn sm pri" id="myTask">Send to a task</button><button class="btn sm" id="myCheck">Quick check it</button><button class="btn sm" id="mySet">Save as My set</button><button class="btn sm" id="myCopy">Copy numbers</button><button class="btn sm ghost" id="myOut">Take out picked</button><button class="btn sm ghost" id="myClear">Clear</button></div></div></aside>
     </div>
-    <aside class="side" id="side"><div class="empty">Pick a drawing on the sphere, or a group name for its list.<br><br>Models are shown but have no history.</div></aside>
   </section>
 
   <!-- TASK -->
@@ -340,6 +514,7 @@ button.proj:hover { border-color: var(--line2); }
     <div class="subtabs" id="tkTabs"><button data-k="board" aria-pressed="true">Board</button><button data-k="plan" aria-pressed="false">Planner</button><button data-k="map" aria-pressed="false">Task map</button><button data-k="dele" aria-pressed="false">Delegate</button></div>
 
     <div class="tk" id="tk-board">
+      <div class="row tkscope"><div class="seg" id="tkScope"><button data-a="0" aria-pressed="true">This project</button><button data-a="1" aria-pressed="false">All projects</button></div><span class="muted small" id="tkScopeN"></span></div>
       <div class="board" id="board"></div>
       <p class="note">Drag a card to another column to change its status. Double-click a card to open its planner. <span class="kc">Ctrl</span> <span class="kc">Z</span> undoes</p>
     </div>
@@ -388,7 +563,7 @@ button.proj:hover { border-color: var(--line2); }
     <div class="files">
       <div class="card tools" id="fcTools">
         <div class="g">Check</div>
-        <button data-t="check" aria-selected="true">Against a list</button>
+        <button data-t="quick" aria-selected="true">Quick check</button>
         <button data-t="contents">Contents</button>
         <button data-t="compare">Compare two folders</button>
         <div class="g">Fix</div>
@@ -398,17 +573,37 @@ button.proj:hover { border-color: var(--line2); }
         <div class="g">Kept</div>
         <button data-t="review">Review<small id="fcKept"></small></button>
       </div>
-      <div>
+      <div class="qpane" id="qcPane">
+        <div class="card qbar">
+          <div class="qstep"><span class="qn">1</span><span class="lbl">Folders</span><span class="qfold" id="qcFolders"></span><button class="btn sm" id="qcAdd">Add folder</button><label class="small"><input type="checkbox" id="qcSubs" checked> Subfolders</label></div>
+          <div class="qstep"><span class="qn">2</span><span class="lbl">Against</span><button class="btn sm qag" id="qcAg" title="What the folders should hold">The whole MIDP</button></div>
+          <div class="qstep"><span class="qn">3</span><span class="lbl">Types</span><span class="qtypes" id="qcTypes"></span><button class="tchip" id="qcRev" aria-pressed="false" title="Check the revision against the MIDP, or ignore it">Check revision</button></div>
+          <span class="sp"></span><button class="btn sm ghost" id="qcSaved">Saved</button><button class="btn sm" id="qcExp">Export</button><button class="btn sm pri" id="qcRun">Check</button>
+        </div>
+        <div class="qcards" id="qcCards"></div>
+        <div class="qsplit">
+          <div class="card flush"><div class="ch"><b id="qcLH">In the folder</b></div>
+            <div class="tbl"><table id="qcTab"><thead><tr><th>Drawing number</th><th>Rev</th><th>Tower</th><th>Typology</th><th>Model</th><th>Problem</th><th>Files / title</th></tr></thead><tbody id="qcBody"></tbody></table></div>
+            <div class="actbar" id="qcAct"><span class="cnt" id="qcN"></span><span class="muted small">Drag over cells, click a heading for a column, Ctrl+C copies</span><span class="sp"></span>
+              <button class="btn sm" data-q="copy">Copy</button><button class="btn sm" data-q="rename">Rename to the register</button><button class="btn sm" data-q="keep">Keep the latest</button><button class="btn sm ghost" data-q="accept">Accept</button><button class="btn sm ghost" id="qcUndo" disabled>Undo last run</button></div></div>
+          <div class="card flush qagainst"><div class="ch"><b>Against</b><span class="muted small qrt" id="qcRT"></span></div>
+            <div class="qgrp"><span class="muted small">Group by</span><div class="seg" id="qcG"><button data-g="" aria-pressed="true">None</button><button data-g="tower" aria-pressed="false">Tower</button><button data-g="typo" aria-pressed="false">Typology</button><button data-g="model" aria-pressed="false">Model</button><button data-g="cat" aria-pressed="false">Section</button></div></div>
+            <div class="qchk" id="qcChk"></div>
+            <div class="qpg" id="qcPg"><div class="empty">Check a folder to see the list here</div></div>
+            <div class="qpgf small muted" id="qcPgF"></div></div>
+        </div>
+        <p class="note">Checking only reads. Rename and Keep the latest show a check list first, then Run. Nothing is overwritten. Undo puts the last run back</p>
+      </div>
+      <div id="fcPane" hidden>
         <div class="sum" id="fcSum"></div>
         <div class="card flush">
           <div class="pathbar"><span class="lbl">Folder</span><span class="p" id="fcPath">None picked</span><button class="btn sm" id="fcPick">Pick folder</button>
             <label><input type="checkbox" id="fcSubs" checked> Subfolders</label>
-            <span id="fcAgW"><span class="lbl">Against</span> <select id="fcAgainst"></select></span>
             <span id="fcBW" hidden><span class="lbl">Second folder</span> <span class="p" id="fcPathB">None picked</span> <button class="btn sm" id="fcPickB">Pick</button></span>
             <span id="fcSortW" hidden><span class="lbl">Sort into</span> <select id="fcSortBy"><option value="type">File type (PDF, DWG…)</option><option value="tower">Tower</option><option value="cat">MIDP section</option><option value="none">One folder</option></select></span>
             <span class="sp"></span><button class="btn sm pri" id="fcRun">Check</button></div>
-          <div class="filt" id="fcFilt"><div class="seg" id="fcF"><button data-f="all" aria-pressed="true">All</button><button data-f="fix" aria-pressed="false">To fix</button><button data-f="ok" aria-pressed="false">Fine</button><button data-f="extra" aria-pressed="false">Not on the list</button></div><span class="sp"></span><span class="muted small">Pick rows, then choose a fix</span></div>
-          <div class="tbl" style="margin-top:12px"><table><thead id="fcHead"></thead><tbody id="fcBody"></tbody></table></div>
+          <div class="filt" id="fcFilt"><div class="seg" id="fcF"><button data-f="all" aria-pressed="true">All</button><button data-f="fix" aria-pressed="false">To fix</button><button data-f="ok" aria-pressed="false">Fine</button><button data-f="extra" aria-pressed="false">Not on the list</button></div><span class="sp"></span><span class="muted small">Drag over cells or pick rows, then choose a fix. Ctrl+C copies</span></div>
+          <div class="tbl" style="margin-top:12px"><table id="fcTab"><thead id="fcHead"></thead><tbody id="fcBody"></tbody></table></div>
           <div class="actbar" id="fcAct"><span class="cnt" id="fcN">0 picked</span><span class="sp"></span>
             <button class="btn sm" data-a="rename">Rename</button><button class="btn sm" data-a="super">Old revisions to _Superseded</button><button class="btn sm" data-a="copy">Copy to…</button><button class="btn sm" data-a="move">Move to…</button><button class="btn sm ghost" data-a="accept">Accept</button><button class="btn sm ghost" id="fcUndo" disabled>Undo last run</button></div>
         </div>
@@ -433,7 +628,7 @@ button.proj:hover { border-color: var(--line2); }
           <div class="seg" id="fF"><button data-f="all" aria-pressed="true">All revisions</button><button data-f="latest" aria-pressed="false">Latest only</button><button data-f="missing" aria-pressed="false">Not found</button></div>
           <select id="fType" class="btn sm"><option value="">All types</option></select></div>
         <div class="sum" id="fSum"></div>
-        <div class="card flush"><div class="tbl"><table><thead><tr><th>Drawing</th><th>Revision</th><th>Type</th><th>Folder</th><th>Modified</th><th></th></tr></thead><tbody id="fBody"><tr><td colspan="6" class="empty">Add the folders to look in, read them once, then paste drawing numbers and click Find</td></tr></tbody></table></div>
+        <div class="card flush"><div class="tbl"><table id="fTab"><thead><tr><th>Drawing</th><th>Revision</th><th>Type</th><th>Folder</th><th>Modified</th><th></th></tr></thead><tbody id="fBody"><tr><td colspan="6" class="empty">Add the folders to look in, read them once, then paste drawing numbers and click Find</td></tr></tbody></table></div>
           <div class="actbar"><span class="cnt" id="fN">0 picked</span><span class="sp"></span><button class="btn sm" data-c="paths">Copy paths</button><button class="btn sm" data-c="folders">Copy folders</button><button class="btn sm" data-c="list">Copy list</button><button class="btn sm" data-c="csv">Save as CSV</button></div></div>
         <p class="note">Nothing picked means every row. Paths start from each folder's full path; set it under the folder name so pasted paths open in Explorer. Save as CSV goes to your Downloads folder</p>
       </div>
@@ -447,7 +642,7 @@ button.proj:hover { border-color: var(--line2); }
       <div class="card flush">
         <div class="pathbar"><span class="lbl">Incoming</span><span class="p" id="iInP">None picked</span><button class="btn sm" id="iIn">Pick</button>
           <span class="lbl" style="margin-left:8px">Filing folder</span><span class="p" id="iRootP">None picked</span><button class="btn sm" id="iRoot">Pick</button><span class="sp"></span><button class="btn sm" id="iRead">Look again</button></div>
-        <div class="tbl"><table><thead><tr><th>File</th><th>Drawing</th><th>Goes to</th><th>Name</th><th>Also</th></tr></thead><tbody id="iBody"><tr><td colspan="5" class="empty">Pick the Incoming folder with the loose files, and the filing folder they are sorted into</td></tr></tbody></table></div>
+        <div class="tbl"><table id="iTab"><thead><tr><th>File</th><th>Drawing</th><th>Goes to</th><th>Name</th><th>Also</th></tr></thead><tbody id="iBody"><tr><td colspan="5" class="empty">Pick the Incoming folder with the loose files, and the filing folder they are sorted into</td></tr></tbody></table></div>
         <div class="actbar"><span class="cnt" id="iN">0 picked</span><span class="sp"></span>
           <div class="seg" id="iMode"><button data-m="copy" aria-pressed="true">Copy</button><button data-m="move" aria-pressed="false">Move</button></div>
           <button class="btn sm" id="iSet">Choose place…</button><button class="btn sm ghost" id="iSkip">Skip</button><button class="btn sm ghost" id="iUndo" disabled>Undo last run</button><button class="btn sm pri" id="iGo">Check, then file</button></div>
@@ -489,7 +684,7 @@ button.proj:hover { border-color: var(--line2); }
    (and only reads an output folder you pick for checking). Files are saved the toolbox's way:
    UTF-16 with a BOM, the previous copy kept as .backup. Every save reads the file fresh first,
    so a change the toolbox made a moment ago is never lost. */
-const VERSION = "2026.12.7";
+const VERSION = "2026.12.8";
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const pad = n => String(n).padStart(2, "0");
@@ -720,6 +915,10 @@ function nextCode(data) {
 function blankTask() { return { id: "t" + Date.now().toString(36) + Math.floor(Math.random() * 1e5).toString(36), code: "", title: "", project: "", due: "", priority: "Normal", status: "To do", waitingOn: "", who: "", notes: "", repeat: "", created: today(), doneOn: "", log: [], timer: 0, subs: [], refs: [], folder: "", fnotes: [] }; }
 const tasks = () => S.TR.tasks.filter(t => !t.fromDelegate);
 const byId = id => S.TR.tasks.find(t => t.id === id);
+/* tasks of the project you are in (or with no project set); all = every project. TK_ALL = the "All projects" switch (kv "tkAll") */
+let TK_ALL = false;
+const inProj = (t, P = S.P) => !P || !t.project || t.project === P.name;
+function projTasks(all = TK_ALL) { return all ? tasks() : tasks().filter(t => inProj(t)); }
 /* change one task in tracker.json, fresh from disk */
 async function changeTask(id, fn) { const o = await update("tracker.json", d => { const t = (d.tasks || []).find(x => x.id === id); if (!t) throw new Error("That task is no longer in the toolbox's task list."); return fn(t, d); }, { tasks: [] }); S.TR = o; index(); return o; }
 
@@ -849,11 +1048,18 @@ async function showMidp(R, file) {
     toast("Register updated. Ctrl+Z puts it back."); refreshAll();
   } catch (e) { toast(e.message); }
 }
-/* ---------- Memory: the sphere of every deliverable in the register ---------- */
-let items = [], hubs = [], picks = {}, openHub = null, sel = null, anchor = -1;
+/* ---------- Memory: every deliverable in the register, as a sphere or a list ----------
+   Sphere: groups (MIDP section, tower, typology, model, status) with their drawings around them.
+   Connections: faint lines between drawings that share a task or a transmittal; a picked or hovered dot shows its own strongly.
+   Still: no turning, no pulses; the sphere is only drawn again when something changes (drag still turns it).
+   List: every item in a table you can copy from. My list: drawings you collect for one job (kv "mylist:" + project). */
+let items = [], hubs = [], picks = {}, openHub = null, sel = null, anchor = -1, byKey = new Map();
 const cv = $("#cv"), cx = cv.getContext("2d"), DPR = Math.min(devicePixelRatio || 1, 2);
-let W = 0, H = 0, rotY = .5, rotX = -.25, drag = null, hoverHub = null, proj = [], hubProj = [], t0 = performance.now(), calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+let W = 0, H = 0, rotY = .5, rotX = -.25, drag = null, hoverHub = null, hoverDot = null, proj = [], hubProj = [], t0 = performance.now();
+const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+let still = calm, showLinks = true, mView = "sphere", dirty = true, LINKS = [], focusC = { key: "", list: [], ids: new Set() };
 const ST_NAME = { todo: "Not started", warn: "In progress", ok: "Issued", bad: "Overdue" };
+const redraw = () => { dirty = true; };
 function hash(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0) / 4294967295; }
 function groupKey(it, by) { if (by === "st") return ST_NAME[it.st]; if (by === "model") return it.isModel ? "models" : it.model || "(no model)"; return it[by] || "(not set)"; }
 function buildSphere() {
@@ -867,49 +1073,84 @@ function buildSphere() {
     const a = hash(it.key) * 6.283, s = spread * (.35 + hash(it.key + "r") * .65), nx = h.x + Math.cos(a) * s * (1 - h.x * h.x * .5), ny = h.y + Math.sin(a) * s, nz = h.z + (hash(it.key + "z") - .5) * s;
     const l = Math.hypot(nx, ny, nz); Object.assign(it, { x: nx / l, y: ny / l, z: nz / l, group: h.name, pri: it.st === "bad" ? 3 : it.st === "warn" ? 2 : 1, id: items.length }); items.push(it);
   });
+  byKey = new Map(items.map(i => [i.key, i])); buildLinks();
   $("#nMem").textContent = items.length || "";
   $("#mFindL").innerHTML = items.slice(0, 3000).map(i => '<option value="' + esc(i.num) + '">' + esc(i.title) + "</option>").join("");
   if (openHub) { const h = hubs.find(x => x.name === openHub.name); if (h) showList(h); else hideList(); }
-  if (sel) { const it = items.find(i => i.key === sel.key); if (it) showHistory(it, true); else sel = null; }
+  if (sel) { const it = byKey.get(sel.key); if (it) showHistory(it, true); else sel = null; }
+  hoverDot = null; if (MY_PID !== S.pid) myLoad(); else myRender();
+  mlRender(); redraw();
+}
+/* ---------- connections: drawings that share a task or a transmittal ----------
+   For the faint lines each task / transmittal is a chain (a-b, b-c, ...), not every pair, so 2000+ drawings stay fast. */
+function buildLinks() {
+  const seen = new Set(), L = []; focusC = { key: "", list: [], ids: new Set() };
+  const chain = keys => { const its = [...new Set(keys)].map(k => byKey.get(k)).filter(it => it && !it.isModel);
+    for (let i = 1; i < its.length && i <= 80; i++) { const a = its[i - 1].id, b = its[i].id, k = a < b ? a + "|" + b : b + "|" + a; if (!seen.has(k)) { seen.add(k); L.push([a, b]); } } };
+  for (const t of S.TR.tasks) chain((t.subs || []).filter(s => !s.listGone).map(subKey).filter(Boolean));
+  for (const tr of S.TM.log) chain((tr.items || []).map(x => splitNo(x.number).key).filter(Boolean));
+  LINKS = L;
+}
+/* every drawing one drawing is connected to, and why (for the strong lines and the history panel) */
+function linksOf(k) {
+  if (focusC.key === k) return focusC.list;
+  const M = new Map(), add = (k2, why) => { if (!k2 || k2 === k) return; const it = byKey.get(k2); if (!it || it.isModel) return; if (!M.has(k2)) M.set(k2, { it, why: [] }); const w = M.get(k2).why; if (!w.includes(why)) w.push(why); };
+  const tSeen = new Set(); for (const { t } of X.tasks[k] || []) { if (tSeen.has(t)) continue; tSeen.add(t); (t.subs || []).forEach(s => { if (!s.listGone) add(subKey(s), "task " + t.code); }); }
+  const rSeen = new Set(); for (const { tr } of X.sent[k] || []) { if (rSeen.has(tr)) continue; rSeen.add(tr); (tr.items || []).forEach(x => add(splitNo(x.number).key, "transmittal " + tr.no)); }
+  const list = [...M.values()].slice(0, 400); focusC = { key: k, list, ids: new Set(list.map(x => x.it.id)) }; return list;
 }
 function css(v) { return getComputedStyle(document.documentElement).getPropertyValue(v).trim(); }
-let C = {}; function colours() { C = {}; ["--text", "--muted", "--accent", "--accent2", "--ok", "--warn", "--bad", "--todo", "--line2", "--panel", "--glow"].forEach(k => C[k] = css(k)); }
-function size() { const r = cv.getBoundingClientRect(); W = r.width; H = r.height; cv.width = W * DPR; cv.height = H * DPR; cx.setTransform(DPR, 0, 0, DPR, 0, 0); }
+let C = {}; function colours() { C = {}; ["--text", "--muted", "--accent", "--accent2", "--ok", "--warn", "--bad", "--todo", "--line2", "--panel", "--font"].forEach(k => C[k] = css(k)); redraw(); }
+function size() { const r = cv.getBoundingClientRect(); W = r.width; H = r.height; cv.width = W * DPR; cv.height = H * DPR; cx.setTransform(DPR, 0, 0, DPR, 0, 0); redraw(); }
 function P3(p, R) { const cy = Math.cos(rotY), sy = Math.sin(rotY), cr = Math.cos(rotX), sx = Math.sin(rotX); let x = p.x * cy - p.z * sy, z = p.x * sy + p.z * cy; const y = p.y * cr - z * sx; z = p.y * sx + z * cr; const f = 2.6 / (2.6 + z); return { x: W / 2 + x * R * f, y: H / 2 + y * R * f, z, f }; }
 function frame(now) {
   requestAnimationFrame(frame);
-  if (!$("#v-memory").classList.contains("on") || !W) return;
-  const t = (now - t0) / 1000, R = Math.min(W, H) * .36 * Math.min(1, .55 + t * .9);
-  if (!drag && !calm && !openHub) rotY += .0016;
+  if (mView !== "sphere" || !W || !$("#v-memory").classList.contains("on")) return;
+  if (still && !dirty) return;              // still: nothing changed, nothing drawn
+  dirty = false;
+  const t = (now - t0) / 1000, R = Math.min(W, H) * .36 * (still ? 1 : Math.min(1, .55 + t * .9));
+  if (!still && !drag && !openHub) rotY += .0016;
+  if (!still && R < Math.min(W, H) * .36) dirty = true;
   cx.clearRect(0, 0, W, H);
-  const g = cx.createRadialGradient(W / 2 - R * .3, H / 2 - R * .35, R * .1, W / 2, H / 2, R * 1.05); g.addColorStop(0, C["--glow"] || "transparent"); g.addColorStop(1, "transparent");
-  cx.fillStyle = g; cx.beginPath(); cx.arc(W / 2, H / 2, R, 0, 6.283); cx.fill();
   cx.strokeStyle = C["--line2"]; cx.globalAlpha = .7; cx.lineWidth = 1; cx.beginPath(); cx.arc(W / 2, H / 2, R, 0, 6.283); cx.stroke();
   cx.setLineDash([2, 5]); cx.globalAlpha = .35;
   for (let k = -2; k <= 2; k++) { const la = k * .5, rr = Math.cos(la); cx.beginPath(); for (let a = 0; a <= 64; a++) { const q = P3({ x: rr * Math.cos(a / 64 * 6.283), y: Math.sin(la), z: rr * Math.sin(a / 64 * 6.283) }, R); a ? cx.lineTo(q.x, q.y) : cx.moveTo(q.x, q.y); } cx.stroke(); }
   cx.setLineDash([]);
-  if (!items.length) { cx.globalAlpha = 1; cx.fillStyle = C["--muted"]; cx.font = "13px " + css("--font"); cx.textAlign = "center"; cx.fillText(S.P ? "No drawings yet: load a MIDP." : "No project yet: load a MIDP to start one.", W / 2, H / 2); return; }
+  if (!items.length) { cx.globalAlpha = 1; cx.fillStyle = C["--muted"]; cx.font = "13px " + C["--font"]; cx.textAlign = "center"; cx.fillText(S.P ? "No drawings yet: load a MIDP." : "No project yet: load a MIDP to start one.", W / 2, H / 2); return; }
   hubProj = hubs.map(h => ({ h, p: P3(h, R) })); const hp = {}; hubProj.forEach(o => hp[o.h.name] = o.p);
   proj = items.map(it => ({ it, p: P3(it, R) }));
-  cx.lineWidth = 1;
-  for (const o of proj) { const h = hp[o.it.group], on = openHub && openHub.name === o.it.group; cx.globalAlpha = (on ? .55 : items.length > 400 ? .07 : .14) * (o.p.z < 0 ? 1 : .35); cx.strokeStyle = on ? C["--accent2"] : C["--muted"]; cx.beginPath(); cx.moveTo(h.x, h.y); cx.quadraticCurveTo((h.x + o.p.x) / 2 + (W / 2 - (h.x + o.p.x) / 2) * .08, (h.y + o.p.y) / 2 + (H / 2 - (h.y + o.p.y) / 2) * .08, o.p.x, o.p.y); cx.stroke(); }
-  if (!calm) { const pi = Math.floor(t * .7) % proj.length, pt = (t * .7) % 1, po = proj[pi], ph = hp[po.it.group]; cx.globalAlpha = .9; cx.fillStyle = C["--accent2"]; cx.beginPath(); cx.arc(ph.x + (po.p.x - ph.x) * pt, ph.y + (po.p.y - ph.y) * pt, 2, 0, 6.283); cx.fill(); }
+  const fIt = showLinks ? hoverDot || sel : null, focus = fIt && !fIt.isModel ? (linksOf(fIt.key), focusC) : null;
+  /* spokes: group to its drawings */
+  cx.lineWidth = 1; cx.strokeStyle = C["--muted"];
+  for (const o of proj) { if (openHub && openHub.name === o.it.group) continue; const h = hp[o.it.group]; cx.globalAlpha = (focus ? .04 : items.length > 400 ? .07 : .14) * (o.p.z < 0 ? 1 : .35); cx.beginPath(); cx.moveTo(h.x, h.y); cx.quadraticCurveTo((h.x + o.p.x) / 2 + (W / 2 - (h.x + o.p.x) / 2) * .08, (h.y + o.p.y) / 2 + (H / 2 - (h.y + o.p.y) / 2) * .08, o.p.x, o.p.y); cx.stroke(); }
+  if (openHub) { const h = hp[openHub.name]; cx.strokeStyle = C["--accent2"]; cx.globalAlpha = .55; cx.beginPath(); for (const it of openHub.items) { const p = proj[it.id].p; cx.moveTo(h.x, h.y); cx.lineTo(p.x, p.y); } cx.stroke(); }
+  /* connections: faint for all, strong for the picked / hovered drawing */
+  if (showLinks && LINKS.length) {
+    cx.strokeStyle = C["--accent2"]; cx.lineWidth = 1; cx.globalAlpha = focus ? .05 : LINKS.length > 800 ? .1 : .2; cx.beginPath();
+    for (const [a, b] of LINKS) { const pa = proj[a].p, pb = proj[b].p; if (pa.z > .3 && pb.z > .3) continue; cx.moveTo(pa.x, pa.y); cx.lineTo(pb.x, pb.y); }
+    cx.stroke();
+    if (focus && focus.list.length) { const pf = proj[fIt.id].p; cx.globalAlpha = .9; cx.lineWidth = 1.5; cx.strokeStyle = C["--accent2"]; cx.beginPath();
+      for (const x of focus.list) { const q = proj[x.it.id].p; cx.moveTo(pf.x, pf.y); cx.quadraticCurveTo((pf.x + q.x) / 2 + (W / 2 - (pf.x + q.x) / 2) * .15, (pf.y + q.y) / 2 + (H / 2 - (pf.y + q.y) / 2) * .15, q.x, q.y); }
+      cx.stroke(); }
+  }
+  if (!still) { const pi = Math.floor(t * .7) % proj.length, pt = (t * .7) % 1, po = proj[pi], ph = hp[po.it.group]; cx.globalAlpha = .9; cx.fillStyle = C["--accent2"]; cx.beginPath(); cx.arc(ph.x + (po.p.x - ph.x) * pt, ph.y + (po.p.y - ph.y) * pt, 2, 0, 6.283); cx.fill(); }
   proj.slice().sort((a, b) => b.p.z - a.p.z).forEach(o => {
-    const it = o.it, r = (1.6 + it.pri * .8) * o.p.f, back = o.p.z > 0, col = C["--" + it.st];
-    cx.globalAlpha = back ? .3 : 1; cx.fillStyle = col;
+    const it = o.it, r = (1.6 + it.pri * .8) * o.p.f, back = o.p.z > 0, col = C["--" + it.st], dim = focus && focus.list.length && it !== fIt && !focus.ids.has(it.id);
+    cx.globalAlpha = (back ? .3 : 1) * (dim ? .55 : 1); cx.fillStyle = col;
     if (it.isModel) { cx.strokeStyle = col; cx.lineWidth = 1.4; cx.beginPath(); cx.rect(o.p.x - r, o.p.y - r, r * 2, r * 2); cx.stroke(); }
     else { cx.beginPath(); cx.arc(o.p.x, o.p.y, r, 0, 6.283); cx.fill(); }
-    if (it.st === "bad" && !back && !calm) { const w = (t * .8 + it.id * .1) % 1; cx.globalAlpha = (1 - w) * .6; cx.strokeStyle = col; cx.lineWidth = 1; cx.beginPath(); cx.arc(o.p.x, o.p.y, r + w * 10, 0, 6.283); cx.stroke(); }
-    if (it.fresh && !back) { cx.globalAlpha = .9; cx.strokeStyle = C["--accent2"]; cx.lineWidth = 1; cx.beginPath(); cx.arc(o.p.x, o.p.y, r + 3, 0, 6.283); cx.stroke(); }
-    if (picks[it.key] || (sel && sel.key === it.key)) { cx.globalAlpha = 1; cx.strokeStyle = C["--text"]; cx.lineWidth = 1.5; cx.beginPath(); cx.arc(o.p.x, o.p.y, r + 4 + Math.sin(t * 4), 0, 6.283); cx.stroke(); }
+    if (it.st === "bad" && !back && !still) { const w = (t * .8 + it.id * .1) % 1; cx.globalAlpha = (1 - w) * .6; cx.strokeStyle = col; cx.lineWidth = 1; cx.beginPath(); cx.arc(o.p.x, o.p.y, r + w * 10, 0, 6.283); cx.stroke(); }
+    if (it.fresh && !back) { cx.globalAlpha = dim ? .3 : .9; cx.strokeStyle = C["--accent2"]; cx.lineWidth = 1; cx.beginPath(); cx.arc(o.p.x, o.p.y, r + 3, 0, 6.283); cx.stroke(); }
+    if (picks[it.key] || it === sel || it === hoverDot) { cx.globalAlpha = 1; cx.strokeStyle = C["--text"]; cx.lineWidth = 1.5; cx.beginPath(); cx.arc(o.p.x, o.p.y, r + 4 + (still ? 0 : Math.sin(t * 4)), 0, 6.283); cx.stroke(); }
   });
-  cx.font = "500 12px " + css("--font");
+  cx.font = "500 12px " + C["--font"];
   for (const o of hubProj) {
     const back = o.p.z > .2, txt = o.h.name + "  " + o.h.items.length, w = cx.measureText(txt).width + 22, on = hoverHub === o.h || openHub === o.h;
-    o.box = { x: o.p.x - w / 2, y: o.p.y - 30, w, h: 22 };
+    const lx = Math.max(w / 2 + 4, Math.min(W - w / 2 - 4, o.p.x));
+    o.box = { x: lx - w / 2, y: o.p.y - 30, w, h: 22 };
     cx.globalAlpha = back ? .35 : 1; cx.fillStyle = C["--panel"]; cx.strokeStyle = on ? C["--accent2"] : C["--line2"]; cx.lineWidth = 1;
     cx.beginPath(); cx.roundRect(o.box.x, o.box.y, w, 22, 11); cx.fill(); cx.stroke();
-    cx.fillStyle = on ? C["--accent2"] : C["--text"]; cx.textAlign = "center"; cx.textBaseline = "middle"; cx.fillText(txt, o.p.x, o.p.y - 19);
+    cx.fillStyle = on ? C["--accent2"] : C["--text"]; cx.textAlign = "center"; cx.textBaseline = "middle"; cx.fillText(txt, lx, o.p.y - 19);
     cx.fillStyle = C["--accent2"]; cx.beginPath(); cx.arc(o.p.x, o.p.y, 3, 0, 6.283); cx.fill();
   }
   cx.globalAlpha = 1;
@@ -919,44 +1160,139 @@ function hitHub(x, y) { for (let i = hubProj.length - 1; i >= 0; i--) { const b 
 function hitDot(x, y) { let best = null, d = 12; for (const o of proj) { if (o.p.z > .1) continue; const dd = Math.hypot(o.p.x - x, o.p.y - y); if (dd < d) { d = dd; best = o.it; } } return best; }
 cv.onpointerdown = e => { drag = { x: e.clientX, y: e.clientY, ry: rotY, rx: rotX, moved: false }; cv.setPointerCapture(e.pointerId); };
 cv.onpointermove = e => { const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
-  if (drag) { const dx = e.clientX - drag.x, dy = e.clientY - drag.y; if (Math.abs(dx) + Math.abs(dy) > 4) drag.moved = true; rotY = drag.ry + dx * .006; rotX = Math.max(-1.2, Math.min(1.2, drag.rx + dy * .006)); return; }
-  hoverHub = hitHub(x, y); cv.style.cursor = hoverHub || hitDot(x, y) ? "pointer" : "grab"; };
-cv.onpointerup = e => { const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, moved = drag && drag.moved; drag = null; if (moved) return;
+  if (drag) { const dx = e.clientX - drag.x, dy = e.clientY - drag.y; if (Math.abs(dx) + Math.abs(dy) > 4) drag.moved = true; rotY = drag.ry + dx * .006; rotX = Math.max(-1.2, Math.min(1.2, drag.rx + dy * .006)); redraw(); return; }
+  const hh = hitHub(x, y), hd = hh ? null : hitDot(x, y);
+  if (hh !== hoverHub || hd !== hoverDot) { hoverHub = hh; hoverDot = hd; redraw(); }
+  cv.style.cursor = hh || hd ? "pointer" : "grab"; };
+cv.onpointerleave = () => { if (hoverDot || hoverHub) { hoverDot = hoverHub = null; redraw(); } };
+cv.onpointerup = e => { const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, moved = drag && drag.moved; drag = null; redraw(); if (moved) return;
   const h = hitHub(x, y); if (h) { showList(h); return; } const it = hitDot(x, y); if (it) { showHistory(it); return; } hideList(); };
 /* turn the sphere so a drawing faces you */
-function face(it) { rotY = Math.atan2(it.x, -it.z); rotX = Math.max(-1.2, Math.min(1.2, Math.atan2(-it.y, Math.hypot(it.x, it.z)) * .9)); }
+function face(it) { rotY = Math.atan2(-it.x, -it.z); rotX = Math.max(-1.2, Math.min(1.2, Math.atan2(-it.y, Math.hypot(it.x, it.z)) * .9)); redraw(); }
 
-/* ---------- group list: click a ring's name, pick items easily ---------- */
+/* ---------- group list: click a group's name, pick items easily ---------- */
 function showList(h) { openHub = h; picks = {}; anchor = -1; $("#glName").textContent = h.name; $("#glN").textContent = h.items.length + " items";
-  $("#glList").innerHTML = h.items.map((it, i) => '<li data-i="' + i + '" style="animation-delay:' + Math.min(i, 30) * 18 + 'ms"><span class="dot ' + it.st + '"></span><span><span class="mono">' + esc(it.num) + "</span>  " + esc(it.title) + "</span></li>").join("");
-  $("#gl").classList.add("on"); pickUI(); }
-function placeList() { const o = hubProj.find(x => x.h === openHub), gl = $("#gl"); if (!o) return; const x = Math.min(Math.max(10, o.p.x + 16), W - 340), y = Math.max(10, Math.min(o.p.y - 10, H - 370)); gl.style.left = x + "px"; gl.style.top = y + "px"; }
-function hideList() { openHub = null; picks = {}; $("#gl").classList.remove("on"); }
-function pickUI() { let n = 0; $$("#glList li").forEach(li => { const it = openHub.items[+li.dataset.i]; li.classList.toggle("pick", !!picks[it.key]); if (picks[it.key]) n++; }); $("#glPick").textContent = n ? n + " picked" : "click, Ctrl, Shift, Ctrl+A"; }
+  $("#glList").innerHTML = h.items.map((it, i) => '<li data-i="' + i + '"><span class="dot ' + it.st + '"></span><span><span class="mono">' + esc(it.num) + "</span>  " + esc(it.title) + "</span></li>").join("");
+  $("#gl").classList.add("on"); pickUI(); redraw(); }
+function placeList() { const o = hubProj.find(x => x.h === openHub), gl = $("#gl"); if (!o) return; const x = Math.min(Math.max(10, o.p.x + 16), W - 350), y = Math.max(10, Math.min(o.p.y - 10, H - 390)); gl.style.left = x + "px"; gl.style.top = y + "px"; }
+function hideList() { if (!openHub) return; openHub = null; picks = {}; $("#gl").classList.remove("on"); redraw(); }
+function pickUI() { let n = 0; $$("#glList li").forEach(li => { const it = openHub.items[+li.dataset.i]; li.classList.toggle("pick", !!picks[it.key]); if (picks[it.key]) n++; }); $("#glPick").textContent = n ? n + " picked" : "Click, Ctrl, Shift, Ctrl+A"; redraw(); }
 $("#glList").onclick = e => { const li = e.target.closest("li"); if (!li) return; const i = +li.dataset.i, it = openHub.items[i];
   if (e.shiftKey && anchor >= 0) { for (let k = Math.min(anchor, i); k <= Math.max(anchor, i); k++) picks[openHub.items[k].key] = 1; }
   else if (e.ctrlKey || e.metaKey) { picks[it.key] ? delete picks[it.key] : picks[it.key] = 1; anchor = i; }
   else { picks = {}; picks[it.key] = 1; anchor = i; showHistory(it, true); }
   pickUI(); };
 $("#glClose").onclick = hideList;
-$("#glHist").onclick = () => { const p = openHub.items.filter(i => picks[i.key]); if (p[0]) showHistory(p[0], true); };
+const glPicked = () => { const p = openHub ? openHub.items.filter(i => picks[i.key]) : []; return p.length ? p : openHub ? openHub.items : []; };
 $("#glTask").onclick = () => { const p = openHub.items.filter(i => picks[i.key]); newTask(p.length ? p : openHub.items, openHub.name); };
+$("#glAdd").onclick = () => myAdd(glPicked().filter(i => !i.isModel).map(i => i.key));
 $("#gby").onchange = () => { kvSet("gby", $("#gby").value); hideList(); buildSphere(); };
-$("#mFind").addEventListener("change", () => { const v = splitNo($("#mFind").value).key; const it = items.find(i => i.key === v) || items.find(i => i.key.includes(v)); $("#mFind").value = ""; if (it) { face(it); showHistory(it); } else toast("Not in this project's register."); });
+$("#mFind").addEventListener("change", () => { const v = splitNo($("#mFind").value).key; if (!v) return; const it = byKey.get(v) || items.find(i => i.key.includes(v)); $("#mFind").value = ""; if (it) { if (mView === "sphere") face(it); showHistory(it); } else toast("Not in this project's register."); });
 
 /* ---------- the history panel ---------- */
 function showHistory(it, keep) {
-  sel = it; if (!keep) hideList();
-  const side = $("#side"), d = it.d;
+  sel = it; if (!keep) hideList(); redraw();
+  const side = $("#side");
   const tags = '<div class="tags"><span class="chip"><span class="dot ' + it.st + '"></span>' + ST_NAME[it.st] + "</span>" + (it.rev ? rv(it.rev) : "") + (it.tower ? '<span class="chip">' + esc(it.tower) + "</span>" : "") + (it.typo ? '<span class="chip">' + esc(it.typo) + "</span>" : "") + (it.model ? '<span class="chip">model ' + esc(it.model) + "</span>" : "") + '<span class="chip">' + esc(it.cat) + "</span></div>";
   if (it.isModel) { side.innerHTML = '<div class="code mono">' + esc(it.num) + "</div><h2>" + esc(it.title) + "</h2>" + tags + '<p class="muted">Models are kept for the Tower / Typology / Model look-up, but have no history.</p>'; return; }
-  const ev = historyOf(it.key);
+  const ev = historyOf(it.key), cn = linksOf(it.key), inMy = MY.includes(it.key);
   side.innerHTML = '<div class="code mono">' + esc(it.num) + "</div><h2>" + esc(it.title) + "</h2>" + tags +
-    '<div class="row" style="margin:12px 0 4px"><button class="btn sm pri" id="hNew">New task</button><button class="btn sm" id="hChk">Check output</button><button class="btn sm" id="hCopy">Copy number</button></div>' +
-    "<h3>History</h3>" + (ev.length ? '<ul class="timeline">' + ev.map((e, i) => '<li style="--ev:var(' + e.c + ");animation-delay:" + Math.min(i, 20) * 50 + 'ms"><span class="when">' + esc(e.at ? niceD(e.at) + (e.at.length > 10 ? e.at.slice(10) : "") : "") + "</span><b>" + e.t + '</b><span class="what">' + e.w + "</span></li>").join("") + "</ul>" : '<p class="muted">Nothing yet.</p>');
+    '<div class="row" style="margin:12px 0 4px"><button class="btn sm pri" id="hNew">New task</button><button class="btn sm" id="hChk">Check output</button><button class="btn sm" id="hMy"' + (inMy ? " disabled" : "") + ">" + (inMy ? "In my list" : "Add to my list") + '</button><button class="btn sm ghost" id="hCopy">Copy number</button></div>' +
+    "<h3>History</h3>" + (ev.length ? '<ul class="timeline">' + ev.map(e => '<li style="--ev:var(' + e.c + ')"><span class="when">' + esc(e.at ? niceD(e.at) + (e.at.length > 10 ? e.at.slice(10) : "") : "") + "</span><b>" + e.t + '</b><span class="what">' + e.w + "</span></li>").join("") + "</ul>" : '<p class="muted">Nothing yet.</p>') +
+    (cn.length ? '<h3>Connected to <span class="muted">' + cn.length + '</span></h3><ul class="links">' + cn.slice(0, 40).map(x => '<li data-ck="' + esc(x.it.key) + '" title="Show its history"><span class="dot ' + x.it.st + '"></span><span class="mono">' + esc(x.it.num) + '</span><span class="why">' + esc(x.it.title) + " &middot; same " + esc(x.why.join(", ")) + "</span></li>").join("") + "</ul>" + (cn.length > 40 ? '<p class="muted small">and ' + (cn.length - 40) + " more</p>" : "") : "");
   $("#hNew").onclick = () => newTask([it], it.num);
-  $("#hChk").onclick = () => { CK.against = "pick:" + it.key; fcTool("check"); go("check"); };
+  $("#hChk").onclick = async () => { await qcSetAgainst({ kind: "pick", key: it.key }); fcTool("quick"); go("check"); toast("Quick check against " + it.num + ". Add the folder, then Check"); };
+  $("#hMy").onclick = () => { myAdd([it.key]); showHistory(it, true); };
   $("#hCopy").onclick = () => navigator.clipboard.writeText(it.num).then(() => toast("Copied " + it.num));
+}
+$("#side").addEventListener("click", e => { const li = e.target.closest("[data-ck]"); if (!li) return; const it = byKey.get(li.dataset.ck); if (!it) return; if (mView === "sphere") face(it); showHistory(it, true); });
+
+/* ---------- list view: every item, copy cells / rows / columns ---------- */
+let mlShown = [], mlSt = "", mlT = 0;
+const lastSent = k => (X.sent[k] || []).reduce((b, x) => String(x.tr.date || "") > b ? String(x.tr.date) : b, "");
+const taskCodes = k => [...new Set((X.tasks[k] || []).map(x => x.t.code).filter(Boolean))].join(", ");
+function mlRender() {
+  if (mView !== "list") return;
+  const q = $("#mlF").value.trim().toUpperCase(), models = $("#mlModels").checked;
+  mlShown = items.filter(it => (models || !it.isModel) && (!mlSt || it.st === mlSt) && (!q || (it.num + " " + it.title + " " + it.tower + " " + it.typo + " " + it.cat + " " + it.model).toUpperCase().includes(q)));
+  $("#mlCount").textContent = mlShown.length + " of " + items.length;
+  $("#mlBody").innerHTML = mlShown.slice(0, 6000).map((it, i) => { const ls = lastSent(it.key);
+    return '<tr data-i="' + i + '"' + (MY.includes(it.key) ? ' class="inmy"' : "") + '><td class="mono">' + esc(it.num) + "</td><td>" + (it.rev ? rv(it.rev) : "") + "</td><td>" + esc(it.title) + "</td><td>" + esc(it.cat) + "</td><td>" + esc(it.tower) + "</td><td>" + esc(it.typo) + "</td><td>" + esc(it.model) + '</td><td><span class="st ' + it.st + '">' + (it.isModel ? "Model" : ST_NAME[it.st]) + '</span></td><td class="num">' + (ls ? niceD(ls) : "") + '</td><td class="mono small">' + esc(taskCodes(it.key)) + "</td></tr>"; }).join("")
+    || '<tr><td colspan="10" class="empty">' + (items.length ? "Nothing matches the filter" : "No drawings yet: load a MIDP") + "</td></tr>";
+  mlP.reset();
+}
+function mlPickUI() { const n = mlP.picked().length; $("#mlN").textContent = n ? n + " picked" : "None picked"; }
+const mlP = gridPicker($("#mTab"), { id: "mTab", onChange: () => mlPickUI() });
+const mlPicked = () => mlP.picked().map(i => mlShown[i]).filter(Boolean);
+$("#mlBody").addEventListener("dblclick", e => { const tr = e.target.closest("tr[data-i]"); if (tr && mlShown[+tr.dataset.i]) showHistory(mlShown[+tr.dataset.i], true); });
+$("#mlF").addEventListener("input", () => { clearTimeout(mlT); mlT = setTimeout(mlRender, 120); });
+$("#mlModels").onchange = mlRender;
+$("#mlSt").onclick = e => { const b = e.target.closest("button"); if (!b) return; mlSt = b.dataset.s; $$("#mlSt button").forEach(x => x.setAttribute("aria-pressed", x === b)); mlRender(); };
+$("#mlCopy").onclick = () => { if (!mlP.has()) mlP.all(); mlP.copy(); };
+$("#mlHist").onclick = () => { const p = mlPicked(); if (!p.length) { toast("Pick a row first"); return; } showHistory(p[0], true); };
+$("#mlAdd").onclick = () => { const p = mlPicked().filter(i => !i.isModel); if (!p.length) { toast("Pick rows first: click, drag, Shift, Ctrl"); return; } myAdd(p.map(i => i.key)); };
+$("#mlTask").onclick = () => { const p = mlPicked(); newTask(p.length ? p : mlShown, p.length ? "" : $("#mlF").value.trim()); };
+function setMView(v) {
+  mView = v === "list" ? "list" : "sphere"; kvSet("mview", mView);
+  $$("#mSeg button").forEach(b => b.setAttribute("aria-pressed", b.dataset.m === mView));
+  $("#stage").hidden = mView !== "sphere"; $("#mList").hidden = mView !== "list"; $("#gby").hidden = mView !== "sphere"; $("#mLinks").hidden = $("#mStill").hidden = mView !== "sphere";
+  if (mView === "list") { hideList(); mlRender(); } else setTimeout(() => { size(); colours(); }, 20);
+}
+$("#mSeg").onclick = e => { const b = e.target.closest("button"); if (b) setMView(b.dataset.m); };
+
+/* ---------- still and connections ---------- */
+function setStill(v) { still = !!v; $("#mStill").setAttribute("aria-pressed", still); redraw(); }
+function setLinks(v) { showLinks = !!v; $("#mLinks").setAttribute("aria-pressed", showLinks); $$(".legend .ln-link").forEach(x => x.parentElement.hidden = !showLinks); redraw(); }
+$("#mStill").onclick = () => { setStill(!still); kvSet("still", still); };
+$("#mLinks").onclick = () => { setLinks(!showLinks); kvSet("links", showLinks); };
+
+/* ---------- My list: drawings collected for one job, kept per project ---------- */
+let MY = [], MY_PID = null, myPick = {}, myAnchor = -1, myOpen = false, myFocus = false;
+function myList() { return MY.slice(); }
+async function myLoad() { const pid = S.pid; MY_PID = pid; const v = (await kvGet("mylist:" + pid)) || []; if (S.pid !== pid) return; MY = v; myPick = {}; myRender(); }
+async function mySetList(next, label) { const prev = MY.slice(), pid = S.pid; MY = next; myPick = {}; await kvSet("mylist:" + pid, MY); myRender(); mlRender();
+  undoable(label, async () => { if (S.pid !== pid) return; MY = prev; myPick = {}; await kvSet("mylist:" + pid, MY); myRender(); }); }
+async function myAdd(keys) { if (!S.P) { toast("No project yet"); return; } const add = [...new Set(keys)].filter(k => !MY.includes(k)); if (!add.length) { toast(keys.length ? "Already in my list" : "Nothing to add"); return; }
+  await mySetList(MY.concat(add), "add " + add.length + " to my list"); toast("Added " + add.length + " to my list (" + MY.length + "). Ctrl+Z takes them out"); }
+function myItems() { return MY.map(k => byKey.get(k) || { key: k, num: (S.P && S.P.drawings[k] && S.P.drawings[k].num) || k, title: "No longer in the MIDP", st: "todo", gone: true }); }
+function myRender() {
+  $("#myN").textContent = MY.length || ""; $("#myCnt").textContent = MY.length + " drawing" + (MY.length === 1 ? "" : "s");
+  if (!myOpen) return;
+  $("#myList").innerHTML = MY.length ? myItems().map((it, i) => '<li data-i="' + i + '"' + (myPick[it.key] ? ' class="pick"' : "") + '><span class="dot ' + it.st + '"></span><span><span class="mono">' + esc(it.num) + '</span> <span class="' + (it.gone ? "muted" : "") + '">' + esc(it.title) + "</span></span></li>").join("") : '<li class="empty muted">Empty. Add drawings from a group list, the list view or a drawing\'s history</li>';
+}
+function myPickUI() { $$("#myList li[data-i]").forEach(li => li.classList.toggle("pick", !!myPick[MY[+li.dataset.i]])); const n = Object.keys(myPick).length; $("#myCnt").textContent = (n ? n + " picked of " : "") + MY.length + " drawing" + (MY.length === 1 ? "" : "s"); }
+function myShow(on) { myOpen = !!on; $("#myTray").hidden = !myOpen; $(".mbody").classList.toggle("tray", myOpen); $("#myBtn").setAttribute("aria-pressed", myOpen); kvSet("myOpen", myOpen); myRender(); if (mView === "sphere") setTimeout(size, 20); }
+$("#myBtn").onclick = () => myShow(!myOpen);
+$("#myClose").onclick = () => myShow(false);
+$("#myTray").addEventListener("pointerdown", () => { myFocus = true; });
+addEventListener("pointerdown", e => { if (!e.target.closest || !e.target.closest("#myTray")) myFocus = false; }, true);
+$("#myList").onclick = e => { const li = e.target.closest("li[data-i]"); if (!li) return; const i = +li.dataset.i, k = MY[i];
+  if (e.shiftKey && myAnchor >= 0) { for (let j = Math.min(myAnchor, i); j <= Math.max(myAnchor, i); j++) myPick[MY[j]] = 1; }
+  else if (e.ctrlKey || e.metaKey) { myPick[k] ? delete myPick[k] : myPick[k] = 1; myAnchor = i; }
+  else { const only = myPick[k] && Object.keys(myPick).length === 1; myPick = {}; if (!only) myPick[k] = 1; myAnchor = i; const it = byKey.get(k); if (it && !only) showHistory(it, true); }
+  myPickUI(); };
+const myPicked = () => { const p = MY.filter(k => myPick[k]); return p.length ? p : MY.slice(); };
+$("#myTask").onclick = () => { if (!MY.length) { toast("My list is empty"); return; } newTask(myItems().filter(i => myPicked().includes(i.key) && !i.gone), "My list"); };
+$("#myCheck").onclick = async () => { if (!MY.length) { toast("My list is empty"); return; } await qcSetAgainst({ kind: "list" }); fcTool("quick"); go("check"); toast("Quick check against my list (" + MY.length + "). Add the folder, then Check"); };
+$("#myCopy").onclick = () => { const L = myItems().filter(i => myPicked().includes(i.key)).map(i => i.num); if (!L.length) { toast("My list is empty"); return; } navigator.clipboard.writeText(L.join("\r\n")).then(() => toast("Copied " + L.length + " number" + (L.length === 1 ? "" : "s"))); };
+$("#myOut").onclick = () => { const p = MY.filter(k => myPick[k]); if (!p.length) { toast("Pick the drawings to take out"); return; } mySetList(MY.filter(k => !myPick[k]), "take " + p.length + " out of my list"); toast(p.length + " taken out. Ctrl+Z puts them back"); };
+$("#myClear").onclick = () => { if (!MY.length) return; const n = MY.length; mySetList([], "clear my list"); toast("My list cleared (" + n + "). Ctrl+Z puts it back"); };
+$("#mySet").onclick = async () => {
+  if (!MY.length) { toast("My list is empty"); return; } if (!S.P) return;
+  const name = await askText("Save my list as a My set", "Name (like T1 serviced units)"); if (!name) return;
+  const set = { id: "s" + Date.now().toString(36), name, keys: myPicked(), made: today() }, pid = S.pid;
+  try {
+    const o = await update(regPath(pid), p => { p.sets = p.sets || []; p.sets.push(set); });
+    if (S.pid === pid) S.P.sets = o.sets; diary("register", "My set made from my list: " + name + " (" + set.keys.length + " drawings)");
+    toast("Saved as My set “" + name + "”. The toolbox shows it in My sets");
+    undoable("My set " + name, async () => { const o2 = await update(regPath(pid), p => { p.sets = (p.sets || []).filter(s => s.id !== set.id); }); if (S.pid === pid) S.P.sets = o2.sets; });
+  } catch (e) { toast(e.message); }
+};
+async function initMemory() {
+  $("#gby").value = (await kvGet("gby")) || "cat";
+  const st = await kvGet("still"), ln = await kvGet("links");
+  setStill(st == null ? calm : st); setLinks(ln == null ? true : ln);
+  setMView((await kvGet("mview")) || "sphere"); myShow(!!(await kvGet("myOpen")));
 }
 addEventListener("resize", () => { size(); colours(); });
 /* ---------- Task: board, planner, task map, delegate. All in the toolbox's tracker.json ---------- */
@@ -964,7 +1300,9 @@ const COLS = [["To do", "To do"], ["Doing", "Ongoing"], ["Waiting", "Waiting on 
 const done = t => (t.subs || []).filter(s => s.status === "Done" && !s.listGone).length, count = t => (t.subs || []).filter(s => !s.listGone).length;
 function isLate(t) { return t.status !== "Done" && t.due && t.due < today(); }
 function renderBoard() {
-  const L = tasks(), td = today();
+  const L = projTasks(), td = today(), other = tasks().length - projTasks(false).length;
+  $$("#tkScope button").forEach(b => b.setAttribute("aria-pressed", (b.dataset.a === "1") === TK_ALL));
+  $("#tkScopeN").textContent = !TK_ALL && other ? other + " task" + (other > 1 ? "s" : "") + " in other projects" : "";
   $("#nTask").textContent = L.filter(t => t.status !== "Done").length || "";
   $("#board").innerHTML = COLS.map(([k, name]) => {
     let list = L.filter(t => t.status === k);
@@ -979,6 +1317,7 @@ function renderBoard() {
   }).join("");
 }
 let dragId = null;
+$("#tkScope").onclick = e => { const b = e.target.closest("button"); if (!b) return; TK_ALL = b.dataset.a === "1"; kvSet("tkAll", TK_ALL); renderBoard(); };
 $("#board").addEventListener("dragstart", e => { const c = e.target.closest(".tcard"); if (!c) return; dragId = c.dataset.id; c.classList.add("ghost"); e.dataTransfer.setData("text/plain", dragId); e.dataTransfer.effectAllowed = "move"; });
 $("#board").addEventListener("dragend", () => { $$(".ghost").forEach(x => x.classList.remove("ghost")); $$(".bcol.over").forEach(x => x.classList.remove("over")); });
 $("#board").addEventListener("dragover", e => { const col = e.target.closest(".bcol"); if (!col) return; e.preventDefault(); $$(".bcol").forEach(x => x.classList.toggle("over", x === col)); });
@@ -1304,12 +1643,368 @@ function rowPicker(tbody, onChange) {
 }
 const rv = (r, cls) => r ? '<span class="rv' + (cls ? " " + cls : "") + '"><b>' + esc(r) + "</b></span>" : '<span class="rv none"><b>—</b></span>';
 const fmtMod = t => { const d = new Date(t); return d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "2-digit" }) + " " + pad(d.getHours()) + ":" + pad(d.getMinutes()); };
+/* ---------- tables you can copy from, like the toolbox's Quick check ----------
+   Drag over cells (any direction) = a block; click a heading = the whole column; Shift extends;
+   Ctrl + click or drag adds another block; Ctrl+A = everything; Esc = nothing; Ctrl+C copies (tabs, for Excel).
+   Right-click a heading = show / hide columns; drag a heading's right edge = its width (both remembered).
+   The rows a block touches are the "picked" rows the buttons work on. Only classes change: still view. */
+let GRID_ON = null;   // the table Ctrl+C / Ctrl+A / Esc go to
+function popMenu(x, y, list) {
+  let m = $("#pmenu"); if (!m) { m = document.createElement("div"); m.id = "pmenu"; m.className = "pmenu"; document.body.appendChild(m); }
+  m.innerHTML = list.map((it, i) => it === "-" ? "<hr>" : '<button data-i="' + i + '"' + (it.on ? ' class="on"' : "") + ">" + it.label + "</button>").join("");
+  m.style.left = Math.min(x, innerWidth - 260) + "px"; m.style.top = Math.min(y, innerHeight - m.offsetHeight - 8 || y) + "px"; m.hidden = false;
+  m.onclick = e => { const b = e.target.closest("button"); if (!b) return; const it = list[+b.dataset.i]; if (!it.keep) m.hidden = true; it.fn(); };
+  setTimeout(() => addEventListener("pointerdown", function off(e) { if (!m.contains(e.target)) { m.hidden = true; removeEventListener("pointerdown", off, true); } }, true), 0);
+}
+function gridPicker(table, opt = {}) {
+  const id = opt.id || table.id, tbody = table.tBodies[0], thead = table.tHead;
+  let B = [], drag = false, hide = {}, widths = {};
+  const rows = () => [...tbody.querySelectorAll("tr[data-i]")];
+  const ncols = () => (thead && thead.rows[0] ? thead.rows[0].cells.length : 0);
+  const vis = () => { const o = []; for (let c = 0; c < ncols(); c++) if (!hide[c]) o.push(c); return o; };
+  function style() {
+    let s = $("#gs-" + id); if (!s) { s = document.createElement("style"); s.id = "gs-" + id; document.head.appendChild(s); }
+    s.textContent = Object.keys(hide).filter(c => hide[c]).map(c => "#" + table.id + " tr > :nth-child(" + (+c + 1) + "){display:none}").join("");
+    const ths = thead && thead.rows[0] ? [...thead.rows[0].cells] : [];
+    ths.forEach((th, c) => { th.style.width = widths[c] ? widths[c] + "px" : ""; if (!th.querySelector(".crz")) th.insertAdjacentHTML("beforeend", '<span class="crz" data-crz="' + c + '"></span>'); });
+    table.classList.toggle("fixed", Object.keys(widths).length > 0);
+  }
+  (async () => { const s = (await kvGet("grid:" + id)) || {}; hide = s.hide || {}; widths = s.widths || {}; style(); })();
+  const keep = () => kvSet("grid:" + id, { hide, widths });
+  function cellOf(t) { const td = t.closest && t.closest("td"); const tr = td && td.closest("tr[data-i]"); if (!tr || !tbody.contains(tr)) return null; return { r: rows().indexOf(tr), c: td.cellIndex }; }
+  function paint() {
+    const R = rows(), on = new Set();
+    R.forEach((tr, r) => { let any = false; [...tr.cells].forEach((td, c) => { const hit = B.some(b => r >= Math.min(b.r0, b.r1) && r <= Math.max(b.r0, b.r1) && c >= Math.min(b.c0, b.c1) && c <= Math.max(b.c0, b.c1)); td.classList.toggle("cs", hit); if (hit) any = true; }); tr.classList.toggle("pick", any); if (any) on.add(r); });
+    if (opt.onChange) opt.onChange();
+  }
+  tbody.addEventListener("mousedown", e => {
+    if (e.button !== 0 || e.target.closest("button,input,select,a,textarea")) return; const p = cellOf(e.target); if (!p) return; GRID_ON = api;
+    if (e.shiftKey && B.length) { const b = B[B.length - 1]; b.r1 = p.r; b.c1 = p.c; }
+    else if (e.ctrlKey || e.metaKey) B.push({ r0: p.r, c0: p.c, r1: p.r, c1: p.c });
+    else { const b = B.length === 1 ? B[0] : null; if (b && b.r0 === p.r && b.r1 === p.r && b.c0 === p.c && b.c1 === p.c && !opt.keepOne) { B = []; paint(); return; } B = [{ r0: p.r, c0: p.c, r1: p.r, c1: p.c }]; }
+    drag = true; paint(); e.preventDefault();
+  });
+  tbody.addEventListener("mouseover", e => { if (!drag || !B.length) return; if (e.buttons === 0) { drag = false; return; } const p = cellOf(e.target); if (!p) return; const b = B[B.length - 1]; if (b.r1 !== p.r || b.c1 !== p.c) { b.r1 = p.r; b.c1 = p.c; paint(); } });
+  addEventListener("mouseup", () => { drag = false; });
+  if (thead) {
+    let rz = null;
+    thead.addEventListener("mousedown", e => {
+      const z = e.target.closest("[data-crz]"); const th = e.target.closest("th"); if (!th) return; GRID_ON = api;
+      if (z) { rz = { c: +z.dataset.crz, x: e.clientX, w: th.offsetWidth }; e.preventDefault(); return; }
+      if (e.button !== 0) return; const c = th.cellIndex, n = rows().length - 1; if (n < 0) return;
+      if (e.shiftKey && B.length) B[B.length - 1].c1 = c; else if (e.ctrlKey || e.metaKey) B.push({ r0: 0, r1: n, c0: c, c1: c }); else B = [{ r0: 0, r1: n, c0: c, c1: c }];
+      paint(); e.preventDefault();
+    });
+    addEventListener("mousemove", e => { if (!rz) return; if (e.buttons === 0) { rz = null; keep(); return; } widths[rz.c] = Math.max(40, rz.w + e.clientX - rz.x); style(); });
+    addEventListener("mouseup", () => { if (rz) { rz = null; keep(); } });
+    thead.addEventListener("dblclick", e => { if (e.target.closest("[data-crz]")) { widths = {}; style(); keep(); } });
+    thead.addEventListener("contextmenu", e => { e.preventDefault(); colMenu(e.clientX, e.clientY); });
+  }
+  tbody.addEventListener("contextmenu", e => { const p = cellOf(e.target); if (!p) return; e.preventDefault(); if (!B.some(b => p.r >= Math.min(b.r0, b.r1) && p.r <= Math.max(b.r0, b.r1))) { B = [{ r0: p.r, c0: p.c, r1: p.r, c1: p.c }]; paint(); }
+    popMenu(e.clientX, e.clientY, [{ label: "Copy <span class=\"kc\">Ctrl</span> <span class=\"kc\">C</span>", fn: () => api.copy() }, { label: "Copy whole rows", fn: () => api.copy(true) }, { label: "Copy with headings", fn: () => api.copy(true, true) }, "-", { label: "Show / hide columns", fn: () => colMenu(e.clientX, e.clientY) }].concat(opt.menu ? opt.menu(api) : [])); });
+  function colMenu(x, y) {
+    const names = thead ? [...thead.rows[0].cells].map(th => th.textContent.trim() || "(no name)") : [];
+    popMenu(x, y, names.map((n, c) => ({ label: (hide[c] ? "&#9744; " : "&#9745; ") + esc(n), keep: true, fn: () => { if (!hide[c] && vis().length < 2) { toast("Keep at least one column"); return; } if (hide[c]) delete hide[c]; else hide[c] = 1; style(); keep(); colMenu(x, y); } }))
+      .concat(["-", { label: "Show all and reset the widths", fn: () => { hide = {}; widths = {}; style(); keep(); } }]));
+  }
+  const cellText = td => (td ? td.innerText : "").replace(/\s+/g, " ").trim();
+  const api = {
+    table,
+    picked() { const R = rows(), o = []; R.forEach((tr, r) => { if (tr.classList.contains("pick")) o.push(+tr.dataset.i); }); return o; },
+    all() { const n = rows().length; B = n ? [{ r0: 0, r1: n - 1, c0: 0, c1: ncols() - 1 }] : []; GRID_ON = api; paint(); },
+    none() { B = []; paint(); },
+    reset() { B = []; style(); if (opt.onChange) opt.onChange(); },
+    has: () => B.length > 0,
+    copy(whole, heads) {
+      if (!B.length) { toast("Pick cells first: drag over them, or click a heading"); return; }
+      const R = rows(), rs = [...new Set(B.flatMap(b => { const o = []; for (let r = Math.min(b.r0, b.r1); r <= Math.max(b.r0, b.r1); r++) o.push(r); return o; }))].sort((a, b) => a - b);
+      let cs = whole ? vis() : vis().filter(c => B.some(b => c >= Math.min(b.c0, b.c1) && c <= Math.max(b.c0, b.c1)));
+      const lines = rs.map(r => cs.map(c => cellText(R[r] && R[r].cells[c])).join("\t"));
+      if (heads && thead) lines.unshift(cs.map(c => cellText(thead.rows[0].cells[c])).join("\t"));
+      navigator.clipboard.writeText(lines.join("\r\n")).then(() => toast("Copied " + rs.length + " line" + (rs.length === 1 ? "" : "s") + (cs.length > 1 ? ", " + cs.length + " columns" : "")), () => toast("Couldn't copy"));
+    }
+  };
+  return api;
+}
+/* ---------- Quick check: the toolbox's Quick check, moved over and made better ----------
+   1 folders (one or more)  2 against (whole MIDP, part of it, My set, My list, a task, or only the folder)
+   3 file types and revision  ->  four cards (numbers, types, duplicates, also checked), the files table
+   (copy cells, rows, columns), the list it should hold (grouped, with accept), and fixes:
+   rename to the register, keep the latest (old ones to _Superseded). Checking only reads. */
+const QC = { cfg: null, FL: [], M: null, SEL: "num", acc: {}, OPEN: {}, rows: [] };
+const QDEF = () => ({ dirs: [], subs: true, against: { kind: "midp" }, types: ["pdf", "dwg"], ignoreRev: false, presets: [], grp: "", mode: "checks", chk: { dup: 1, rev: 1, name: 1, pair: 1, empty: 1 } });
+const U = s => String(s || "").toUpperCase();
+const COPYRX = /(\s*-\s*copy(\s*\(\d+\))?|\s*\(\d+\)|\s+copy)$/i;
+async function qcSave() { await kvSet("qc", QC.cfg); }
+function qcSets() { return (S.P && S.P.sets) || []; }
+function qcAgText() {
+  const a = QC.cfg.against;
+  if (a.kind === "set") { const s = qcSets().find(x => x.id === a.set); return "My set: " + (s ? s.name : "(gone)"); }
+  if (a.kind === "list") return "My list (" + myList().length + ")";
+  if (a.kind === "pick") { const d = S.P && S.P.drawings[a.key]; return "Drawing " + (d ? d.num || a.key : a.key + " (gone)"); }
+  if (a.kind === "task") { const t = byId(a.task); return t ? "Task " + t.code + ": " + t.title : "A task (gone)"; }
+  if (a.kind === "folder") return "Only what is in the folder";
+  const part = ["cat", "tower", "typo"].filter(k => a[k]).map(k => a[k]);
+  return part.length ? "MIDP: " + part.join(" · ") : "The whole MIDP";
+}
+function qcBar() {
+  const c = QC.cfg;
+  $("#qcFolders").innerHTML = c.dirs.length ? c.dirs.map((d, i) => '<span class="chip fchip">' + esc(d.name) + '<button class="x" data-rmf="' + i + '" title="Take this folder out">&times;</button></span>').join("") : '<span class="muted small">None yet</span>';
+  $("#qcSubs").checked = c.subs; $("#qcAg").textContent = qcAgText();
+  const all = [...new Set(c.types.concat(["pdf", "dwg", "rvt", "ifc", "nwc", "xlsx"]))];
+  $("#qcTypes").innerHTML = all.map(t => '<button class="tchip" data-ty="' + esc(t) + '" aria-pressed="' + c.types.includes(t) + '">' + esc(t.toUpperCase()) + "</button>").join("") + '<button class="tchip" data-ty="+" title="Another file type">+</button>';
+  $("#qcRev").setAttribute("aria-pressed", c.ignoreRev); $("#qcRev").textContent = c.ignoreRev ? "Revision ignored" : "Check revision";
+  $$("#qcG button").forEach(b => b.setAttribute("aria-pressed", b.dataset.g === (c.grp || "")));
+}
+/* ---------- read the folders ---------- */
+async function qcRead() {
+  const c = QC.cfg; QC.FL = [];
+  workStart("Reading " + c.dirs.map(d => d.name).join(", "));
+  try {
+    for (const d of c.dirs) {
+      if (!(await canUse(d, "read"))) throw new Error("Not allowed to read " + d.name);
+      const L = await walk(d, { sub: c.subs, skipSup: true });
+      for (let i = 0; i < L.length; i++) { const f = L[i]; if (work.stop) break; try { const g = await f.h.getFile(); f.size = g.size; f.mod = g.lastModified; } catch { f.size = 0; } f.root = d; f.rel = (c.dirs.length > 1 ? d.name + (f.dirPath ? "\\" : "") : "") + f.dirPath; if (i % 200 === 0) workStep(i, L.length, i + " of " + L.length + " files"); QC.FL.push(f); }
+    }
+  } finally { workEnd(); }
+  if (work.stop) { toast("Stopped. Nothing checked"); return false; }
+  return true;
+}
+/* a file -> its drawing: exact (name starts with the number), loose (the number is somewhere in it), or not a drawing */
+function qcParse(f) {
+  const p = parseName(f.name), D = S.P ? S.P.drawings : {};
+  Object.assign(f, { key: "", loose: "", num: "", rev: "", mrev: "", copy: COPYRX.test(p.stem) || /^copy of/i.test(p.stem), notReg: false, inMidp: false, ext: p.ext, stem: p.stem });
+  if (p.key && D[p.key]) { const d = D[p.key]; f.key = p.key; f.num = d.num || p.key; f.inMidp = d.inMidp !== false; f.mrev = d.rev || ""; f.rev = p.rev; return; }
+  for (const w of U(p.clean).split(/[\s_]+/)) { const k = splitNo(w).key; if (k && k !== p.key && D[k]) { f.loose = D[k].num || k; return; } }
+  if (p.key) { f.key = p.key; f.num = p.clean.split(/\s+/)[0]; f.rev = p.rev; f.notReg = true; }
+}
+function qcExpected() {
+  const a = QC.cfg.against, E = {}, order = [], D = S.P ? S.P.drawings : {};
+  const add = (k, num, rev, title) => { k = U(k); if (!k || E[k]) return; E[k] = { num: num || k, rev: rev || "", title: title || "" }; order.push(k); };
+  if (a.kind === "set") { const s = qcSets().find(x => x.id === a.set); (s ? s.keys : []).forEach(k => { const d = D[k]; add(k, d && d.num, d && d.rev, d && d.title); }); }
+  else if (a.kind === "list") myList().forEach(k => { const d = D[k]; add(k, d && d.num, d && d.rev, d && d.title); });
+  else if (a.kind === "pick") { const d = D[a.key]; if (d) add(a.key, d.num, d.rev, d.title); }
+  else if (a.kind === "task") { const t = byId(a.task); (t ? t.subs || [] : []).filter(s => !s.listGone).forEach(s => { const k = subKey(s), d = D[k]; if (k) add(k, d ? d.num : s.dwg, d && d.rev, d ? d.title : s.title); }); }
+  else if (a.kind === "midp") drawings().forEach(d => { if ((d.isModel && !a.cat) || (a.cat && d.cat !== a.cat) || (a.tower && d.tower !== a.tower) || (a.typo && d.typo !== a.typo)) return; add(d.key, d.num, d.rev, d.title); });
+  else QC.FL.forEach(f => { if (f.key && f.inMidp) { const d = D[f.key]; add(f.key, f.num, d ? d.rev : f.mrev, d ? d.title : ""); } });
+  return { E, order };
+}
+function qcAnalyse() {
+  const c = QC.cfg, FL = QC.FL; FL.forEach(qcParse);
+  const { E, order } = qcExpected(), T = c.types, want = f => !T.length || T.includes(f.ext), byK = {};
+  const o = { ok: [], miss: [], rev: [], notList: [], dup: [], pair: [], empty: [], notDwg: [], loose: [], name: [], types: {}, other: 0, files: FL.length };
+  for (const g of FL) {
+    if (!g.size) o.empty.push({ f: g });
+    if (g.loose) { o.loose.push({ f: g, num: g.loose }); continue; }
+    if (!g.key) { o.notDwg.push({ f: g }); continue; }
+    (byK[g.key] = byK[g.key] || []).push(g);
+    const nm = !g.notReg && goodName(g, g.num); if (nm) g.fixTo = nm; else delete g.fixTo;
+    if (nm) o.name.push({ f: g, why: g.copy ? "a copy's name" : !g.rev ? "no revision" : g.stem.toUpperCase() !== g.stem ? "lower case" : "not as the register", to: nm });
+  }
+  for (const k of order) {
+    const fs = (byK[k] || []).filter(want), e = E[k];
+    if (!fs.length) { o.miss.push({ k, e }); continue; }
+    if (!c.ignoreRev && e.rev) { const bad = fs.filter(f => U(f.rev) !== U(e.rev)); if (bad.length) { o.rev.push({ k, e, fs, revs: [...new Set(bad.map(f => (f.rev || "no rev") + " (" + f.ext.toUpperCase() + ")"))] }); continue; } }
+    o.ok.push({ k, e, fs });
+  }
+  for (const k in byK) if (!E[k]) { const f0 = byK[k][0]; o.notList.push({ k, fs: byK[k], why: f0.notReg ? "not in the MIDP" : !f0.inMidp ? "taken out of the MIDP" : "not on this list" }); }
+  let tys = T.slice(); if (!tys.length) tys = [...new Set(FL.filter(f => f.key && f.ext).map(f => f.ext))];
+  tys.forEach(t => o.types[t] = { exp: order.length, dw: 0, files: 0, miss: [] });
+  for (const k of order) { const have = {}; (byK[k] || []).forEach(f => { const ty = o.types[f.ext]; if (ty) { ty.files++; have[f.ext] = 1; } });
+    for (const t in o.types) { if (have[t]) o.types[t].dw++; else o.types[t].miss.push(k); }
+    const nh = Object.keys(have).length; if (nh && T.length > 1 && nh < T.length) o.pair.push({ k, e: E[k], fs: byK[k], why: "no " + T.filter(t => !have[t]).map(t => t.toUpperCase()).join(" / ") }); }
+  if (T.length) o.other = FL.filter(f => !T.includes(f.ext)).length;
+  for (const k in byK) { const g2 = {}; byK[k].forEach(x => (g2[x.ext] = g2[x.ext] || []).push(x));
+    for (const ex in g2) if (g2[ex].length > 1) { const G = g2[ex], nr = new Set(G.map(x => x.rev)).size, cps = G.filter(x => x.copy).length, same = G.length - new Set(G.map(x => U(x.name))).size;
+      o.dup.push({ k, ext: ex, fs: G, why: [nr > 1 && "different revisions", cps && cps + " copy", same && "same file in 2 folders"].filter(Boolean).join(", ") || "twice" }); } }
+  Object.assign(o, { order, E, tys, byK, at: Date.now(), raw: { name: o.name, empty: o.empty, dup: o.dup, pair: o.pair, rev: o.rev, ok: o.ok } });
+  QC.M = o; qcApplyAcc();
+  if (!qcList(QC.SEL)) QC.SEL = "num";
+}
+/* ---------- accepted problems: Lew says it is right as it is; it stops counting, and comes back if it changes ---------- */
+const qcAccKey = (c, x) => c === "name" || c === "empty" ? c + "|" + U(x.f.stem) : c === "dup" ? "dup|" + x.k + "|" + x.ext : c === "pair" ? "pair|" + x.k + "|" + x.why : "rev|" + x.k + "|" + U(x.e.rev);
+const qcAccText = (c, x) => c === "name" ? "name: " + x.why + " (" + x.f.name + ")" : c === "empty" ? "0 KB " + x.f.name : c === "dup" ? "×" + x.fs.length + " " + x.ext.toUpperCase() : c === "pair" ? x.why : "rev ≠ " + x.e.rev;
+function qcApplyAcc() { const o = QC.M; if (!o) return; o.accd = []; o.ok = o.raw.ok.slice();
+  for (const c of ["name", "empty", "dup", "pair", "rev"]) { o[c] = o.raw[c].filter(x => { const ky = qcAccKey(c, x); if (QC.acc[ky]) { o.accd.push({ key: ky, c, k: c === "name" || c === "empty" ? x.f.key : x.k, t: qcAccText(c, x) }); if (c === "rev") o.ok.push(x); return false; } return true; }); } }
+async function qcAccept(keys, why) { keys.forEach(k => QC.acc[k] = { at: today(), why: why || "" }); await kvSet("qcAcc", QC.acc); qcApplyAcc(); qcDraw(); toast(keys.length === 1 ? "Accepted. It no longer counts as a problem" : "Accepted " + keys.length + " problems");
+  undoable("accept " + keys.length, async () => { keys.forEach(k => delete QC.acc[k]); await kvSet("qcAcc", QC.acc); qcApplyAcc(); qcDraw(); }); }
+async function qcUnaccept(keys) { keys.forEach(k => delete QC.acc[k]); await kvSet("qcAcc", QC.acc); qcApplyAcc(); qcDraw(); }
+/* ---------- the four cards ---------- */
+const pbar = (d, t, a) => '<span class="pbar"><i style="width:' + (t ? Math.round((d - (a || 0)) / t * 100) : 0) + '%"></i>' + (a ? '<i class="a" style="width:' + Math.round(a / t * 100) + '%"></i>' : "") + "</span>";
+const qmark = c => '<i class="dot ' + c + '"></i>';
+function qcLine(q, cls, html) { return '<div class="ql' + (QC.SEL === q ? " on" : "") + '" data-q="' + q + '">' + (cls ? qmark(cls) : "") + "<span>" + html + "</span></div>"; }
+function qcNdw() { return Object.keys(QC.M ? QC.M.byK : {}).length; }
+function qcDraw() {
+  qcBar(); const o = QC.M;
+  if (!o) { $("#qcCards").innerHTML = '<div class="card qempty"><b>Quick check</b><p class="muted">Add the folder(s), pick what they should hold and the file types, then Check. You get: drawing numbers against the MIDP, how many of each file type, duplicates, and names. Then copy what you need, or fix it.</p></div>'; $("#qcBody").innerHTML = ""; $("#qcPg").innerHTML = ""; $("#qcPgF").textContent = ""; $("#qcLH").textContent = "In the folder"; qcGrid.reset(); return; }
+  const n = o.order.length, ag = QC.cfg.against.kind === "folder" ? "" : QC.cfg.against.kind === "midp" ? " against the MIDP" : " against the list", h = [];
+  h.push('<div class="qc"><h4>Drawing numbers' + ag + '</h4><div class="big' + (o.ok.length === n && !o.notList.length ? " ok" : "") + '" data-q="num">' + o.ok.length + ' <span class="muted">of ' + n + " fine</span></div>" + qcLine("all", "", "All " + qcNdw() + " drawings in the folder") +
+    (o.miss.length ? qcLine("miss", "bad", o.miss.length + " missing") : "") + (o.notList.length ? qcLine("notlist", "bad", o.notList.length + " not on the list") : "") +
+    (QC.cfg.ignoreRev ? '<div class="muted small">Revision ignored</div>' : o.rev.length ? qcLine("rev", "warn", o.rev.length + " revision not as the MIDP") : '<div class="small ok-t">Revisions as the MIDP</div>') + "</div>");
+  h.push('<div class="qc"><h4>File types, drawings that have each</h4>' + (o.tys.map(t => { const c = o.types[t], xf = c.files - c.dw; return '<div class="ql ty' + (QC.SEL === "t:" + t ? " on" : "") + '" data-q="t:' + esc(t) + '"><b class="mono">' + esc(t.toUpperCase()) + "</b>" + pbar(c.dw, c.exp) + '<span class="num">' + c.dw + "/" + c.exp + "</span>" + (c.exp - c.dw ? '<span class="bad-t small">' + (c.exp - c.dw) + " without</span>" : '<span class="ok-t small">all</span>') + (xf > 0 ? '<span class="warn-t small">+' + xf + " extra</span>" : "") + "</div>"; }).join("") || '<div class="muted small">No file types picked</div>') + (o.other ? qcLine("other", "warn", o.other + " other files") : "") + "</div>");
+  h.push('<div class="qc"><h4>Duplicates</h4><div class="big' + (o.dup.length ? " bad" : " ok") + '" data-q="dup">' + o.dup.length + '</div><div class="small muted">' + (o.dup.length ? "Drawings with the same file type twice or more. Keep the latest: the old ones go to _Superseded" : "One file per type for every drawing") + "</div></div>");
+  const a4 = (o.pair.length ? qcLine("pair", "warn", o.pair.length + " missing one of its types") : "") + (o.empty.length ? qcLine("empty", "bad", o.empty.length + " empty, 0 KB") : "") + (o.loose.length ? qcLine("loose", "warn", o.loose.length + " named differently") : "") + (o.notDwg.length ? qcLine("notdwg", "warn", o.notDwg.length + " not a drawing") : "") + (o.name.length ? qcLine("name", "warn", o.name.length + " name not as the register") : "");
+  h.push('<div class="qc"><h4>Also checked</h4>' + (a4 || '<div class="small ok-t">Nothing else to flag</div>') + "</div>");
+  $("#qcCards").innerHTML = h.join("");
+  qcDrawList(); qcDrawPg();
+  const bad = o.miss.length + o.notList.length + o.dup.length; $("#nChk").textContent = bad || ""; $("#nChk").className = "n" + (bad ? " bad" : "");
+}
+/* ---------- the files table: one list per card line ---------- */
+const fcell = fs => fs.map(f => f.name + (f.rel ? "  (" + f.rel + ")" : "")).join(" · ");
+const pTag = (c, t) => '<span class="st ' + c + '">' + esc(t) + "</span>";
+function qcList(q) {
+  const o = QC.M; if (!o) return null;
+  const miss = () => o.miss.map(x => ({ n: x.e.num, p: pTag("bad", "missing"), t: x.e.title, fs: [] }));
+  const nl = () => o.notList.map(x => ({ n: x.fs[0].num, p: pTag("bad", x.why), fs: x.fs }));
+  const rvL = () => o.rev.map(x => ({ n: x.e.num, p: pTag("warn", x.revs.join(", ") + " ≠ MIDP " + x.e.rev), fs: x.fs, acc: qcAccKey("rev", x) }));
+  if (q === "num") return { t: "Drawing numbers, what needs a look", rows: miss().concat(nl(), rvL()) };
+  if (q === "all") { const rows = Object.keys(o.byK).sort().map(k => { const fs = o.byK[k], probs = []; o.notList.filter(x => x.k === k).forEach(x => probs.push(pTag("bad", x.why))); o.rev.filter(x => x.k === k).forEach(x => probs.push(pTag("warn", "rev ≠ " + x.e.rev))); o.dup.filter(x => x.k === k).forEach(x => probs.push(pTag("warn", "×" + x.fs.length + " " + x.ext.toUpperCase()))); o.pair.filter(x => x.k === k).forEach(x => probs.push(pTag("warn", x.why)));
+    return { n: fs[0].num, p: probs.join(" ") || pTag("ok", "fine"), fs }; }); return { t: "All the drawings in the folder", rows }; }
+  if (q === "miss") return { t: "Missing", rows: miss() };
+  if (q === "notlist") return { t: "Not on the list", rows: nl() };
+  if (q === "rev") return { t: "Revision not as the MIDP", rows: rvL() };
+  if (q === "dup") return { t: "Duplicates, the same drawing and type more than once", rows: o.dup.map(x => ({ n: x.fs[0].num, p: pTag("bad", "×" + x.fs.length + " " + x.ext.toUpperCase()) + " " + esc(x.why), fs: x.fs, dup: x, acc: qcAccKey("dup", x) })) };
+  if (q === "pair") return { t: "Missing one of its types", rows: o.pair.map(x => ({ n: x.e.num, p: pTag("warn", x.why), fs: x.fs, acc: qcAccKey("pair", x) })) };
+  if (q === "empty") return { t: "Empty (0 KB) files", rows: o.empty.map(x => ({ n: x.f.num, p: pTag("bad", "0 KB"), fs: [x.f], acc: qcAccKey("empty", x) })) };
+  if (q === "loose") return { t: "Named differently: the number is in the name, but it doesn't start with it", rows: o.loose.map(x => ({ n: x.num, p: pTag("warn", "named differently"), fs: [x.f] })) };
+  if (q === "notdwg") return { t: "Not a drawing", rows: o.notDwg.map(x => ({ n: "", p: pTag("warn", "not a drawing"), fs: [x.f] })) };
+  if (q === "name") return { t: "Name not as the register", rows: o.name.map(x => ({ n: x.f.num, p: pTag("warn", x.why) + ' <span class="ren"><ins>' + esc(x.to) + "</ins></span>", fs: [x.f], ren: [{ f: x.f, name: x.to }], acc: qcAccKey("name", x) })) };
+  if (q === "other") return { t: "Other file types", rows: QC.FL.filter(f => !QC.cfg.types.includes(f.ext)).map(f => ({ n: f.num || "", p: pTag("warn", "not an expected type"), fs: [f] })) };
+  if (q.startsWith("t:")) { const ty = q.slice(2), c = o.types[ty]; if (!c) return null; const rr = c.miss.map(k => ({ n: o.E[k].num, p: pTag("bad", "no " + ty.toUpperCase()), t: o.E[k].title, fs: [] }));
+    o.dup.filter(x => x.ext === ty && o.E[x.k]).forEach(x => rr.push({ n: x.fs[0].num, p: pTag("warn", "×" + x.fs.length + " files"), fs: x.fs, dup: x })); return { t: ty.toUpperCase() + ": " + c.dw + " of " + c.exp + " drawings, " + c.files + " files", rows: rr }; }
+  if (q.startsWith("one:")) { const k = q.slice(4), e = o.E[k], fs = o.byK[k] || []; return { t: (e ? e.num : k) + ", every file", rows: fs.length ? fs.map(f => ({ n: f.num, p: f.fixTo ? pTag("warn", "rename") + ' <span class="ren"><ins>' + esc(f.fixTo) + "</ins></span>" : pTag("ok", "fine"), fs: [f], ren: f.fixTo ? [{ f, name: f.fixTo }] : null })) : [{ n: e ? e.num : k, p: pTag("bad", "missing"), t: e ? e.title : "", fs: [] }] }; }
+  return null;
+}
+function qcDrawList() {
+  const L = qcList(QC.SEL) || { t: "", rows: [] }; QC.rows = L.rows;
+  $("#qcLH").innerHTML = esc(L.t) + ' <span class="muted">' + L.rows.length + "</span>";
+  $("#qcBody").innerHTML = L.rows.slice(0, 3000).map((r, i) => {
+    const d = r.n ? S.P && S.P.drawings[splitNo(r.n).key] : null, revs = [...new Set(r.fs.map(f => f.rev).filter(Boolean))].sort(revCmp), top = revs[revs.length - 1];
+    const files = r.fs.length ? fcell(r.fs) : r.t || "";
+    return '<tr data-i="' + i + '"><td class="mono">' + esc(r.n || "") + "</td><td>" + revs.map(x => rv(x, x === top ? "" : "old")).join(" ") + "</td><td>" + esc(d ? d.tower : "") + "</td><td>" + esc(d ? d.typo : "") + "</td><td>" + esc(d ? modelOf(d) : "") + "</td><td>" + r.p + (r.acc && QC.acc[r.acc] ? " " + pTag("ok", "accepted") : "") + '</td><td class="mono small">' + esc(files) + "</td></tr>";
+  }).join("") || '<tr><td colspan="7" class="empty">Nothing here</td></tr>';
+  qcGrid.reset();
+}
+function qcPickUI() { const p = qcGrid.picked().length; $("#qcN").textContent = p ? p + " picked" : QC.rows.length ? "Nothing picked = every row" : ""; $("#qcUndo").disabled = !(RUN.last.qc && RUN.last.qc.done.length); }
+const qcGrid = gridPicker($("#qcTab"), { id: "qcTab", onChange: () => qcPickUI() });
+/* ---------- the list it should hold: grouped, green / amber / red, with accept ---------- */
+function qcGrpOf(k) { const g = QC.cfg.grp; if (!g) return ""; const d = S.P && S.P.drawings[k]; if (!d) return "(not on the register)"; const v = g === "model" ? modelOf(d) : d[g]; return v && v !== "-" ? v : "(not set)"; }
+function qcIssues() { const o = QC.M, I = {}, add = (k, c, t, key) => { if (k) (I[k] = I[k] || []).push({ c, t, key }); };
+  o.dup.forEach(x => add(x.k, "dup", "×" + x.fs.length + " " + x.ext.toUpperCase(), qcAccKey("dup", x)));
+  o.pair.forEach(x => add(x.k, "pair", x.why, qcAccKey("pair", x)));
+  o.name.forEach(x => add(x.f.key, "name", "name: " + x.why, qcAccKey("name", x)));
+  o.empty.forEach(x => add(x.f.key, "empty", "0 KB " + x.f.ext.toUpperCase(), qcAccKey("empty", x)));
+  o.rev.forEach(x => add(x.k, "rev", x.revs.join(", ") + " ≠ " + x.e.rev, qcAccKey("rev", x)));
+  return I; }
+function qcDrawPg() {
+  const o = QC.M, on = QC.cfg.mode === "checks", I = on ? qcIssues() : {}, act = k => (I[k] || []).filter(x => QC.cfg.chk[x.c]), miss = new Set(o.miss.map(x => x.k));
+  $("#qcRT").textContent = qcAgText();
+  $("#qcChk").innerHTML = '<div class="seg"><button data-m="count" aria-pressed="' + !on + '">Count only</button><button data-m="checks" aria-pressed="' + on + '">With checks</button></div>' +
+    (on ? [["dup", "Duplicates"], ["rev", "Revision"], ["name", "Name"], ["pair", "Missing a type"], ["empty", "Empty file"]].map(([k, l]) => '<button class="tchip" data-ck="' + k + '" aria-pressed="' + !!QC.cfg.chk[k] + '">' + l + "</button>").join("") : "") +
+    (o.accd.length ? '<button class="lk" data-unaccall="1">' + o.accd.length + " accepted, count them again</button>" : "") + '<span class="sp"></span><button class="lk" data-fold="0">Fold all</button><button class="lk" data-fold="1">Open all</button>';
+  const G = {}, ord = []; let Dn = 0, A = 0; const T = o.order.length;
+  for (const k of o.order) { const g = qcGrpOf(k); if (!G[g]) { G[g] = { d: 0, a: 0, t: 0, dn: [], am: [], td: [] }; ord.push(g); } const x = G[g]; x.t++; if (miss.has(k)) x.td.push(k); else { x.d++; Dn++; if (act(k).length) { x.a++; A++; x.am.push(k); } else x.dn.push(k); } }
+  ord.sort((p, q) => /^\(/.test(p) ? 1 : /^\(/.test(q) ? -1 : p.localeCompare(q, undefined, { numeric: true }));
+  if (!T) { $("#qcPg").innerHTML = '<div class="empty">' + (QC.cfg.against.kind === "folder" ? "No drawings found in the folder" : "Nothing on this list. Is the MIDP loaded?") + "</div>"; $("#qcPgF").textContent = ""; return; }
+  const h = ['<div class="pgbig">' + pbar(Dn, T, A) + '<span><b>All</b>' + (A ? ' <span class="warn-t">' + A + " with problems</span>" : "") + '</span><span class="num"><b>' + Dn + "/" + T + "</b> " + Math.round(Dn / T * 100) + "%</span></div>"];
+  const line = (k, st) => { const e = o.E[k], fs = o.byK[k] || [], rl = [...new Set(fs.map(f => f.rev).filter(Boolean))].sort(revCmp), P = st === "am" ? act(k) : [];
+    let tags = P.map(p => '<span class="tag warn" data-it="' + esc(p.c + "|" + p.t) + '">' + esc(p.t) + '<button class="acc" data-acc="' + esc(p.key) + '" title="Accept: it is right as it is. Right-click: accept all like it">&#10003;</button></span>').join("");
+    if (st !== "td") tags += o.accd.filter(a => a.k === k).map(a => '<span class="tag acc-d">' + esc(a.t) + '<button class="acc" data-unacc="' + esc(a.key) + '" title="Count it as a problem again">&#8630;</button></span>').join("");
+    return '<div class="pl2 ' + st + '" data-k="' + esc(k) + '" title="' + esc(e.title || "") + '">' + qmark(st === "dn" ? "ok" : st === "am" ? "warn" : "bad") + '<span class="mono">' + esc(e.num) + "</span>" + (st !== "td" ? (rl.length ? rv(rl[rl.length - 1]) : "") + tags : '<span class="muted small">still to come</span>') + "</div>"; };
+  for (const gn of ord) { const c = G[gn], op = !QC.cfg.grp || (gn in QC.OPEN ? QC.OPEN[gn] : c.d < c.t || c.a > 0);
+    if (QC.cfg.grp) h.push('<div class="pgh" data-g="' + esc(gn) + '"><span class="tw">' + (op ? "&#9662;" : "&#9656;") + "</span><b>" + esc(gn) + "</b>" + pbar(c.d, c.t, c.a) + '<span class="num">' + c.d + "/" + c.t + "</span>" + (c.a ? '<span class="warn-t small">' + c.a + "</span>" : "") + "</div>");
+    if (!op) continue; c.td.forEach(k => h.push(line(k, "td"))); c.am.forEach(k => h.push(line(k, "am"))); c.dn.forEach(k => h.push(line(k, "dn"))); }
+  $("#qcPg").innerHTML = h.join("");
+  $("#qcPgF").innerHTML = "<b>" + Dn + "/" + T + "</b> of the list in the folder" + (A ? ", <b>" + A + "</b> with problems" : "") + (T - Dn ? ", <b>" + (T - Dn) + "</b> still to come" : ", all there") + ". Click a line for its files";
+}
+function qcLike(it) { const I = qcIssues(), r = []; for (const k in I) I[k].forEach(x => { if (x.c + "|" + x.t === it && !r.includes(x.key)) r.push(x.key); }); return r; }
+/* ---------- fixes: rename to the register, keep the latest; check first, then Run, Undo ---------- */
+async function qcWrite() { for (const d of QC.cfg.dirs) if (!(await canUse(d, "readwrite"))) throw new Error("Not allowed to change " + d.name); }
+function qcTargets() { const p = qcGrid.picked(); return p.length ? p.map(i => QC.rows[i]) : QC.rows; }
+async function qcFix(a) {
+  try {
+    if (!QC.M) { toast("Check first"); return; }
+    if (a === "copy") { if (!qcGrid.has()) qcGrid.all(); qcGrid.copy(); return; }
+    if (a === "accept") { const keys = [...new Set(qcTargets().map(r => r.acc).filter(Boolean))].filter(k => !QC.acc[k]); if (!keys.length) { toast("Nothing here can be accepted. Pick rows with a revision, duplicate, name, missing type or empty file"); return; }
+      const why = await askText("Accept " + keys.length + " problem" + (keys.length > 1 ? "s" : ""), "Why is it right as it is? (optional)"); if (why === null) return; await qcAccept(keys, why); return; }
+    let steps = [], title = "", note = "";
+    if (a === "rename") { const R = QC.SEL === "name" || QC.SEL.startsWith("one:") ? qcTargets() : QC.M.name.map(x => ({ ren: [{ f: x.f, name: x.to }] }));
+      R.forEach(r => (r.ren || []).forEach(x => { if (!QC.acc[qcAccKey("name", { f: x.f })]) steps.push({ op: "move", f: x.f, to: x.f.dir, toRel: x.f.rel, toSame: true, name: x.name }); }));
+      title = "Rename to the register"; note = "Each file keeps its folder and gets the register's number and its revision."; }
+    if (a === "keep") { const L = QC.SEL === "dup" ? qcTargets().map(r => r.dup).filter(Boolean) : QC.M.dup;
+      for (const x of L) { const G = x.fs.slice().sort((p, q) => revCmp(q.rev, p.rev) || (p.copy ? 1 : 0) - (q.copy ? 1 : 0) || String(p.rel).localeCompare(q.rel)); G.slice(1).forEach(f => steps.push({ op: "move", f, toMake: [f.dir, "_Superseded"], toRel: (f.rel ? f.rel + "\\" : "") + "_Superseded", name: f.name, why: "keeping " + G[0].name })); }
+      title = "Keep the latest, old ones to _Superseded"; note = "For each duplicate the latest revision stays; the others move into a _Superseded folder next to them."; }
+    if (!steps.length) { toast(a === "rename" ? "No names to fix" : "No duplicates to tidy"); return; }
+    await qcWrite(); const done = await runSteps("qc", title, steps, note);
+    if (done && done.length) { diary("file", "Quick check: " + title + ", " + done.length + " file" + (done.length > 1 ? "s" : "") + " (" + done.slice(0, 5).map(d => d.name).join(", ") + (done.length > 5 ? ", …" : "") + ")"); toast(done.length + " done. Undo last run puts them back"); await qcRun(); }
+  } catch (e) { toast(e.message || String(e)); }
+}
+/* ---------- run, export, saved checks ---------- */
+async function qcRun() {
+  try {
+    if (!QC.cfg.dirs.length) { await qcAddDir(); if (!QC.cfg.dirs.length) return; }
+    if (!(await qcRead())) return; qcAnalyse(); qcDraw();
+    const o = QC.M; diary("check", "Quick check of " + QC.cfg.dirs.map(d => d.name).join(", ") + " (" + qcAgText() + "): " + o.ok.length + "/" + o.order.length + " fine, " + o.miss.length + " missing, " + o.dup.length + " duplicates");
+  } catch (e) { toast(e.message || String(e)); }
+}
+async function qcAddDir() { const d = await pickDir("ltout", "read"); if (!d) return; for (const x of QC.cfg.dirs) if (await x.isSameEntry(d)) { toast(d.name + " is already in"); return; } QC.cfg.dirs.push(d); await qcSave(); qcBar(); }
+function qcSummary() { const o = QC.M, n = o.order.length, a = ["Quick check " + niceD(today()) + ", " + QC.cfg.dirs.map(d => d.name).join(", ") + ", " + qcAgText()];
+  a.push("Drawings: " + o.ok.length + "/" + n + " fine" + (o.miss.length ? ", " + o.miss.length + " missing" : "") + (o.notList.length ? ", " + o.notList.length + " not on the list" : "") + (!QC.cfg.ignoreRev && o.rev.length ? ", " + o.rev.length + " revision not as the MIDP" : "") + (QC.cfg.ignoreRev ? " (revision ignored)" : ""));
+  o.tys.forEach(t => { const c = o.types[t]; a.push(t.toUpperCase() + ": " + c.dw + "/" + c.exp + " drawings, " + c.files + " files"); });
+  a.push("Duplicates: " + o.dup.length + (o.pair.length ? ", missing a type: " + o.pair.length : "") + (o.empty.length ? ", empty files: " + o.empty.length : "") + (o.notDwg.length ? ", not drawings: " + o.notDwg.length : "")); return a.join("\r\n"); }
+function qcCsv() { const Q = [["miss", "Missing"], ["notlist", "Not on the list"], ["rev", "Revision"], ["dup", "Duplicate"], ["pair", "Missing a type"], ["empty", "Empty file"], ["loose", "Named differently"], ["notdwg", "Not a drawing"], ["name", "Name"]], out = [["Check", "Drawing", "What", "Files"]];
+  for (const [q, l] of Q) { if (q === "rev" && QC.cfg.ignoreRev) continue; (qcList(q) || { rows: [] }).rows.forEach(r => out.push([l, r.n || "", r.p.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim(), fcell(r.fs) || r.t || ""])); }
+  download("Quick check " + today() + ".csv", out.map(r => r.map(csvCell).join(",")).join("\r\n")); }
+$("#qcAdd").onclick = async () => { await qcAddDir(); };
+$("#qcFolders").onclick = async e => { const b = e.target.closest("[data-rmf]"); if (!b) return; QC.cfg.dirs.splice(+b.dataset.rmf, 1); await qcSave(); qcBar(); };
+$("#qcSubs").onchange = async () => { QC.cfg.subs = $("#qcSubs").checked; await qcSave(); };
+$("#qcTypes").onclick = async e => { const b = e.target.closest("[data-ty]"); if (!b) return; let t = b.dataset.ty, T = QC.cfg.types;
+  if (t === "+") { t = await askText("Another file type", "Type (like nwd)"); if (!t) return; t = t.replace(/^\./, "").toLowerCase(); if (!T.includes(t)) T.push(t); }
+  else { const i = T.indexOf(t); if (i >= 0) T.splice(i, 1); else T.push(t); }
+  await qcSave(); qcBar(); if (QC.M) { qcAnalyse(); qcDraw(); } };
+$("#qcRev").onclick = async () => { QC.cfg.ignoreRev = !QC.cfg.ignoreRev; await qcSave(); if (QC.M) { qcAnalyse(); qcDraw(); } else qcBar(); };
+$("#qcG").onclick = async e => { const b = e.target.closest("button"); if (!b) return; QC.cfg.grp = b.dataset.g; QC.OPEN = {}; await qcSave(); qcBar(); if (QC.M) qcDrawPg(); };
+async function qcSetAgainst(a) { QC.cfg.against = a; await qcSave(); qcBar(); if (QC.M) { qcAnalyse(); qcDraw(); } }
+$("#qcAg").onclick = e => { const r = e.target.getBoundingClientRect(), m = [], a = QC.cfg.against;
+  if (a.kind === "pick") m.push({ label: esc(qcAgText()) + ' <span class="muted">from Memory</span>', on: true, fn: () => { } }, "-");
+  m.push({ label: "The whole MIDP", on: a.kind === "midp" && !a.cat && !a.tower && !a.typo, fn: () => qcSetAgainst({ kind: "midp" }) });
+  m.push({ label: "Part of the MIDP (section, tower, typology)…", on: a.kind === "midp" && (a.cat || a.tower || a.typo), fn: qcPartDlg });
+  if (myList().length) m.push({ label: "My list <span class=\"muted\">" + myList().length + "</span>", on: a.kind === "list", fn: () => qcSetAgainst({ kind: "list" }) });
+  const ss = qcSets(); if (ss.length) m.push("-"); ss.forEach(s => m.push({ label: "My set: " + esc(s.name) + ' <span class="muted">' + s.keys.length + "</span>", on: a.kind === "set" && a.set === s.id, fn: () => qcSetAgainst({ kind: "set", set: s.id }) }));
+  const ts = tasks().filter(t => t.status !== "Done" && count(t)); if (ts.length) m.push("-"); ts.slice(0, 15).forEach(t => m.push({ label: "Task " + esc(t.code) + ": " + esc(t.title) + ' <span class="muted">' + count(t) + "</span>", on: a.kind === "task" && a.task === t.id, fn: () => qcSetAgainst({ kind: "task", task: t.id }) }));
+  m.push("-", { label: "Only what is in the folder <span class=\"muted\">names and revisions, nothing missing</span>", on: a.kind === "folder", fn: () => qcSetAgainst({ kind: "folder" }) });
+  popMenu(r.left, r.bottom + 4, m); };
+async function qcPartDlg() { const L = drawings(), F = [["cat", "Section"], ["tower", "Tower"], ["typo", "Typology"]], a = QC.cfg.against;
+  const ok = await dialog("Part of the MIDP", F.map(([k, l]) => { const v = [...new Set(L.map(d => d[k]).filter(x => x && x !== "-"))].sort(); return '<div class="field"><span>' + l + '</span><select data-pp="' + k + '"><option value="">All</option>' + v.map(x => "<option" + (a[k] === x ? " selected" : "") + ">" + esc(x) + "</option>").join("") + "</select></div>"; }).join(""), "Use", "Cancel");
+  if (!ok) return; const o = { kind: "midp" }; $$("#dBody [data-pp]").forEach(s => { if (s.value) o[s.dataset.pp] = s.value; }); qcSetAgainst(o); }
+$("#qcCards").onclick = e => { const q = e.target.closest("[data-q]"); if (!q || !QC.M) return; QC.SEL = q.dataset.q; qcDraw(); };
+$("#qcChk").onclick = async e => { const t = e.target; if (!QC.M) return;
+  if (t.dataset.m) { QC.cfg.mode = t.dataset.m; QC.OPEN = {}; await qcSave(); qcDrawPg(); return; }
+  if (t.dataset.ck) { const k = t.dataset.ck; QC.cfg.chk[k] = QC.cfg.chk[k] ? 0 : 1; await qcSave(); qcDrawPg(); return; }
+  if (t.dataset.unaccall) { await qcUnaccept(QC.M.accd.map(a => a.key)); toast("All problems count again"); return; }
+  if (t.dataset.fold) { $$("#qcPg .pgh").forEach(g => QC.OPEN[g.dataset.g] = t.dataset.fold === "1"); qcDrawPg(); } };
+$("#qcPg").onclick = e => { const t = e.target;
+  if (t.dataset.acc) { const tg = t.closest("[data-it]"), L = qcLike(tg.dataset.it); if (L.length > 1) popMenu(e.clientX, e.clientY, [{ label: "Accept for this drawing", fn: () => qcAccept([t.dataset.acc]) }, { label: "Accept for all " + L.length + " drawings with “" + esc(tg.dataset.it.replace(/^[a-z]+\|/, "")) + "”", fn: () => qcAccept(L) }]); else qcAccept([t.dataset.acc]); return; }
+  if (t.dataset.unacc) { qcUnaccept([t.dataset.unacc]); toast("Counts as a problem again"); return; }
+  const g = t.closest(".pgh"); if (g) { const gv = g.dataset.g; QC.OPEN[gv] = !g.querySelector(".tw").textContent.includes("▾"); qcDrawPg(); return; }
+  const l = t.closest("[data-k]"); if (l) { QC.SEL = "one:" + l.dataset.k; qcDraw(); } };
+$("#qcPg").oncontextmenu = e => { const tg = e.target.closest("[data-it]"); if (!tg) return; e.preventDefault(); const k = tg.querySelector("[data-acc]"); const L = qcLike(tg.dataset.it); popMenu(e.clientX, e.clientY, [{ label: "Accept for this drawing", fn: () => qcAccept([k.dataset.acc]) }].concat(L.length > 1 ? [{ label: "Accept for all " + L.length + " drawings with this", fn: () => qcAccept(L) }] : [])); };
+$$("#qcAct [data-q]").forEach(b => b.onclick = () => qcFix(b.dataset.q));
+$("#qcUndo").onclick = async () => { if (await undoRun("qc")) { diary("file", "Quick check: undid the last run"); qcRun(); } qcPickUI(); };
+$("#qcRun").onclick = qcRun;
+$("#qcExp").onclick = e => { if (!QC.M) { toast("Check first"); return; } const r = e.target.getBoundingClientRect(); popMenu(r.left, r.bottom + 4, [{ label: "Copy the summary (for an email)", fn: () => navigator.clipboard.writeText(qcSummary()).then(() => toast("Summary copied")) }, { label: "Save every problem as CSV (Downloads)", fn: qcCsv }, { label: "Copy the table on screen", fn: () => { qcGrid.all(); qcGrid.copy(true, true); } }]); };
+$("#qcSaved").onclick = e => { const r = e.target.getBoundingClientRect(), P = QC.cfg.presets, m = P.map(p => ({ label: esc(p.name) + ' <span class="muted">' + esc(p.dirs.map(d => d.name).join(", ")) + "</span>", fn: async () => { Object.assign(QC.cfg, { dirs: p.dirs.slice(), subs: p.subs, against: structuredClone(p.against), types: p.types.slice(), ignoreRev: p.ignoreRev }); await qcSave(); qcRun(); } }));
+  if (P.length) m.push("-");
+  m.push({ label: "Save this check as…", fn: async () => { const n = await askText("Save this check", "Name (like T1 IFC issue)"); if (!n) return; QC.cfg.presets = P.filter(p => p.name.toLowerCase() !== n.toLowerCase()); QC.cfg.presets.push({ name: n, dirs: QC.cfg.dirs.slice(), subs: QC.cfg.subs, against: structuredClone(QC.cfg.against), types: QC.cfg.types.slice(), ignoreRev: QC.cfg.ignoreRev }); await qcSave(); toast("Saved: " + n); } });
+  if (P.length) m.push({ label: "Delete a saved check…", fn: () => popMenu(r.left, r.bottom + 4, P.map((p, i) => ({ label: esc(p.name), fn: async () => { P.splice(i, 1); await qcSave(); toast("Deleted"); } }))) });
+  popMenu(r.left, r.bottom + 4, m); };
+async function initQuick() { QC.cfg = Object.assign(QDEF(), (await kvGet("qc")) || {}); QC.acc = (await kvGet("qcAcc")) || {}; qcDraw(); }
 /* ---------- Folder Check: check an output folder, then fix it ----------
-   Tools: against a list (task / MIDP section / one drawing), contents, compare two folders,
-   names, superseded, sort & copy, review (what you accepted). Checking only reads. */
-const CK = { dir: null, dirB: null, against: "", tool: "check", rows: [], f: "all", files: null, filesFor: null, acc: {} };
+   Tools: Quick check (quick.js: against the MIDP, part of it, My list, My set, a task, one drawing),
+   contents, compare two folders, names, superseded, sort & copy, review (what you accepted). Checking only reads. */
+const CK = { dir: null, dirB: null, tool: "quick", rows: [], f: "all", files: null, filesFor: null, acc: {} };
 const FC_TOOLS = {
-  check: { run: "Check", cols: ["Drawing", "Title", "Register", "Found", "Types", "Result", "Fix"] },
+  quick: { run: "Check", cols: [] },
   contents: { run: "Read", cols: ["Drawing", "Title", "Revisions", "Files", "Types", "Folders"] },
   compare: { run: "Compare", cols: ["Drawing", "Title", "First folder", "Second folder", "Result"] },
   names: { run: "Look", cols: ["File", "Drawing", "Problem", "New name"] },
@@ -1317,21 +2012,6 @@ const FC_TOOLS = {
   sort: { run: "List", cols: ["File", "Drawing", "Revision", "Goes in"] },
   review: { run: "Show", cols: ["What", "Result", "Accepted"] }
 };
-function ckOptions() {
-  const o = [], L = tasks().filter(t => count(t)), secs = [...new Set(drawings().filter(d => !d.isModel).map(d => d.cat))];
-  L.forEach(t => o.push(["task:" + t.id, "Task " + t.code + ": " + t.title + " (" + count(t) + ")"]));
-  secs.forEach(s => o.push(["cat:" + s, "MIDP: " + s]));
-  if (CK.against.startsWith("pick:")) { const d = S.P && S.P.drawings[CK.against.slice(5)]; if (d) o.unshift([CK.against, "Drawing " + (d.num || "")]); }
-  if (!o.some(x => x[0] === CK.against)) CK.against = (o[0] || [""])[0];
-  $("#fcAgainst").innerHTML = o.map(x => '<option value="' + esc(x[0]) + '"' + (x[0] === CK.against ? " selected" : "") + ">" + esc(x[1]) + "</option>").join("") || "<option>Nothing to check against yet</option>";
-}
-function needList() {
-  const a = CK.against, D = S.P ? S.P.drawings : {};
-  if (a.startsWith("task:")) { const t = byId(a.slice(5)); return t ? (t.subs || []).filter(s => !s.listGone).map(s => { const k = subKey(s), d = D[k]; return { key: k || (s.dwg || s.title), num: (d && d.num) || s.dwg || s.title, title: d ? d.title : s.title, rev: d ? d.rev : "", cat: d ? d.cat : "", tower: d ? d.tower : "" }; }) : []; }
-  if (a.startsWith("cat:")) return drawings().filter(d => !d.isModel && d.cat === a.slice(4)).map(d => ({ key: d.key, num: d.num, title: d.title, rev: d.rev, cat: d.cat, tower: d.tower }));
-  if (a.startsWith("pick:")) { const d = D[a.slice(5)]; return d ? [{ key: a.slice(5), num: d.num, title: d.title, rev: d.rev, cat: d.cat, tower: d.tower }] : []; }
-  return [];
-}
 const reg = k => (S.P && S.P.drawings[k]) || null;
 async function readFolder(dir, force) {
   if (!force && CK.filesFor === dir && CK.files) return CK.files;
@@ -1345,25 +2025,6 @@ const typesOf = L => [...new Set(L.map(f => f.ext.toUpperCase()).filter(Boolean)
 
 /* each tool makes rows: { cls: ok|warn|bad|extra|info, cells: [html], files: [f], fix: text, key } */
 const TOOLS_RUN = {
-  async check(files) {
-    const need = needList(); if (!need.length) throw new Error("Nothing to check against: pick a task or a MIDP section");
-    const bk = byKeyOf(files.filter(f => !f.sup)), used = new Set(), rows = [];
-    for (const n of need) {
-      const k = String(n.key).toUpperCase(), hits = bk[k] || []; hits.forEach(f => used.add(f));
-      const revs = revsOf(hits), top = revs[revs.length - 1] || "", types = typesOf(hits);
-      let res = "Found", cls = "ok", fix = "", ren = [];
-      for (const f of hits) { const g = goodName(f, n.num); if (g) ren.push({ f, name: g }); }
-      if (!hits.length) { res = "Missing"; cls = "bad"; fix = "Not in the folder"; }
-      else if (n.rev && top && revCmp(top, n.rev) < 0) { res = "Older revision"; cls = "bad"; fix = "Register has " + n.rev; }
-      else if (n.rev && !top) { res = "No revision in the name"; cls = "warn"; fix = ren.length ? "Rename" : "Check the name"; }
-      else if (revs.length > 1) { res = "More than one revision"; cls = "warn"; fix = "Old ones to _Superseded"; }
-      else if (!types.includes("PDF")) { res = "No PDF"; cls = "warn"; fix = "Print the PDF"; }
-      else if (ren.length) { res = "Name differs"; cls = "warn"; fix = "Rename"; }
-      rows.push({ key: "c|" + k + "|" + res, cls, files: hits, ren, top, sec: n.cat, cells: ['<span class="mono">' + esc(n.num) + "</span>", esc(n.title), rv(n.rev), hits.length ? revs.map(r => rv(r, r === top ? "" : "old")).join(" ") + ' <span class="muted small">' + hits.length + " file" + (hits.length > 1 ? "s" : "") + "</span>" : '<span class="muted">—</span>', types.map(t => '<span class="chip">' + t + "</span>").join(" "), '<span class="st ' + cls + '">' + res + "</span>", '<span class="muted">' + esc(fix) + "</span>"] });
-    }
-    for (const f of files) if (!used.has(f) && !f.sup) rows.push({ key: "x|" + f.path, cls: "extra", files: [f], sec: "Not on the list", cells: ['<span class="muted">—</span>', '<span class="mono">' + esc(f.path) + "</span>", "", f.rev ? rv(f.rev) : "", '<span class="chip">' + esc(f.ext.toUpperCase()) + "</span>", '<span class="st todo">Not on the list</span>', '<span class="muted">Move out or accept</span>'] });
-    return rows;
-  },
   async contents(files) {
     const bk = byKeyOf(files), rows = [], none = files.filter(f => !f.key);
     for (const k of Object.keys(bk).sort()) {
@@ -1421,10 +2082,13 @@ const TOOLS_RUN = {
 function sortSub(f, r, by) { if (by === "type") return (f.ext || "other").toUpperCase(); if (by === "tower") return r && r.tower ? r.tower : "No tower"; if (by === "cat") return r && r.cat ? r.cat.replace(/[\\/:*?"<>|]/g, "-").slice(0, 60) : "Not on the register"; return ""; }
 
 function fcTool(t) {
+  if (!FC_TOOLS[t]) t = "quick";
   CK.tool = t; CK.rows = []; $$("#fcTools button").forEach(b => b.setAttribute("aria-selected", b.dataset.t === t));
-  $("#fcAgW").hidden = t !== "check"; $("#fcBW").hidden = t !== "compare"; $("#fcSortW").hidden = t !== "sort";
+  $("#qcPane").hidden = t !== "quick"; $("#fcPane").hidden = t === "quick";
+  if (!CK.dir && t !== "quick" && t !== "review" && QC.cfg && QC.cfg.dirs.length) { CK.dir = QC.cfg.dirs[0]; $("#fcPath").textContent = CK.dir.name; }
+  $("#fcBW").hidden = t !== "compare"; $("#fcSortW").hidden = t !== "sort";
   $("#fcRun").textContent = FC_TOOLS[t].run; $("#fcFilt").hidden = t === "review";
-  const show = { rename: t === "check" || t === "names", super: t === "check" || t === "super", copy: t !== "review", move: t !== "review" && t !== "compare", accept: t === "check" || t === "names" || t === "review" };
+  const show = { rename: t === "names", super: t === "super", copy: t !== "review", move: t !== "review" && t !== "compare", accept: t === "names" || t === "review" };
   $$("#fcAct [data-a]").forEach(b => b.hidden = !show[b.dataset.a]);
   $('#fcAct [data-a="accept"]').textContent = t === "review" ? "Forget" : "Accept";
   $('#fcAct [data-a="copy"]').textContent = t === "sort" ? "Copy, sorted, to…" : "Copy to…";
@@ -1433,22 +2097,21 @@ function fcTool(t) {
 }
 async function fcRun() {
   try {
+    if (CK.tool === "quick") { qcRun(); return; }
     if (CK.tool !== "review") { if (!CK.dir) { toast("Pick the folder first"); return; } await readFolder(CK.dir, true); }
     CK.rows = await TOOLS_RUN[CK.tool](CK.files || []);
     for (const r of CK.rows) if (CK.acc[r.key] && CK.tool !== "review") { r.accepted = true; r.cls = "ok"; }
     renderCheck();
-    if (CK.tool === "check") { const c = CK.rows.filter(r => r.cls === "bad").length; $("#nChk").textContent = c || ""; $("#nChk").className = "n" + (c ? " bad" : "");
-      diary("check", "Folder Check of " + CK.dir.name + " against " + $("#fcAgainst").selectedOptions[0].text + ": " + sumText()); }
   } catch (e) { toast(e.message || String(e)); }
 }
 function counts() { const R = CK.rows; return { all: R.length, ok: R.filter(r => r.cls === "ok").length, warn: R.filter(r => r.cls === "warn").length, bad: R.filter(r => r.cls === "bad").length, extra: R.filter(r => r.cls === "extra").length }; }
 function sumText() { const c = counts(); return c.ok + " fine, " + c.warn + " to look at, " + c.bad + " to fix, " + c.extra + " not on the list"; }
 function renderCheck() {
-  ckOptions(); $("#fcKept").textContent = Object.keys(CK.acc).length || "";
+  $("#fcKept").textContent = (Object.keys(CK.acc).length + Object.keys(QC.acc).length) || "";
+  if (CK.tool === "quick") { if (QC.cfg) qcBar(); return; }
   $("#fcHead").innerHTML = "<tr>" + FC_TOOLS[CK.tool].cols.map(c => "<th>" + c + "</th>").join("") + "</tr>";
   const c = counts(), t = CK.tool, n = CK.files ? CK.files.length : 0;
-  const S4 = t === "check" ? [["On the list", c.all - c.extra], ["Fine", c.ok, "ok"], ["To look at", c.warn, "warn"], ["To fix", c.bad, "bad"], ["Not on the list", c.extra], ["Files read", n]]
-    : t === "contents" ? [["Drawings", c.all - c.extra], ["On the register", c.ok, "ok"], ["Not on the register", c.warn, "warn"], ["No number", c.extra], ["Files read", n]]
+  const S4 = t === "contents" ? [["Drawings", c.all - c.extra], ["On the register", c.ok, "ok"], ["Not on the register", c.warn, "warn"], ["No number", c.extra], ["Files read", n]]
     : t === "compare" ? [["Drawings", c.all], ["Same", c.ok, "ok"], ["Only in one", c.warn, "warn"], ["Different revision", c.bad, "bad"]]
     : t === "names" ? [["Names to fix", c.warn, "warn"], ["To look at", c.extra], ["Files read", n]]
     : t === "super" ? [["Drawings with old revisions", c.all, "warn"], ["Old files", CK.rows.reduce((a, r) => a + r.files.length, 0)], ["Newer than the register", c.bad, "warn"]]
@@ -1458,14 +2121,14 @@ function renderCheck() {
   const cols = FC_TOOLS[t].cols.length; let h = "", sec = null;
   for (const [r, i] of rows.slice(0, 3000)) {
     if (r.sec !== sec) { sec = r.sec; h += '<tr class="sec"><td colspan="' + cols + '">' + esc(sec || "") + "</td></tr>"; }
-    const cells = r.accepted ? r.cells.map((x, j) => j === cols - 2 && t === "check" ? '<span class="st ok">Accepted</span>' : x) : r.cells;
+    const cells = r.accepted ? r.cells.map((x, j) => j === 2 && t === "names" ? '<span class="st ok">Accepted</span>' : x) : r.cells;
     h += '<tr data-i="' + i + '">' + cells.map(x => "<td>" + x + "</td>").join("") + "</tr>";
   }
-  $("#fcBody").innerHTML = h || '<tr><td colspan="' + cols + '" class="empty">' + (CK.rows.length ? "Nothing in this filter" : t === "review" ? "Nothing accepted yet. Accept a row in Against a list or Names when it is right as it is" : CK.dir ? "Click " + FC_TOOLS[t].run : "Pick the folder to check. Checking only reads it") + "</td></tr>";
-  fcPickUI();
+  $("#fcBody").innerHTML = h || '<tr><td colspan="' + cols + '" class="empty">' + (CK.rows.length ? "Nothing in this filter" : t === "review" ? "Nothing accepted yet. Accept a row in Names when it is right as it is. Quick check keeps its own accepted list, under Against" : CK.dir ? "Click " + FC_TOOLS[t].run : "Pick the folder to check. Checking only reads it") + "</td></tr>";
+  fcP.reset();
 }
 function fcPickUI() { const n = fcP.picked().length; $("#fcN").textContent = n ? n + " picked" : "None picked = every row"; $("#fcUndo").disabled = !(RUN.last.fc && RUN.last.fc.done.length); }
-const fcP = rowPicker($("#fcBody"), fcPickUI);
+const fcP = gridPicker($("#fcTab"), { id: "fcTab", onChange: () => fcPickUI() });
 const inF = r => CK.f === "all" || (CK.f === "fix" && (r.cls === "warn" || r.cls === "bad")) || (CK.f === "ok" && r.cls === "ok") || (CK.f === "extra" && r.cls === "extra");
 function fcTargets() { const p = fcP.picked(); if (p.length) return p.map(i => CK.rows[i]); return CK.rows.filter(r => inF(r) && !r.accepted); }
 async function needWrite() { if (!CK.dir) throw new Error("Pick the folder first"); if (!(await canUse(CK.dir, "readwrite"))) throw new Error("Not allowed to change " + CK.dir.name); }
@@ -1478,13 +2141,13 @@ async function fcAction(a) {
       const p = fcP.picked().map(i => CK.rows[i]).filter(r => r.cls !== "ok"); if (!p.length) { toast("Pick the rows that are right as they are"); return; }
       const why = await askText("Accept " + p.length + " row" + (p.length > 1 ? "s" : ""), "Why is it right as it is? (optional)");
       if (why === null) return;
-      for (const r of p) CK.acc[r.key] = { what: r.files[0] ? r.files[0].clean || r.files[0].name : r.key.split("|")[1], res: (r.cells[5] || r.cells[2] || "").replace(/<[^>]+>/g, ""), at: today(), why, tool: CK.tool === "check" ? "Against a list" : "Names" };
+      for (const r of p) CK.acc[r.key] = { what: r.files[0] ? r.files[0].clean || r.files[0].name : r.key.split("|")[1], res: (r.cells[5] || r.cells[2] || "").replace(/<[^>]+>/g, ""), at: today(), why, tool: "Names" };
       await kvSet("fcAcc", CK.acc); for (const r of p) { r.accepted = true; r.cls = "ok"; } renderCheck(); toast(p.length + " accepted. It comes back if the finding changes"); return;
     }
     await needWrite(); let steps = [], title = "", note = "";
     if (a === "rename") { for (const r of R) for (const x of r.ren || []) steps.push({ op: "move", f: x.f, to: x.f.dir, toRel: x.f.dirPath, toSame: true, name: x.name }); title = "Rename in " + name; note = "Each file keeps its folder and gets the register's number and its revision."; }
     if (a === "super") {
-      for (const r of R) { let old = r.files; if (CK.tool === "check") { if (!r.top) continue; old = r.files.filter(f => f.rev && revCmp(f.rev, r.top) < 0); } for (const f of old) steps.push({ op: "move", f, toMake: [f.dir, "_Superseded"], toRel: (f.dirPath ? f.dirPath + "\\" : "") + "_Superseded", name: f.name }); }
+      for (const r of R) { const old = r.files; for (const f of old) steps.push({ op: "move", f, toMake: [f.dir, "_Superseded"], toRel: (f.dirPath ? f.dirPath + "\\" : "") + "_Superseded", name: f.name }); }
       title = "Old revisions to _Superseded"; note = "Each old revision moves into a _Superseded folder next to it. The latest stays.";
     }
     if (a === "copy" || a === "move") {
@@ -1504,13 +2167,12 @@ async function askText(title, label) { const ok = await dialog(title, '<div clas
 $("#fcTools").onclick = e => { const b = e.target.closest("button"); if (b) fcTool(b.dataset.t); };
 $("#fcPick").onclick = async () => { const d = await pickDir("ltout", "read"); if (!d) return; CK.dir = d; CK.files = null; $("#fcPath").textContent = d.name; kvSet("fcDir", d); fcRun(); };
 $("#fcPickB").onclick = async () => { const d = await pickDir("ltout2", "read"); if (!d) return; CK.dirB = d; $("#fcPathB").textContent = d.name; };
-$("#fcAgainst").onchange = () => { CK.against = $("#fcAgainst").value; };
 $("#fcSortBy").onchange = () => { if (CK.tool === "sort" && CK.files) fcRun(); };
 $("#fcRun").onclick = fcRun;
 $("#fcF").onclick = e => { const b = e.target.closest("button"); if (!b) return; CK.f = b.dataset.f; $$("#fcF button").forEach(x => x.setAttribute("aria-pressed", x === b)); renderCheck(); };
 $$("#fcAct [data-a]").forEach(b => b.onclick = () => fcAction(b.dataset.a));
 $("#fcUndo").onclick = async () => { if (await undoRun("fc")) { diary("file", "Folder Check: undid the last run"); fcRun(); } fcPickUI(); };
-async function initCheck() { CK.acc = (await kvGet("fcAcc")) || {}; const d = await kvGet("fcDir"); if (d) { CK.dir = d; $("#fcPath").textContent = d.name; } fcTool((await kvGet("fcTool")) || "check"); }
+async function initCheck() { CK.acc = (await kvGet("fcAcc")) || {}; const d = await kvGet("fcDir"); if (d) { CK.dir = d; $("#fcPath").textContent = d.name; } fcTool((await kvGet("fcTool")) || "quick"); }
 /* ---------- Find: drawings in many folders at once. READ ONLY ----------
    The folders are opened for reading only. Nothing here can rename, move, copy into or delete
    anything in them. The only outputs are the clipboard, a CSV in Downloads, and a PDF preview tab. */
@@ -1588,10 +2250,10 @@ function renderFind() {
     }
   }
   $("#fBody").innerHTML = h || '<tr><td colspan="6" class="empty">' + (FD.rows.length ? "Nothing in this filter" : "Add the folders to look in, read them once, then paste drawing numbers and click Find") + "</td></tr>";
-  fdPickUI();
+  fdP.reset();
 }
 function fdPickUI() { const n = fdP.picked().length; $("#fN").textContent = n ? n + " picked" : "None picked = every row"; }
-const fdP = rowPicker($("#fBody"), fdPickUI);
+const fdP = gridPicker($("#fTab"), { id: "fTab", onChange: () => fdPickUI() });
 $("#fBody").addEventListener("dblclick", async e => { const tr = e.target.closest("tr[data-i]"); if (!tr) return; const f = fdShown[+tr.dataset.i]; if (!/^pdf$/i.test(f.ext)) { toast("Only PDFs open here. Copy the path to open it in Explorer"); return; } const blob = await f.h.getFile(); window.open(URL.createObjectURL(blob), "_blank"); });
 $("#fF").onclick = e => { const b = e.target.closest("button"); if (!b) return; FD.f = b.dataset.f; $$("#fF button").forEach(x => x.setAttribute("aria-pressed", x === b)); renderFind(); };
 $("#fType").onchange = () => { FD.type = $("#fType").value; renderFind(); };
@@ -1695,10 +2357,10 @@ function ibRender() {
     '</td><td><span class="dest' + (it.block ? " none" : "") + '">' + esc(it.block && !it.rel ? it.block : (IB.root ? IB.root.name : "") + (it.rel ? "\\" + it.rel : "")) + '</span><span class="why">' + esc(it.block && it.rel ? it.block : it.why) + "</span></td><td>" +
     (it.newName !== it.f.name ? '<div class="ren"><del>' + esc(it.f.name) + "</del><br><ins>" + esc(it.newName) + "</ins></div>" : '<span class="muted">Fine</span>') + '</td><td class="muted small">' + (it.old.length ? it.old.map(x => rv(x.rev, "old")).join(" ") + " to Superseded" : "") + "</td></tr>").join("") ||
     '<tr><td colspan="5" class="empty">' + (IB.inDir ? "Nothing waiting in " + esc(IB.inDir.name) : "Pick the Incoming folder with the loose files, and the filing folder they are sorted into") + "</td></tr>";
-  ibPickUI();
+  ibP.reset();
 }
 function ibPickUI() { const n = ibP.picked().length; $("#iN").textContent = n ? n + " picked" : "None picked = every file"; $("#iUndo").disabled = !(RUN.last.inbox && RUN.last.inbox.done.length); $("#iGo").textContent = "Check, then " + (IB.store && IB.store.mode === "move" ? "move" : "copy"); }
-const ibP = rowPicker($("#iBody"), ibPickUI);
+const ibP = gridPicker($("#iTab"), { id: "iTab", onChange: () => ibPickUI() });
 $("#iSkip").onclick = () => { const p = ibP.picked(); if (!p.length) { toast("Pick the files to leave out"); return; } p.forEach(i => IB.skip.add(IB.list[i].f.path)); ibAnalyse(); toast(p.length + " left out until you look again"); };
 $("#iSet").onclick = async () => {
   const p = ibP.picked(); if (!p.length) { toast("Pick the files first"); return; } if (!IB.root) { toast("Pick the filing folder first"); return; }
@@ -1729,26 +2391,49 @@ $("#iGo").onclick = async () => {
 $("#iUndo").onclick = async () => { if (await undoRun("inbox")) { diary("file", "Smart Inbox: undid the last run"); IB.index = null; await ibRead(true); } ibPickUI(); };
 async function initInbox() { try { await ibLoad(); } catch (e) { toast(e.message); } const a = await kvGet("iIn"), b = await kvGet("iRoot"); if (a) { IB.inDir = a; $("#iInP").textContent = a.name; } if (b) { IB.root = b; $("#iRootP").textContent = b.name; } ibRender(); }
 /* ---------- tabs, project, data folder, logs, start ---------- */
-const TITLES = { task: ["Task", "Plan, link and hand out work. The same tasks as the toolbox"], memory: ["Memory", "Every deliverable in the Drawing Register, with its history"], check: ["Folder Check", "Check an output folder against a task or a MIDP section, then fix it"], find: ["Find", "Drawings across many folders at once. Read only"], inbox: ["Smart Inbox", "Loose files into the right folder, with the right name"], logs: ["Logs", "The project diary, shared with the toolbox, and what is new"] };
+const TITLES = { task: ["Task", "Plan, link and hand out work. The same tasks as the toolbox"], memory: ["Memory", "Every deliverable in the Drawing Register, with its history"], check: ["Folder Check", "Quick check output folders against the MIDP, a list or a task, then fix them"], find: ["Find", "Drawings across many folders at once. Read only"], inbox: ["Smart Inbox", "Loose files into the right folder, with the right name"], logs: ["Logs", "The project diary, shared with the toolbox, and what is new"] };
 function go(v) {
   $$(".tab").forEach(b => b.setAttribute("aria-selected", b.dataset.v === v)); $$(".view").forEach(s => s.classList.toggle("on", s.id === "v-" + v));
   $("#vTitle").textContent = TITLES[v][0]; $("#vSub").textContent = TITLES[v][1]; kvSet("view", v);
-  if (v === "task") renderTask(); if (v === "check") renderCheck(); if (v === "find") renderFind(); if (v === "inbox") ibRender(); if (v === "logs") renderLogs(); if (v === "memory") setTimeout(() => { size(); colours(); }, 30);
+  if (v === "task") renderTask(); if (v === "check") renderCheck(); if (v === "find") renderFind(); if (v === "inbox") ibRender(); if (v === "logs") renderLogs(); if (v === "memory") { setTimeout(() => { size(); colours(); }, 30); mlRender(); }
 }
 $$(".tab").forEach(b => b.onclick = () => go(b.dataset.v));
+const THEMES = ["slate", "graphite", "paper", "blueprint", "drafting", "carbon", "studio"];
 $$(".themes button").forEach(b => b.onclick = () => setTheme(b.dataset.t));
-function setTheme(t) { document.documentElement.dataset.theme = t; $$(".themes button").forEach(b => b.setAttribute("aria-pressed", b.dataset.t === t)); kvSet("theme", t); setTimeout(colours, 50); }
+function setTheme(t) { if (!THEMES.includes(t)) t = "slate"; document.documentElement.dataset.theme = t; $$(".themes button").forEach(b => b.setAttribute("aria-pressed", b.dataset.t === t)); kvSet("theme", t); setTimeout(colours, 50); }
 $("#fold").onclick = () => document.body.classList.toggle("fold");
 $("#hLoad").onclick = () => loadMidp();
 $("#hTask").onclick = () => newTask([], "");
 $("#fresh").onclick = () => reread(true);
 $("#hData").onclick = async () => { const ok = await dialog("Toolbox data folder", '<p>Now: <b class="mono">' + esc(DIR ? DIR.name : "none") + '</b></p><p class="muted small">This is the folder the core and the toolbox share. Pick another only if the toolbox\'s Settings use another data folder.</p>', "Pick another", "Close"); if (ok) connect(true); };
-$("#proj").onclick = async () => {
-  const L = S.ix.projects; const ok = await dialog("Project", '<div class="field"><span>Open</span><select id="pSel">' + L.map(p => '<option value="' + esc(p.id) + '"' + (p.id === S.pid ? " selected" : "") + ">" + esc(p.name) + "</option>").join("") + '<option value="+">New project</option></select></div><p class="muted small">The same projects as the toolbox\'s Drawing Register.</p>', "Open");
-  if (!ok) return; const v = $("#pSel").value; if (v === "+") { await newProject(); return; } S.pid = v; await kvSet("pid", v); hideList(); sel = null; $("#side").innerHTML = '<div class="empty">Pick a drawing on the sphere, or a group name for its list.</div>'; await reread(); };
+/* ---------- projects: every project with its drawings and open tasks; click one to switch ---------- */
+async function openProject(id) {
+  if (id === S.pid) return; S.pid = id; await kvSet("pid", id); hideList(); sel = null;
+  $("#side").innerHTML = '<div class="empty">Pick a drawing on the sphere, or a group name for its list.</div>'; await reread(); toast("Project: " + (S.P ? S.P.name : ""));
+}
+async function projPicker() {
+  const L = S.ix ? S.ix.projects : [];
+  const nDw = await Promise.all(L.map(async p => { try { const o = p.id === S.pid && S.P ? S.P : await readJson(regPath(p.id), null); return o ? Object.values(o.drawings || {}).filter(d => d.inMidp !== false).length : 0; } catch { return "?"; } }));
+  const nOpen = p => tasks().filter(t => t.status !== "Done" && t.project === p.name).length, loose = tasks().filter(t => t.status !== "Done" && !t.project).length;
+  let pick = null;
+  const pr = dialog("Projects", (L.length ? '<div class="pjl">' + L.map((p, i) => '<button class="pjrow' + (p.id === S.pid ? " on" : "") + '" data-pj="' + esc(p.id) + '"><b>' + esc(p.name) + "</b>" + (p.id === S.pid ? '<span class="chip">open now</span>' : "") + '<span class="sp"></span><span class="num">' + nDw[i] + ' drawings</span><span class="num">' + nOpen(p) + " open tasks</span></button>").join("") + "</div>" : '<p class="muted">No projects yet. Make one, or load a MIDP.</p>') +
+    '<p class="muted small">The same projects as the toolbox\'s Drawing Register.' + (loose ? " " + loose + " open task" + (loose > 1 ? "s have" : " has") + " no project and show in every project." : "") + "</p>", "New project", "Close");
+  const box = $("#dBody .pjl"); if (box) box.onclick = e => { const b = e.target.closest("[data-pj]"); if (b) { pick = b.dataset.pj; closeDlg(false); } };
+  const ok = await pr;
+  if (pick) { await openProject(pick); return; }
+  if (ok) await newProject();
+}
+$("#proj").onclick = projPicker;
 
 /* ---------- logs: the shared diary + what's new ---------- */
 const WHATS_NEW = [
+  ["2026.12.8", "Memory is first in the menu, and has a list view: every item in a table. Drag over cells, click a heading for a column, Ctrl+C copies for Excel. Double-click a row for its history."],
+  ["2026.12.8", "My list: collect drawings from the sphere, the list or a history, then send them to a task, Quick check them, or save them as a My set the toolbox shows too. Undo for add, take out and clear."],
+  ["2026.12.8", "Sphere: Still stops the turning and the pulses (dragging still turns it). Connections draws lines between drawings that share a task or a transmittal; pick or point at a dot to see its own."],
+  ["2026.12.8", "Folder Check: the toolbox's Quick check moved over. Several folders, against the MIDP, part of it, My list, a My set, a task or one drawing. Four cards, the files table, the list it should hold with groups and accept, rename to the register, keep the latest, Undo."],
+  ["2026.12.8", "Tables in Folder Check, Find and Smart Inbox copy like Quick check: cells, rows or whole columns. Right-click a heading to hide columns; drag its edge for the width."],
+  ["2026.12.8", "Projects: click the project in the menu for every project with its drawings and open tasks; switch with one click or make a new one. The task board shows this project's tasks, or all."],
+  ["2026.12.8", "Seven themes: Slate, Graphite, Paper, Blueprint, Drafting, Carbon and Studio."],
   ["2026.12.7", "New look: calm grey surfaces, one accent, revisions shown as title-block boxes. The menu is grouped into Work, Files and Record."],
   ["2026.12.7", "Folder Check: against a list, contents, compare two folders, names, superseded, sort & copy, review. Fixes show a check list first, never overwrite, and Undo puts the last run back."],
   ["2026.12.7", "Find: drawings across many folders, revision ignored, short numbers allowed, latest marked. Read only: copy paths, copy folders, copy list, save as CSV, open a PDF."],
@@ -1779,18 +2464,21 @@ function refreshAll() {
   buildSphere(); renderTask(); renderCheck(); if ($("#v-logs").classList.contains("on")) renderLogs();
 }
 addEventListener("focus", () => { if (Date.now() - S.read > 4000 && !dragId && !mDrag) reread(); });
+const gridShown = g => !!(g && g.table && g.table.offsetParent !== null);
+const GRIDS = () => [qcGrid, fcP, fdP, ibP, mlP];
 addEventListener("keydown", e => {
-  const typing = /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName);
-  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z" && !typing && !$("#scrim").classList.contains("on")) { e.preventDefault(); undo(); }
-  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "a" && !typing) {
-    if (openHub && $("#v-memory").classList.contains("on")) { e.preventDefault(); openHub.items.forEach(i => picks[i.key] = 1); pickUI(); }
+  const typing = /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName), ctrl = e.ctrlKey || e.metaKey, dlg = $("#scrim").classList.contains("on"), k = e.key.toLowerCase();
+  if (ctrl && k === "z" && !typing && !dlg) { e.preventDefault(); undo(); }
+  if (ctrl && k === "c" && !typing && !dlg && !String(getSelection())) { const g = gridShown(GRID_ON) ? GRID_ON : GRIDS().find(x => gridShown(x) && x.has()); if (g && g.has()) { e.preventDefault(); g.copy(); } }
+  if (ctrl && k === "a" && !typing && !dlg) {
+    const mem = $("#v-memory").classList.contains("on");
+    if (mem && myOpen && myFocus) { e.preventDefault(); MY.forEach(x => myPick[x] = 1); myPickUI(); }
+    else if (mem && openHub && mView === "sphere") { e.preventDefault(); openHub.items.forEach(i => picks[i.key] = 1); pickUI(); }
     else if (!$("#tk-dele").hidden && $("#v-task").classList.contains("on")) { e.preventDefault(); DGL.list.forEach(t => DGL.pick[t.id] = 1); dgPickUI(); }
-    else if ($("#v-check").classList.contains("on")) { e.preventDefault(); fcP.all(); }
-    else if ($("#v-find").classList.contains("on")) { e.preventDefault(); fdP.all(); }
-    else if ($("#v-inbox").classList.contains("on")) { e.preventDefault(); ibP.all(); }
+    else { const g = gridShown(GRID_ON) ? GRID_ON : GRIDS().find(gridShown); if (g) { e.preventDefault(); g.all(); } }
   }
-  if (e.key === "Escape") { if ($("#scrim").classList.contains("on")) closeDlg(false); else { hideList(); DGL.pick = {}; PL.pick = {}; plPickUI(); if (DGL.list.length) dgPickUI(); fcP.none(); fdP.none(); ibP.none(); } }
-  if ((e.ctrlKey || e.metaKey) && e.key === "[") document.body.classList.toggle("fold");
+  if (e.key === "Escape") { if (dlg) closeDlg(false); else { $("#pmenu") && ($("#pmenu").hidden = true); hideList(); myPick = {}; myPickUI(); DGL.pick = {}; PL.pick = {}; plPickUI(); if (DGL.list.length) dgPickUI(); GRIDS().forEach(g => { if (g.has()) g.none(); }); } }
+  if (ctrl && e.key === "[") document.body.classList.toggle("fold");
 });
 
 /* ---------- connect to the data folder ---------- */
@@ -1811,7 +2499,7 @@ async function connect(pickNew) {
 async function start(h) {
   DIR = h; $("#connect").hidden = true;
   try { await loadAll(); } catch (e) { toast(e.message, 8000); }
-  $("#gby").value = (await kvGet("gby")) || "cat"; size(); colours(); await initCheck(); await initFind(); await initInbox(); refreshAll(); $("#fresh").textContent = "Read " + new Date().toTimeString().slice(0, 5);
+  TK_ALL = !!(await kvGet("tkAll")); await initMemory(); size(); colours(); await initCheck(); await initQuick(); await initFind(); await initInbox(); refreshAll(); $("#fresh").textContent = "Read " + new Date().toTimeString().slice(0, 5);
   const v = await kvGet("view"); go(TITLES[v] ? v : "memory"); const k = await kvGet("tk"); if (k) tkTab(k);
 }
 (async () => {
@@ -1820,7 +2508,7 @@ async function start(h) {
   colours(); requestAnimationFrame(frame); connect(false);
 })();
 /* for the automatic tests only: read-only look at the state */
-window.LTcore = { S, CK, FD, IB, RUN, get hubs() { return hubs; }, get items() { return items; }, showList, showHistory };
+window.LTcore = { S, CK, FD, IB, RUN, QC, THEMES, get hubs() { return hubs; }, get items() { return items; }, get links() { return LINKS.length; }, get still() { return still; }, get dirty() { return dirty; }, myList, showList, showHistory };
 </script>
 </body>
 </html>

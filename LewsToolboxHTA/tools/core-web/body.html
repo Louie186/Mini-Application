@@ -3,8 +3,8 @@
   <div class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 3h10l4 4v14H5z"/><path d="M15 3v4h4"/><path d="M5 16h14M12 16v5"/></svg><b>Lew's Toolbox</b><button class="fold-btn" id="fold" title="Fold the menu (Ctrl+[)">&#8249;</button></div>
   <button class="proj" id="proj" title="Change project"><span class="muted">Project</span><b id="projName">None yet</b></button>
   <div class="nav-g">Work</div>
-  <button class="tab" data-v="task" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 12l3 3 5-6"/></svg><span>Task</span><span class="n" id="nTask"></span></button>
   <button class="tab" data-v="memory" aria-selected="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="8"/><ellipse cx="12" cy="12" rx="8" ry="3.2"/><ellipse cx="12" cy="12" rx="3.2" ry="8"/></svg><span>Memory</span><span class="n" id="nMem"></span></button>
+  <button class="tab" data-v="task" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 12l3 3 5-6"/></svg><span>Task</span><span class="n" id="nTask"></span></button>
   <div class="nav-g">Files</div>
   <button class="tab" data-v="check" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 7h6l2 2h8v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><path d="M9 14l2 2 4-4"/></svg><span>Folder Check</span><span class="n" id="nChk"></span></button>
   <button class="tab" data-v="find" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg><span>Find</span><span class="n" id="nFind"></span></button>
@@ -12,7 +12,7 @@
   <div class="nav-g">Record</div>
   <button class="tab" data-v="logs" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M6 4h12v16H6z"/><path d="M9 8h6M9 12h6M9 16h4"/></svg><span>Logs</span></button>
   <div class="side-foot"><button class="fresh" id="fresh" title="Read the toolbox files again">Read just now</button>Theme
-    <div class="themes"><button data-t="slate" aria-pressed="true">Slate</button><button data-t="graphite" aria-pressed="false">Graphite</button><button data-t="paper" aria-pressed="false">Paper</button></div>
+    <div class="themes" id="themes" role="group" aria-label="Theme"><button data-t="slate" aria-pressed="false" title="Blue-grey, dark"><i class="sw" style="--sa:#181b1f;--sb:#6aa6c6"></i>Slate</button><button data-t="graphite" aria-pressed="false" title="Black, orange line"><i class="sw" style="--sa:#0b0b0c;--sb:#ff5a36"></i>Graphite</button><button data-t="paper" aria-pressed="false" title="Light, ink blue"><i class="sw" style="--sa:#fcfbf8;--sb:#1f4e79"></i>Paper</button><button data-t="blueprint" aria-pressed="false" title="Deep navy, cyan line-work"><i class="sw" style="--sa:#0f2238;--sb:#5cc8e8"></i>Blueprint</button><button data-t="drafting" aria-pressed="false" title="Warm paper, red pencil"><i class="sw" style="--sa:#fbf8f2;--sb:#b8322a"></i>Drafting</button><button data-t="carbon" aria-pressed="false" title="Charcoal, amber"><i class="sw" style="--sa:#1c1c1c;--sb:#f0a830"></i>Carbon</button><button data-t="studio" aria-pressed="false" title="Light grey, blue"><i class="sw" style="--sa:#f7f8f9;--sb:#0f6cbd"></i>Studio</button></div>
   </div>
 </nav>
 
@@ -22,15 +22,32 @@
 
   <!-- MEMORY -->
   <section class="view on" id="v-memory">
-    <div class="stage" id="stage">
-      <canvas id="cv"></canvas>
-      <div class="gb"><select id="gby" title="Group by"><option value="cat">By MIDP section</option><option value="tower">By tower</option><option value="typo">By typology</option><option value="model">By model</option><option value="st">By status</option></select><input id="mFind" placeholder="Drawing number" list="mFindL"><datalist id="mFindL"></datalist></div>
-      <p class="hint">Drag to turn. Click a ring's name for its list, a dot for its history</p>
-      <div class="legend"><span class="chip"><span class="dot todo"></span>Not started</span><span class="chip"><span class="dot warn"></span>In progress</span><span class="chip"><span class="dot ok"></span>Issued</span><span class="chip"><span class="dot bad"></span>Overdue</span><span class="chip">&#9711; Changed in the last MIDP</span></div>
-      <div class="grouplist" id="gl"><div class="gh"><b id="glName"></b><span class="chip" id="glN"></span><span class="sp"></span><button class="x" id="glClose" title="Close">&times;</button></div><ul id="glList"></ul>
-        <div class="gf"><span class="muted small" id="glPick" style="align-self:center">Click, Ctrl, Shift, Ctrl+A</span><span class="sp"></span><button class="btn sm" id="glHist">History</button><button class="btn sm pri" id="glTask">Task for picked</button></div></div>
+    <div class="mtop"><div class="seg" id="mSeg"><button data-m="sphere" aria-pressed="true">Sphere</button><button data-m="list" aria-pressed="false">List</button></div>
+      <select id="gby" class="ctl" title="Group by"><option value="cat">By MIDP section</option><option value="tower">By tower</option><option value="typo">By typology</option><option value="model">By model</option><option value="st">By status</option></select>
+      <input id="mFind" class="ctl" placeholder="Drawing number" list="mFindL"><datalist id="mFindL"></datalist>
+      <span class="sp"></span>
+      <button class="tchip" id="mStill" aria-pressed="false" title="Stop the sphere turning and the pulses. Drag still turns it">Still</button>
+      <button class="tchip" id="mLinks" aria-pressed="true" title="Lines between drawings that share a task or a transmittal">Connections</button>
+      <button class="btn sm" id="myBtn">My list <span class="n" id="myN"></span></button></div>
+    <div class="mbody">
+      <div class="stage" id="stage">
+        <canvas id="cv"></canvas>
+        <p class="hint">Drag to turn. Click a group name for its list, a dot for its history</p>
+        <div class="legend"><span class="chip"><span class="dot todo"></span>Not started</span><span class="chip"><span class="dot warn"></span>In progress</span><span class="chip"><span class="dot ok"></span>Issued</span><span class="chip"><span class="dot bad"></span>Overdue</span><span class="chip"><i class="ln ln-link"></i>Same task or transmittal</span><span class="chip">&#9711; Changed in the last MIDP</span></div>
+        <div class="grouplist" id="gl"><div class="gh"><b id="glName"></b><span class="chip" id="glN"></span><span class="sp"></span><button class="x" id="glClose" title="Close">&times;</button></div><ul id="glList"></ul>
+          <div class="gf"><span class="muted small" id="glPick" style="align-self:center">Click, Ctrl, Shift, Ctrl+A</span><span class="sp"></span><button class="btn sm" id="glAdd">Add to my list</button><button class="btn sm pri" id="glTask">Task</button></div></div>
+      </div>
+      <div class="mlist" id="mList" hidden>
+        <div class="card flush"><div class="filt"><input class="ctl" id="mlF" placeholder="Filter: number, title, tower, typology"><div class="seg" id="mlSt"><button data-s="" aria-pressed="true">All</button><button data-s="todo" aria-pressed="false">Not started</button><button data-s="warn" aria-pressed="false">In progress</button><button data-s="ok" aria-pressed="false">Issued</button><button data-s="bad" aria-pressed="false">Overdue</button></div><label class="small muted"><input type="checkbox" id="mlModels"> Models</label><span class="sp"></span><span class="muted small" id="mlCount"></span></div>
+          <div class="tbl tall"><table id="mTab"><thead><tr><th>Drawing number</th><th>Rev</th><th>Title</th><th>Section</th><th>Tower</th><th>Typology</th><th>Model</th><th>Status</th><th>Last sent</th><th>Tasks</th></tr></thead><tbody id="mlBody"></tbody></table></div>
+          <div class="actbar"><span class="cnt" id="mlN"></span><span class="muted small">Drag over cells, click a heading for a column, Ctrl+C copies</span><span class="sp"></span><button class="btn sm" id="mlCopy">Copy</button><button class="btn sm" id="mlHist">History</button><button class="btn sm" id="mlAdd">Add to my list</button><button class="btn sm pri" id="mlTask">Task</button></div></div>
+      </div>
+      <aside class="side" id="side"><div class="empty">Pick a drawing on the sphere, or a group name for its list.<br><br>Models are shown but have no history.</div></aside>
+      <aside class="mytray" id="myTray" hidden><div class="ch"><b>My list</b><span class="muted small" id="myCnt"></span><span class="sp"></span><button class="x" id="myClose" title="Close">&times;</button></div>
+        <ul id="myList"></ul>
+        <div class="mtf"><p class="muted small">Drawings you collect from the sphere or the list, for one job. Kept for this project.</p>
+          <div class="grid2"><button class="btn sm pri" id="myTask">Send to a task</button><button class="btn sm" id="myCheck">Quick check it</button><button class="btn sm" id="mySet">Save as My set</button><button class="btn sm" id="myCopy">Copy numbers</button><button class="btn sm ghost" id="myOut">Take out picked</button><button class="btn sm ghost" id="myClear">Clear</button></div></div></aside>
     </div>
-    <aside class="side" id="side"><div class="empty">Pick a drawing on the sphere, or a group name for its list.<br><br>Models are shown but have no history.</div></aside>
   </section>
 
   <!-- TASK -->
@@ -38,6 +55,7 @@
     <div class="subtabs" id="tkTabs"><button data-k="board" aria-pressed="true">Board</button><button data-k="plan" aria-pressed="false">Planner</button><button data-k="map" aria-pressed="false">Task map</button><button data-k="dele" aria-pressed="false">Delegate</button></div>
 
     <div class="tk" id="tk-board">
+      <div class="row tkscope"><div class="seg" id="tkScope"><button data-a="0" aria-pressed="true">This project</button><button data-a="1" aria-pressed="false">All projects</button></div><span class="muted small" id="tkScopeN"></span></div>
       <div class="board" id="board"></div>
       <p class="note">Drag a card to another column to change its status. Double-click a card to open its planner. <span class="kc">Ctrl</span> <span class="kc">Z</span> undoes</p>
     </div>
@@ -86,7 +104,7 @@
     <div class="files">
       <div class="card tools" id="fcTools">
         <div class="g">Check</div>
-        <button data-t="check" aria-selected="true">Against a list</button>
+        <button data-t="quick" aria-selected="true">Quick check</button>
         <button data-t="contents">Contents</button>
         <button data-t="compare">Compare two folders</button>
         <div class="g">Fix</div>
@@ -96,17 +114,37 @@
         <div class="g">Kept</div>
         <button data-t="review">Review<small id="fcKept"></small></button>
       </div>
-      <div>
+      <div class="qpane" id="qcPane">
+        <div class="card qbar">
+          <div class="qstep"><span class="qn">1</span><span class="lbl">Folders</span><span class="qfold" id="qcFolders"></span><button class="btn sm" id="qcAdd">Add folder</button><label class="small"><input type="checkbox" id="qcSubs" checked> Subfolders</label></div>
+          <div class="qstep"><span class="qn">2</span><span class="lbl">Against</span><button class="btn sm qag" id="qcAg" title="What the folders should hold">The whole MIDP</button></div>
+          <div class="qstep"><span class="qn">3</span><span class="lbl">Types</span><span class="qtypes" id="qcTypes"></span><button class="tchip" id="qcRev" aria-pressed="false" title="Check the revision against the MIDP, or ignore it">Check revision</button></div>
+          <span class="sp"></span><button class="btn sm ghost" id="qcSaved">Saved</button><button class="btn sm" id="qcExp">Export</button><button class="btn sm pri" id="qcRun">Check</button>
+        </div>
+        <div class="qcards" id="qcCards"></div>
+        <div class="qsplit">
+          <div class="card flush"><div class="ch"><b id="qcLH">In the folder</b></div>
+            <div class="tbl"><table id="qcTab"><thead><tr><th>Drawing number</th><th>Rev</th><th>Tower</th><th>Typology</th><th>Model</th><th>Problem</th><th>Files / title</th></tr></thead><tbody id="qcBody"></tbody></table></div>
+            <div class="actbar" id="qcAct"><span class="cnt" id="qcN"></span><span class="muted small">Drag over cells, click a heading for a column, Ctrl+C copies</span><span class="sp"></span>
+              <button class="btn sm" data-q="copy">Copy</button><button class="btn sm" data-q="rename">Rename to the register</button><button class="btn sm" data-q="keep">Keep the latest</button><button class="btn sm ghost" data-q="accept">Accept</button><button class="btn sm ghost" id="qcUndo" disabled>Undo last run</button></div></div>
+          <div class="card flush qagainst"><div class="ch"><b>Against</b><span class="muted small qrt" id="qcRT"></span></div>
+            <div class="qgrp"><span class="muted small">Group by</span><div class="seg" id="qcG"><button data-g="" aria-pressed="true">None</button><button data-g="tower" aria-pressed="false">Tower</button><button data-g="typo" aria-pressed="false">Typology</button><button data-g="model" aria-pressed="false">Model</button><button data-g="cat" aria-pressed="false">Section</button></div></div>
+            <div class="qchk" id="qcChk"></div>
+            <div class="qpg" id="qcPg"><div class="empty">Check a folder to see the list here</div></div>
+            <div class="qpgf small muted" id="qcPgF"></div></div>
+        </div>
+        <p class="note">Checking only reads. Rename and Keep the latest show a check list first, then Run. Nothing is overwritten. Undo puts the last run back</p>
+      </div>
+      <div id="fcPane" hidden>
         <div class="sum" id="fcSum"></div>
         <div class="card flush">
           <div class="pathbar"><span class="lbl">Folder</span><span class="p" id="fcPath">None picked</span><button class="btn sm" id="fcPick">Pick folder</button>
             <label><input type="checkbox" id="fcSubs" checked> Subfolders</label>
-            <span id="fcAgW"><span class="lbl">Against</span> <select id="fcAgainst"></select></span>
             <span id="fcBW" hidden><span class="lbl">Second folder</span> <span class="p" id="fcPathB">None picked</span> <button class="btn sm" id="fcPickB">Pick</button></span>
             <span id="fcSortW" hidden><span class="lbl">Sort into</span> <select id="fcSortBy"><option value="type">File type (PDF, DWG…)</option><option value="tower">Tower</option><option value="cat">MIDP section</option><option value="none">One folder</option></select></span>
             <span class="sp"></span><button class="btn sm pri" id="fcRun">Check</button></div>
-          <div class="filt" id="fcFilt"><div class="seg" id="fcF"><button data-f="all" aria-pressed="true">All</button><button data-f="fix" aria-pressed="false">To fix</button><button data-f="ok" aria-pressed="false">Fine</button><button data-f="extra" aria-pressed="false">Not on the list</button></div><span class="sp"></span><span class="muted small">Pick rows, then choose a fix</span></div>
-          <div class="tbl" style="margin-top:12px"><table><thead id="fcHead"></thead><tbody id="fcBody"></tbody></table></div>
+          <div class="filt" id="fcFilt"><div class="seg" id="fcF"><button data-f="all" aria-pressed="true">All</button><button data-f="fix" aria-pressed="false">To fix</button><button data-f="ok" aria-pressed="false">Fine</button><button data-f="extra" aria-pressed="false">Not on the list</button></div><span class="sp"></span><span class="muted small">Drag over cells or pick rows, then choose a fix. Ctrl+C copies</span></div>
+          <div class="tbl" style="margin-top:12px"><table id="fcTab"><thead id="fcHead"></thead><tbody id="fcBody"></tbody></table></div>
           <div class="actbar" id="fcAct"><span class="cnt" id="fcN">0 picked</span><span class="sp"></span>
             <button class="btn sm" data-a="rename">Rename</button><button class="btn sm" data-a="super">Old revisions to _Superseded</button><button class="btn sm" data-a="copy">Copy to…</button><button class="btn sm" data-a="move">Move to…</button><button class="btn sm ghost" data-a="accept">Accept</button><button class="btn sm ghost" id="fcUndo" disabled>Undo last run</button></div>
         </div>
@@ -131,7 +169,7 @@
           <div class="seg" id="fF"><button data-f="all" aria-pressed="true">All revisions</button><button data-f="latest" aria-pressed="false">Latest only</button><button data-f="missing" aria-pressed="false">Not found</button></div>
           <select id="fType" class="btn sm"><option value="">All types</option></select></div>
         <div class="sum" id="fSum"></div>
-        <div class="card flush"><div class="tbl"><table><thead><tr><th>Drawing</th><th>Revision</th><th>Type</th><th>Folder</th><th>Modified</th><th></th></tr></thead><tbody id="fBody"><tr><td colspan="6" class="empty">Add the folders to look in, read them once, then paste drawing numbers and click Find</td></tr></tbody></table></div>
+        <div class="card flush"><div class="tbl"><table id="fTab"><thead><tr><th>Drawing</th><th>Revision</th><th>Type</th><th>Folder</th><th>Modified</th><th></th></tr></thead><tbody id="fBody"><tr><td colspan="6" class="empty">Add the folders to look in, read them once, then paste drawing numbers and click Find</td></tr></tbody></table></div>
           <div class="actbar"><span class="cnt" id="fN">0 picked</span><span class="sp"></span><button class="btn sm" data-c="paths">Copy paths</button><button class="btn sm" data-c="folders">Copy folders</button><button class="btn sm" data-c="list">Copy list</button><button class="btn sm" data-c="csv">Save as CSV</button></div></div>
         <p class="note">Nothing picked means every row. Paths start from each folder's full path; set it under the folder name so pasted paths open in Explorer. Save as CSV goes to your Downloads folder</p>
       </div>
@@ -145,7 +183,7 @@
       <div class="card flush">
         <div class="pathbar"><span class="lbl">Incoming</span><span class="p" id="iInP">None picked</span><button class="btn sm" id="iIn">Pick</button>
           <span class="lbl" style="margin-left:8px">Filing folder</span><span class="p" id="iRootP">None picked</span><button class="btn sm" id="iRoot">Pick</button><span class="sp"></span><button class="btn sm" id="iRead">Look again</button></div>
-        <div class="tbl"><table><thead><tr><th>File</th><th>Drawing</th><th>Goes to</th><th>Name</th><th>Also</th></tr></thead><tbody id="iBody"><tr><td colspan="5" class="empty">Pick the Incoming folder with the loose files, and the filing folder they are sorted into</td></tr></tbody></table></div>
+        <div class="tbl"><table id="iTab"><thead><tr><th>File</th><th>Drawing</th><th>Goes to</th><th>Name</th><th>Also</th></tr></thead><tbody id="iBody"><tr><td colspan="5" class="empty">Pick the Incoming folder with the loose files, and the filing folder they are sorted into</td></tr></tbody></table></div>
         <div class="actbar"><span class="cnt" id="iN">0 picked</span><span class="sp"></span>
           <div class="seg" id="iMode"><button data-m="copy" aria-pressed="true">Copy</button><button data-m="move" aria-pressed="false">Move</button></div>
           <button class="btn sm" id="iSet">Choose place…</button><button class="btn sm ghost" id="iSkip">Skip</button><button class="btn sm ghost" id="iUndo" disabled>Undo last run</button><button class="btn sm pri" id="iGo">Check, then file</button></div>

@@ -78,10 +78,10 @@ function ibRender() {
     '</td><td><span class="dest' + (it.block ? " none" : "") + '">' + esc(it.block && !it.rel ? it.block : (IB.root ? IB.root.name : "") + (it.rel ? "\\" + it.rel : "")) + '</span><span class="why">' + esc(it.block && it.rel ? it.block : it.why) + "</span></td><td>" +
     (it.newName !== it.f.name ? '<div class="ren"><del>' + esc(it.f.name) + "</del><br><ins>" + esc(it.newName) + "</ins></div>" : '<span class="muted">Fine</span>') + '</td><td class="muted small">' + (it.old.length ? it.old.map(x => rv(x.rev, "old")).join(" ") + " to Superseded" : "") + "</td></tr>").join("") ||
     '<tr><td colspan="5" class="empty">' + (IB.inDir ? "Nothing waiting in " + esc(IB.inDir.name) : "Pick the Incoming folder with the loose files, and the filing folder they are sorted into") + "</td></tr>";
-  ibPickUI();
+  ibP.reset();
 }
 function ibPickUI() { const n = ibP.picked().length; $("#iN").textContent = n ? n + " picked" : "None picked = every file"; $("#iUndo").disabled = !(RUN.last.inbox && RUN.last.inbox.done.length); $("#iGo").textContent = "Check, then " + (IB.store && IB.store.mode === "move" ? "move" : "copy"); }
-const ibP = rowPicker($("#iBody"), ibPickUI);
+const ibP = gridPicker($("#iTab"), { id: "iTab", onChange: () => ibPickUI() });
 $("#iSkip").onclick = () => { const p = ibP.picked(); if (!p.length) { toast("Pick the files to leave out"); return; } p.forEach(i => IB.skip.add(IB.list[i].f.path)); ibAnalyse(); toast(p.length + " left out until you look again"); };
 $("#iSet").onclick = async () => {
   const p = ibP.picked(); if (!p.length) { toast("Pick the files first"); return; } if (!IB.root) { toast("Pick the filing folder first"); return; }

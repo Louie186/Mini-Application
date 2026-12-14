@@ -10,7 +10,7 @@ const csv=rows=>rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(
 fs.writeFileSync(SP+'/akala.csv',csv(base));
 const v2=base.map(r=>/00002/.test(r[0])?[r[0],'GENERAL NOTES AND LEGENDS']:r);v2.splice(5,0,[N('XX-ZZ','DRG','00098'),'NEW KEY PLAN'],[N('XX-ZZ','DRG','00099'),'NEW ABBREVIATIONS']);fs.writeFileSync(SP+'/akala2.csv',csv(v2));
 const srv=http.createServer((q,r)=>{const f=path.join(APP,decodeURIComponent(q.url.split('?')[0]));if(!fs.existsSync(f)){r.writeHead(404);return r.end();}r.writeHead(200,{'content-type':'text/html'});fs.createReadStream(f).pipe(r);}).listen(8767,'127.0.0.1');
-(async()=>{const b=await chromium.launch();const p=await b.newPage({viewport:{width:1600,height:950}});
+(async()=>{const b=await chromium.launch();const ctx=await b.newContext({viewport:{width:1600,height:950}});await ctx.grantPermissions(['clipboard-read','clipboard-write'],{origin:'http://127.0.0.1:8767'});const p=await ctx.newPage();
 const errs=[];p.on('pageerror',e=>errs.push(e.stack));p.on('console',m=>{if(m.type()==='error')errs.push(m.text())});
 await p.addInitScript(()=>{window.showDirectoryPicker=async()=>{const r=await navigator.storage.getDirectory();return await r.getDirectoryHandle(window.__dir||'LTD',{create:true});};});
 await p.goto('http://127.0.0.1:8767/LewsToolbox-Core.html');
@@ -87,11 +87,32 @@ await p.screenshot({path:SHOT+'c2-dele.png'});
 // folder check: against a list, superseded + undo, names + rename
 const ls=dir=>p.evaluate(async dir=>{const out=[];const go=async(d,pre)=>{for await(const [n,h] of d.entries()){if(h.kind==='file')out.push(pre+n);else await go(h,pre+n+'/');}};await go(await(await navigator.storage.getDirectory()).getDirectoryHandle(dir),'');return out.sort();},dir);
 await p.evaluate(async()=>{const o=await(await navigator.storage.getDirectory()).getDirectoryHandle('OUT');const w=await(await o.getFileHandle('5013_keo_xx_zz_drg_int_00003_t1 (1).pdf',{create:true})).createWritable();await w.write('y');await w.close();});
-await p.click('.tab[data-v=check]');await p.evaluate(()=>window.__dir='OUT');await p.click('#fcPick');await p.waitForTimeout(800);
-await p.selectOption('#fcAgainst',{index:1});await p.click('#fcRun');await p.waitForTimeout(800);
-console.log('check sum:',(await p.textContent('#fcSum')).replace(/\s+/g,' '));
+// quick check (the toolbox's Quick check, moved over): OUT folder, against a MIDP section
+await p.click('.tab[data-v=check]');await p.waitForTimeout(300);
+console.log('folder check default tool:',await p.getAttribute('#fcTools [aria-selected=true]','data-t'),'quick pane shown',await p.isVisible('#qcPane'));
+await p.evaluate(()=>window.__dir='OUT');await p.click('#qcAdd');await p.waitForTimeout(500);
+console.log('quick folders:',(await p.textContent('#qcFolders')).replace(/\s+/g,' ').trim());
+await p.click('#qcAg');await p.waitForTimeout(200);await p.click('#pmenu button:has-text("Part of the MIDP")');await p.waitForTimeout(300);
+const sec=await p.evaluate(()=>[...document.querySelectorAll('#dBody [data-pp=cat] option')].map(o=>o.value).find(v=>/GENERAL/.test(v)));
+await p.selectOption('#dBody [data-pp=cat]',sec);await p.click('#dYes');await p.waitForTimeout(300);
+console.log('against:',await p.textContent('#qcAg'));
+await p.click('#qcRun');await p.waitForTimeout(900);
+console.log('quick cards',await p.locator('#qcCards .qc').count(),'|',(await p.textContent('#qcCards')).replace(/\s+/g,' ').slice(0,300));
+console.log('quick rows',await p.locator('#qcBody tr[data-i]').count(),'list lines',await p.locator('#qcPg .pl2').count(),'|',(await p.textContent('#qcPgF')).replace(/\s+/g,' '));
 await p.screenshot({path:SHOT+'c2-check.png'});
-await p.click('#fcTools [data-t=super]');await p.click('#fcRun');await p.waitForTimeout(700);
+// copy a column like the toolbox: click the heading, Ctrl+C
+await p.click('.tab[data-v=check]');await p.click('#qcCards .ql[data-q=all]');await p.waitForTimeout(300);
+await p.click('#qcTab thead th >> nth=0');await p.keyboard.press('Control+c');await p.waitForTimeout(300);
+console.log('copied column:',JSON.stringify((await p.evaluate(()=>navigator.clipboard.readText())).slice(0,120)));
+await p.click('#qcAct [data-q=rename]');await p.waitForTimeout(500);console.log('rename dialog:',(await p.textContent('#dBody')).replace(/\s+/g,' ').slice(0,200));
+await p.click('#dYes');await p.waitForTimeout(1200);console.log('OUT after quick rename:',(await ls('OUT')).join(' | '));
+await p.click('#qcUndo');await p.waitForTimeout(300);await p.click('#dYes');await p.waitForTimeout(1200);console.log('OUT after undo:',(await ls('OUT')).join(' | '));
+await p.click('#qcCards .big[data-q=dup]');await p.waitForTimeout(300);
+await p.click('#qcAct [data-q=keep]');await p.waitForTimeout(500);console.log('keep dialog:',(await p.textContent('#dBody')).replace(/\s+/g,' ').slice(0,200));
+await p.click('#dYes');await p.waitForTimeout(1200);console.log('OUT after keep latest:',(await ls('OUT')).join(' | '));
+await p.click('#qcUndo');await p.waitForTimeout(300);await p.click('#dYes');await p.waitForTimeout(1200);console.log('OUT after undo:',(await ls('OUT')).join(' | '));
+// the other tools still work (they take the Quick check folder)
+await p.click('#fcTools [data-t=super]');await p.waitForTimeout(200);console.log('fc pane shown',await p.isVisible('#fcPane'),'folder',await p.textContent('#fcPath'));await p.click('#fcRun');await p.waitForTimeout(700);
 console.log('superseded rows',await p.locator('#fcBody tr[data-i]').count());
 await p.click('#fcAct [data-a=super]');await p.waitForTimeout(500);console.log('super dialog:',(await p.textContent('#dBody')).replace(/\s+/g,' ').slice(0,200));
 await p.click('#dYes');await p.waitForTimeout(900);console.log('OUT after super:',(await ls('OUT')).join(' | '));
@@ -117,8 +138,36 @@ await p.click('#iMode [data-m=copy]');await p.waitForTimeout(300);await p.click(
 await p.click('#dYes');await p.waitForTimeout(1200);console.log('OUT after filing:',(await ls('OUT')).join(' | '));console.log('INB kept (copy):',(await ls('INB')).length);
 r=await rd('inbox.json');console.log('inbox.json shared with the toolbox, mode:',r.o.mode);
 await p.click('#iUndo');await p.waitForTimeout(300);await p.click('#dYes');await p.waitForTimeout(1200);console.log('OUT after inbox undo:',(await ls('OUT')).join(' | '));
+// memory: list view, My list (+ undo), Save as My set, Still, Connections
+await p.click('.tab[data-v=memory]');await p.waitForTimeout(300);
+console.log('memory first in the menu:',await p.evaluate(()=>document.querySelector('nav .tab').dataset.v));
+await p.click('#mSeg [data-m=list]');await p.waitForTimeout(400);
+console.log('list view rows',await p.locator('#mlBody tr[data-i]').count(),'|',await p.textContent('#mlCount'));
+await p.screenshot({path:SHOT+'c2-memory-list.png'});
+await p.click('#mlBody tr[data-i] >> nth=0');await p.click('#mlBody tr[data-i] >> nth=2',{modifiers:['Shift']});
+console.log('list picked:',await p.textContent('#mlN'));
+await p.click('#mlAdd');await p.waitForTimeout(300);console.log('my list after add',await p.evaluate(()=>LTcore.myList().length),'badge',await p.textContent('#myN'));
+await p.evaluate(()=>document.activeElement.blur());await p.keyboard.press('Control+z');await p.waitForTimeout(400);console.log('my list after undo',await p.evaluate(()=>LTcore.myList().length));
+await p.click('#mlBody tr[data-i] >> nth=0');await p.click('#mlBody tr[data-i] >> nth=2',{modifiers:['Shift']});await p.click('#mlAdd');await p.waitForTimeout(300);
+await p.dblclick('#mlBody tr[data-i] >> nth=1');await p.waitForTimeout(300);console.log('history from list:',(await p.textContent('#side')).replace(/\s+/g,' ').slice(0,80));
+await p.click('#myBtn');await p.waitForTimeout(300);console.log('tray open',await p.isVisible('#myTray'),'items',await p.locator('#myList li[data-i]').count(),'|',await p.textContent('#myCnt'));
+await p.click('#mySet');await p.waitForTimeout(300);await p.fill('#askT','Test set from my list');await p.click('#dYes');await p.waitForTimeout(800);
+r=await rd('register/p1.json');console.log('register sets:',JSON.stringify((r.o.sets||[]).map(x=>({name:x.name,n:x.keys.length,made:!!x.made,id:/^s/.test(x.id)}))),'bom',r.bom,'keep',r.o.zzKeep);
+await p.screenshot({path:SHOT+'c2-mylist.png'});
+await p.click('#myCheck');await p.waitForTimeout(400);console.log('my list to quick check:',await p.textContent('#qcAg'),'view',await p.textContent('#vTitle'));
+await p.click('.tab[data-v=memory]');await p.click('#mSeg [data-m=sphere]');await p.waitForTimeout(400);
+console.log('connections (pairs)',await p.evaluate(()=>LTcore.links));
+await p.click('#mLinks');await p.waitForTimeout(100);console.log('connections off',await p.getAttribute('#mLinks','aria-pressed'));await p.click('#mLinks');
+await p.click('#mStill');await p.waitForTimeout(400);console.log('still',await p.evaluate(()=>LTcore.still),'nothing redrawn while still',await p.evaluate(()=>!LTcore.dirty));
+await p.screenshot({path:SHOT+'c2-memory-still.png'});
+await p.click('#myBtn');
+// projects: picker, board scope
+await p.click('#proj');await p.waitForTimeout(500);console.log('project picker:',await p.textContent('#dTitle'),'rows',await p.locator('#dBody .pjrow').count(),'|',(await p.textContent('#dBody .pjl')).replace(/\s+/g,' '));
+await p.screenshot({path:SHOT+'c2-projects.png'});await p.click('#dNo');await p.waitForTimeout(200);
+await p.click('.tab[data-v=task]');await p.click('#tkTabs [data-k=board]');await p.click('#tkScope [data-a="1"]');await p.waitForTimeout(200);console.log('board all projects',await p.getAttribute('#tkScope [data-a="1"]','aria-pressed'),'cards',await p.locator('.tcard').count());await p.click('#tkScope [data-a="0"]');
 await p.click('.tab[data-v=logs]');await p.waitForTimeout(400);console.log('diary rows',await p.locator('#logMine li').count());
 await p.screenshot({path:SHOT+'c2-logs.png'});
 r=await rd('diary.json');console.log('diary core entries',r.o.events.filter(e=>/\(core\)$/.test(e.text)).length);
-for(const th of ['paper','graphite']){await p.click(`.themes [data-t=${th}]`);await p.click('.tab[data-v=memory]');await p.waitForTimeout(700);await p.screenshot({path:SHOT+`c2-memory-${th}.png`});await p.click('.tab[data-v=check]');await p.waitForTimeout(300);await p.screenshot({path:SHOT+`c2-check-${th}.png`});}
+const themes=await p.evaluate(()=>LTcore.THEMES);console.log('themes',themes.join(' '),'buttons',await p.locator('.themes button').count());
+for(const th of themes){await p.click(`.themes [data-t=${th}]`);await p.click('.tab[data-v=memory]');await p.waitForTimeout(500);await p.screenshot({path:SHOT+`c2-memory-${th}.png`});await p.click('.tab[data-v=check]');await p.click('#fcTools [data-t=quick]');await p.waitForTimeout(300);await p.screenshot({path:SHOT+`c2-check-${th}.png`});console.log('theme',th,await p.evaluate(()=>document.documentElement.dataset.theme));}
 console.log(errs.length?'FAIL page errors '+errs.join(' | '):'PASS no page errors');console.log('screenshots in',SP);await b.close();srv.close();})();

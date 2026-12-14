@@ -3,7 +3,9 @@ const COLS = [["To do", "To do"], ["Doing", "Ongoing"], ["Waiting", "Waiting on 
 const done = t => (t.subs || []).filter(s => s.status === "Done" && !s.listGone).length, count = t => (t.subs || []).filter(s => !s.listGone).length;
 function isLate(t) { return t.status !== "Done" && t.due && t.due < today(); }
 function renderBoard() {
-  const L = tasks(), td = today();
+  const L = projTasks(), td = today(), other = tasks().length - projTasks(false).length;
+  $$("#tkScope button").forEach(b => b.setAttribute("aria-pressed", (b.dataset.a === "1") === TK_ALL));
+  $("#tkScopeN").textContent = !TK_ALL && other ? other + " task" + (other > 1 ? "s" : "") + " in other projects" : "";
   $("#nTask").textContent = L.filter(t => t.status !== "Done").length || "";
   $("#board").innerHTML = COLS.map(([k, name]) => {
     let list = L.filter(t => t.status === k);
@@ -18,6 +20,7 @@ function renderBoard() {
   }).join("");
 }
 let dragId = null;
+$("#tkScope").onclick = e => { const b = e.target.closest("button"); if (!b) return; TK_ALL = b.dataset.a === "1"; kvSet("tkAll", TK_ALL); renderBoard(); };
 $("#board").addEventListener("dragstart", e => { const c = e.target.closest(".tcard"); if (!c) return; dragId = c.dataset.id; c.classList.add("ghost"); e.dataTransfer.setData("text/plain", dragId); e.dataTransfer.effectAllowed = "move"; });
 $("#board").addEventListener("dragend", () => { $$(".ghost").forEach(x => x.classList.remove("ghost")); $$(".bcol.over").forEach(x => x.classList.remove("over")); });
 $("#board").addEventListener("dragover", e => { const col = e.target.closest(".bcol"); if (!col) return; e.preventDefault(); $$(".bcol").forEach(x => x.classList.toggle("over", x === col)); });

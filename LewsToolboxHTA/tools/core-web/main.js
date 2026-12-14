@@ -1,24 +1,47 @@
 /* ---------- tabs, project, data folder, logs, start ---------- */
-const TITLES = { task: ["Task", "Plan, link and hand out work. The same tasks as the toolbox"], memory: ["Memory", "Every deliverable in the Drawing Register, with its history"], check: ["Folder Check", "Check an output folder against a task or a MIDP section, then fix it"], find: ["Find", "Drawings across many folders at once. Read only"], inbox: ["Smart Inbox", "Loose files into the right folder, with the right name"], logs: ["Logs", "The project diary, shared with the toolbox, and what is new"] };
+const TITLES = { task: ["Task", "Plan, link and hand out work. The same tasks as the toolbox"], memory: ["Memory", "Every deliverable in the Drawing Register, with its history"], check: ["Folder Check", "Quick check output folders against the MIDP, a list or a task, then fix them"], find: ["Find", "Drawings across many folders at once. Read only"], inbox: ["Smart Inbox", "Loose files into the right folder, with the right name"], logs: ["Logs", "The project diary, shared with the toolbox, and what is new"] };
 function go(v) {
   $$(".tab").forEach(b => b.setAttribute("aria-selected", b.dataset.v === v)); $$(".view").forEach(s => s.classList.toggle("on", s.id === "v-" + v));
   $("#vTitle").textContent = TITLES[v][0]; $("#vSub").textContent = TITLES[v][1]; kvSet("view", v);
-  if (v === "task") renderTask(); if (v === "check") renderCheck(); if (v === "find") renderFind(); if (v === "inbox") ibRender(); if (v === "logs") renderLogs(); if (v === "memory") setTimeout(() => { size(); colours(); }, 30);
+  if (v === "task") renderTask(); if (v === "check") renderCheck(); if (v === "find") renderFind(); if (v === "inbox") ibRender(); if (v === "logs") renderLogs(); if (v === "memory") { setTimeout(() => { size(); colours(); }, 30); mlRender(); }
 }
 $$(".tab").forEach(b => b.onclick = () => go(b.dataset.v));
+const THEMES = ["slate", "graphite", "paper", "blueprint", "drafting", "carbon", "studio"];
 $$(".themes button").forEach(b => b.onclick = () => setTheme(b.dataset.t));
-function setTheme(t) { document.documentElement.dataset.theme = t; $$(".themes button").forEach(b => b.setAttribute("aria-pressed", b.dataset.t === t)); kvSet("theme", t); setTimeout(colours, 50); }
+function setTheme(t) { if (!THEMES.includes(t)) t = "slate"; document.documentElement.dataset.theme = t; $$(".themes button").forEach(b => b.setAttribute("aria-pressed", b.dataset.t === t)); kvSet("theme", t); setTimeout(colours, 50); }
 $("#fold").onclick = () => document.body.classList.toggle("fold");
 $("#hLoad").onclick = () => loadMidp();
 $("#hTask").onclick = () => newTask([], "");
 $("#fresh").onclick = () => reread(true);
 $("#hData").onclick = async () => { const ok = await dialog("Toolbox data folder", '<p>Now: <b class="mono">' + esc(DIR ? DIR.name : "none") + '</b></p><p class="muted small">This is the folder the core and the toolbox share. Pick another only if the toolbox\'s Settings use another data folder.</p>', "Pick another", "Close"); if (ok) connect(true); };
-$("#proj").onclick = async () => {
-  const L = S.ix.projects; const ok = await dialog("Project", '<div class="field"><span>Open</span><select id="pSel">' + L.map(p => '<option value="' + esc(p.id) + '"' + (p.id === S.pid ? " selected" : "") + ">" + esc(p.name) + "</option>").join("") + '<option value="+">New project</option></select></div><p class="muted small">The same projects as the toolbox\'s Drawing Register.</p>', "Open");
-  if (!ok) return; const v = $("#pSel").value; if (v === "+") { await newProject(); return; } S.pid = v; await kvSet("pid", v); hideList(); sel = null; $("#side").innerHTML = '<div class="empty">Pick a drawing on the sphere, or a group name for its list.</div>'; await reread(); };
+/* ---------- projects: every project with its drawings and open tasks; click one to switch ---------- */
+async function openProject(id) {
+  if (id === S.pid) return; S.pid = id; await kvSet("pid", id); hideList(); sel = null;
+  $("#side").innerHTML = '<div class="empty">Pick a drawing on the sphere, or a group name for its list.</div>'; await reread(); toast("Project: " + (S.P ? S.P.name : ""));
+}
+async function projPicker() {
+  const L = S.ix ? S.ix.projects : [];
+  const nDw = await Promise.all(L.map(async p => { try { const o = p.id === S.pid && S.P ? S.P : await readJson(regPath(p.id), null); return o ? Object.values(o.drawings || {}).filter(d => d.inMidp !== false).length : 0; } catch { return "?"; } }));
+  const nOpen = p => tasks().filter(t => t.status !== "Done" && t.project === p.name).length, loose = tasks().filter(t => t.status !== "Done" && !t.project).length;
+  let pick = null;
+  const pr = dialog("Projects", (L.length ? '<div class="pjl">' + L.map((p, i) => '<button class="pjrow' + (p.id === S.pid ? " on" : "") + '" data-pj="' + esc(p.id) + '"><b>' + esc(p.name) + "</b>" + (p.id === S.pid ? '<span class="chip">open now</span>' : "") + '<span class="sp"></span><span class="num">' + nDw[i] + ' drawings</span><span class="num">' + nOpen(p) + " open tasks</span></button>").join("") + "</div>" : '<p class="muted">No projects yet. Make one, or load a MIDP.</p>') +
+    '<p class="muted small">The same projects as the toolbox\'s Drawing Register.' + (loose ? " " + loose + " open task" + (loose > 1 ? "s have" : " has") + " no project and show in every project." : "") + "</p>", "New project", "Close");
+  const box = $("#dBody .pjl"); if (box) box.onclick = e => { const b = e.target.closest("[data-pj]"); if (b) { pick = b.dataset.pj; closeDlg(false); } };
+  const ok = await pr;
+  if (pick) { await openProject(pick); return; }
+  if (ok) await newProject();
+}
+$("#proj").onclick = projPicker;
 
 /* ---------- logs: the shared diary + what's new ---------- */
 const WHATS_NEW = [
+  ["2026.12.8", "Memory is first in the menu, and has a list view: every item in a table. Drag over cells, click a heading for a column, Ctrl+C copies for Excel. Double-click a row for its history."],
+  ["2026.12.8", "My list: collect drawings from the sphere, the list or a history, then send them to a task, Quick check them, or save them as a My set the toolbox shows too. Undo for add, take out and clear."],
+  ["2026.12.8", "Sphere: Still stops the turning and the pulses (dragging still turns it). Connections draws lines between drawings that share a task or a transmittal; pick or point at a dot to see its own."],
+  ["2026.12.8", "Folder Check: the toolbox's Quick check moved over. Several folders, against the MIDP, part of it, My list, a My set, a task or one drawing. Four cards, the files table, the list it should hold with groups and accept, rename to the register, keep the latest, Undo."],
+  ["2026.12.8", "Tables in Folder Check, Find and Smart Inbox copy like Quick check: cells, rows or whole columns. Right-click a heading to hide columns; drag its edge for the width."],
+  ["2026.12.8", "Projects: click the project in the menu for every project with its drawings and open tasks; switch with one click or make a new one. The task board shows this project's tasks, or all."],
+  ["2026.12.8", "Seven themes: Slate, Graphite, Paper, Blueprint, Drafting, Carbon and Studio."],
   ["2026.12.7", "New look: calm grey surfaces, one accent, revisions shown as title-block boxes. The menu is grouped into Work, Files and Record."],
   ["2026.12.7", "Folder Check: against a list, contents, compare two folders, names, superseded, sort & copy, review. Fixes show a check list first, never overwrite, and Undo puts the last run back."],
   ["2026.12.7", "Find: drawings across many folders, revision ignored, short numbers allowed, latest marked. Read only: copy paths, copy folders, copy list, save as CSV, open a PDF."],
@@ -49,18 +72,21 @@ function refreshAll() {
   buildSphere(); renderTask(); renderCheck(); if ($("#v-logs").classList.contains("on")) renderLogs();
 }
 addEventListener("focus", () => { if (Date.now() - S.read > 4000 && !dragId && !mDrag) reread(); });
+const gridShown = g => !!(g && g.table && g.table.offsetParent !== null);
+const GRIDS = () => [qcGrid, fcP, fdP, ibP, mlP];
 addEventListener("keydown", e => {
-  const typing = /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName);
-  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z" && !typing && !$("#scrim").classList.contains("on")) { e.preventDefault(); undo(); }
-  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "a" && !typing) {
-    if (openHub && $("#v-memory").classList.contains("on")) { e.preventDefault(); openHub.items.forEach(i => picks[i.key] = 1); pickUI(); }
+  const typing = /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName), ctrl = e.ctrlKey || e.metaKey, dlg = $("#scrim").classList.contains("on"), k = e.key.toLowerCase();
+  if (ctrl && k === "z" && !typing && !dlg) { e.preventDefault(); undo(); }
+  if (ctrl && k === "c" && !typing && !dlg && !String(getSelection())) { const g = gridShown(GRID_ON) ? GRID_ON : GRIDS().find(x => gridShown(x) && x.has()); if (g && g.has()) { e.preventDefault(); g.copy(); } }
+  if (ctrl && k === "a" && !typing && !dlg) {
+    const mem = $("#v-memory").classList.contains("on");
+    if (mem && myOpen && myFocus) { e.preventDefault(); MY.forEach(x => myPick[x] = 1); myPickUI(); }
+    else if (mem && openHub && mView === "sphere") { e.preventDefault(); openHub.items.forEach(i => picks[i.key] = 1); pickUI(); }
     else if (!$("#tk-dele").hidden && $("#v-task").classList.contains("on")) { e.preventDefault(); DGL.list.forEach(t => DGL.pick[t.id] = 1); dgPickUI(); }
-    else if ($("#v-check").classList.contains("on")) { e.preventDefault(); fcP.all(); }
-    else if ($("#v-find").classList.contains("on")) { e.preventDefault(); fdP.all(); }
-    else if ($("#v-inbox").classList.contains("on")) { e.preventDefault(); ibP.all(); }
+    else { const g = gridShown(GRID_ON) ? GRID_ON : GRIDS().find(gridShown); if (g) { e.preventDefault(); g.all(); } }
   }
-  if (e.key === "Escape") { if ($("#scrim").classList.contains("on")) closeDlg(false); else { hideList(); DGL.pick = {}; PL.pick = {}; plPickUI(); if (DGL.list.length) dgPickUI(); fcP.none(); fdP.none(); ibP.none(); } }
-  if ((e.ctrlKey || e.metaKey) && e.key === "[") document.body.classList.toggle("fold");
+  if (e.key === "Escape") { if (dlg) closeDlg(false); else { $("#pmenu") && ($("#pmenu").hidden = true); hideList(); myPick = {}; myPickUI(); DGL.pick = {}; PL.pick = {}; plPickUI(); if (DGL.list.length) dgPickUI(); GRIDS().forEach(g => { if (g.has()) g.none(); }); } }
+  if (ctrl && e.key === "[") document.body.classList.toggle("fold");
 });
 
 /* ---------- connect to the data folder ---------- */
@@ -81,7 +107,7 @@ async function connect(pickNew) {
 async function start(h) {
   DIR = h; $("#connect").hidden = true;
   try { await loadAll(); } catch (e) { toast(e.message, 8000); }
-  $("#gby").value = (await kvGet("gby")) || "cat"; size(); colours(); await initCheck(); await initFind(); await initInbox(); refreshAll(); $("#fresh").textContent = "Read " + new Date().toTimeString().slice(0, 5);
+  TK_ALL = !!(await kvGet("tkAll")); await initMemory(); size(); colours(); await initCheck(); await initQuick(); await initFind(); await initInbox(); refreshAll(); $("#fresh").textContent = "Read " + new Date().toTimeString().slice(0, 5);
   const v = await kvGet("view"); go(TITLES[v] ? v : "memory"); const k = await kvGet("tk"); if (k) tkTab(k);
 }
 (async () => {
@@ -90,4 +116,4 @@ async function start(h) {
   colours(); requestAnimationFrame(frame); connect(false);
 })();
 /* for the automatic tests only: read-only look at the state */
-window.LTcore = { S, CK, FD, IB, RUN, get hubs() { return hubs; }, get items() { return items; }, showList, showHistory };
+window.LTcore = { S, CK, FD, IB, RUN, QC, THEMES, get hubs() { return hubs; }, get items() { return items; }, get links() { return LINKS.length; }, get still() { return still; }, get dirty() { return dirty; }, myList, showList, showHistory };

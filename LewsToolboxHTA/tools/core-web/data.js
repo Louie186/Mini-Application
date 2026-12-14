@@ -84,6 +84,10 @@ function nextCode(data) {
 function blankTask() { return { id: "t" + Date.now().toString(36) + Math.floor(Math.random() * 1e5).toString(36), code: "", title: "", project: "", due: "", priority: "Normal", status: "To do", waitingOn: "", who: "", notes: "", repeat: "", created: today(), doneOn: "", log: [], timer: 0, subs: [], refs: [], folder: "", fnotes: [] }; }
 const tasks = () => S.TR.tasks.filter(t => !t.fromDelegate);
 const byId = id => S.TR.tasks.find(t => t.id === id);
+/* tasks of the project you are in (or with no project set); all = every project. TK_ALL = the "All projects" switch (kv "tkAll") */
+let TK_ALL = false;
+const inProj = (t, P = S.P) => !P || !t.project || t.project === P.name;
+function projTasks(all = TK_ALL) { return all ? tasks() : tasks().filter(t => inProj(t)); }
 /* change one task in tracker.json, fresh from disk */
 async function changeTask(id, fn) { const o = await update("tracker.json", d => { const t = (d.tasks || []).find(x => x.id === id); if (!t) throw new Error("That task is no longer in the toolbox's task list."); return fn(t, d); }, { tasks: [] }); S.TR = o; index(); return o; }
 

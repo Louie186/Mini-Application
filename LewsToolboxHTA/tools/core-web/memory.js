@@ -2,7 +2,7 @@
 let items = [], hubs = [], picks = {}, openHub = null, sel = null, anchor = -1;
 const cv = $("#cv"), cx = cv.getContext("2d"), DPR = Math.min(devicePixelRatio || 1, 2);
 let W = 0, H = 0, rotY = .5, rotX = -.25, drag = null, hoverHub = null, proj = [], hubProj = [], t0 = performance.now(), calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
-const ST_NAME = { todo: "not started", warn: "in progress", ok: "issued", bad: "overdue" };
+const ST_NAME = { todo: "Not started", warn: "In progress", ok: "Issued", bad: "Overdue" };
 function hash(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0) / 4294967295; }
 function groupKey(it, by) { if (by === "st") return ST_NAME[it.st]; if (by === "model") return it.isModel ? "models" : it.model || "(no model)"; return it[by] || "(not set)"; }
 function buildSphere() {
@@ -97,14 +97,14 @@ $("#mFind").addEventListener("change", () => { const v = splitNo($("#mFind").val
 function showHistory(it, keep) {
   sel = it; if (!keep) hideList();
   const side = $("#side"), d = it.d;
-  const tags = '<div class="tags"><span class="chip"><span class="dot ' + it.st + '"></span>' + ST_NAME[it.st] + "</span>" + (it.rev ? '<span class="chip">rev ' + esc(it.rev) + "</span>" : "") + (it.tower ? '<span class="chip">' + esc(it.tower) + "</span>" : "") + (it.typo ? '<span class="chip">' + esc(it.typo) + "</span>" : "") + (it.model ? '<span class="chip">model ' + esc(it.model) + "</span>" : "") + '<span class="chip">' + esc(it.cat) + "</span></div>";
+  const tags = '<div class="tags"><span class="chip"><span class="dot ' + it.st + '"></span>' + ST_NAME[it.st] + "</span>" + (it.rev ? rv(it.rev) : "") + (it.tower ? '<span class="chip">' + esc(it.tower) + "</span>" : "") + (it.typo ? '<span class="chip">' + esc(it.typo) + "</span>" : "") + (it.model ? '<span class="chip">model ' + esc(it.model) + "</span>" : "") + '<span class="chip">' + esc(it.cat) + "</span></div>";
   if (it.isModel) { side.innerHTML = '<div class="code mono">' + esc(it.num) + "</div><h2>" + esc(it.title) + "</h2>" + tags + '<p class="muted">Models are kept for the Tower / Typology / Model look-up, but have no history.</p>'; return; }
   const ev = historyOf(it.key);
   side.innerHTML = '<div class="code mono">' + esc(it.num) + "</div><h2>" + esc(it.title) + "</h2>" + tags +
-    '<div class="row" style="margin:12px 0 4px"><button class="btn sm pri" id="hNew">new task</button><button class="btn sm" id="hChk">check output</button><button class="btn sm" id="hCopy">copy number</button></div>' +
-    "<h3>history</h3>" + (ev.length ? '<ul class="timeline">' + ev.map((e, i) => '<li style="--ev:var(' + e.c + ");animation-delay:" + Math.min(i, 20) * 50 + 'ms"><span class="when">' + esc(e.at ? niceD(e.at) + (e.at.length > 10 ? e.at.slice(10) : "") : "") + "</span><b>" + e.t + '</b><span class="what">' + e.w + "</span></li>").join("") + "</ul>" : '<p class="muted">Nothing yet.</p>');
+    '<div class="row" style="margin:12px 0 4px"><button class="btn sm pri" id="hNew">New task</button><button class="btn sm" id="hChk">Check output</button><button class="btn sm" id="hCopy">Copy number</button></div>' +
+    "<h3>History</h3>" + (ev.length ? '<ul class="timeline">' + ev.map((e, i) => '<li style="--ev:var(' + e.c + ");animation-delay:" + Math.min(i, 20) * 50 + 'ms"><span class="when">' + esc(e.at ? niceD(e.at) + (e.at.length > 10 ? e.at.slice(10) : "") : "") + "</span><b>" + e.t + '</b><span class="what">' + e.w + "</span></li>").join("") + "</ul>" : '<p class="muted">Nothing yet.</p>');
   $("#hNew").onclick = () => newTask([it], it.num);
-  $("#hChk").onclick = () => { CK.against = "pick:" + it.key; go("check"); };
+  $("#hChk").onclick = () => { CK.against = "pick:" + it.key; fcTool("check"); go("check"); };
   $("#hCopy").onclick = () => navigator.clipboard.writeText(it.num).then(() => toast("Copied " + it.num));
 }
 addEventListener("resize", () => { size(); colours(); });

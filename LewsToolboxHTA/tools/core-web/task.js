@@ -14,7 +14,7 @@ function renderBoard() {
         (t.due ? '<span class="chip' + (isLate(t) ? " bad" : "") + '">due ' + niceD(t.due).slice(0, 6) + (isLate(t) ? ", late" : "") + "</span>" : "") + (n ? '<span class="chip">' + dn + "/" + n + " items</span>" : "") +
         (par ? '<span class="chip">&#8627; ' + esc(par.code) + "</span>" : "") + (kids.length ? '<span class="chip">' + kids.length + " subtask" + (kids.length > 1 ? "s" : "") + "</span>" : "") + ((t.after || []).length ? '<span class="chip">waits for ' + t.after.length + "</span>" : "") +
         "</div>" + (n ? '<div class="bar"><i style="width:' + Math.round(dn / n * 100) + '%"></i></div>' : "") + "</div>";
-    }).join("") + '<div class="drop-hint">drop here</div></div>';
+    }).join("") + '<div class="drop-hint">Drop here</div></div>';
   }).join("");
 }
 let dragId = null;
@@ -36,9 +36,9 @@ async function setStatus(id, to, quiet) {
 /* ---------- new task from drawings picked in Memory (or empty) ---------- */
 async function newTask(its, name) {
   its = (its || []).filter(i => !i.isModel);
-  const ok = await dialog("new task", '<div class="field"><span>task</span><input id="ntT" value="' + esc(name || "") + '"></div><div class="grid2"><div class="field"><span>due</span><input type="date" id="ntD"></div><div class="field"><span>who</span><input id="ntW" placeholder="me"></div></div>' +
+  const ok = await dialog("New task", '<div class="field"><span>Task</span><input id="ntT" value="' + esc(name || "") + '"></div><div class="grid2"><div class="field"><span>Due</span><input type="date" id="ntD"></div><div class="field"><span>Who</span><input id="ntW" placeholder="me"></div></div>' +
     (its.length ? '<p class="muted small">' + its.length + " drawing" + (its.length > 1 ? "s" : "") + " become the task's items: " + esc(its.slice(0, 4).map(i => i.num).join(", ")) + (its.length > 4 ? " and " + (its.length - 4) + " more" : "") + ".</p>" : '<p class="muted small">No drawings: add items later, here or in the toolbox.</p>') +
-    '<p class="muted small">Saved in the toolbox\'s Tasks too.</p>', "make task");
+    '<p class="muted small">Saved in the toolbox\'s Tasks too.</p>', "Make task");
   if (!ok) return; const title = $("#ntT").value.trim() || name || "New task", due = $("#ntD").value, who = $("#ntW").value.trim();
   let made = null;
   try {
@@ -64,10 +64,10 @@ const weightOf = (W, k) => W.w[k] != null ? +W.w[k] : sugW(k);
 function hoursOf(t, s) { if (s.hrs != null && !isNaN(+s.hrs)) return +s.hrs; const W = wtOf(t); return t.plan && t.plan.wt ? W.base * weightOf(W, typoOf(s)) : sizeM(); }
 const daysOn = t => (t.plan && Array.isArray(t.plan.days) && t.plan.days.length === 7) ? t.plan.days : [0, 1, 1, 1, 1, 1, 0];
 function workDays(t, from, n) { const out = [], on = daysOn(t), d = D8(from); let k = 0; while (out.length < n && k++ < 400) { if (on[d.getDay()]) out.push(iso(d)); d.setDate(d.getDate() + 1); } return out; }
-const shortNo = n => { const p = String(n || "").split("-"); return p.length > 2 ? "\u2026" + p.slice(-2).join("-") : String(n || ""); };
+const shortNo = n => { const p = splitNo(n).base.split("-"); return p.length > 2 ? p[p.length - 1] : String(n || ""); };
 const fmtH = h => (Math.round(h * 4) / 4).toString().replace(/\.25$/, "¼").replace(/\.5$/, "½").replace(/\.75$/, "¾") + "h";
 function renderPlan() {
-  const L = planTasks(); if (!L.length) { $("#plTask").innerHTML = "<option>no open task with items</option>"; $("#plList").innerHTML = ""; $("#plDays").innerHTML = '<p class="muted">Make a task from drawings in Memory first.</p>'; $("#plFinish").innerHTML = ""; $("#wts").innerHTML = ""; return; }
+  const L = planTasks(); if (!L.length) { $("#plTask").innerHTML = "<option>No open task with items</option>"; $("#plList").innerHTML = ""; $("#plDays").innerHTML = '<p class="muted">Make a task from drawings in Memory first.</p>'; $("#plFinish").innerHTML = ""; $("#wts").innerHTML = ""; return; }
   if (!L.some(t => t.id === PL.id)) PL.id = (L.find(t => t.plan) || L[0]).id;
   const t = byId(PL.id), subs = t.subs || [], start = (t.plan && t.plan.start) || today(), hpd = (t.plan && +t.plan.hpd) || 6, W = wtOf(t);
   $("#plTask").innerHTML = L.map(x => '<option value="' + esc(x.id) + '"' + (x.id === t.id ? " selected" : "") + ">" + esc(x.code + "  " + x.title) + "</option>").join("");
@@ -83,12 +83,12 @@ function renderPlan() {
   $("#plDays").innerHTML = days.map((k, di) => {
     const its = subs.map((s, i) => ({ s, i })).filter(o => o.s.plan === k && !o.s.listGone), h = its.filter(o => o.s.status !== "Done").reduce((a, o) => a + hoursOf(t, o.s), 0), over = h > hpd;
     return '<div class="pday' + (k === due ? " due" : "") + (due && k > due ? " past-due" : "") + '" data-day="' + k + '" style="animation-delay:' + Math.min(di, 15) * 25 + 'ms"><div class="pd-h"><b>' + niceDs(D8(k)) + "</b>" + (k === due ? '<span class="chip warn">due</span>' : "") + '<span class="' + (over ? "bad" : "muted") + ' small">' + fmtH(h) + " / " + fmtH(hpd) + '</span></div><div class="hb"><i style="width:' + Math.min(100, h / hpd * 100) + "%;background:var(" + (over ? "--bad" : "--accent2") + ')"></i></div>' +
-      its.map(o => '<div class="pc' + (PL.pick[o.i] ? " pick" : "") + (o.s.status === "Done" ? " is-done" : "") + '" draggable="' + (o.s.status !== "Done") + '" data-i="' + o.i + '" title="' + esc(o.s.title || "") + '"><span class="mono">' + esc(shortNo(o.s.dwg || o.s.code)) + "</span> " + typoOf(o.s) + " <b>" + (o.s.status === "Done" ? "&#10003;" : fmtH(hoursOf(t, o.s))) + "</b></div>").join("") + "</div>";
+      its.map(o => '<div class="pc' + (PL.pick[o.i] ? " pick" : "") + (o.s.status === "Done" ? " is-done" : "") + '" draggable="' + (o.s.status !== "Done") + '" data-i="' + o.i + '" title="' + esc(o.s.title || "") + '"><span class="mono">' + esc(shortNo(o.s.dwg || o.s.code)) + "</span><span class=\"ty\">" + typoOf(o.s) + "</span><b>" + (o.s.status === "Done" ? "&#10003;" : fmtH(hoursOf(t, o.s))) + "</b></div>").join("") + "</div>";
   }).join("");
   // finish date: the last planned day, or an estimate from the hours left
   const total = open.reduce((a, o) => a + hoursOf(t, o.s), 0), need = Math.max(1, Math.ceil(total / hpd - 1e-9));
   const end = noDay.length ? workDays(t, start, need)[need - 1] : open.reduce((m, o) => o.s.plan > m ? o.s.plan : m, "");
-  if (!open.length) { $("#plFinish").innerHTML = '<b class="ok">all items done</b>'; return; }
+  if (!open.length) { $("#plFinish").innerHTML = '<b class="ok">All items done</b>'; return; }
   const late = due && end > due, wd = due ? workDays(t, start, 400).filter(x => x <= due).length : 0, gap = due ? Math.round((D8(due) - D8(end)) / 864e5) : 0;
   $("#plFinish").innerHTML = '<span class="muted small">' + (noDay.length ? "estimate" : "planned") + ", " + fmtH(total) + ' left</span><b class="' + (late ? "bad" : "ok") + '">finishes ' + niceDs(D8(end)) + '</b><span class="small ' + (late ? "bad" : "muted") + '">' + (!due ? "no due date" : late ? -gap + " day" + (gap < -1 ? "s" : "") + " after the due date" + (wd ? ", needs " + fmtH(total / wd) + " a day" : "") : gap ? gap + " day" + (gap > 1 ? "s" : "") + " before the due date" : "on the due date") + "</span>";
 }
@@ -177,13 +177,13 @@ async function linkTasks(a, b) {
     renderMap(); toast(B.code + (kind === "from" ? " came up while doing " : " waits for ") + A.code + ". Click the line to change or remove it."); } catch (e) { toast(e.message); }
 }
 $("#mapSvg").addEventListener("click", async e => { const p = e.target.closest("[data-k]"); if (!p) return; const a = p.dataset.a, b = p.dataset.b, k = p.dataset.k, A = byId(a), B = byId(b);
-  const ok = await dialog(B.code + " and " + A.code, '<div class="field"><span>how they are linked</span><select id="lkK"><option value="from"' + (k === "from" ? " selected" : "") + ">" + esc(B.code) + " came up while doing " + esc(A.code) + '</option><option value="after"' + (k === "after" ? " selected" : "") + ">" + esc(A.code) + " must finish first</option><option value=\"none\">no link</option></select></div>", "save");
+  const ok = await dialog(B.code + " and " + A.code, '<div class="field"><span>How they are linked</span><select id="lkK"><option value="from"' + (k === "from" ? " selected" : "") + ">" + esc(B.code) + " came up while doing " + esc(A.code) + '</option><option value="after"' + (k === "after" ? " selected" : "") + ">" + esc(A.code) + " must finish first</option><option value=\"none\">No link</option></select></div>", "Save");
   if (!ok) return; const v = $("#lkK").value; if (v === k) return; const before = { from: B.from || "", after: (B.after || []).slice() };
   try { await changeTask(b, t => { if (k === "from") t.from = ""; else t.after = (t.after || []).filter(x => x !== a); if (v === "from") t.from = a; if (v === "after") { t.after = t.after || []; t.after.push(a); } taskEvent(t, v === "none" ? "Link to " + A.code + " removed" : "Link to " + A.code + ": " + (v === "from" ? "came up while doing" : "finish first")); });
     undoable("link change", () => changeTask(b, t => { t.from = before.from; t.after = before.after; })); renderMap(); } catch (er) { toast(er.message); } });
 $("#mapAdd").onclick = async () => {
   const P0 = mapPick && byId(mapPick); if (!P0) { toast("Click a task in the map first, then add its subtask."); return; }
-  const ok = await dialog("subtask of " + P0.code, '<div class="field"><span>what came up</span><input id="sbT"></div><div class="field"><span>due</span><input type="date" id="sbD"></div>', "add subtask"); if (!ok) return;
+  const ok = await dialog("Subtask of " + P0.code, '<div class="field"><span>What came up</span><input id="sbT"></div><div class="field"><span>Due</span><input type="date" id="sbD"></div>', "Add subtask"); if (!ok) return;
   const title = $("#sbT").value.trim(); if (!title) return; let made;
   try { S.TR = await update("tracker.json", d => { const t = blankTask(); t.code = nextCode(d); t.title = title; t.due = $("#sbD").value; t.from = P0.id; t.project = P0.project || ""; taskEvent(t, "Created: came up while doing " + P0.code); d.tasks.push(t); made = t;
       const p = (d.nodePos || {})[P0.id] || [NP[P0.id].x, NP[P0.id].y]; let y = p[1]; const taken = Object.values(NP); while (taken.some(q => Math.abs(q.x - (p[0] + 320)) < 230 && Math.abs(q.y - y) < 110)) y += 115; d.nodePos = d.nodePos || {}; d.nodePos[t.id] = [p[0] + 320, y]; });
@@ -202,7 +202,7 @@ function renderDele() {
   const n = Object.keys(DGL.pick).length; $("#dgN").textContent = n ? n + " task" + (n > 1 ? "s" : "") + " to hand out" : "pick tasks on the left";
   $("#dgPeople").innerHTML = people().map(p => '<option value="' + esc(p) + '">').join("");
   const load = {}; tasks().filter(t => t.status !== "Done" && t.waitingOn).forEach(t => { load[t.waitingOn] = (load[t.waitingOn] || 0) + (t.subs || []).filter(s => s.status !== "Done").reduce((a, s) => a + hoursOf(t, s), 0); });
-  const P = Object.keys(load).sort(); $("#team").innerHTML = P.length ? "<h3>with each person now</h3>" + P.map(p => { const h = load[p], c = h > 30 ? "--bad" : h > 24 ? "--warn" : "--ok"; return '<div class="tm"><span>' + esc(p) + '</span><div class="hb"><i style="width:' + Math.min(100, h / 30 * 100) + "%;background:var(" + c + ')"></i></div><span class="small muted">' + fmtH(h) + "</span></div>"; }).join("") : "";
+  const P = Object.keys(load).sort(); $("#team").innerHTML = P.length ? "<h3>With each person now</h3>" + P.map(p => { const h = load[p], c = h > 30 ? "--bad" : h > 24 ? "--warn" : "--ok"; return '<div class="tm"><span>' + esc(p) + '</span><div class="hb"><i style="width:' + Math.min(100, h / 30 * 100) + "%;background:var(" + c + ')"></i></div><span class="small muted">' + fmtH(h) + "</span></div>"; }).join("") : "";
 }
 $("#dgBody").onclick = e => { const tr = e.target.closest("tr[data-i]"); if (!tr) return; const i = +tr.dataset.i, id = DGL.list[i].id;
   if (e.shiftKey && DGL.anchor >= 0) { for (let k = Math.min(DGL.anchor, i); k <= Math.max(DGL.anchor, i); k++) DGL.pick[DGL.list[k].id] = 1; } else if (e.ctrlKey || e.metaKey) { DGL.pick[id] ? delete DGL.pick[id] : DGL.pick[id] = 1; DGL.anchor = i; } else { DGL.pick = {}; DGL.pick[id] = 1; DGL.anchor = i; } dgPickUI(); };

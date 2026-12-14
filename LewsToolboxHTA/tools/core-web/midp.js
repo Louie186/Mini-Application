@@ -59,7 +59,7 @@ function midpApply(P, list, file) {
 function blankProject(name) { return { name, setup: { sheet: "", num: "", title: "", prefix: "", towerPart: 0 }, rules: [{ find: "Unit Type {n} BR - Type {x} {y}", typo: "{n}BR{x}{y}" }, { find: "Unit Type {n} BR - Type {x}", typo: "{n}BR{x}" }], models: [], drawings: {}, history: [], last: null, changes: {} }; }
 
 async function newProject() {
-  const ok = await dialog("new project", '<div class="field"><span>project name (number and name)</span><input id="npName"></div><p class="muted small">It is added to the toolbox\'s Drawing Register too.</p>', "make project");
+  const ok = await dialog("New project", '<div class="field"><span>Project name (number and name)</span><input id="npName"></div><p class="muted small">It is added to the toolbox\'s Drawing Register too.</p>', "Make project");
   const name = ok && $("#npName") ? $("#npName").value.trim() : ""; if (!name) return false;
   const id = "p" + Date.now().toString(36);
   S.ix = await update("register.json", x => { x.projects = x.projects || []; x.projects.push({ id, name }); }, { projects: [], current: "" });
@@ -77,7 +77,7 @@ async function loadMidp() {
       if (/\.xlsx$/i.test(f.name)) {
         const x = await readXlsx(await f.arrayBuffer()); let sh = x.sheets[0];
         if (x.sheets.length > 1) {
-          const ok = await dialog("which sheet?", '<div class="field"><span>sheet</span><select id="mSheet">' + x.sheets.map((s, i) => '<option value="' + i + '"' + (S.P.setup && S.P.setup.sheet === s.name ? " selected" : "") + ">" + esc(s.name) + "</option>").join("") + "</select></div>", "read it");
+          const ok = await dialog("Which sheet?", '<div class="field"><span>Sheet</span><select id="mSheet">' + x.sheets.map((s, i) => '<option value="' + i + '"' + (S.P.setup && S.P.setup.sheet === s.name ? " selected" : "") + ">" + esc(s.name) + "</option>").join("") + "</select></div>", "Read it");
           if (!ok) return; sh = x.sheets[+$("#mSheet").value];
         }
         rows = await x.rows(sh);
@@ -105,7 +105,7 @@ async function showMidp(R, file) {
   }
   if (R.dup.length) h += '<p class="warn small">' + R.dup.length + " number(s) are in the MIDP twice; the first is used: " + esc(R.dup.slice(0, 5).join(", ")) + "</p>";
   h += '<p class="muted small">Saved in the toolbox\'s Drawing Register, so both see it. New drawings need a Tower / Typology there, as usual. Undo puts the register back.</p>';
-  if (!(await dialog("load new MIDP", h, "update the register"))) return;
+  if (!(await dialog("Load new MIDP", h, "update the register"))) return;
   let before = null;
   try {
     S.P = await update(regPath(S.pid), p => { before = structuredClone(p); delete before._core; for (const k of ["drawings", "history", "changes", "models"]) p[k] = p[k] || (k === "drawings" || k === "changes" ? {} : []); midpApply(p, R.list, file); }, blankProject(S.P.name));

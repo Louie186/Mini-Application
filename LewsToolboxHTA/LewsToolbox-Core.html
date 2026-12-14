@@ -5,360 +5,478 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Lew’s Toolbox core</title>
 <style>
-
+/* Lew's Toolbox core: look.
+   Direction: a drawing office. Quiet grey surfaces like a register sheet, one accent,
+   figures in mono, and one signature: revisions drawn as title-block revision boxes (.rv). */
 :root, [data-theme="slate"] {
-  --bg: #080b0f; --panel: #0f141a; --panel2: #141b23; --hover: #18202a; --line: #1d2630; --line2: #2a3642;
-  --text: #e7edf3; --muted: #7d8b99; --accent: #3f86a8; --accent2: #5fa8c9; --acc-text: #ffffff;
-  --ok: #4cc38a; --warn: #e5a94b; --bad: #e5645b; --todo: #7d8b99;
-  --glow: rgba(95, 168, 201, .35); --grid: rgba(95, 168, 201, .045);
-  --font: "Segoe UI", Tahoma, sans-serif; --mono: Consolas, "Cascadia Mono", monospace;
-  --r: 10px; --shadow: 0 16px 40px rgba(0,0,0,.55);
+  --bg: #121417; --panel: #181b1f; --panel2: #1f2328; --hover: #23282e; --line: rgba(230,236,242,.08); --line2: rgba(230,236,242,.14);
+  --text: #e6eaee; --text2: #a9b1ba; --muted: #808a95; --accent: #3a7697; --accent2: #6aa6c6; --acc-text: #ffffff;
+  --ok: #4cc38a; --warn: #d9a24a; --bad: #e5484d; --todo: #6e7782;
+  --glow: rgba(106,166,198,.30); --grid: rgba(230,236,242,.035); --pick: rgba(106,166,198,.14);
+  --font: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; --mono: "Cascadia Mono", Consolas, monospace;
+  --r: 8px; --rc: 12px; --shadow: 0 12px 32px rgba(0,0,0,.45);
 }
 [data-theme="graphite"] {
-  --bg: #000000; --panel: #0a0a0a; --panel2: #111111; --hover: #1a1a1a; --line: #1f1f1f; --line2: #333333;
-  --text: #f2f2f2; --muted: #8a8a8a; --accent: #f2f2f2; --accent2: #ff5a36; --acc-text: #000000;
-  --ok: #f2f2f2; --warn: #ff9a3c; --bad: #ff5a36; --todo: #5c5c5c;
-  --glow: rgba(255, 90, 54, .25); --grid: rgba(255,255,255,.035);
-  --r: 6px; --shadow: 0 16px 40px rgba(0,0,0,.8);
+  --bg: #000; --panel: #0b0b0c; --panel2: #141415; --hover: #1a1a1b; --line: rgba(255,255,255,.08); --line2: rgba(255,255,255,.15);
+  --text: #f0f0f0; --text2: #a8a8a8; --muted: #858585; --accent: #ededed; --accent2: #ff5a36; --acc-text: #000;
+  --ok: #e8e8e8; --warn: #ff9a3c; --bad: #ff5a36; --todo: #5c5c5c;
+  --glow: rgba(255,90,54,.22); --grid: rgba(255,255,255,.03); --pick: rgba(255,90,54,.13);
+  --shadow: 0 12px 32px rgba(0,0,0,.8);
 }
 [data-theme="paper"] {
-  --bg: #f3f1ec; --panel: #fbfaf7; --panel2: #efece5; --hover: #e8e4da; --line: #dcd7cb; --line2: #c9c2b2;
-  --text: #1c2530; --muted: #6b7178; --accent: #1f4e79; --accent2: #c2410c; --acc-text: #ffffff;
-  --ok: #2f7d4f; --warn: #b26a00; --bad: #b8322a; --todo: #9aa0a6;
-  --glow: rgba(31, 78, 121, .18); --grid: rgba(31, 78, 121, .06);
-  --r: 8px; --shadow: 0 14px 34px rgba(40,50,60,.16);
+  --bg: #f4f2ed; --panel: #fcfbf8; --panel2: #efece5; --hover: #e9e5dc; --line: rgba(31,27,22,.09); --line2: rgba(31,27,22,.16);
+  --text: #1f1b16; --text2: #5e554a; --muted: #7b7266; --accent: #1f4e79; --accent2: #1f4e79; --acc-text: #fff;
+  --ok: #2f7d4f; --warn: #a96400; --bad: #c0352b; --todo: #a19a8f;
+  --glow: rgba(31,78,121,.16); --grid: rgba(31,78,121,.05); --pick: rgba(31,78,121,.10);
+  --shadow: 0 8px 24px rgba(40,34,26,.10);
 }
 * { box-sizing: border-box; }
-html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); font: 14px/1.45 var(--font); }
-body { display: grid; grid-template-columns: auto 1fr; overflow: hidden; transition: background .4s, color .4s; }
-button, select { font: inherit; color: inherit; }
-select.btn { background: var(--panel2); color: var(--text); }
+html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); font: 14px/20px var(--font); }
+body { display: grid; grid-template-columns: auto 1fr; overflow: hidden; }
+button, select, input, textarea { font: inherit; color: inherit; }
 select option { background: var(--panel); color: var(--text); }
-.mono { font-family: var(--mono); font-size: 12.5px; letter-spacing: .01em; }
+.mono, .num { font-family: var(--mono); font-size: 12px; font-variant-numeric: tabular-nums; }
 .muted { color: var(--muted); }
+.small { font-size: 12px; line-height: 16px; }
+.sp { flex: 1; }
+:focus-visible { outline: 2px solid var(--accent2); outline-offset: 1px; }
 
-/* side menu, like the HTA */
-nav { width: 214px; background: var(--panel); border-right: 1px solid var(--line); display: flex; flex-direction: column; transition: width .3s cubic-bezier(.2,.7,.2,1); }
+/* signature: a revision box, like the revision column of a title block */
+.rv { display: inline-flex; align-items: stretch; height: 20px; border: 1px solid var(--line2); border-radius: 3px; font-family: var(--mono); font-size: 11px; line-height: 18px; vertical-align: middle; }
+.rv::before { content: "REV"; padding: 0 4px; border-right: 1px solid var(--line2); color: var(--muted); font-size: 9px; letter-spacing: .04em; }
+.rv b { padding: 0 6px; font-weight: 500; }
+.rv.old b { color: var(--muted); text-decoration: line-through; }
+.rv.new { border-color: var(--accent2); } .rv.new b { color: var(--accent2); }
+.rv.none::before { content: "REV"; } .rv.none b { color: var(--muted); }
+
+/* side menu */
+nav { width: 248px; background: var(--panel); border-right: 1px solid var(--line); display: flex; flex-direction: column; transition: width .2s cubic-bezier(.22,1,.36,1); }
 body.fold nav { width: 64px; }
-.brand { display: flex; align-items: center; gap: 10px; padding: 18px 16px 14px; white-space: nowrap; overflow: hidden; }
-.brand b { font-size: 15px; letter-spacing: .02em; }
-.brand .orb { width: 26px; height: 26px; flex: none; border-radius: 50%; background: radial-gradient(circle at 35% 30%, var(--accent2), var(--accent) 55%, transparent 72%); box-shadow: 0 0 18px var(--glow); animation: breathe 4s ease-in-out infinite; }
-@keyframes breathe { 50% { box-shadow: 0 0 30px var(--glow); transform: scale(1.06); } }
-.fold-btn { margin-left: auto; border: 0; background: none; color: var(--muted); cursor: pointer; }
-.proj { margin: 0 12px 12px; padding: 8px 10px; border: 1px solid var(--line); border-radius: var(--r); background: var(--panel2); font-size: 12px; white-space: nowrap; overflow: hidden; }
-.proj b { display: block; font-size: 13px; white-space: normal; }
-body.fold .proj, body.fold .tab span, body.fold .brand b, body.fold .side-foot { display: none; }
-.tab { position: relative; display: flex; align-items: center; gap: 12px; width: 100%; padding: 11px 20px; border: 0; background: none; text-align: left; cursor: pointer; color: var(--muted); white-space: nowrap; transition: color .2s, background .2s; }
-.tab svg { flex: none; width: 20px; height: 20px; }
+.brand { display: flex; align-items: center; gap: 10px; height: 56px; padding: 0 16px; white-space: nowrap; overflow: hidden; border-bottom: 1px solid var(--line); }
+.brand svg { flex: none; width: 20px; height: 20px; color: var(--accent2); }
+.brand b { font-size: 15px; font-weight: 600; }
+.fold-btn { margin-left: auto; width: 24px; height: 24px; border: 0; border-radius: 6px; background: none; color: var(--muted); cursor: pointer; }
+.fold-btn:hover { background: var(--hover); color: var(--text); }
+.proj { margin: 12px 12px 4px; padding: 8px 12px; border: 1px solid var(--line); border-radius: var(--r); background: var(--panel2); white-space: nowrap; overflow: hidden; }
+.proj b { display: block; font-size: 13px; font-weight: 500; white-space: normal; }
+.nav-g { padding: 20px 20px 4px; color: var(--muted); font-size: 12px; }
+body.fold .proj, body.fold .tab span, body.fold .brand b, body.fold .side-foot, body.fold .nav-g { display: none; }
+.tab { position: relative; display: flex; align-items: center; gap: 10px; width: calc(100% - 16px); height: 34px; margin: 2px 8px; padding: 0 12px; border: 0; border-radius: var(--r); background: none; text-align: left; cursor: pointer; color: var(--text2); white-space: nowrap; transition: background-color .15s, color .15s; }
+.tab svg { flex: none; width: 18px; height: 18px; color: var(--muted); }
 .tab:hover { background: var(--hover); color: var(--text); }
-.tab[aria-selected="true"] { color: var(--text); background: var(--hover); }
-.tab[aria-selected="true"]::before { content: ""; position: absolute; left: 0; top: 8px; bottom: 8px; width: 3px; border-radius: 3px; background: var(--accent2); animation: grow .35s ease-out; }
-@keyframes grow { from { transform: scaleY(0); } }
-.tab .n { margin-left: auto; min-width: 20px; padding: 0 6px; border-radius: 99px; background: var(--panel2); font-size: 11px; text-align: center; }
-.tab .n.bad { background: color-mix(in srgb, var(--bad) 25%, transparent); color: var(--bad); }
-.side-foot { margin-top: auto; padding: 14px 16px; border-top: 1px solid var(--line); font-size: 12px; }
-.themes { display: flex; gap: 6px; margin-top: 8px; }
-.themes button { flex: 1; padding: 6px 0; border: 1px solid var(--line2); border-radius: 99px; background: none; cursor: pointer; font-size: 11.5px; }
-.themes button[aria-pressed="true"] { background: var(--accent); color: var(--acc-text); border-color: var(--accent); }
+.tab[aria-selected="true"] { color: var(--text); background: var(--panel2); box-shadow: inset 0 1px 0 rgba(255,255,255,.04), inset 0 0 0 1px var(--line); }
+.tab[aria-selected="true"] svg { color: var(--accent2); }
+.tab .n { margin-left: auto; font-family: var(--mono); font-size: 11px; color: var(--muted); }
+.tab .n.bad { color: var(--bad); }
+.side-foot { margin-top: auto; padding: 12px 16px 16px; border-top: 1px solid var(--line); font-size: 12px; color: var(--muted); }
+.fresh { display: block; margin: 0 0 12px; padding: 0; border: 0; background: none; color: var(--muted); font-size: 12px; cursor: pointer; }
+.fresh:hover { color: var(--text); }
+.themes { display: flex; margin-top: 8px; border: 1px solid var(--line2); border-radius: var(--r); overflow: hidden; }
+.themes button { flex: 1; height: 28px; border: 0; background: none; cursor: pointer; font-size: 12px; color: var(--text2); }
+.themes button + button { border-left: 1px solid var(--line2); }
+.themes button[aria-pressed="true"] { background: var(--panel2); color: var(--text); }
 
 /* main */
-main { position: relative; overflow: hidden; display: flex; flex-direction: column; }
-header { display: flex; align-items: center; gap: 12px; padding: 14px 24px; border-bottom: 1px solid var(--line); background: var(--panel); }
-header h1 { margin: 0; font-size: 19px; font-weight: 600; }
-header .sub { color: var(--muted); font-size: 12.5px; }
-.sp { flex: 1; }
-.btn { padding: 7px 16px; border: 1px solid var(--line2); border-radius: 99px; background: var(--panel2); cursor: pointer; font-size: 13px; transition: transform .15s, background .2s, border-color .2s; white-space: nowrap; }
-.btn:hover { border-color: var(--accent2); }
-.btn:active { transform: scale(.97); }
+main { position: relative; overflow: hidden; display: flex; flex-direction: column; min-width: 0; }
+header { display: flex; align-items: center; gap: 8px; height: 56px; padding: 0 32px; border-bottom: 1px solid var(--line); }
+header h1 { margin: 0; font-size: 17px; font-weight: 600; }
+header .sub { color: var(--muted); font-size: 13px; margin-left: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.view { position: absolute; inset: 56px 0 0 0; overflow: auto; padding: 24px 32px 32px; display: none; }
+.view.on { display: block; }
+.btn { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border: 1px solid var(--line2); border-radius: var(--r); background: var(--panel2); cursor: pointer; font-size: 13px; white-space: nowrap; transition: background-color .15s, border-color .15s; }
+.btn:hover { background: var(--hover); border-color: var(--muted); }
+.btn:active { transform: scale(.98); }
 .btn.pri { background: var(--accent); border-color: var(--accent); color: var(--acc-text); }
-.btn.sm { padding: 4px 11px; font-size: 12px; }
-.view { position: absolute; inset: 61px 0 0 0; overflow: auto; padding: 22px 24px; opacity: 0; transform: translateY(10px); pointer-events: none; transition: opacity .35s, transform .35s cubic-bezier(.2,.7,.2,1); }
-.view.on { opacity: 1; transform: none; pointer-events: auto; }
-.card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); padding: 16px 18px; }
-h2 { margin: 0 0 10px; font-size: 15px; font-weight: 600; }
-h3 { margin: 18px 0 8px; font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
-.chip { display: inline-flex; align-items: center; gap: 6px; padding: 2px 9px; border-radius: 99px; background: var(--panel2); border: 1px solid var(--line); font-size: 11.5px; white-space: nowrap; }
-.dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.btn.pri:hover { filter: brightness(1.08); }
+.btn.sm { height: 28px; padding: 0 10px; font-size: 12px; }
+.btn.ghost { background: none; border-color: transparent; color: var(--text2); }
+.btn.ghost:hover { border-color: var(--line2); color: var(--text); }
+.btn[disabled] { opacity: .45; pointer-events: none; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--rc); padding: 16px 20px; }
+.card.flush { padding: 0; overflow: hidden; }
+.ch { display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 8px 16px; border-bottom: 1px solid var(--line); }
+.ch b { font-weight: 600; font-size: 13px; }
+h2 { margin: 0 0 12px; font-size: 15px; font-weight: 600; }
+h3 { margin: 20px 0 8px; font-size: 13px; font-weight: 600; color: var(--text2); }
+.chip { display: inline-flex; align-items: center; gap: 6px; height: 22px; padding: 0 8px; border-radius: 6px; border: 1px solid var(--line); font-size: 12px; white-space: nowrap; color: var(--text2); }
+.dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; flex: none; }
 .ok { color: var(--ok); } .warn { color: var(--warn); } .bad { color: var(--bad); } .todo { color: var(--todo); }
+.st { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; white-space: nowrap; }
+.st::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
 table { width: 100%; border-collapse: collapse; font-size: 13px; }
-th { text-align: left; font-weight: 500; color: var(--muted); font-size: 11.5px; padding: 6px 10px; border-bottom: 1px solid var(--line); }
-td { padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: middle; }
-tbody tr { transition: background .15s; cursor: default; user-select: none; }
-tbody tr:hover { background: var(--hover); }
-tbody tr.pick { background: color-mix(in srgb, var(--accent) 22%, transparent); }
+th { position: sticky; top: 0; z-index: 1; height: 36px; text-align: left; font-weight: 500; color: var(--muted); font-size: 12px; padding: 0 12px; border-bottom: 1px solid var(--line2); background: var(--panel); white-space: nowrap; }
+td { padding: 8px 12px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+td.r, th.r { text-align: right; }
+tbody tr { cursor: default; user-select: none; }
+tbody tr:hover td { background: var(--hover); }
+tbody tr.pick td { background: var(--pick); }
+tbody tr.pick td:first-child { box-shadow: inset 2px 0 0 var(--accent2); }
+tr.sec td { height: 32px; padding: 0 12px; background: var(--panel2) !important; color: var(--text2); font-size: 12px; font-weight: 600; }
+tr.sec td .muted { font-weight: 400; }
+.tbl { max-height: calc(100vh - 330px); overflow: auto; }
+.row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.empty { padding: 48px 16px; text-align: center; color: var(--muted); }
 
-/* memory: sphere + group list + history */
-#v-memory { padding: 0; display: grid; grid-template-columns: 1fr 420px; }
-.stage { position: relative; background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px); background-size: 44px 44px; }
+/* page stats: numbers only */
+.sum { display: grid; grid-template-columns: repeat(auto-fit, minmax(128px, 1fr)); gap: 12px; margin: 0 0 16px; }
+.sum div { padding: 12px 16px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--rc); }
+.sum b { display: block; font-size: 24px; line-height: 32px; font-weight: 500; font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.sum span { font-size: 12px; color: var(--muted); }
+.sum .ok b { color: var(--ok); } .sum .warn b { color: var(--warn); } .sum .bad b { color: var(--bad); }
+.sum div.ok span, .sum div.warn span, .sum div.bad span { color: var(--muted); }
+
+/* segmented choice */
+.subtabs, .seg { display: inline-flex; border: 1px solid var(--line2); border-radius: var(--r); overflow: hidden; }
+.subtabs { margin: 0 0 16px; }
+.subtabs button, .seg button { height: 30px; padding: 0 14px; border: 0; background: none; cursor: pointer; color: var(--text2); font-size: 13px; white-space: nowrap; }
+.subtabs button + button, .seg button + button { border-left: 1px solid var(--line2); }
+.subtabs button[aria-pressed="true"], .seg button[aria-pressed="true"] { background: var(--panel2); color: var(--text); }
+
+/* memory: sphere + group list + history (the moment of the app) */
+#v-memory { padding: 0; }
+#v-memory.on { display: grid; grid-template-columns: 1fr 400px; }
+.stage { position: relative; background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px); background-size: 40px 40px; }
 canvas { position: absolute; inset: 0; width: 100%; height: 100%; cursor: grab; }
-.legend { position: absolute; left: 18px; bottom: 18px; display: flex; gap: 8px; flex-wrap: wrap; }
-.hint { position: absolute; left: 18px; top: 16px; color: var(--muted); font-size: 12px; }
-.grouplist { position: absolute; width: 330px; max-height: 360px; display: flex; flex-direction: column; background: var(--panel); border: 1px solid var(--line2); border-radius: var(--r); box-shadow: var(--shadow); opacity: 0; transform: scale(.94) translateY(6px); transform-origin: top left; pointer-events: none; transition: opacity .22s, transform .28s cubic-bezier(.2,.8,.2,1.2); z-index: 5; }
-.grouplist.on { opacity: 1; transform: none; pointer-events: auto; }
-.grouplist .gh { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-bottom: 1px solid var(--line); }
+.legend { position: absolute; left: 16px; bottom: 16px; display: flex; gap: 8px; flex-wrap: wrap; }
+.legend .chip { background: var(--panel); }
+.hint { position: absolute; left: 16px; bottom: 48px; color: var(--muted); font-size: 12px; }
+.gb { position: absolute; left: 16px; top: 16px; display: flex; gap: 8px; align-items: center; z-index: 2; }
+.gb select, .gb input { height: 32px; padding: 0 10px; border: 1px solid var(--line2); border-radius: var(--r); background: var(--panel); color: var(--text); font-size: 13px; }
+.gb input { width: 240px; }
+.grouplist { position: absolute; width: 340px; max-height: 380px; display: none; flex-direction: column; background: var(--panel); border: 1px solid var(--line2); border-radius: var(--rc); box-shadow: var(--shadow); z-index: 5; overflow: hidden; }
+.grouplist.on { display: flex; }
+.grouplist .gh { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-bottom: 1px solid var(--line); }
 .grouplist .gh b { font-size: 13px; }
-.grouplist ul { list-style: none; margin: 0; padding: 4px; overflow: auto; }
-.grouplist li { user-select: none; display: grid; grid-template-columns: 8px 1fr; gap: 8px; align-items: center; padding: 6px 8px; border-radius: 6px; cursor: pointer; font-size: 12.5px; animation: slidein .3s backwards; }
+.grouplist ul { list-style: none; margin: 0; padding: 4px; overflow: auto; min-height: 0; flex: 1; }
+.grouplist li { user-select: none; display: grid; grid-template-columns: 8px 1fr; gap: 8px; align-items: center; height: 30px; padding: 0 8px; border-radius: 6px; cursor: pointer; font-size: 13px; }
 .grouplist li:hover { background: var(--hover); }
-.grouplist li.pick { background: color-mix(in srgb, var(--accent) 22%, transparent); }
+.grouplist li.pick { background: var(--pick); }
 .grouplist li span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.grouplist .gf { display: flex; gap: 6px; padding: 8px 10px; border-top: 1px solid var(--line); }
-@keyframes slidein { from { opacity: 0; transform: translateX(-8px); } }
-.side { border-left: 1px solid var(--line); background: var(--panel); overflow: auto; padding: 20px 22px; }
-.side .code { color: var(--muted); }
-.side h2 { font-size: 20px; margin: 4px 0 8px; }
+.grouplist .gf { display: flex; gap: 8px; padding: 8px 12px; border-top: 1px solid var(--line); }
+.side { border-left: 1px solid var(--line); background: var(--panel); overflow: auto; padding: 24px; }
+.side .code { color: var(--muted); font-family: var(--mono); font-size: 12px; }
+.side h2 { font-size: 18px; line-height: 24px; margin: 4px 0 12px; font-weight: 500; }
 .tags { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 4px; }
-.timeline { list-style: none; margin: 8px 0 0; padding: 0 0 0 18px; position: relative; }
-.timeline::before { content: ""; position: absolute; left: 5px; top: 6px; bottom: 6px; width: 1px; background: var(--line2); }
-.timeline li { position: relative; padding: 0 0 16px; animation: slidein .4s backwards; }
-.timeline li::before { content: ""; position: absolute; left: -17px; top: 5px; width: 9px; height: 9px; border-radius: 50%; background: var(--panel); box-shadow: inset 0 0 0 2px var(--ev, var(--muted)); }
-.timeline .when { font-size: 11.5px; color: var(--muted); }
-.timeline b { display: block; font-weight: 600; font-size: 13px; }
-.timeline .what { font-size: 12.5px; color: var(--muted); }
-.empty { padding: 40px 10px; text-align: center; color: var(--muted); }
-
-/* task board */
-.flow { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
-.col { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); padding: 12px; min-height: 300px; }
-.col h2 { display: flex; justify-content: space-between; font-size: 13px; }
-.tcard { padding: 10px 12px; margin-top: 8px; border: 1px solid var(--line); border-radius: calc(var(--r) - 2px); background: var(--panel2); transition: transform .2s, border-color .2s; animation: slidein .35s backwards; }
-.tcard:hover { transform: translateY(-2px); border-color: var(--accent2); }
-.tcard b { display: block; font-size: 13px; margin-bottom: 4px; }
-.tcard .meta { display: flex; gap: 6px; flex-wrap: wrap; font-size: 11.5px; color: var(--muted); }
-.bar { height: 4px; border-radius: 4px; background: var(--line); margin-top: 8px; overflow: hidden; }
-.bar i { display: block; height: 100%; background: var(--accent2); transform-origin: left; animation: fill 1s cubic-bezier(.2,.7,.2,1) backwards; }
-@keyframes fill { from { transform: scaleX(0); } }
+.timeline { list-style: none; margin: 8px 0 0; padding: 0 0 0 20px; position: relative; }
+.timeline::before { content: ""; position: absolute; left: 4px; top: 6px; bottom: 6px; width: 1px; background: var(--line2); }
+.timeline li { position: relative; padding: 0 0 16px; }
+.timeline li::before { content: ""; position: absolute; left: -20px; top: 5px; width: 9px; height: 9px; border-radius: 50%; background: var(--panel); box-shadow: inset 0 0 0 2px var(--ev, var(--muted)); }
+.timeline .when { font-size: 12px; color: var(--muted); font-family: var(--mono); }
+.timeline b { display: block; font-weight: 500; font-size: 13px; }
+.timeline .what { font-size: 13px; color: var(--text2); }
 
 /* task: board / planner / map / delegate */
-.tk.in { animation: slidein .3s; }
-.small { font-size: 12px; }
-.board { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
-.bcol { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); padding: 12px; min-height: 380px; transition: border-color .2s, background .2s; }
-.bcol h2 { display: flex; justify-content: space-between; font-size: 13px; }
-.bcol.over { border-color: var(--accent2); background: color-mix(in srgb, var(--accent2) 8%, var(--panel)); }
-.drop-hint { margin-top: 8px; padding: 10px; border: 1px dashed var(--line2); border-radius: 8px; text-align: center; color: var(--muted); font-size: 12px; opacity: 0; transition: opacity .2s; }
-.bcol.over .drop-hint { opacity: 1; }
-.tcard { cursor: grab; user-select: none; }
+.board { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.bcol { background: var(--panel); border: 1px solid var(--line); border-radius: var(--rc); padding: 8px; min-height: 400px; transition: border-color .15s; }
+.bcol h2 { display: flex; justify-content: space-between; align-items: center; height: 32px; margin: 0 0 4px; padding: 0 8px; font-size: 13px; font-weight: 600; }
+.bcol h2 span, .bcol h2 .n { font-family: var(--mono); font-weight: 400; color: var(--muted); font-size: 12px; }
+.bcol.over { border-color: var(--accent2); }
+.drop-hint { margin-top: 8px; padding: 12px; border: 1px dashed var(--line2); border-radius: var(--r); text-align: center; color: var(--muted); font-size: 12px; display: none; }
+.bcol.over .drop-hint { display: block; }
+.tcard { padding: 12px; margin-top: 8px; border: 1px solid var(--line); border-radius: var(--r); background: var(--panel2); cursor: grab; user-select: none; transition: border-color .15s; }
+.tcard:hover { border-color: var(--line2); }
+.tcard b { display: block; font-size: 13px; font-weight: 500; margin-bottom: 4px; }
+.tcard .meta { display: flex; gap: 8px; flex-wrap: wrap; font-size: 12px; color: var(--muted); }
+.bar { height: 3px; border-radius: 2px; background: var(--line); margin-top: 8px; overflow: hidden; }
+.bar i { display: block; height: 100%; background: var(--accent2); }
 .ghost { opacity: .35; }
-.landed { animation: pop .45s cubic-bezier(.2,.8,.2,1.4); }
-@keyframes pop { from { transform: scale(.85); opacity: 0; } }
-.pl-top { display: grid; grid-template-columns: 1.3fr repeat(4, .8fr) 1.6fr; gap: 12px; align-items: end; padding: 12px 16px; }
-.pl-top > div:first-child b { display: block; font-size: 14px; margin-top: 2px; }
+.pl-top { display: grid; grid-template-columns: 1.4fr repeat(4, .8fr) 1.4fr; gap: 12px; align-items: end; padding: 16px; }
 .pl-top .field { margin: 0; }
 .pl-top .row { grid-column: 1 / -1; }
-.finish { display: grid; gap: 2px; padding: 8px 12px; border-radius: 10px; background: var(--panel2); border: 1px solid var(--line2); }
-.finish b { font-size: 15px; }
-.pl-body { display: grid; grid-template-columns: 360px 1fr; gap: 14px; margin-top: 14px; }
+#plTask { width: 100%; margin-top: 4px; height: 32px; padding: 0 10px; border: 1px solid var(--line2); border-radius: var(--r); background: var(--panel2); color: var(--text); font-size: 13px; font-weight: 500; }
+.finish { display: grid; gap: 2px; padding: 8px 12px; border-radius: var(--r); background: var(--panel2); border: 1px solid var(--line); }
+.finish b { font-size: 15px; font-weight: 500; }
+.pl-body { display: grid; grid-template-columns: 340px 1fr; gap: 12px; margin-top: 12px; }
 .pl-h { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 8px; }
-.pl-items { padding: 12px; transition: border-color .2s; }
-.pl-items.over, .pday.over { border-color: var(--accent2); background: color-mix(in srgb, var(--accent2) 8%, var(--panel)); }
-.wts { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
-.wt { display: inline-flex; align-items: center; gap: 4px; padding: 2px 4px 2px 9px; border: 1px solid var(--line); border-radius: 99px; font-size: 11.5px; background: var(--panel2); }
-.wt input { width: 46px; border: 0; background: transparent; color: var(--text); font: inherit; text-align: right; }
-#plList { list-style: none; margin: 0; padding: 0; max-height: 420px; overflow: auto; }
-.pit { display: grid; grid-template-columns: 52px 1fr auto 40px; gap: 8px; align-items: center; padding: 7px 8px; border-radius: 8px; font-size: 12px; cursor: grab; user-select: none; transition: background .15s; }
+.pl-items { padding: 12px; transition: border-color .15s; }
+.pl-items.over, .pday.over { border-color: var(--accent2); }
+.wts { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+.wt { display: inline-flex; align-items: center; gap: 4px; height: 26px; padding: 0 4px 0 8px; border: 1px solid var(--line); border-radius: 6px; font-size: 12px; background: var(--panel2); }
+.wt input { width: 44px; border: 0; background: transparent; color: var(--text); text-align: right; font-family: var(--mono); font-size: 12px; }
+#plList { list-style: none; margin: 0; padding: 0; max-height: 440px; overflow: auto; }
+.pit { display: grid; grid-template-columns: 74px 1fr auto 40px; gap: 8px; align-items: center; height: 32px; padding: 0 8px; border-radius: 6px; font-size: 12px; cursor: grab; user-select: none; }
 .pit:hover { background: var(--hover); }
-.pit b, .pc b { text-align: right; font-variant-numeric: tabular-nums; }
-.pit.pick, .pc.pick { background: color-mix(in srgb, var(--accent) 24%, transparent); }
-.pl-days { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; align-content: start; }
-.pday { min-height: 150px; padding: 10px; border: 1px solid var(--line); border-radius: var(--r); background: var(--panel); transition: border-color .2s, background .2s; animation: slidein .3s backwards; }
-.pday.due { border-color: var(--warn); }
-.pday.past-due { opacity: .7; background: repeating-linear-gradient(135deg, var(--panel), var(--panel) 8px, var(--panel2) 8px, var(--panel2) 16px); }
-.pd-h { display: flex; gap: 6px; align-items: center; justify-content: space-between; font-size: 12px; }
-.hb { height: 4px; margin: 6px 0 8px; border-radius: 4px; background: var(--line); overflow: hidden; }
-.hb i { display: block; height: 100%; transition: width .4s cubic-bezier(.2,.7,.2,1); }
-.pc { display: flex; gap: 6px; align-items: center; padding: 5px 8px; margin-top: 5px; border: 1px solid var(--line); border-radius: 7px; background: var(--panel2); font-size: 11.5px; cursor: grab; user-select: none; }
-.pc b { margin-left: auto; }
+.pit b, .pc b { text-align: right; font-weight: 400; font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.pit.pick, .pc.pick { background: var(--pick); }
+.pl-days { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; align-content: start; }
+.pday { min-height: 160px; padding: 8px; border: 1px solid var(--line); border-radius: var(--rc); background: var(--panel); transition: border-color .15s; }
+.pday.due { box-shadow: inset 0 2px 0 var(--warn); }
+.pday.past-due { opacity: .6; }
+.pd-h { display: flex; gap: 6px; align-items: center; justify-content: space-between; font-size: 12px; white-space: nowrap; }
+.hb { height: 3px; margin: 6px 0 8px; border-radius: 2px; background: var(--line); overflow: hidden; }
+.hb i { display: block; height: 100%; }
+.pc { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px; align-items: center; min-height: 28px; padding: 4px 8px; margin-top: 4px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel2); font-size: 12px; cursor: grab; user-select: none; }
+.pc .ty { color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pc.is-done { opacity: .55; cursor: default; }
 .ln { display: inline-block; width: 22px; height: 0; border-top: 2px solid var(--accent2); }
 .ln-from { border-top-style: dashed; }
-.map { position: relative; height: 520px; padding: 0; overflow: hidden; background-image: radial-gradient(var(--line) 1px, transparent 1px); background-size: 22px 22px; }
+.map { position: relative; height: 540px; padding: 0; overflow: hidden; background-image: radial-gradient(var(--line2) 1px, transparent 1px); background-size: 20px 20px; }
 #mapSvg { position: absolute; inset: 0; width: 100%; height: 100%; }
-.lk { fill: none; stroke: var(--accent2); stroke-width: 2; cursor: pointer; }
-.lk-from { stroke-dasharray: 6 5; animation: march 1s linear infinite; }
-@keyframes march { to { stroke-dashoffset: -11; } }
+.lk { fill: none; stroke: var(--muted); stroke-width: 1.5; cursor: pointer; }
+.lk-from { stroke: var(--accent2); stroke-dasharray: 6 5; }
 .lk-tmp { stroke-dasharray: 3 4; opacity: .7; }
-.lk-t { fill: var(--muted); font-size: 10.5px; text-anchor: middle; pointer-events: none; }
-.node { position: absolute; width: 220px; padding: 10px 12px; border: 1px solid var(--line2); border-radius: 12px; background: var(--panel2); box-shadow: var(--shadow); cursor: grab; user-select: none; touch-action: none; transition: border-color .2s, box-shadow .2s; }
-.node b { display: block; font-size: 13px; margin: 2px 0 4px; }
-.node .meta { display: flex; gap: 8px; font-size: 11px; color: var(--muted); }
-.node.pick { border-color: var(--accent2); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent2) 25%, transparent), var(--shadow); }
-.node.st-done { opacity: .75; }
-.node::before { content: ""; position: absolute; left: -1px; top: 10px; bottom: 10px; width: 3px; border-radius: 3px; background: var(--todo); }
+.lk-t { fill: var(--muted); font-size: 11px; text-anchor: middle; pointer-events: none; }
+.node { position: absolute; width: 220px; padding: 8px 12px; border: 1px solid var(--line2); border-radius: var(--r); background: var(--panel2); cursor: grab; user-select: none; touch-action: none; transition: border-color .15s; }
+.node b { display: block; font-size: 13px; font-weight: 500; margin: 2px 0 4px; }
+.node .meta { display: flex; gap: 8px; font-size: 12px; color: var(--muted); }
+.node.pick { border-color: var(--accent2); }
+.node.st-done { opacity: .7; }
+.node::before { content: ""; position: absolute; left: -1px; top: 8px; bottom: 8px; width: 2px; background: var(--todo); }
 .node.st-doing::before { background: var(--warn); } .node.st-done::before { background: var(--ok); }
-.handle { position: absolute; right: -7px; top: 50%; width: 12px; height: 12px; margin-top: -6px; border-radius: 50%; background: var(--accent2); border: 2px solid var(--panel); cursor: crosshair; transition: transform .2s; }
-.node:hover .handle { transform: scale(1.35); }
-.dg { display: grid; grid-template-columns: 1fr 340px; gap: 14px; align-items: start; }
-.team h3 { margin-top: 16px; }
-.tm { display: grid; grid-template-columns: 54px 1fr 50px; gap: 8px; align-items: center; font-size: 12.5px; }
+.handle { position: absolute; right: -6px; top: 50%; width: 11px; height: 11px; margin-top: -6px; border-radius: 50%; background: var(--accent2); border: 2px solid var(--panel2); cursor: crosshair; }
+.map-empty { position: absolute; left: 50%; top: 45%; transform: translate(-50%, -50%); text-align: center; max-width: 360px; }
+.dg { display: grid; grid-template-columns: 1fr 340px; gap: 12px; align-items: start; }
+.tm { display: grid; grid-template-columns: 64px 1fr 56px; gap: 8px; align-items: center; height: 28px; font-size: 12px; }
 .tm .hb { margin: 0; }
 
-/* checking */
-.row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
-.path { flex: 1; min-width: 280px; padding: 8px 12px; border: 1px solid var(--line2); border-radius: 99px; background: var(--panel2); font-family: var(--mono); font-size: 12px; }
-.sum { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; margin: 16px 0; }
-.sum div { padding: 12px 14px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); }
-.sum b { display: block; font-size: 24px; font-weight: 600; font-variant-numeric: tabular-nums; }
-.sum span { font-size: 12px; color: var(--muted); }
-.subtabs { display: flex; gap: 4px; margin: 4px 0 12px; padding: 4px; border: 1px solid var(--line); border-radius: 99px; width: max-content; }
-.subtabs button { border: 0; background: none; padding: 5px 14px; border-radius: 99px; cursor: pointer; color: var(--muted); font-size: 12.5px; }
-.subtabs button[aria-pressed="true"] { background: var(--hover); color: var(--text); }
-.actbar { display: flex; gap: 8px; align-items: center; padding: 10px 12px; margin-bottom: 10px; border: 1px solid var(--accent); border-radius: var(--r); background: color-mix(in srgb, var(--accent) 10%, transparent); animation: slidein .3s; }
+/* files: folder check, find, smart inbox */
+.files { display: grid; grid-template-columns: 216px minmax(0, 1fr); gap: 16px; align-items: start; }
+.tools { padding: 8px; display: flex; flex-direction: column; gap: 2px; }
+.tools .g { padding: 12px 8px 4px; color: var(--muted); font-size: 12px; }
+.tools .g:first-child { padding-top: 4px; }
+.tools button { display: flex; align-items: center; height: 32px; padding: 0 10px; border: 0; border-radius: 6px; background: none; text-align: left; cursor: pointer; color: var(--text2); font-size: 13px; }
+.tools button:hover { background: var(--hover); color: var(--text); }
+.tools button[aria-selected="true"] { background: var(--panel2); color: var(--text); box-shadow: inset 0 0 0 1px var(--line); }
+.tools button small { margin-left: auto; color: var(--muted); font-family: var(--mono); font-size: 11px; }
+.pathbar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 12px 16px; border-bottom: 1px solid var(--line); }
+.pathbar .lbl { color: var(--muted); font-size: 12px; }
+.pathbar .p { font-family: var(--mono); font-size: 12px; min-width: 120px; max-width: 460px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pathbar select { height: 28px; padding: 0 8px; border: 1px solid var(--line2); border-radius: var(--r); background: var(--panel2); font-size: 12px; max-width: 320px; }
+.pathbar label { display: inline-flex; gap: 6px; align-items: center; color: var(--text2); font-size: 12px; }
+.filt { display: flex; gap: 8px; align-items: center; padding: 12px 16px 0; }
+.actbar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding: 12px 16px; border-top: 1px solid var(--line); background: var(--panel2); }
+.actbar .cnt { color: var(--muted); font-size: 12px; min-width: 64px; }
+.note { color: var(--muted); font-size: 12px; margin: 12px 0 0; }
+.ren { font-family: var(--mono); font-size: 12px; line-height: 16px; }
+.ren del { color: var(--bad); }
+.ren ins { color: var(--ok); text-decoration: none; }
+.why { display: block; color: var(--muted); font-size: 12px; }
+.dest { font-family: var(--mono); font-size: 12px; }
+.dest.none { color: var(--bad); }
+.ro { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; border: 1px solid var(--line2); border-radius: var(--r); color: var(--text2); font-size: 12px; }
+.ro svg { width: 14px; height: 14px; }
+.flist { list-style: none; margin: 0; padding: 4px 8px 8px; }
+.flist li { display: grid; grid-template-columns: 1fr auto 24px; gap: 8px; align-items: center; min-height: 32px; font-size: 12px; }
+.flist li .mono { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.flist li input { width: 100%; height: 26px; padding: 0 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); font-family: var(--mono); font-size: 11px; grid-column: 1 / -1; }
+.x { width: 24px; height: 24px; border: 0; border-radius: 6px; background: none; color: var(--muted); cursor: pointer; }
+.x:hover { background: var(--hover); color: var(--bad); }
+textarea.in { width: 100%; min-height: 140px; resize: vertical; padding: 8px 10px; border: 1px solid var(--line2); border-radius: var(--r); background: var(--bg); font-family: var(--mono); font-size: 12px; line-height: 18px; }
+.rules { width: 100%; min-height: 160px; }
+.latest { color: var(--ok); font-size: 12px; }
+td.old, tr.old td { color: var(--muted); }
+.kc { display: inline-block; min-width: 18px; padding: 0 4px; border: 1px solid var(--line2); border-bottom-width: 2px; border-radius: 4px; font-family: var(--mono); font-size: 11px; line-height: 16px; text-align: center; color: var(--text2); }
+.col2 { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 16px; align-items: start; }
+.stack { display: grid; gap: 16px; align-content: start; }
+.steps { margin: 0; padding: 12px 16px 16px 36px; display: grid; gap: 8px; color: var(--text2); font-size: 13px; }
 
 /* logs */
 .logs { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
 
 /* dialog */
-.scrim { position: fixed; inset: 0; background: rgba(0,0,0,.45); display: grid; place-items: center; opacity: 0; pointer-events: none; transition: opacity .25s; z-index: 20; }
-.scrim.on { opacity: 1; pointer-events: auto; }
-.dlg { width: min(560px, 92vw); background: var(--panel); border: 1px solid var(--line2); border-radius: var(--r); box-shadow: var(--shadow); padding: 20px 22px; transform: scale(.95); transition: transform .3s cubic-bezier(.2,.8,.2,1.2); }
-.scrim.on .dlg { transform: none; }
-.field { display: grid; gap: 4px; margin-top: 10px; font-size: 12px; color: var(--muted); }
-.field input, .field select { padding: 8px 10px; border: 1px solid var(--line2); border-radius: 8px; background: var(--panel2); color: var(--text); font: inherit; font-size: 13px; }
-.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.toast { position: fixed; left: 50%; bottom: 24px; transform: translate(-50%, 20px); padding: 9px 18px; border-radius: 99px; background: var(--panel); border: 1px solid var(--line2); box-shadow: var(--shadow); opacity: 0; transition: .3s; font-size: 13px; z-index: 30; }
-.toast.on { opacity: 1; transform: translate(-50%, 0); }
-.mockflag { position: fixed; right: 14px; bottom: 12px; z-index: 40; padding: 3px 10px; border-radius: 99px; font-size: 11px; background: var(--accent2); color: #000; opacity: .85; }
-@media (prefers-reduced-motion: reduce) { *, *::before { animation: none !important; transition: none !important; } }
+.scrim { position: fixed; inset: 0; background: rgba(0,0,0,.45); display: none; place-items: center; z-index: 20; }
+.scrim.on { display: grid; }
+.dlg { width: min(720px, 92vw); max-height: 86vh; overflow: auto; background: var(--panel); border: 1px solid var(--line2); border-radius: 16px; box-shadow: var(--shadow); padding: 20px 24px; }
+.field { display: grid; gap: 4px; margin-top: 12px; font-size: 12px; color: var(--muted); }
+.field input, .field select, .field textarea { min-height: 32px; padding: 0 10px; border: 1px solid var(--line2); border-radius: var(--r); background: var(--panel2); color: var(--text); font-size: 13px; }
+.field textarea { padding: 8px 10px; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.toast { position: fixed; left: 50%; bottom: 24px; transform: translate(-50%, 8px); padding: 8px 16px; border-radius: var(--r); background: var(--panel2); border: 1px solid var(--line2); box-shadow: var(--shadow); opacity: 0; pointer-events: none; transition: opacity .18s, transform .18s cubic-bezier(.22,1,.36,1); font-size: 13px; z-index: 30; display: flex; gap: 12px; align-items: center; }
+.toast.on { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
+@media (prefers-reduced-motion: reduce) { *, *::before { transition: none !important; } }
+@media (max-width: 1280px) { .files { grid-template-columns: 1fr; } .tools { flex-direction: row; flex-wrap: wrap; } .tools .g { display: none; } .col2 { grid-template-columns: 1fr; } }
 [hidden] { display: none !important; }
-/* real core extras */
-button.proj { display: grid; gap: 2px; text-align: left; width: calc(100% - 24px); cursor: pointer; color: var(--text); font: inherit; font-size: 12px; transition: border-color .2s; }
-button.proj:hover { border-color: var(--accent2); }
-.fresh { display: block; margin: 0 0 10px; padding: 0; border: 0; background: none; color: var(--muted); font: inherit; font-size: 11.5px; cursor: pointer; }
-.fresh:hover { color: var(--text); }
-.gb { position: absolute; left: 18px; top: 14px; display: flex; gap: 8px; align-items: center; z-index: 2; }
-.gb select, .gb input { padding: 5px 10px; border: 1px solid var(--line2); border-radius: 99px; background: var(--panel2); color: var(--text); font: inherit; font-size: 12.5px; }
-.gb input { width: 15rem; }
+button.proj { display: grid; gap: 2px; text-align: left; width: calc(100% - 24px); cursor: pointer; color: var(--text); font-size: 12px; transition: border-color .15s; }
+button.proj:hover { border-color: var(--line2); }
 .connect { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; background: var(--bg); }
-.connect .card { max-width: 520px; padding: 28px 30px; display: grid; gap: 10px; justify-items: start; animation: pop .5s cubic-bezier(.2,.8,.2,1.2); }
-.orb.big { width: 46px; height: 46px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, var(--accent2), var(--accent) 55%, transparent 72%); box-shadow: 0 0 30px var(--glow); animation: breathe 4s ease-in-out infinite; }
+.connect .card { max-width: 520px; padding: 32px; display: grid; gap: 12px; justify-items: start; }
+.connect svg { width: 32px; height: 32px; color: var(--accent2); }
 .working { position: fixed; inset: 0; z-index: 45; display: grid; place-items: center; background: rgba(0,0,0,.35); }
 .working .card { width: min(420px, 90vw); display: grid; gap: 8px; }
-.working .bar i { transition: width .2s; animation: none; }
-.md { margin: 6px 0; border: 1px solid var(--line); border-radius: 10px; padding: 6px 10px; }
+.md { margin: 8px 0; border: 1px solid var(--line); border-radius: var(--r); padding: 8px 12px; }
 .md summary { cursor: pointer; display: flex; gap: 8px; align-items: center; font-size: 13px; }
-.md .ic { width: 18px; text-align: center; color: var(--accent2); }
-.md ul { margin: 6px 0 2px; padding-left: 26px; font-size: 12.5px; max-height: 180px; overflow: auto; }
-.dlg { max-height: 86vh; overflow: auto; }
-.pc.is-done { opacity: .55; cursor: default; }
-.map-empty { position: absolute; left: 50%; top: 45%; transform: translate(-50%, -50%); text-align: center; max-width: 360px; }
-.node .bar i { animation: none; }
-.grouplist { z-index: 3; overflow: hidden; } .grouplist ul { min-height: 0; flex: 1; }
-.stage .hint { top: auto; bottom: 54px; }
-#plTask { width: 100%; margin-top: 4px; padding: 7px 10px; border: 1px solid var(--line2); border-radius: 8px; background: var(--panel2); color: var(--text); font: inherit; font-size: 13px; font-weight: 600; }
-.pit { grid-template-columns: 74px 1fr auto 40px; }
-/* still view (Lew): lists, cards and tables never replay an animation when they are redrawn or picked */
-.tcard, .pday, .pit, .pc, .grouplist li, .timeline li, tbody tr, .tk.in, .node, .bar i, .landed, .view, .sum div, .md { animation: none !important; }
-.view { transition: opacity .15s !important; transform: none !important; }
-.tcard:hover { transform: none; }
+.md .ic { width: 18px; text-align: center; color: var(--muted); }
+.md ul { margin: 8px 0 4px; padding-left: 24px; font-size: 13px; max-height: 180px; overflow: auto; }
 </style>
 </head>
 <body>
 
 <nav>
-  <div class="brand"><span class="orb"></span><b>lew's toolbox core</b><button class="fold-btn" id="fold" title="Fold the menu (Ctrl+[)">&#9664;</button></div>
-  <button class="proj" id="proj" title="Change project"><span class="muted">project</span><b id="projName">none yet</b></button>
-  <button class="tab" data-v="task" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 12l3 3 5-6"/></svg><span>Task</span><span class="n" id="nTask"></span></button>
-  <button class="tab" data-v="memory" aria-selected="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="8"/><ellipse cx="12" cy="12" rx="8" ry="3.2"/><ellipse cx="12" cy="12" rx="3.2" ry="8"/></svg><span>Memory</span><span class="n" id="nMem"></span></button>
-  <button class="tab" data-v="check" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 7h6l2 2h8v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><path d="M9 14l2 2 4-4"/></svg><span>Checking</span><span class="n" id="nChk"></span></button>
-  <button class="tab" data-v="logs" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M6 4h12v16H6z"/><path d="M9 8h6M9 12h6M9 16h4"/></svg><span>Logs</span></button>
-  <div class="side-foot"><button class="fresh" id="fresh" title="Read the toolbox files again">read just now</button><span class="muted">Theme</span>
+  <div class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 3h10l4 4v14H5z"/><path d="M15 3v4h4"/><path d="M5 16h14M12 16v5"/></svg><b>Lew's Toolbox</b><button class="fold-btn" id="fold" title="Fold the menu (Ctrl+[)">&#8249;</button></div>
+  <button class="proj" id="proj" title="Change project"><span class="muted">Project</span><b id="projName">None yet</b></button>
+  <div class="nav-g">Work</div>
+  <button class="tab" data-v="task" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 12l3 3 5-6"/></svg><span>Task</span><span class="n" id="nTask"></span></button>
+  <button class="tab" data-v="memory" aria-selected="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="8"/><ellipse cx="12" cy="12" rx="8" ry="3.2"/><ellipse cx="12" cy="12" rx="3.2" ry="8"/></svg><span>Memory</span><span class="n" id="nMem"></span></button>
+  <div class="nav-g">Files</div>
+  <button class="tab" data-v="check" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 7h6l2 2h8v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><path d="M9 14l2 2 4-4"/></svg><span>Folder Check</span><span class="n" id="nChk"></span></button>
+  <button class="tab" data-v="find" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg><span>Find</span><span class="n" id="nFind"></span></button>
+  <button class="tab" data-v="inbox" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 13l3-8h12l3 8v6H3z"/><path d="M3 13h5l1 2h6l1-2h5"/></svg><span>Smart Inbox</span><span class="n" id="nInb"></span></button>
+  <div class="nav-g">Record</div>
+  <button class="tab" data-v="logs" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M6 4h12v16H6z"/><path d="M9 8h6M9 12h6M9 16h4"/></svg><span>Logs</span></button>
+  <div class="side-foot"><button class="fresh" id="fresh" title="Read the toolbox files again">Read just now</button>Theme
     <div class="themes"><button data-t="slate" aria-pressed="true">Slate</button><button data-t="graphite" aria-pressed="false">Graphite</button><button data-t="paper" aria-pressed="false">Paper</button></div>
   </div>
 </nav>
 
 <main>
-  <header><div><h1 id="vTitle">Memory</h1><div class="sub" id="vSub">Every deliverable from the MIDP. Click a group name to list its drawings.</div></div><span class="sp"></span>
-    <button class="btn" id="hData" title="The toolbox data folder">data folder</button><button class="btn" id="hLoad">load new MIDP</button><button class="btn pri" id="hTask">new task</button></header>
+  <header><h1 id="vTitle">Memory</h1><span class="sub" id="vSub"></span><span class="sp"></span>
+    <button class="btn ghost" id="hData" title="The toolbox data folder">Data folder</button><button class="btn" id="hLoad">Load new MIDP</button><button class="btn pri" id="hTask">New task</button></header>
 
   <!-- MEMORY -->
   <section class="view on" id="v-memory">
     <div class="stage" id="stage">
       <canvas id="cv"></canvas>
-      <div class="gb"><span class="muted small">group by</span><select id="gby"><option value="cat">MIDP section</option><option value="tower">tower</option><option value="typo">typology</option><option value="model">model</option><option value="st">status</option></select><input id="mFind" placeholder="find a drawing number" list="mFindL"><datalist id="mFindL"></datalist></div>
-      <p class="hint">Drag to turn. Click a ring's name for its list, or a dot for its history.</p>
-      <div class="legend"><span class="chip"><span class="dot todo"></span>not started</span><span class="chip"><span class="dot warn"></span>in progress</span><span class="chip"><span class="dot ok"></span>issued</span><span class="chip"><span class="dot bad"></span>overdue</span><span class="chip">&#9711; new or changed in the last MIDP</span></div>
-      <div class="grouplist" id="gl"><div class="gh"><b id="glName"></b><span class="chip" id="glN"></span><span class="sp"></span><button class="btn sm" id="glClose">&times;</button></div><ul id="glList"></ul>
-        <div class="gf"><span class="muted" id="glPick" style="font-size:12px;align-self:center">click, Ctrl, Shift, Ctrl+A</span><span class="sp"></span><button class="btn sm" id="glHist">history</button><button class="btn sm pri" id="glTask">task for picked</button></div></div>
+      <div class="gb"><select id="gby" title="Group by"><option value="cat">By MIDP section</option><option value="tower">By tower</option><option value="typo">By typology</option><option value="model">By model</option><option value="st">By status</option></select><input id="mFind" placeholder="Drawing number" list="mFindL"><datalist id="mFindL"></datalist></div>
+      <p class="hint">Drag to turn. Click a ring's name for its list, a dot for its history</p>
+      <div class="legend"><span class="chip"><span class="dot todo"></span>Not started</span><span class="chip"><span class="dot warn"></span>In progress</span><span class="chip"><span class="dot ok"></span>Issued</span><span class="chip"><span class="dot bad"></span>Overdue</span><span class="chip">&#9711; Changed in the last MIDP</span></div>
+      <div class="grouplist" id="gl"><div class="gh"><b id="glName"></b><span class="chip" id="glN"></span><span class="sp"></span><button class="x" id="glClose" title="Close">&times;</button></div><ul id="glList"></ul>
+        <div class="gf"><span class="muted small" id="glPick" style="align-self:center">Click, Ctrl, Shift, Ctrl+A</span><span class="sp"></span><button class="btn sm" id="glHist">History</button><button class="btn sm pri" id="glTask">Task for picked</button></div></div>
     </div>
     <aside class="side" id="side"><div class="empty">Pick a drawing on the sphere, or a group name for its list.<br><br>Models are shown but have no history.</div></aside>
   </section>
 
   <!-- TASK -->
   <section class="view" id="v-task">
-    <div class="subtabs" id="tkTabs"><button data-k="board" aria-pressed="true">board</button><button data-k="plan" aria-pressed="false">planner</button><button data-k="map" aria-pressed="false">task map</button><button data-k="dele" aria-pressed="false">delegate</button></div>
+    <div class="subtabs" id="tkTabs"><button data-k="board" aria-pressed="true">Board</button><button data-k="plan" aria-pressed="false">Planner</button><button data-k="map" aria-pressed="false">Task map</button><button data-k="dele" aria-pressed="false">Delegate</button></div>
 
-    <!-- BOARD: drag a card between columns to change its status -->
     <div class="tk" id="tk-board">
       <div class="board" id="board"></div>
-      <p class="muted small">Drag a card to another column to change its status. Double-click a card to open its planner. Undo for every move.</p>
+      <p class="note">Drag a card to another column to change its status. Double-click a card to open its planner. <span class="kc">Ctrl</span> <span class="kc">Z</span> undoes</p>
     </div>
 
-    <!-- PLANNER: one task, many items -->
     <div class="tk" id="tk-plan" hidden>
       <div class="pl-top card">
-        <div><span class="muted small">task</span><select id="plTask"></select></div>
-        <div class="field"><span>start</span><input type="date" id="plStart" ></div>
-        <div class="field"><span>my hours a day</span><input type="number" id="plHpd" value="6" min="1" max="12" step="0.5"></div>
-        <div class="field"><span>base hours per item</span><input type="number" id="plBase" value="2" min="0.25" step="0.25"></div>
-        <div class="field"><span>must finish by</span><input type="date" id="plDue" ></div>
+        <div><span class="muted small">Task</span><select id="plTask"></select></div>
+        <div class="field"><span>Start</span><input type="date" id="plStart"></div>
+        <div class="field"><span>My hours a day</span><input type="number" id="plHpd" value="6" min="1" max="12" step="0.5"></div>
+        <div class="field"><span>Base hours per item</span><input type="number" id="plBase" value="2" min="0.25" step="0.25"></div>
+        <div class="field"><span>Must finish by</span><input type="date" id="plDue"></div>
         <div class="finish" id="plFinish"></div>
-        <div class="row" style="gap:8px"><button class="btn" id="plDist">distribute by weight</button><button class="btn" id="plClear">clear days</button><button class="btn" id="plUndo">undo</button></div>
+        <div class="row"><button class="btn" id="plDist">Share out by weight</button><button class="btn" id="plClear">Clear days</button><button class="btn ghost" id="plUndo">Undo</button></div>
       </div>
       <div class="pl-body">
-        <div class="card pl-items"><div class="pl-h"><b>items</b><span class="muted small" id="plNo"></span></div>
+        <div class="card pl-items"><div class="pl-h"><b>Items</b><span class="muted small" id="plNo"></span></div>
           <div class="wts" id="wts"></div>
           <ul id="plList"></ul>
-          <p class="muted small">Drag items onto a day. Click, Ctrl, Shift to pick several and drag them together. Drag a card back here to take it off its day.</p></div>
+          <p class="note">Drag items onto a day. Click, Ctrl, Shift to pick several and drag them together. Drag a card back here to take it off its day</p></div>
         <div class="pl-days" id="plDays"></div>
       </div>
     </div>
 
-    <!-- TASK MAP: subtasks that come up while doing a task -->
     <div class="tk" id="tk-map" hidden>
-      <div class="row" style="margin-bottom:10px"><span class="chip"><i class="ln ln-from"></i>came up while doing</span><span class="chip"><i class="ln ln-after"></i>must finish first</span><span class="sp"></span><label class="muted small"><input type="checkbox" id="mapAll"> show every open task</label><button class="btn sm" id="mapAdd">+ subtask of picked</button></div>
-      <div class="map card" id="map"><svg id="mapSvg"></svg><p class="muted map-empty" id="mapEmpty" hidden>No linked tasks yet. Tick "show every open task", then drag from one task's dot onto another.</p></div>
-      <p class="muted small">Drag a task to move it. Drag from a task's dot onto another task to link them. Click a line to change or remove it. Positions are shared with the toolbox's Links view.</p>
+      <div class="row" style="margin-bottom:12px"><span class="chip"><i class="ln ln-from"></i>Came up while doing</span><span class="chip"><i class="ln"></i>Must finish first</span><span class="sp"></span><label class="muted small"><input type="checkbox" id="mapAll"> Show every open task</label><button class="btn sm" id="mapAdd">Subtask of picked</button></div>
+      <div class="map card" id="map"><svg id="mapSvg"></svg><p class="muted map-empty" id="mapEmpty" hidden>No linked tasks yet. Tick "Show every open task", then drag from one task's dot onto another</p></div>
+      <p class="note">Drag a task to move it. Drag from a task's dot onto another task to link them. Click a line to change or remove it. Positions are shared with the toolbox's Links view</p>
     </div>
 
-    <!-- DELEGATE: only tasks -->
     <div class="tk" id="tk-dele" hidden>
       <div class="dg">
-        <div class="card" style="padding:0"><div class="pl-h" style="padding:12px 14px"><b>tasks you can hand out</b><span class="muted small">click, Ctrl, Shift, Ctrl+A</span></div>
-          <table><thead><tr><th>Task</th><th>Items</th><th>Hours</th><th>Due</th><th>Now with</th></tr></thead><tbody id="dgBody"></tbody></table></div>
-        <div class="card dg-side"><h2 id="dgN">pick tasks on the left</h2>
-          <div class="field"><span>to</span><input id="dgWho" list="dgPeople" placeholder="name or team"><datalist id="dgPeople"></datalist></div>
-          <div class="field"><span>due back</span><input type="date" id="dgDue"></div>
+        <div class="card flush"><div class="ch"><b>Tasks you can hand out</b><span class="sp"></span><span class="muted small">Click, Ctrl, Shift, Ctrl+A</span></div>
+          <table><thead><tr><th>Task</th><th>Items</th><th class="r">Hours</th><th>Due</th><th>Now with</th></tr></thead><tbody id="dgBody"></tbody></table></div>
+        <div class="card"><h2 id="dgN">Pick tasks on the left</h2>
+          <div class="field"><span>To</span><input id="dgWho" list="dgPeople" placeholder="Name or team"><datalist id="dgPeople"></datalist></div>
+          <div class="field"><span>Due back</span><input type="date" id="dgDue"></div>
           <div class="team" id="team"></div>
-          <button class="btn pri" id="dgGo" style="margin-top:12px;width:100%">delegate</button>
-          <p class="muted small">The task moves to Waiting, with the person's name, in both the core and the toolbox. Task packs (HTML or Excel) are still made in the toolbox's Delegate tab for now.</p></div>
+          <button class="btn pri" id="dgGo" style="margin-top:12px;width:100%;justify-content:center">Delegate</button>
+          <p class="note">The task moves to Waiting, with the person's name, in both the core and the toolbox. Task packs are still made in the toolbox's Delegate tab</p></div>
       </div>
     </div>
   </section>
 
-  <!-- CHECKING -->
+  <!-- FOLDER CHECK -->
   <section class="view" id="v-check">
-    <div class="card"><div class="row"><b>Output folder</b><span class="path" id="ckPath">pick the folder to check (read only)</span><button class="btn" id="ckPick">pick folder</button><label class="muted small"><input type="checkbox" id="ckSub" checked> subfolders</label><span class="sp"></span>
-      <span class="muted small">check against</span><select class="btn" id="ckAgainst"></select><button class="btn pri" id="ckRun">check</button></div></div>
-    <div class="sum" id="sum"></div>
-    <div class="subtabs" id="ckTabs"><button data-k="all" aria-pressed="true">every row</button><button data-k="prob" aria-pressed="false">problems only</button><button data-k="extra" aria-pressed="false">not on the list</button></div>
-    <div class="card" style="padding:0"><table><thead><tr><th>Drawing</th><th>Title</th><th>Need rev</th><th>Found</th><th>Types</th><th>Result</th></tr></thead><tbody id="ckBody"><tr><td colspan="6" class="muted">Pick an output folder and what to check it against, then click check.</td></tr></tbody></table></div>
-    <p class="muted small">Checking only reads the folder. Rename, sort, copy and move come in the next step, with a preview first, no overwriting and Undo.</p>
+    <div class="files">
+      <div class="card tools" id="fcTools">
+        <div class="g">Check</div>
+        <button data-t="check" aria-selected="true">Against a list</button>
+        <button data-t="contents">Contents</button>
+        <button data-t="compare">Compare two folders</button>
+        <div class="g">Fix</div>
+        <button data-t="names">Names</button>
+        <button data-t="super">Superseded</button>
+        <button data-t="sort">Sort &amp; copy</button>
+        <div class="g">Kept</div>
+        <button data-t="review">Review<small id="fcKept"></small></button>
+      </div>
+      <div>
+        <div class="sum" id="fcSum"></div>
+        <div class="card flush">
+          <div class="pathbar"><span class="lbl">Folder</span><span class="p" id="fcPath">None picked</span><button class="btn sm" id="fcPick">Pick folder</button>
+            <label><input type="checkbox" id="fcSubs" checked> Subfolders</label>
+            <span id="fcAgW"><span class="lbl">Against</span> <select id="fcAgainst"></select></span>
+            <span id="fcBW" hidden><span class="lbl">Second folder</span> <span class="p" id="fcPathB">None picked</span> <button class="btn sm" id="fcPickB">Pick</button></span>
+            <span id="fcSortW" hidden><span class="lbl">Sort into</span> <select id="fcSortBy"><option value="type">File type (PDF, DWG…)</option><option value="tower">Tower</option><option value="cat">MIDP section</option><option value="none">One folder</option></select></span>
+            <span class="sp"></span><button class="btn sm pri" id="fcRun">Check</button></div>
+          <div class="filt" id="fcFilt"><div class="seg" id="fcF"><button data-f="all" aria-pressed="true">All</button><button data-f="fix" aria-pressed="false">To fix</button><button data-f="ok" aria-pressed="false">Fine</button><button data-f="extra" aria-pressed="false">Not on the list</button></div><span class="sp"></span><span class="muted small">Pick rows, then choose a fix</span></div>
+          <div class="tbl" style="margin-top:12px"><table><thead id="fcHead"></thead><tbody id="fcBody"></tbody></table></div>
+          <div class="actbar" id="fcAct"><span class="cnt" id="fcN">0 picked</span><span class="sp"></span>
+            <button class="btn sm" data-a="rename">Rename</button><button class="btn sm" data-a="super">Old revisions to _Superseded</button><button class="btn sm" data-a="copy">Copy to…</button><button class="btn sm" data-a="move">Move to…</button><button class="btn sm ghost" data-a="accept">Accept</button><button class="btn sm ghost" id="fcUndo" disabled>Undo last run</button></div>
+        </div>
+        <p class="note">Checking only reads. A fix shows a check list first, then Run. Nothing is overwritten: a file that is already there is skipped. Undo puts the last run back</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- FIND -->
+  <section class="view" id="v-find">
+    <div class="files" style="grid-template-columns:320px minmax(0,1fr)">
+      <div class="stack">
+        <div class="card flush"><div class="ch"><b>Look in</b><span class="sp"></span><button class="btn sm" id="fAdd">Add folder</button></div>
+          <ul class="flist" id="fFolders"></ul>
+          <div class="ch" style="border-top:1px solid var(--line);border-bottom:0"><span class="muted small" id="fRead">Not read yet</span><span class="sp"></span><button class="btn sm" id="fReadGo">Read folders</button></div></div>
+        <div class="card flush"><div class="ch"><b>Drawings to find</b><span class="sp"></span><select id="fFrom" class="btn sm"><option value="">Fill from…</option><option value="reg">The whole register</option><option value="task">A task</option><option value="cat">A MIDP section</option></select></div>
+          <div style="padding:12px 16px"><textarea class="in" id="fIn" placeholder="Paste drawing numbers, one a line. Short numbers work too, like 10102"></textarea>
+          <div class="row" style="margin-top:8px"><span class="muted small">Revision is ignored</span><span class="sp"></span><button class="btn sm pri" id="fGo">Find</button></div></div></div>
+      </div>
+      <div>
+        <div class="row" style="margin-bottom:16px"><span class="ro"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>Read only: nothing in these folders can change here</span><span class="sp"></span>
+          <div class="seg" id="fF"><button data-f="all" aria-pressed="true">All revisions</button><button data-f="latest" aria-pressed="false">Latest only</button><button data-f="missing" aria-pressed="false">Not found</button></div>
+          <select id="fType" class="btn sm"><option value="">All types</option></select></div>
+        <div class="sum" id="fSum"></div>
+        <div class="card flush"><div class="tbl"><table><thead><tr><th>Drawing</th><th>Revision</th><th>Type</th><th>Folder</th><th>Modified</th><th></th></tr></thead><tbody id="fBody"><tr><td colspan="6" class="empty">Add the folders to look in, read them once, then paste drawing numbers and click Find</td></tr></tbody></table></div>
+          <div class="actbar"><span class="cnt" id="fN">0 picked</span><span class="sp"></span><button class="btn sm" data-c="paths">Copy paths</button><button class="btn sm" data-c="folders">Copy folders</button><button class="btn sm" data-c="list">Copy list</button><button class="btn sm" data-c="csv">Save as CSV</button></div></div>
+        <p class="note">Nothing picked means every row. Paths start from each folder's full path; set it under the folder name so pasted paths open in Explorer. Save as CSV goes to your Downloads folder</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- SMART INBOX -->
+  <section class="view" id="v-inbox">
+    <div class="sum" id="iSum"></div>
+    <div class="col2">
+      <div class="card flush">
+        <div class="pathbar"><span class="lbl">Incoming</span><span class="p" id="iInP">None picked</span><button class="btn sm" id="iIn">Pick</button>
+          <span class="lbl" style="margin-left:8px">Filing folder</span><span class="p" id="iRootP">None picked</span><button class="btn sm" id="iRoot">Pick</button><span class="sp"></span><button class="btn sm" id="iRead">Look again</button></div>
+        <div class="tbl"><table><thead><tr><th>File</th><th>Drawing</th><th>Goes to</th><th>Name</th><th>Also</th></tr></thead><tbody id="iBody"><tr><td colspan="5" class="empty">Pick the Incoming folder with the loose files, and the filing folder they are sorted into</td></tr></tbody></table></div>
+        <div class="actbar"><span class="cnt" id="iN">0 picked</span><span class="sp"></span>
+          <div class="seg" id="iMode"><button data-m="copy" aria-pressed="true">Copy</button><button data-m="move" aria-pressed="false">Move</button></div>
+          <button class="btn sm" id="iSet">Choose place…</button><button class="btn sm ghost" id="iSkip">Skip</button><button class="btn sm ghost" id="iUndo" disabled>Undo last run</button><button class="btn sm pri" id="iGo">Check, then file</button></div>
+      </div>
+      <div class="stack">
+        <div class="card flush"><div class="ch"><b>How it decides</b></div>
+          <ol class="steps"><li>Next to its older revision, if one is already filed</li><li>Your rules, top to bottom</li><li>The register's tower and typology fill {TOWER} and {TYPO}</li><li>Otherwise red, for you to place</li></ol></div>
+        <div class="card flush"><div class="ch"><b>Rules</b><span class="sp"></span><button class="btn sm" id="iRules">Edit</button></div>
+          <ul class="flist" id="iRuleList"></ul></div>
+        <div class="card"><label class="row small"><input type="checkbox" id="iSup" checked> Old revisions to a Superseded folder</label>
+          <label class="row small" style="margin-top:8px"><input type="checkbox" id="iFix" checked> Fix names to match the register</label>
+          <p class="note">Rules and these two choices are shared with the toolbox's Smart Inbox. Each filed drawing is written to the diary, so it shows in its history</p></div>
+      </div>
+    </div>
   </section>
 
   <!-- LOGS -->
   <section class="view" id="v-logs">
-    <div class="logs"><div class="card"><h2>what I did</h2><ul class="timeline" id="logMine"></ul></div>
-      <div class="card"><h2>updates</h2><ul class="timeline" id="logUpd"></ul></div></div>
+    <div class="logs"><div class="card"><h2>What I did</h2><ul class="timeline" id="logMine"></ul></div>
+      <div class="card"><h2>Updates</h2><ul class="timeline" id="logUpd"></ul></div></div>
   </section>
 </main>
 
-<div class="scrim" id="scrim"><div class="dlg"><h2 id="dTitle">new task</h2><div id="dBody"></div><div class="row" style="justify-content:flex-end;margin-top:16px"><button class="btn" id="dNo">cancel</button><button class="btn pri" id="dYes">make task</button></div></div></div>
+<div class="scrim" id="scrim"><div class="dlg"><h2 id="dTitle">New task</h2><div id="dBody"></div><div class="row" style="justify-content:flex-end;margin-top:16px"><button class="btn" id="dNo">Cancel</button><button class="btn pri" id="dYes">Make task</button></div></div></div>
 <div class="toast" id="toast"></div>
-<div class="connect" id="connect" hidden><div class="card"><span class="orb big"></span><h2>Open your toolbox data folder</h2>
+<div class="connect" id="connect" hidden><div class="card"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 3h10l4 4v14H5z"/><path d="M15 3v4h4"/><path d="M5 16h14M12 16v5"/></svg><h2>Open your toolbox data folder</h2>
   <p class="muted">The core and the HTA toolbox share one set of files: the Drawing Register, Tasks, Transmittals and the Diary. Pick the <b>LewsToolbox-data</b> folder once (the one next to LewsToolbox.hta, or the one set in the toolbox's Settings). A change made here shows in the toolbox, and the other way round.</p>
-  <button class="btn pri" id="cGo">open the data folder</button><p class="muted small" id="cMsg"></p></div></div>
-<div class="working" id="working" hidden><div class="card"><b id="workText">Still working</b><div class="bar"><i id="workBar" style="width:0%"></i></div><span class="muted small" id="workSub"></span><button class="btn sm" id="workStop">stop</button></div></div>
-
+  <button class="btn pri" id="cGo">Open the data folder</button><p class="muted small" id="cMsg"></p></div></div>
+<div class="working" id="working" hidden><div class="card"><b id="workText">Still working</b><div class="bar"><i id="workBar" style="width:0%"></i></div><span class="muted small" id="workSub"></span><button class="btn sm" id="workStop" style="justify-self:start">Stop</button></div></div>
 <script>
   (function () {
     var ok = !!(window.Promise && window.Map && window.fetch !== undefined && "noModule" in document.createElement("script"));
@@ -371,7 +489,7 @@ button.proj:hover { border-color: var(--accent2); }
    (and only reads an output folder you pick for checking). Files are saved the toolbox's way:
    UTF-16 with a BOM, the previous copy kept as .backup. Every save reads the file fresh first,
    so a change the toolbox made a moment ago is never lost. */
-const VERSION = "2026.12.6";
+const VERSION = "2026.12.7";
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const pad = n => String(n).padStart(2, "0");
@@ -439,7 +557,7 @@ const work = { stop: false };
 function workStart(t) { work.stop = false; $("#workText").textContent = t; $("#workSub").textContent = ""; $("#workBar").style.width = "0%"; $("#working").hidden = false; }
 function workStep(i, n, s) { $("#workBar").style.width = (n ? i / n * 100 : 0) + "%"; if (s) $("#workSub").textContent = s; }
 function workEnd() { $("#working").hidden = true; }
-$("#workStop").onclick = () => { work.stop = true; $("#workSub").textContent = "stopping"; };
+$("#workStop").onclick = () => { work.stop = true; $("#workSub").textContent = "Stopping"; };
 
 /* ---------- dialog ---------- */
 let dlgDone = null;
@@ -676,7 +794,7 @@ function midpApply(P, list, file) {
 function blankProject(name) { return { name, setup: { sheet: "", num: "", title: "", prefix: "", towerPart: 0 }, rules: [{ find: "Unit Type {n} BR - Type {x} {y}", typo: "{n}BR{x}{y}" }, { find: "Unit Type {n} BR - Type {x}", typo: "{n}BR{x}" }], models: [], drawings: {}, history: [], last: null, changes: {} }; }
 
 async function newProject() {
-  const ok = await dialog("new project", '<div class="field"><span>project name (number and name)</span><input id="npName"></div><p class="muted small">It is added to the toolbox\'s Drawing Register too.</p>', "make project");
+  const ok = await dialog("New project", '<div class="field"><span>Project name (number and name)</span><input id="npName"></div><p class="muted small">It is added to the toolbox\'s Drawing Register too.</p>', "Make project");
   const name = ok && $("#npName") ? $("#npName").value.trim() : ""; if (!name) return false;
   const id = "p" + Date.now().toString(36);
   S.ix = await update("register.json", x => { x.projects = x.projects || []; x.projects.push({ id, name }); }, { projects: [], current: "" });
@@ -694,7 +812,7 @@ async function loadMidp() {
       if (/\.xlsx$/i.test(f.name)) {
         const x = await readXlsx(await f.arrayBuffer()); let sh = x.sheets[0];
         if (x.sheets.length > 1) {
-          const ok = await dialog("which sheet?", '<div class="field"><span>sheet</span><select id="mSheet">' + x.sheets.map((s, i) => '<option value="' + i + '"' + (S.P.setup && S.P.setup.sheet === s.name ? " selected" : "") + ">" + esc(s.name) + "</option>").join("") + "</select></div>", "read it");
+          const ok = await dialog("Which sheet?", '<div class="field"><span>Sheet</span><select id="mSheet">' + x.sheets.map((s, i) => '<option value="' + i + '"' + (S.P.setup && S.P.setup.sheet === s.name ? " selected" : "") + ">" + esc(s.name) + "</option>").join("") + "</select></div>", "Read it");
           if (!ok) return; sh = x.sheets[+$("#mSheet").value];
         }
         rows = await x.rows(sh);
@@ -722,7 +840,7 @@ async function showMidp(R, file) {
   }
   if (R.dup.length) h += '<p class="warn small">' + R.dup.length + " number(s) are in the MIDP twice; the first is used: " + esc(R.dup.slice(0, 5).join(", ")) + "</p>";
   h += '<p class="muted small">Saved in the toolbox\'s Drawing Register, so both see it. New drawings need a Tower / Typology there, as usual. Undo puts the register back.</p>';
-  if (!(await dialog("load new MIDP", h, "update the register"))) return;
+  if (!(await dialog("Load new MIDP", h, "update the register"))) return;
   let before = null;
   try {
     S.P = await update(regPath(S.pid), p => { before = structuredClone(p); delete before._core; for (const k of ["drawings", "history", "changes", "models"]) p[k] = p[k] || (k === "drawings" || k === "changes" ? {} : []); midpApply(p, R.list, file); }, blankProject(S.P.name));
@@ -735,7 +853,7 @@ async function showMidp(R, file) {
 let items = [], hubs = [], picks = {}, openHub = null, sel = null, anchor = -1;
 const cv = $("#cv"), cx = cv.getContext("2d"), DPR = Math.min(devicePixelRatio || 1, 2);
 let W = 0, H = 0, rotY = .5, rotX = -.25, drag = null, hoverHub = null, proj = [], hubProj = [], t0 = performance.now(), calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
-const ST_NAME = { todo: "not started", warn: "in progress", ok: "issued", bad: "overdue" };
+const ST_NAME = { todo: "Not started", warn: "In progress", ok: "Issued", bad: "Overdue" };
 function hash(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0) / 4294967295; }
 function groupKey(it, by) { if (by === "st") return ST_NAME[it.st]; if (by === "model") return it.isModel ? "models" : it.model || "(no model)"; return it[by] || "(not set)"; }
 function buildSphere() {
@@ -830,14 +948,14 @@ $("#mFind").addEventListener("change", () => { const v = splitNo($("#mFind").val
 function showHistory(it, keep) {
   sel = it; if (!keep) hideList();
   const side = $("#side"), d = it.d;
-  const tags = '<div class="tags"><span class="chip"><span class="dot ' + it.st + '"></span>' + ST_NAME[it.st] + "</span>" + (it.rev ? '<span class="chip">rev ' + esc(it.rev) + "</span>" : "") + (it.tower ? '<span class="chip">' + esc(it.tower) + "</span>" : "") + (it.typo ? '<span class="chip">' + esc(it.typo) + "</span>" : "") + (it.model ? '<span class="chip">model ' + esc(it.model) + "</span>" : "") + '<span class="chip">' + esc(it.cat) + "</span></div>";
+  const tags = '<div class="tags"><span class="chip"><span class="dot ' + it.st + '"></span>' + ST_NAME[it.st] + "</span>" + (it.rev ? rv(it.rev) : "") + (it.tower ? '<span class="chip">' + esc(it.tower) + "</span>" : "") + (it.typo ? '<span class="chip">' + esc(it.typo) + "</span>" : "") + (it.model ? '<span class="chip">model ' + esc(it.model) + "</span>" : "") + '<span class="chip">' + esc(it.cat) + "</span></div>";
   if (it.isModel) { side.innerHTML = '<div class="code mono">' + esc(it.num) + "</div><h2>" + esc(it.title) + "</h2>" + tags + '<p class="muted">Models are kept for the Tower / Typology / Model look-up, but have no history.</p>'; return; }
   const ev = historyOf(it.key);
   side.innerHTML = '<div class="code mono">' + esc(it.num) + "</div><h2>" + esc(it.title) + "</h2>" + tags +
-    '<div class="row" style="margin:12px 0 4px"><button class="btn sm pri" id="hNew">new task</button><button class="btn sm" id="hChk">check output</button><button class="btn sm" id="hCopy">copy number</button></div>' +
-    "<h3>history</h3>" + (ev.length ? '<ul class="timeline">' + ev.map((e, i) => '<li style="--ev:var(' + e.c + ");animation-delay:" + Math.min(i, 20) * 50 + 'ms"><span class="when">' + esc(e.at ? niceD(e.at) + (e.at.length > 10 ? e.at.slice(10) : "") : "") + "</span><b>" + e.t + '</b><span class="what">' + e.w + "</span></li>").join("") + "</ul>" : '<p class="muted">Nothing yet.</p>');
+    '<div class="row" style="margin:12px 0 4px"><button class="btn sm pri" id="hNew">New task</button><button class="btn sm" id="hChk">Check output</button><button class="btn sm" id="hCopy">Copy number</button></div>' +
+    "<h3>History</h3>" + (ev.length ? '<ul class="timeline">' + ev.map((e, i) => '<li style="--ev:var(' + e.c + ");animation-delay:" + Math.min(i, 20) * 50 + 'ms"><span class="when">' + esc(e.at ? niceD(e.at) + (e.at.length > 10 ? e.at.slice(10) : "") : "") + "</span><b>" + e.t + '</b><span class="what">' + e.w + "</span></li>").join("") + "</ul>" : '<p class="muted">Nothing yet.</p>');
   $("#hNew").onclick = () => newTask([it], it.num);
-  $("#hChk").onclick = () => { CK.against = "pick:" + it.key; go("check"); };
+  $("#hChk").onclick = () => { CK.against = "pick:" + it.key; fcTool("check"); go("check"); };
   $("#hCopy").onclick = () => navigator.clipboard.writeText(it.num).then(() => toast("Copied " + it.num));
 }
 addEventListener("resize", () => { size(); colours(); });
@@ -857,7 +975,7 @@ function renderBoard() {
         (t.due ? '<span class="chip' + (isLate(t) ? " bad" : "") + '">due ' + niceD(t.due).slice(0, 6) + (isLate(t) ? ", late" : "") + "</span>" : "") + (n ? '<span class="chip">' + dn + "/" + n + " items</span>" : "") +
         (par ? '<span class="chip">&#8627; ' + esc(par.code) + "</span>" : "") + (kids.length ? '<span class="chip">' + kids.length + " subtask" + (kids.length > 1 ? "s" : "") + "</span>" : "") + ((t.after || []).length ? '<span class="chip">waits for ' + t.after.length + "</span>" : "") +
         "</div>" + (n ? '<div class="bar"><i style="width:' + Math.round(dn / n * 100) + '%"></i></div>' : "") + "</div>";
-    }).join("") + '<div class="drop-hint">drop here</div></div>';
+    }).join("") + '<div class="drop-hint">Drop here</div></div>';
   }).join("");
 }
 let dragId = null;
@@ -879,9 +997,9 @@ async function setStatus(id, to, quiet) {
 /* ---------- new task from drawings picked in Memory (or empty) ---------- */
 async function newTask(its, name) {
   its = (its || []).filter(i => !i.isModel);
-  const ok = await dialog("new task", '<div class="field"><span>task</span><input id="ntT" value="' + esc(name || "") + '"></div><div class="grid2"><div class="field"><span>due</span><input type="date" id="ntD"></div><div class="field"><span>who</span><input id="ntW" placeholder="me"></div></div>' +
+  const ok = await dialog("New task", '<div class="field"><span>Task</span><input id="ntT" value="' + esc(name || "") + '"></div><div class="grid2"><div class="field"><span>Due</span><input type="date" id="ntD"></div><div class="field"><span>Who</span><input id="ntW" placeholder="me"></div></div>' +
     (its.length ? '<p class="muted small">' + its.length + " drawing" + (its.length > 1 ? "s" : "") + " become the task's items: " + esc(its.slice(0, 4).map(i => i.num).join(", ")) + (its.length > 4 ? " and " + (its.length - 4) + " more" : "") + ".</p>" : '<p class="muted small">No drawings: add items later, here or in the toolbox.</p>') +
-    '<p class="muted small">Saved in the toolbox\'s Tasks too.</p>', "make task");
+    '<p class="muted small">Saved in the toolbox\'s Tasks too.</p>', "Make task");
   if (!ok) return; const title = $("#ntT").value.trim() || name || "New task", due = $("#ntD").value, who = $("#ntW").value.trim();
   let made = null;
   try {
@@ -907,10 +1025,10 @@ const weightOf = (W, k) => W.w[k] != null ? +W.w[k] : sugW(k);
 function hoursOf(t, s) { if (s.hrs != null && !isNaN(+s.hrs)) return +s.hrs; const W = wtOf(t); return t.plan && t.plan.wt ? W.base * weightOf(W, typoOf(s)) : sizeM(); }
 const daysOn = t => (t.plan && Array.isArray(t.plan.days) && t.plan.days.length === 7) ? t.plan.days : [0, 1, 1, 1, 1, 1, 0];
 function workDays(t, from, n) { const out = [], on = daysOn(t), d = D8(from); let k = 0; while (out.length < n && k++ < 400) { if (on[d.getDay()]) out.push(iso(d)); d.setDate(d.getDate() + 1); } return out; }
-const shortNo = n => { const p = String(n || "").split("-"); return p.length > 2 ? "\u2026" + p.slice(-2).join("-") : String(n || ""); };
+const shortNo = n => { const p = splitNo(n).base.split("-"); return p.length > 2 ? p[p.length - 1] : String(n || ""); };
 const fmtH = h => (Math.round(h * 4) / 4).toString().replace(/\.25$/, "¼").replace(/\.5$/, "½").replace(/\.75$/, "¾") + "h";
 function renderPlan() {
-  const L = planTasks(); if (!L.length) { $("#plTask").innerHTML = "<option>no open task with items</option>"; $("#plList").innerHTML = ""; $("#plDays").innerHTML = '<p class="muted">Make a task from drawings in Memory first.</p>'; $("#plFinish").innerHTML = ""; $("#wts").innerHTML = ""; return; }
+  const L = planTasks(); if (!L.length) { $("#plTask").innerHTML = "<option>No open task with items</option>"; $("#plList").innerHTML = ""; $("#plDays").innerHTML = '<p class="muted">Make a task from drawings in Memory first.</p>'; $("#plFinish").innerHTML = ""; $("#wts").innerHTML = ""; return; }
   if (!L.some(t => t.id === PL.id)) PL.id = (L.find(t => t.plan) || L[0]).id;
   const t = byId(PL.id), subs = t.subs || [], start = (t.plan && t.plan.start) || today(), hpd = (t.plan && +t.plan.hpd) || 6, W = wtOf(t);
   $("#plTask").innerHTML = L.map(x => '<option value="' + esc(x.id) + '"' + (x.id === t.id ? " selected" : "") + ">" + esc(x.code + "  " + x.title) + "</option>").join("");
@@ -926,12 +1044,12 @@ function renderPlan() {
   $("#plDays").innerHTML = days.map((k, di) => {
     const its = subs.map((s, i) => ({ s, i })).filter(o => o.s.plan === k && !o.s.listGone), h = its.filter(o => o.s.status !== "Done").reduce((a, o) => a + hoursOf(t, o.s), 0), over = h > hpd;
     return '<div class="pday' + (k === due ? " due" : "") + (due && k > due ? " past-due" : "") + '" data-day="' + k + '" style="animation-delay:' + Math.min(di, 15) * 25 + 'ms"><div class="pd-h"><b>' + niceDs(D8(k)) + "</b>" + (k === due ? '<span class="chip warn">due</span>' : "") + '<span class="' + (over ? "bad" : "muted") + ' small">' + fmtH(h) + " / " + fmtH(hpd) + '</span></div><div class="hb"><i style="width:' + Math.min(100, h / hpd * 100) + "%;background:var(" + (over ? "--bad" : "--accent2") + ')"></i></div>' +
-      its.map(o => '<div class="pc' + (PL.pick[o.i] ? " pick" : "") + (o.s.status === "Done" ? " is-done" : "") + '" draggable="' + (o.s.status !== "Done") + '" data-i="' + o.i + '" title="' + esc(o.s.title || "") + '"><span class="mono">' + esc(shortNo(o.s.dwg || o.s.code)) + "</span> " + typoOf(o.s) + " <b>" + (o.s.status === "Done" ? "&#10003;" : fmtH(hoursOf(t, o.s))) + "</b></div>").join("") + "</div>";
+      its.map(o => '<div class="pc' + (PL.pick[o.i] ? " pick" : "") + (o.s.status === "Done" ? " is-done" : "") + '" draggable="' + (o.s.status !== "Done") + '" data-i="' + o.i + '" title="' + esc(o.s.title || "") + '"><span class="mono">' + esc(shortNo(o.s.dwg || o.s.code)) + "</span><span class=\"ty\">" + typoOf(o.s) + "</span><b>" + (o.s.status === "Done" ? "&#10003;" : fmtH(hoursOf(t, o.s))) + "</b></div>").join("") + "</div>";
   }).join("");
   // finish date: the last planned day, or an estimate from the hours left
   const total = open.reduce((a, o) => a + hoursOf(t, o.s), 0), need = Math.max(1, Math.ceil(total / hpd - 1e-9));
   const end = noDay.length ? workDays(t, start, need)[need - 1] : open.reduce((m, o) => o.s.plan > m ? o.s.plan : m, "");
-  if (!open.length) { $("#plFinish").innerHTML = '<b class="ok">all items done</b>'; return; }
+  if (!open.length) { $("#plFinish").innerHTML = '<b class="ok">All items done</b>'; return; }
   const late = due && end > due, wd = due ? workDays(t, start, 400).filter(x => x <= due).length : 0, gap = due ? Math.round((D8(due) - D8(end)) / 864e5) : 0;
   $("#plFinish").innerHTML = '<span class="muted small">' + (noDay.length ? "estimate" : "planned") + ", " + fmtH(total) + ' left</span><b class="' + (late ? "bad" : "ok") + '">finishes ' + niceDs(D8(end)) + '</b><span class="small ' + (late ? "bad" : "muted") + '">' + (!due ? "no due date" : late ? -gap + " day" + (gap < -1 ? "s" : "") + " after the due date" + (wd ? ", needs " + fmtH(total / wd) + " a day" : "") : gap ? gap + " day" + (gap > 1 ? "s" : "") + " before the due date" : "on the due date") + "</span>";
 }
@@ -1020,13 +1138,13 @@ async function linkTasks(a, b) {
     renderMap(); toast(B.code + (kind === "from" ? " came up while doing " : " waits for ") + A.code + ". Click the line to change or remove it."); } catch (e) { toast(e.message); }
 }
 $("#mapSvg").addEventListener("click", async e => { const p = e.target.closest("[data-k]"); if (!p) return; const a = p.dataset.a, b = p.dataset.b, k = p.dataset.k, A = byId(a), B = byId(b);
-  const ok = await dialog(B.code + " and " + A.code, '<div class="field"><span>how they are linked</span><select id="lkK"><option value="from"' + (k === "from" ? " selected" : "") + ">" + esc(B.code) + " came up while doing " + esc(A.code) + '</option><option value="after"' + (k === "after" ? " selected" : "") + ">" + esc(A.code) + " must finish first</option><option value=\"none\">no link</option></select></div>", "save");
+  const ok = await dialog(B.code + " and " + A.code, '<div class="field"><span>How they are linked</span><select id="lkK"><option value="from"' + (k === "from" ? " selected" : "") + ">" + esc(B.code) + " came up while doing " + esc(A.code) + '</option><option value="after"' + (k === "after" ? " selected" : "") + ">" + esc(A.code) + " must finish first</option><option value=\"none\">No link</option></select></div>", "Save");
   if (!ok) return; const v = $("#lkK").value; if (v === k) return; const before = { from: B.from || "", after: (B.after || []).slice() };
   try { await changeTask(b, t => { if (k === "from") t.from = ""; else t.after = (t.after || []).filter(x => x !== a); if (v === "from") t.from = a; if (v === "after") { t.after = t.after || []; t.after.push(a); } taskEvent(t, v === "none" ? "Link to " + A.code + " removed" : "Link to " + A.code + ": " + (v === "from" ? "came up while doing" : "finish first")); });
     undoable("link change", () => changeTask(b, t => { t.from = before.from; t.after = before.after; })); renderMap(); } catch (er) { toast(er.message); } });
 $("#mapAdd").onclick = async () => {
   const P0 = mapPick && byId(mapPick); if (!P0) { toast("Click a task in the map first, then add its subtask."); return; }
-  const ok = await dialog("subtask of " + P0.code, '<div class="field"><span>what came up</span><input id="sbT"></div><div class="field"><span>due</span><input type="date" id="sbD"></div>', "add subtask"); if (!ok) return;
+  const ok = await dialog("Subtask of " + P0.code, '<div class="field"><span>What came up</span><input id="sbT"></div><div class="field"><span>Due</span><input type="date" id="sbD"></div>', "Add subtask"); if (!ok) return;
   const title = $("#sbT").value.trim(); if (!title) return; let made;
   try { S.TR = await update("tracker.json", d => { const t = blankTask(); t.code = nextCode(d); t.title = title; t.due = $("#sbD").value; t.from = P0.id; t.project = P0.project || ""; taskEvent(t, "Created: came up while doing " + P0.code); d.tasks.push(t); made = t;
       const p = (d.nodePos || {})[P0.id] || [NP[P0.id].x, NP[P0.id].y]; let y = p[1]; const taken = Object.values(NP); while (taken.some(q => Math.abs(q.x - (p[0] + 320)) < 230 && Math.abs(q.y - y) < 110)) y += 115; d.nodePos = d.nodePos || {}; d.nodePos[t.id] = [p[0] + 320, y]; });
@@ -1045,7 +1163,7 @@ function renderDele() {
   const n = Object.keys(DGL.pick).length; $("#dgN").textContent = n ? n + " task" + (n > 1 ? "s" : "") + " to hand out" : "pick tasks on the left";
   $("#dgPeople").innerHTML = people().map(p => '<option value="' + esc(p) + '">').join("");
   const load = {}; tasks().filter(t => t.status !== "Done" && t.waitingOn).forEach(t => { load[t.waitingOn] = (load[t.waitingOn] || 0) + (t.subs || []).filter(s => s.status !== "Done").reduce((a, s) => a + hoursOf(t, s), 0); });
-  const P = Object.keys(load).sort(); $("#team").innerHTML = P.length ? "<h3>with each person now</h3>" + P.map(p => { const h = load[p], c = h > 30 ? "--bad" : h > 24 ? "--warn" : "--ok"; return '<div class="tm"><span>' + esc(p) + '</span><div class="hb"><i style="width:' + Math.min(100, h / 30 * 100) + "%;background:var(" + c + ')"></i></div><span class="small muted">' + fmtH(h) + "</span></div>"; }).join("") : "";
+  const P = Object.keys(load).sort(); $("#team").innerHTML = P.length ? "<h3>With each person now</h3>" + P.map(p => { const h = load[p], c = h > 30 ? "--bad" : h > 24 ? "--warn" : "--ok"; return '<div class="tm"><span>' + esc(p) + '</span><div class="hb"><i style="width:' + Math.min(100, h / 30 * 100) + "%;background:var(" + c + ')"></i></div><span class="small muted">' + fmtH(h) + "</span></div>"; }).join("") : "";
 }
 $("#dgBody").onclick = e => { const tr = e.target.closest("tr[data-i]"); if (!tr) return; const i = +tr.dataset.i, id = DGL.list[i].id;
   if (e.shiftKey && DGL.anchor >= 0) { for (let k = Math.min(DGL.anchor, i); k <= Math.max(DGL.anchor, i); k++) DGL.pick[DGL.list[k].id] = 1; } else if (e.ctrlKey || e.metaKey) { DGL.pick[id] ? delete DGL.pick[id] : DGL.pick[id] = 1; DGL.anchor = i; } else { DGL.pick = {}; DGL.pick[id] = 1; DGL.anchor = i; } dgPickUI(); };
@@ -1060,71 +1178,562 @@ $("#dgGo").onclick = async () => { const ids = Object.keys(DGL.pick), who = $("#
 function tkTab(k) { kvSet("tk", k); $$("#tkTabs button").forEach(b => b.setAttribute("aria-pressed", b.dataset.k === k)); ["board", "plan", "map", "dele"].forEach(x => { const el = $("#tk-" + x); el.hidden = x !== k; if (x === k) { el.classList.remove("in"); void el.offsetWidth; el.classList.add("in"); } }); renderTask(); }
 function renderTask() { const k = ($$("#tkTabs button").find(b => b.getAttribute("aria-pressed") === "true") || {}).dataset?.k || "board"; if (k === "board") renderBoard(); if (k === "plan") renderPlan(); if (k === "map") renderMap(); if (k === "dele") renderDele(); }
 $("#tkTabs").onclick = e => { const b = e.target.closest("button"); if (b) tkTab(b.dataset.k); };
-/* ---------- Checking: an output folder against a task, a MIDP section or a picked drawing (read only) ---------- */
-const CK = { dir: null, against: "", rows: [], tab: "all" };
+/* ---------- files on disk: read a folder, and safe copy / move / rename ----------
+   Rules (same as the toolbox): check first, then Run. Never overwrite: a file that is already
+   there is skipped, and no "(2)" copies are made. Every run is written down, so Undo can put it back.
+   Undo only removes a copy the core made itself, and only if it has not changed since. */
+async function canUse(h, mode) { const o = { mode }; if (await h.queryPermission(o) === "granted") return true; return (await h.requestPermission(o)) === "granted"; }
+async function pickDir(id, mode) { try { return await showDirectoryPicker({ id, mode }); } catch { return null; } }
+const SKIP_FILE = /^~\$|^thumbs\.db$|^desktop\.ini$|\.tmp$|\.bak$|\.\d{4}\.rvt$|\.dwl2?$/i;
+const SUP_DIR = /^(_?superseded|ss|archive|old|_replaced|backups?|_core)$/i;
+/* every file under a folder: { name, path, h (file), dir (its folder), dirPath, depth } */
+async function walk(root, opt = {}) {
+  const out = [], sub = opt.sub !== false, max = opt.max || 60000, skipSup = opt.skipSup !== false;
+  async function go(dir, path, depth) {
+    for await (const [name, h] of dir.entries()) {
+      if (work.stop || out.length >= max) return;
+      if (h.kind === "file") { if (!SKIP_FILE.test(name)) { out.push({ name, path: path + name, h, dir, dirPath: path.replace(/\\$/, ""), depth, sup: /(^|\\)_?superseded\\/i.test(path) }); if (out.length % 250 === 0) workStep(0, 0, out.length + " files read"); } }
+      else if (sub && depth < 12 && !(skipSup && SUP_DIR.test(name))) await go(h, path + name + "\\", depth + 1);
+    }
+  }
+  await go(root, "", 0); return out;
+}
+/* a file name, the toolbox's way: number (revision taken off), revision, type */
+function parseName(name) {
+  const k = name.lastIndexOf("."), stem = k > 0 ? name.slice(0, k) : name, ext = k > 0 ? name.slice(k + 1).toLowerCase() : "";
+  const clean = stem.replace(/^copy of\s+/i, "").replace(/\s*\(\d+\)$/, "").replace(/\s*-\s*copy$/i, "").trim();
+  const first = clean.split(/\s+/)[0].replace(/[_.]/g, "-"), s = splitNo(first);
+  let rev = s.rev; if (!rev) { const m = /[-_ ]([A-Z]{1,2}\d{1,3})$/i.exec(clean); if (m && isDocNo(first)) rev = m[1].toUpperCase(); }
+  return { stem, ext, key: isDocNo(first) ? s.key : "", rev, clean };
+}
+/* the name it should have: the register's number, a dash, the revision; same type */
+function goodName(f, regNum) {
+  const p = parseName(f.name); if (!p.key || !regNum) return "";
+  let rev = p.rev; const want = /^([A-Z]{1,2})(\d+)$/.exec(rev || ""), reg = S.P && S.P.drawings[p.key], rr = reg && /^([A-Z]{1,2})(\d+)$/.exec(reg.rev || "");
+  if (want && rr && rr[2].length > want[2].length) rev = want[1] + want[2].padStart(rr[2].length, "0");
+  const nm = regNum + (rev ? "-" + rev : "") + (p.ext ? "." + p.ext : "");
+  return nm === f.name ? "" : nm;
+}
+async function exists(dir, name) { try { await dir.getFileHandle(name); return true; } catch { return false; } }
+async function subDir(dir, rel, create) { let d = dir; for (const p of String(rel || "").split(/[\\/]+/).filter(Boolean)) { try { d = await d.getDirectoryHandle(p, { create }); } catch { return null; } } return d; }
+async function copyInto(fh, dir, name) { const f = await fh.getFile(), nh = await dir.getFileHandle(name, { create: true }), w = await nh.createWritable(); await w.write(f); await w.close(); const g = await nh.getFile(); return { size: g.size, mod: g.lastModified }; }
+/* move: the browser's own move when it has one, else copy then remove the original once the copy matches */
+async function moveInto(fh, fromDir, dir, name) {
+  if (typeof fh.move === "function") { try { await fh.move(dir, name); return; } catch (e) { if (await exists(dir, name)) throw e; } }
+  const f = await fh.getFile(), c = await copyInto(fh, dir, name);
+  if (c.size !== f.size) throw new Error("the copy did not match, so the original was kept");
+  await fromDir.removeEntry(fh.name);
+}
+
+/* ---------- one run: a list of steps, shown first, then done, then undoable ----------
+   step: { op: "copy" | "move", f (file from walk, or {h, dir, name}), to (folder handle), toRel (text), name, why } */
+const RUN = { last: {} };
+function stepRow(s) {
+  return "<tr><td class=\"mono\">" + esc(s.f.path || s.f.name) + '</td><td class="muted">' + (s.op === "copy" ? "copy to" : s.toSame ? "rename to" : "move to") + '</td><td class="mono">' + esc((s.toSame ? "" : (s.toRel ? s.toRel + "\\" : "")) + s.name) + "</td><td>" + (s.skip ? '<span class="st warn">' + esc(s.skip) + "</span>" : '<span class="st ok">ready</span>') + "</td></tr>";
+}
+/* look first: mark steps that can't run (already there, the same target twice) */
+async function preflight(steps) {
+  const seen = new Set();
+  for (const s of steps) {
+    s.skip = "";
+    if (!s.to && s.toMake) { const d = await subDir(s.toMake[0], s.toMake[1], false); if (!d) { const k = (s.toRel || "") + "\\" + s.name.toLowerCase(); if (seen.has(k)) s.skip = "twice in this run"; seen.add(k); continue; } s.to = d; }
+    if (!s.to) { s.skip = "no folder"; continue; }
+    const key = (s.toRel || "") + "\\" + s.name.toLowerCase();
+    if (seen.has(key)) { s.skip = "twice in this run"; continue; }
+    if (await exists(s.to, s.name)) { s.skip = "already there, kept"; continue; }
+    seen.add(key);
+  }
+  return steps;
+}
+/* show the list, run it if OK, remember it for Undo. tag = "fc" or "inbox" */
+async function runSteps(tag, title, steps, note) {
+  await preflight(steps);
+  const go = steps.filter(s => !s.skip);
+  if (!steps.length) { toast("Nothing to do"); return null; }
+  const ok = await dialog(title, '<p class="muted small">' + esc(note || "") + " Nothing is overwritten.</p>" +
+    '<div class="tbl" style="max-height:50vh"><table><thead><tr><th>File</th><th></th><th>To</th><th>Check</th></tr></thead><tbody>' + steps.slice(0, 400).map(stepRow).join("") + "</tbody></table></div>" +
+    (steps.length > 400 ? '<p class="muted small">and ' + (steps.length - 400) + " more</p>" : ""), go.length ? "Run " + go.length : "", go.length ? "Cancel" : "Close");
+  if (!ok || !go.length) return null;
+  workStart(title); const done = [], errs = [];
+  try {
+    for (let i = 0; i < go.length; i++) {
+      if (work.stop) break; const s = go[i]; workStep(i, go.length, s.name);
+      try {
+        if (!s.to && s.toMake) s.to = await subDir(s.toMake[0], s.toMake[1], true);
+        if (!s.to) throw new Error("couldn't make the folder");
+        if (await exists(s.to, s.name)) throw new Error("already there");
+        if (s.op === "copy") { const c = await copyInto(s.f.h, s.to, s.name); done.push({ op: "copy", to: s.to, name: s.name, size: c.size, mod: c.mod, s }); }
+        else { const fromName = s.f.h.name; await moveInto(s.f.h, s.f.dir, s.to, s.name); done.push({ op: "move", to: s.to, name: s.name, from: s.f.dir, fromName, s }); }
+      } catch (e) { errs.push(s.f.name + ": " + (e.message || e)); }
+    }
+  } finally { workEnd(); }
+  RUN.last[tag] = { title, done, at: stamp() };
+  if (errs.length) await dialog("Some files were not done", '<ul class="small">' + errs.slice(0, 30).map(x => "<li>" + esc(x) + "</li>").join("") + "</ul>", "OK", "");
+  return done;
+}
+/* Undo the last run of one tool: moves go back; copies the core made are removed if they have not changed */
+async function undoRun(tag) {
+  const L = RUN.last[tag]; if (!L || !L.done.length) { toast("Nothing to undo"); return false; }
+  if (!(await dialog("Undo the last run?", "<p>" + esc(L.title) + ", " + L.done.length + " file" + (L.done.length === 1 ? "" : "s") + " at " + esc(L.at) + ".</p><p class=\"muted small\">Moved and renamed files go back. Copies made by that run are removed, but only if they have not changed since.</p>", "Undo", "Cancel"))) return false;
+  let back = 0, kept = 0;
+  for (const d of [...L.done].reverse()) {
+    try {
+      const h = await d.to.getFileHandle(d.name);
+      if (d.op === "copy") { const f = await h.getFile(); if (f.size === d.size && f.lastModified === d.mod) { await d.to.removeEntry(d.name); back++; } else kept++; }
+      else { if (await exists(d.from, d.fromName)) { kept++; continue; } await moveInto(h, d.to, d.from, d.fromName); back++; }
+    } catch { kept++; }
+  }
+  RUN.last[tag] = null; toast(back + " put back" + (kept ? ", " + kept + " left as they are (changed or missing)" : ""));
+  return true;
+}
+/* a text file for the user, through the browser's normal download (goes to Downloads) */
+function download(name, text) { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["﻿" + text], { type: "text/csv" })); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500); }
+const csvCell = v => /[",\n]/.test(String(v)) ? '"' + String(v).replace(/"/g, '""') + '"' : String(v);
+/* picking rows like My sets: click, Ctrl, Shift; Ctrl+A and Esc are in main.js. Only a class changes: still view */
+function rowPicker(tbody, onChange) {
+  let last = -1;
+  tbody.addEventListener("click", e => {
+    const tr = e.target.closest("tr[data-i]"); if (!tr || e.target.closest("button,input,select,a")) return;
+    const rows = [...tbody.querySelectorAll("tr[data-i]")], i = rows.indexOf(tr);
+    if (e.shiftKey && last >= 0) { const a = Math.min(i, last), b = Math.max(i, last); rows.forEach((r, k) => r.classList.toggle("pick", k >= a && k <= b)); }
+    else if (e.ctrlKey || e.metaKey) { tr.classList.toggle("pick"); last = i; }
+    else { const only = tr.classList.contains("pick") && tbody.querySelectorAll("tr.pick").length === 1; rows.forEach(r => r.classList.remove("pick")); if (!only) tr.classList.add("pick"); last = i; }
+    onChange();
+  });
+  return { all() { tbody.querySelectorAll("tr[data-i]").forEach(r => r.classList.add("pick")); onChange(); }, none() { tbody.querySelectorAll("tr.pick").forEach(r => r.classList.remove("pick")); onChange(); }, picked: () => [...tbody.querySelectorAll("tr.pick")].map(r => +r.dataset.i) };
+}
+const rv = (r, cls) => r ? '<span class="rv' + (cls ? " " + cls : "") + '"><b>' + esc(r) + "</b></span>" : '<span class="rv none"><b>—</b></span>';
+const fmtMod = t => { const d = new Date(t); return d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "2-digit" }) + " " + pad(d.getHours()) + ":" + pad(d.getMinutes()); };
+/* ---------- Folder Check: check an output folder, then fix it ----------
+   Tools: against a list (task / MIDP section / one drawing), contents, compare two folders,
+   names, superseded, sort & copy, review (what you accepted). Checking only reads. */
+const CK = { dir: null, dirB: null, against: "", tool: "check", rows: [], f: "all", files: null, filesFor: null, acc: {} };
+const FC_TOOLS = {
+  check: { run: "Check", cols: ["Drawing", "Title", "Register", "Found", "Types", "Result", "Fix"] },
+  contents: { run: "Read", cols: ["Drawing", "Title", "Revisions", "Files", "Types", "Folders"] },
+  compare: { run: "Compare", cols: ["Drawing", "Title", "First folder", "Second folder", "Result"] },
+  names: { run: "Look", cols: ["File", "Drawing", "Problem", "New name"] },
+  super: { run: "Look", cols: ["Drawing", "Title", "Stays", "Old revisions", "Folder"] },
+  sort: { run: "List", cols: ["File", "Drawing", "Revision", "Goes in"] },
+  review: { run: "Show", cols: ["What", "Result", "Accepted"] }
+};
 function ckOptions() {
   const o = [], L = tasks().filter(t => count(t)), secs = [...new Set(drawings().filter(d => !d.isModel).map(d => d.cat))];
   L.forEach(t => o.push(["task:" + t.id, "Task " + t.code + ": " + t.title + " (" + count(t) + ")"]));
   secs.forEach(s => o.push(["cat:" + s, "MIDP: " + s]));
   if (CK.against.startsWith("pick:")) { const d = S.P && S.P.drawings[CK.against.slice(5)]; if (d) o.unshift([CK.against, "Drawing " + (d.num || "")]); }
   if (!o.some(x => x[0] === CK.against)) CK.against = (o[0] || [""])[0];
-  $("#ckAgainst").innerHTML = o.map(x => '<option value="' + esc(x[0]) + '"' + (x[0] === CK.against ? " selected" : "") + ">" + esc(x[1]) + "</option>").join("") || "<option>nothing to check against yet</option>";
+  $("#fcAgainst").innerHTML = o.map(x => '<option value="' + esc(x[0]) + '"' + (x[0] === CK.against ? " selected" : "") + ">" + esc(x[1]) + "</option>").join("") || "<option>Nothing to check against yet</option>";
 }
 function needList() {
   const a = CK.against, D = S.P ? S.P.drawings : {};
-  if (a.startsWith("task:")) { const t = byId(a.slice(5)); return t ? (t.subs || []).filter(s => !s.listGone).map(s => { const k = subKey(s), d = D[k]; return { key: k || (s.dwg || s.title), num: (d && d.num) || s.dwg || s.title, title: d ? d.title : s.title, rev: d ? d.rev : "" }; }) : []; }
-  if (a.startsWith("cat:")) return drawings().filter(d => !d.isModel && d.cat === a.slice(4)).map(d => ({ key: d.key, num: d.num, title: d.title, rev: d.rev }));
-  if (a.startsWith("pick:")) { const d = D[a.slice(5)]; return d ? [{ key: a.slice(5), num: d.num, title: d.title, rev: d.rev }] : []; }
+  if (a.startsWith("task:")) { const t = byId(a.slice(5)); return t ? (t.subs || []).filter(s => !s.listGone).map(s => { const k = subKey(s), d = D[k]; return { key: k || (s.dwg || s.title), num: (d && d.num) || s.dwg || s.title, title: d ? d.title : s.title, rev: d ? d.rev : "", cat: d ? d.cat : "", tower: d ? d.tower : "" }; }) : []; }
+  if (a.startsWith("cat:")) return drawings().filter(d => !d.isModel && d.cat === a.slice(4)).map(d => ({ key: d.key, num: d.num, title: d.title, rev: d.rev, cat: d.cat, tower: d.tower }));
+  if (a.startsWith("pick:")) { const d = D[a.slice(5)]; return d ? [{ key: a.slice(5), num: d.num, title: d.title, rev: d.rev, cat: d.cat, tower: d.tower }] : []; }
   return [];
 }
-$("#ckPick").onclick = async () => { try { CK.dir = await showDirectoryPicker({ id: "ltout", mode: "read" }); $("#ckPath").textContent = CK.dir.name; } catch { } };
-$("#ckAgainst").onchange = () => { CK.against = $("#ckAgainst").value; };
-async function listFiles(dir, sub, path = "", out = []) {
-  for await (const [name, h] of dir.entries()) {
-    if (work.stop) break;
-    if (h.kind === "file") { if (!/^~\$|\.tmp$|\.bak$|\.\d{4}\.rvt$/i.test(name)) out.push({ name, path: path + name }); if (out.length % 200 === 0) workStep(0, 0, out.length + " files read"); }
-    else if (sub && !/^(_superseded|superseded|_replaced|backups?)$/i.test(name)) await listFiles(h, sub, path + name + "\\", out);
+const reg = k => (S.P && S.P.drawings[k]) || null;
+async function readFolder(dir, force) {
+  if (!force && CK.filesFor === dir && CK.files) return CK.files;
+  if (!(await canUse(dir, "read"))) throw new Error("Not allowed to read " + dir.name);
+  workStart("Reading " + dir.name); try { CK.files = (await walk(dir, { sub: $("#fcSubs").checked, skipSup: CK.tool !== "super" })).map(f => Object.assign(f, parseName(f.name))); CK.filesFor = dir; } finally { workEnd(); }
+  return CK.files;
+}
+function byKeyOf(files) { const m = {}; for (const f of files) if (f.key) (m[f.key] = m[f.key] || []).push(f); return m; }
+const revsOf = L => [...new Set(L.map(f => f.rev).filter(Boolean))].sort(revCmp);
+const typesOf = L => [...new Set(L.map(f => f.ext.toUpperCase()).filter(Boolean))].sort();
+
+/* each tool makes rows: { cls: ok|warn|bad|extra|info, cells: [html], files: [f], fix: text, key } */
+const TOOLS_RUN = {
+  async check(files) {
+    const need = needList(); if (!need.length) throw new Error("Nothing to check against: pick a task or a MIDP section");
+    const bk = byKeyOf(files.filter(f => !f.sup)), used = new Set(), rows = [];
+    for (const n of need) {
+      const k = String(n.key).toUpperCase(), hits = bk[k] || []; hits.forEach(f => used.add(f));
+      const revs = revsOf(hits), top = revs[revs.length - 1] || "", types = typesOf(hits);
+      let res = "Found", cls = "ok", fix = "", ren = [];
+      for (const f of hits) { const g = goodName(f, n.num); if (g) ren.push({ f, name: g }); }
+      if (!hits.length) { res = "Missing"; cls = "bad"; fix = "Not in the folder"; }
+      else if (n.rev && top && revCmp(top, n.rev) < 0) { res = "Older revision"; cls = "bad"; fix = "Register has " + n.rev; }
+      else if (n.rev && !top) { res = "No revision in the name"; cls = "warn"; fix = ren.length ? "Rename" : "Check the name"; }
+      else if (revs.length > 1) { res = "More than one revision"; cls = "warn"; fix = "Old ones to _Superseded"; }
+      else if (!types.includes("PDF")) { res = "No PDF"; cls = "warn"; fix = "Print the PDF"; }
+      else if (ren.length) { res = "Name differs"; cls = "warn"; fix = "Rename"; }
+      rows.push({ key: "c|" + k + "|" + res, cls, files: hits, ren, top, sec: n.cat, cells: ['<span class="mono">' + esc(n.num) + "</span>", esc(n.title), rv(n.rev), hits.length ? revs.map(r => rv(r, r === top ? "" : "old")).join(" ") + ' <span class="muted small">' + hits.length + " file" + (hits.length > 1 ? "s" : "") + "</span>" : '<span class="muted">—</span>', types.map(t => '<span class="chip">' + t + "</span>").join(" "), '<span class="st ' + cls + '">' + res + "</span>", '<span class="muted">' + esc(fix) + "</span>"] });
+    }
+    for (const f of files) if (!used.has(f) && !f.sup) rows.push({ key: "x|" + f.path, cls: "extra", files: [f], sec: "Not on the list", cells: ['<span class="muted">—</span>', '<span class="mono">' + esc(f.path) + "</span>", "", f.rev ? rv(f.rev) : "", '<span class="chip">' + esc(f.ext.toUpperCase()) + "</span>", '<span class="st todo">Not on the list</span>', '<span class="muted">Move out or accept</span>'] });
+    return rows;
+  },
+  async contents(files) {
+    const bk = byKeyOf(files), rows = [], none = files.filter(f => !f.key);
+    for (const k of Object.keys(bk).sort()) {
+      const L = bk[k], r = reg(k), revs = revsOf(L), top = revs[revs.length - 1], dirs = [...new Set(L.map(f => f.dirPath || "(top)"))];
+      rows.push({ key: "n|" + k, cls: r ? "ok" : "warn", files: L, sec: r ? r.cat || "On the register" : "Not on the register", cells: ['<span class="mono">' + esc(r ? r.num : L[0].clean) + "</span>", esc(r ? r.title : ""), revs.map(x => rv(x, x === top ? "" : "old")).join(" "), '<span class="num">' + L.length + "</span>", typesOf(L).map(t => '<span class="chip">' + t + "</span>").join(" "), '<span class="mono muted">' + esc(dirs.slice(0, 2).join(", ")) + (dirs.length > 2 ? " +" + (dirs.length - 2) : "") + "</span>"] });
+    }
+    for (const f of none) rows.push({ key: "o|" + f.path, cls: "extra", files: [f], sec: "No drawing number", cells: ['<span class="muted">—</span>', '<span class="mono">' + esc(f.name) + "</span>", "", "1", '<span class="chip">' + esc(f.ext.toUpperCase()) + "</span>", '<span class="mono muted">' + esc(f.dirPath || "(top)") + "</span>"] });
+    return rows;
+  },
+  async compare(files) {
+    if (!CK.dirB) throw new Error("Pick the second folder");
+    if (!(await canUse(CK.dirB, "read"))) throw new Error("Not allowed to read " + CK.dirB.name);
+    let fb; workStart("Reading " + CK.dirB.name); try { fb = (await walk(CK.dirB, { sub: $("#fcSubs").checked })).map(f => Object.assign(f, parseName(f.name))); } finally { workEnd(); }
+    const A = byKeyOf(files.filter(f => !f.sup)), B = byKeyOf(fb.filter(f => !f.sup)), rows = [];
+    for (const k of [...new Set([...Object.keys(A), ...Object.keys(B)])].sort()) {
+      const a = A[k] || [], b = B[k] || [], ra = revsOf(a).pop() || "", rb = revsOf(b).pop() || "", r = reg(k);
+      let res, cls; if (!a.length) { res = "Only in the second"; cls = "warn"; } else if (!b.length) { res = "Only in the first"; cls = "warn"; } else if (ra !== rb) { res = revCmp(ra, rb) < 0 ? "Second is newer" : "First is newer"; cls = "bad"; } else { res = "Same revision"; cls = "ok"; }
+      rows.push({ key: "m|" + k + "|" + res, cls, files: [...a, ...b], sec: res, cells: ['<span class="mono">' + esc(r ? r.num : (a[0] || b[0]).clean) + "</span>", esc(r ? r.title : ""), a.length ? rv(ra) + ' <span class="muted small">' + typesOf(a).join(" ") + "</span>" : '<span class="muted">—</span>', b.length ? rv(rb) + ' <span class="muted small">' + typesOf(b).join(" ") + "</span>" : '<span class="muted">—</span>', '<span class="st ' + cls + '">' + res + "</span>"] });
+    }
+    return rows;
+  },
+  async names(files) {
+    const rows = [];
+    for (const f of files) {
+      if (f.sup) continue; const r = f.key && reg(f.key); let prob = "", nm = "";
+      if (!f.key) prob = "No drawing number found";
+      else if (!r) prob = "Not on the register";
+      else { nm = goodName(f, r.num); if (nm) prob = /\(\d+\)|copy/i.test(f.stem) ? "A copy's name" : !f.rev ? "No revision" : f.stem.toUpperCase() !== f.stem ? "Lower case" : /[_ .]/.test(f.stem.replace(/\s.*$/, "")) ? "Wrong separator" : "Differs from the register"; }
+      if (!prob) continue;
+      rows.push({ key: "r|" + f.path + "|" + prob, cls: nm ? "warn" : "extra", files: [f], ren: nm ? [{ f, name: nm }] : [], sec: nm ? "Can be fixed" : "Look at these yourself", cells: ['<span class="mono">' + esc(f.path) + "</span>", r ? '<span class="mono">' + esc(r.num) + "</span>" : '<span class="muted">—</span>', '<span class="st ' + (nm ? "warn" : "todo") + '">' + prob + "</span>", nm ? '<div class="ren"><del>' + esc(f.name) + "</del><br><ins>" + esc(nm) + "</ins></div>" : '<span class="muted">—</span>'] });
+    }
+    return rows.sort((a, b) => (b.ren.length > 0) - (a.ren.length > 0));
+  },
+  async super(files) {
+    const rows = [], groups = {};
+    for (const f of files) if (f.key && f.rev && !f.sup) (groups[f.key + "|" + f.dirPath] = groups[f.key + "|" + f.dirPath] || []).push(f);
+    for (const g of Object.keys(groups).sort()) {
+      const L = groups[g], revs = revsOf(L); if (revs.length < 2) continue;
+      const k = L[0].key, r = reg(k), keep = revs[revs.length - 1], old = L.filter(f => revCmp(f.rev, keep) < 0), newer = r && r.rev && revCmp(keep, r.rev) > 0;
+      if (!old.length) continue;
+      rows.push({ key: "s|" + g, cls: newer ? "bad" : "warn", files: old, keep, sec: r ? r.cat || "On the register" : "Not on the register", cells: ['<span class="mono">' + esc(r ? r.num : L[0].clean) + "</span>", esc(r ? r.title : ""), rv(keep) + ' <span class="muted small">latest</span>' + (newer ? ' <span class="st warn">register still says ' + esc(r.rev) + "</span>" : ""), [...new Set(old.map(f => f.rev))].map(x => rv(x, "old")).join(" ") + ' <span class="muted small">' + old.length + " file" + (old.length > 1 ? "s" : "") + "</span>", '<span class="mono muted">' + esc(L[0].dirPath || "(top)") + "</span>"] });
+    }
+    return rows;
+  },
+  async sort(files) {
+    const by = $("#fcSortBy").value, rows = [];
+    for (const f of files) { if (f.sup) continue; const r = f.key && reg(f.key); const sub = sortSub(f, r, by);
+      rows.push({ key: "t|" + f.path, cls: "info", files: [f], sub, sec: sub || "One folder", cells: ['<span class="mono">' + esc(f.path) + "</span>", r ? '<span class="mono">' + esc(r.num) + "</span>" : '<span class="muted">—</span>', f.rev ? rv(f.rev) : "", '<span class="dest">' + esc(sub || "(the folder you pick)") + "</span>"] }); }
+    return rows;
+  },
+  async review() {
+    return Object.keys(CK.acc).sort().map(k => { const a = CK.acc[k]; return { key: k, cls: "ok", files: [], sec: a.tool || "Accepted", cells: ['<span class="mono">' + esc(a.what) + "</span>", '<span class="st warn">' + esc(a.res) + "</span>", '<span class="muted">' + esc(a.at) + (a.why ? ", " + esc(a.why) : "") + "</span>"] }; });
+  }
+};
+function sortSub(f, r, by) { if (by === "type") return (f.ext || "other").toUpperCase(); if (by === "tower") return r && r.tower ? r.tower : "No tower"; if (by === "cat") return r && r.cat ? r.cat.replace(/[\\/:*?"<>|]/g, "-").slice(0, 60) : "Not on the register"; return ""; }
+
+function fcTool(t) {
+  CK.tool = t; CK.rows = []; $$("#fcTools button").forEach(b => b.setAttribute("aria-selected", b.dataset.t === t));
+  $("#fcAgW").hidden = t !== "check"; $("#fcBW").hidden = t !== "compare"; $("#fcSortW").hidden = t !== "sort";
+  $("#fcRun").textContent = FC_TOOLS[t].run; $("#fcFilt").hidden = t === "review";
+  const show = { rename: t === "check" || t === "names", super: t === "check" || t === "super", copy: t !== "review", move: t !== "review" && t !== "compare", accept: t === "check" || t === "names" || t === "review" };
+  $$("#fcAct [data-a]").forEach(b => b.hidden = !show[b.dataset.a]);
+  $('#fcAct [data-a="accept"]').textContent = t === "review" ? "Forget" : "Accept";
+  $('#fcAct [data-a="copy"]').textContent = t === "sort" ? "Copy, sorted, to…" : "Copy to…";
+  $('#fcAct [data-a="move"]').textContent = t === "sort" ? "Move, sorted, to…" : "Move to…";
+  kvSet("fcTool", t); renderCheck(); if (t === "review") fcRun();
+}
+async function fcRun() {
+  try {
+    if (CK.tool !== "review") { if (!CK.dir) { toast("Pick the folder first"); return; } await readFolder(CK.dir, true); }
+    CK.rows = await TOOLS_RUN[CK.tool](CK.files || []);
+    for (const r of CK.rows) if (CK.acc[r.key] && CK.tool !== "review") { r.accepted = true; r.cls = "ok"; }
+    renderCheck();
+    if (CK.tool === "check") { const c = CK.rows.filter(r => r.cls === "bad").length; $("#nChk").textContent = c || ""; $("#nChk").className = "n" + (c ? " bad" : "");
+      diary("check", "Folder Check of " + CK.dir.name + " against " + $("#fcAgainst").selectedOptions[0].text + ": " + sumText()); }
+  } catch (e) { toast(e.message || String(e)); }
+}
+function counts() { const R = CK.rows; return { all: R.length, ok: R.filter(r => r.cls === "ok").length, warn: R.filter(r => r.cls === "warn").length, bad: R.filter(r => r.cls === "bad").length, extra: R.filter(r => r.cls === "extra").length }; }
+function sumText() { const c = counts(); return c.ok + " fine, " + c.warn + " to look at, " + c.bad + " to fix, " + c.extra + " not on the list"; }
+function renderCheck() {
+  ckOptions(); $("#fcKept").textContent = Object.keys(CK.acc).length || "";
+  $("#fcHead").innerHTML = "<tr>" + FC_TOOLS[CK.tool].cols.map(c => "<th>" + c + "</th>").join("") + "</tr>";
+  const c = counts(), t = CK.tool, n = CK.files ? CK.files.length : 0;
+  const S4 = t === "check" ? [["On the list", c.all - c.extra], ["Fine", c.ok, "ok"], ["To look at", c.warn, "warn"], ["To fix", c.bad, "bad"], ["Not on the list", c.extra], ["Files read", n]]
+    : t === "contents" ? [["Drawings", c.all - c.extra], ["On the register", c.ok, "ok"], ["Not on the register", c.warn, "warn"], ["No number", c.extra], ["Files read", n]]
+    : t === "compare" ? [["Drawings", c.all], ["Same", c.ok, "ok"], ["Only in one", c.warn, "warn"], ["Different revision", c.bad, "bad"]]
+    : t === "names" ? [["Names to fix", c.warn, "warn"], ["To look at", c.extra], ["Files read", n]]
+    : t === "super" ? [["Drawings with old revisions", c.all, "warn"], ["Old files", CK.rows.reduce((a, r) => a + r.files.length, 0)], ["Newer than the register", c.bad, "warn"]]
+    : t === "sort" ? [["Files", c.all], ["Folders", new Set(CK.rows.map(r => r.sub)).size]] : [["Accepted", c.all]];
+  $("#fcSum").innerHTML = S4.map(x => '<div class="' + (x[2] || "") + '"><b>' + x[1] + "</b><span>" + x[0] + "</span></div>").join("");
+  const rows = CK.rows.map((r, i) => [r, i]).filter(([r]) => inF(r));
+  const cols = FC_TOOLS[t].cols.length; let h = "", sec = null;
+  for (const [r, i] of rows.slice(0, 3000)) {
+    if (r.sec !== sec) { sec = r.sec; h += '<tr class="sec"><td colspan="' + cols + '">' + esc(sec || "") + "</td></tr>"; }
+    const cells = r.accepted ? r.cells.map((x, j) => j === cols - 2 && t === "check" ? '<span class="st ok">Accepted</span>' : x) : r.cells;
+    h += '<tr data-i="' + i + '">' + cells.map(x => "<td>" + x + "</td>").join("") + "</tr>";
+  }
+  $("#fcBody").innerHTML = h || '<tr><td colspan="' + cols + '" class="empty">' + (CK.rows.length ? "Nothing in this filter" : t === "review" ? "Nothing accepted yet. Accept a row in Against a list or Names when it is right as it is" : CK.dir ? "Click " + FC_TOOLS[t].run : "Pick the folder to check. Checking only reads it") + "</td></tr>";
+  fcPickUI();
+}
+function fcPickUI() { const n = fcP.picked().length; $("#fcN").textContent = n ? n + " picked" : "None picked = every row"; $("#fcUndo").disabled = !(RUN.last.fc && RUN.last.fc.done.length); }
+const fcP = rowPicker($("#fcBody"), fcPickUI);
+const inF = r => CK.f === "all" || (CK.f === "fix" && (r.cls === "warn" || r.cls === "bad")) || (CK.f === "ok" && r.cls === "ok") || (CK.f === "extra" && r.cls === "extra");
+function fcTargets() { const p = fcP.picked(); if (p.length) return p.map(i => CK.rows[i]); return CK.rows.filter(r => inF(r) && !r.accepted); }
+async function needWrite() { if (!CK.dir) throw new Error("Pick the folder first"); if (!(await canUse(CK.dir, "readwrite"))) throw new Error("Not allowed to change " + CK.dir.name); }
+async function fcAction(a) {
+  try {
+    if (!CK.rows.length) { toast("Run the check first"); return; }
+    const R = fcTargets(), name = CK.dir ? CK.dir.name : "";
+    if (a === "accept") {
+      if (CK.tool === "review") { const p = fcP.picked().map(i => CK.rows[i].key); if (!p.length) { toast("Pick what to forget"); return; } p.forEach(k => delete CK.acc[k]); await kvSet("fcAcc", CK.acc); fcRun(); return; }
+      const p = fcP.picked().map(i => CK.rows[i]).filter(r => r.cls !== "ok"); if (!p.length) { toast("Pick the rows that are right as they are"); return; }
+      const why = await askText("Accept " + p.length + " row" + (p.length > 1 ? "s" : ""), "Why is it right as it is? (optional)");
+      if (why === null) return;
+      for (const r of p) CK.acc[r.key] = { what: r.files[0] ? r.files[0].clean || r.files[0].name : r.key.split("|")[1], res: (r.cells[5] || r.cells[2] || "").replace(/<[^>]+>/g, ""), at: today(), why, tool: CK.tool === "check" ? "Against a list" : "Names" };
+      await kvSet("fcAcc", CK.acc); for (const r of p) { r.accepted = true; r.cls = "ok"; } renderCheck(); toast(p.length + " accepted. It comes back if the finding changes"); return;
+    }
+    await needWrite(); let steps = [], title = "", note = "";
+    if (a === "rename") { for (const r of R) for (const x of r.ren || []) steps.push({ op: "move", f: x.f, to: x.f.dir, toRel: x.f.dirPath, toSame: true, name: x.name }); title = "Rename in " + name; note = "Each file keeps its folder and gets the register's number and its revision."; }
+    if (a === "super") {
+      for (const r of R) { let old = r.files; if (CK.tool === "check") { if (!r.top) continue; old = r.files.filter(f => f.rev && revCmp(f.rev, r.top) < 0); } for (const f of old) steps.push({ op: "move", f, toMake: [f.dir, "_Superseded"], toRel: (f.dirPath ? f.dirPath + "\\" : "") + "_Superseded", name: f.name }); }
+      title = "Old revisions to _Superseded"; note = "Each old revision moves into a _Superseded folder next to it. The latest stays.";
+    }
+    if (a === "copy" || a === "move") {
+      const files = [...new Set(R.flatMap(r => r.files))]; if (!files.length) { toast("No files in these rows"); return; }
+      const dest = await pickDir("ltdest", "readwrite"); if (!dest) return; if (!(await canUse(dest, "readwrite"))) return;
+      for (const f of files) { const sub = CK.tool === "sort" ? sortSub(f, f.key && reg(f.key), $("#fcSortBy").value) : ""; steps.push({ op: a, f, to: sub ? null : dest, toMake: sub ? [dest, sub] : null, toRel: dest.name + (sub ? "\\" + sub : ""), name: f.name }); }
+      title = (a === "copy" ? "Copy " : "Move ") + files.length + " file" + (files.length > 1 ? "s" : "") + " to " + dest.name; note = a === "copy" ? "The originals stay." : "The files leave " + name + ".";
+    }
+    if (!steps.length) { toast("Nothing to " + (a === "rename" ? "rename" : a === "super" ? "move to _Superseded" : "do") + " in these rows"); return; }
+    const done = await runSteps("fc", title, steps, note);
+    if (done && done.length) { diary("file", "Folder Check: " + title + ", " + done.length + " file" + (done.length > 1 ? "s" : "") + " (" + done.slice(0, 5).map(d => d.name).join(", ") + (done.length > 5 ? ", …" : "") + ")"); toast(done.length + " done. Undo last run puts them back"); await fcRun(); }
+    fcPickUI();
+  } catch (e) { toast(e.message || String(e)); }
+}
+async function askText(title, label) { const ok = await dialog(title, '<div class="field"><span>' + esc(label) + '</span><input id="askT"></div>', "OK", "Cancel"); return ok ? $("#askT").value.trim() : null; }
+
+$("#fcTools").onclick = e => { const b = e.target.closest("button"); if (b) fcTool(b.dataset.t); };
+$("#fcPick").onclick = async () => { const d = await pickDir("ltout", "read"); if (!d) return; CK.dir = d; CK.files = null; $("#fcPath").textContent = d.name; kvSet("fcDir", d); fcRun(); };
+$("#fcPickB").onclick = async () => { const d = await pickDir("ltout2", "read"); if (!d) return; CK.dirB = d; $("#fcPathB").textContent = d.name; };
+$("#fcAgainst").onchange = () => { CK.against = $("#fcAgainst").value; };
+$("#fcSortBy").onchange = () => { if (CK.tool === "sort" && CK.files) fcRun(); };
+$("#fcRun").onclick = fcRun;
+$("#fcF").onclick = e => { const b = e.target.closest("button"); if (!b) return; CK.f = b.dataset.f; $$("#fcF button").forEach(x => x.setAttribute("aria-pressed", x === b)); renderCheck(); };
+$$("#fcAct [data-a]").forEach(b => b.onclick = () => fcAction(b.dataset.a));
+$("#fcUndo").onclick = async () => { if (await undoRun("fc")) { diary("file", "Folder Check: undid the last run"); fcRun(); } fcPickUI(); };
+async function initCheck() { CK.acc = (await kvGet("fcAcc")) || {}; const d = await kvGet("fcDir"); if (d) { CK.dir = d; $("#fcPath").textContent = d.name; } fcTool((await kvGet("fcTool")) || "check"); }
+/* ---------- Find: drawings in many folders at once. READ ONLY ----------
+   The folders are opened for reading only. Nothing here can rename, move, copy into or delete
+   anything in them. The only outputs are the clipboard, a CSV in Downloads, and a PDF preview tab. */
+const FD = { folders: [], idx: null, readAt: "", rows: [], f: "all", type: "" };
+async function fdSave() { await kvSet("fFolders", FD.folders.map(x => ({ h: x.h, base: x.base }))); }
+function fdFolders() {
+  $("#fFolders").innerHTML = FD.folders.map((x, i) => '<li><span class="mono" title="' + esc(x.h.name) + '">' + esc(x.h.name) + '</span><span class="muted mono">' + (x.n != null ? x.n.toLocaleString("en-GB") + " files" : "") + '</span><button class="x" data-x="' + i + '" title="Take out of the list">&times;</button><input data-b="' + i + '" value="' + esc(x.base) + '" placeholder="Full path, e.g. D:\\ACC\\Project\\' + esc(x.h.name) + '"></li>').join("") || '<li class="muted small" style="display:block;padding:8px 0">No folders yet</li>';
+}
+$("#fFolders").addEventListener("click", async e => { const b = e.target.closest("[data-x]"); if (!b) return; FD.folders.splice(+b.dataset.x, 1); FD.idx = null; await fdSave(); fdFolders(); fdStatus(); });
+$("#fFolders").addEventListener("change", async e => { const i = e.target.dataset.b; if (i == null) return; FD.folders[+i].base = e.target.value.trim().replace(/[\\/]+$/, ""); await fdSave(); renderFind(); });
+$("#fAdd").onclick = async () => { const d = await pickDir("ltfind", "read"); if (!d) return; for (const x of FD.folders) if (await x.h.isSameEntry(d)) { toast("Already in the list"); return; } FD.folders.push({ h: d, base: "" }); FD.idx = null; await fdSave(); fdFolders(); fdStatus(); };
+function fdStatus() { $("#fRead").textContent = FD.idx ? "Read " + FD.readAt + ", " + FD.idx.length.toLocaleString("en-GB") + " files" : FD.folders.length ? "Not read yet" : "Add a folder first"; $("#nFind").textContent = ""; }
+async function fdRead() {
+  if (!FD.folders.length) { toast("Add a folder to look in"); return false; }
+  const all = []; workStart("Reading the folders");
+  try {
+    for (const x of FD.folders) {
+      if (work.stop) break;
+      if (!(await canUse(x.h, "read"))) { toast("Not allowed to read " + x.h.name); continue; }
+      $("#workText").textContent = "Reading " + x.h.name;
+      const L = await walk(x.h, { sub: true, skipSup: false, max: 80000 }); x.n = L.length;
+      for (const f of L) { const p = parseName(f.name); if (p.key) all.push({ key: p.key, rev: p.rev, ext: p.ext, name: f.name, path: f.path, dirPath: f.dirPath, h: f.h, src: x, sup: f.sup }); }
+    }
+  } finally { workEnd(); }
+  FD.idx = all; FD.readAt = stamp().slice(11) + " " + niceD(today()); fdFolders(); fdStatus(); return true;
+}
+$("#fReadGo").onclick = async () => { if (await fdRead() && $("#fIn").value.trim()) fdFind(); };
+/* what to look for: full numbers (revision ignored) or short numbers like 10102 */
+function fdQueries() {
+  const out = [], seen = new Set();
+  for (let t of $("#fIn").value.split(/[\r\n,;\t]+/)) {
+    t = t.trim().split(/\s+/)[0] || ""; if (!t) continue;
+    const full = isDocNo(t.replace(/_/g, "-")), q = full ? splitNo(t.replace(/_/g, "-")).key : t.toUpperCase();
+    if (seen.has(q)) continue; seen.add(q); out.push({ q, full, label: full ? (reg(q) ? reg(q).num : q) : t });
   }
   return out;
 }
-$("#ckRun").onclick = async () => {
-  if (!CK.dir) { toast("Pick the output folder first."); return; }
-  if (!(await CK.dir.queryPermission({ mode: "read" }) === "granted" || await CK.dir.requestPermission({ mode: "read" }) === "granted")) return;
-  const need = needList(); if (!need.length) { toast("Nothing to check against: pick a task or a MIDP section."); return; }
-  workStart("Reading the output folder"); let files;
-  try { files = await listFiles(CK.dir, $("#ckSub").checked); } finally { workEnd(); }
-  const byKey = {}, used = new Set();
-  for (const f of files) { const base = f.name.replace(/\.[^.]+$/, ""), s = splitNo(base.replace(/_/g, "-").split(/\s/)[0]); (byKey[s.key] = byKey[s.key] || []).push({ f, rev: s.rev, ext: (/\.([^.]+)$/.exec(f.name) || [, ""])[1].toUpperCase() }); }
-  CK.rows = need.map(n => {
-    const k = String(n.key).toUpperCase(), hits = byKey[k] || []; hits.forEach(h => used.add(h.f.path));
-    const revs = [...new Set(hits.map(h => h.rev).filter(Boolean))].sort(revCmp), top = revs[revs.length - 1] || "", types = [...new Set(hits.map(h => h.ext))].sort();
-    let res = "found", cls = "ok";
-    if (!hits.length) { res = "missing"; cls = "bad"; }
-    else if (n.rev && top && revCmp(top, n.rev) < 0) { res = "older rev than the register (" + n.rev + ")"; cls = "bad"; }
-    else if (n.rev && !top) { res = "no rev in the file name"; cls = "warn"; }
-    else if (revs.length > 1) { res = "more than one rev here: " + revs.join(", "); cls = "warn"; }
-    else if (!types.includes("PDF")) { res = "no PDF"; cls = "warn"; }
-    return { num: n.num, title: n.title, need: n.rev, found: hits.length, rev: top, types: types.join(" "), res, cls };
-  });
-  CK.extra = files.filter(f => !used.has(f.path));
-  const c = { ok: CK.rows.filter(r => r.cls === "ok").length, warn: CK.rows.filter(r => r.cls === "warn").length, bad: CK.rows.filter(r => r.cls === "bad").length };
-  $("#sum").innerHTML = [["needed", need.length], ["found", c.ok, "ok"], ["to look at", c.warn, "warn"], ["missing or old", c.bad, "bad"], ["not on the list", CK.extra.length], ["files read", files.length]].map(x => '<div><b class="' + (x[2] || "") + '">' + x[1] + "</b><span>" + x[0] + "</span></div>").join("");
-  $("#nChk").textContent = c.bad || ""; $("#nChk").className = "n" + (c.bad ? " bad" : "");
-  renderCheck(); diary("check", "Output check of " + CK.dir.name + " against " + $("#ckAgainst").selectedOptions[0].text + ": " + c.ok + " found, " + c.warn + " to look at, " + c.bad + " missing or old, " + CK.extra.length + " extra");
-};
-function renderCheck() {
-  ckOptions(); if (!CK.rows.length) return;
-  const rows = CK.tab === "extra" ? null : CK.rows.filter(r => CK.tab === "all" || r.cls !== "ok");
-  $("#ckBody").innerHTML = rows ? rows.map((r, i) => '<tr style="animation:slidein .3s ' + Math.min(i, 20) * 20 + 'ms backwards"><td class="mono">' + esc(r.num) + "</td><td>" + esc(r.title) + "</td><td>" + esc(r.need) + "</td><td>" + (r.found ? r.found + " file" + (r.found > 1 ? "s" : "") + (r.rev ? ", rev " + esc(r.rev) : "") : "") + "</td><td>" + esc(r.types) + '</td><td class="' + r.cls + '">' + esc(r.res) + "</td></tr>").join("") || '<tr><td colspan="6" class="muted">No problems.</td></tr>'
-    : CK.extra.slice(0, 500).map(f => '<tr><td colspan="5" class="mono">' + esc(f.path) + '</td><td class="warn">not on the list</td></tr>').join("") || '<tr><td colspan="6" class="muted">Every file is on the list.</td></tr>';
+async function fdFind() {
+  if (!FD.idx && !(await fdRead())) return;
+  const Q = fdQueries(); if (!Q.length) { toast("Paste drawing numbers first"); return; }
+  FD.rows = [];
+  for (const q of Q) {
+    const hits = FD.idx.filter(e => q.full ? e.key === q.q : e.key.endsWith("-" + q.q) || e.key === q.q);
+    const keys = [...new Set(hits.map(e => e.key))];
+    if (!keys.length) { FD.rows.push({ q, key: q.q, miss: true }); continue; }
+    for (const k of keys) {
+      const L = hits.filter(e => e.key === k), top = revsOf(L.filter(e => !e.sup)).pop() || revsOf(L).pop() || "";
+      FD.rows.push({ q, key: k, files: L.sort((a, b) => revCmp(b.rev, a.rev) || a.ext.localeCompare(b.ext)).map(e => Object.assign(e, { latest: e.rev === top && !e.sup })) });
+    }
+  }
+  /* dates only for the files found, so reading stays quick */
+  for (const r of FD.rows) for (const e of r.files || []) if (e.mod == null) { try { const f = await e.h.getFile(); e.mod = f.lastModified; e.size = f.size; } catch { e.mod = 0; } }
+  const types = [...new Set(FD.rows.flatMap(r => (r.files || []).map(e => e.ext.toUpperCase())))].sort();
+  $("#fType").innerHTML = '<option value="">All types</option>' + types.map(t => '<option' + (t === FD.type ? " selected" : "") + ">" + t + "</option>").join("");
+  renderFind(); kvSet("fIn", $("#fIn").value);
 }
-$("#ckTabs").onclick = e => { const b = e.target.closest("button"); if (!b) return; CK.tab = b.dataset.k; $$("#ckTabs button").forEach(x => x.setAttribute("aria-pressed", x === b)); renderCheck(); };
+$("#fGo").onclick = fdFind;
+const fdPath = e => (e.src.base ? e.src.base : e.src.h.name) + "\\" + e.path;
+const fdDir = e => (e.src.base ? e.src.base : e.src.h.name) + (e.dirPath ? "\\" + e.dirPath : "");
+let fdShown = [];
+function renderFind() {
+  const want = FD.f, ty = FD.type; fdShown = []; let h = "";
+  const found = FD.rows.filter(r => !r.miss), miss = FD.rows.filter(r => r.miss);
+  const nq = new Set(FD.rows.map(r => r.q.q)).size, nfound = new Set(found.map(r => r.q.q)).size;
+  $("#fSum").innerHTML = FD.rows.length ? [["Looked for", nq], ["Found", nfound, "ok"], ["Not found", miss.length, miss.length ? "bad" : ""], ["Files", found.reduce((a, r) => a + r.files.length, 0)]].map(x => '<div class="' + (x[2] || "") + '"><b>' + x[1] + "</b><span>" + x[0] + "</span></div>").join("") : "";
+  for (const r of FD.rows) {
+    if (want === "missing" && !r.miss) continue; if (want !== "missing" && r.miss && want === "latest") continue;
+    const d = reg(r.key);
+    h += '<tr class="sec"><td colspan="6">' + esc(d ? d.num : r.miss ? r.q.label : r.key) + (d && d.title ? ' <span class="muted">' + esc(d.title) + "</span>" : "") + "</td></tr>";
+    if (r.miss) { h += '<tr><td colspan="6"><span class="st bad">Not found in ' + FD.folders.length + " folder" + (FD.folders.length === 1 ? "" : "s") + "</span></td></tr>"; continue; }
+    for (const e of r.files) {
+      if (want === "latest" && !e.latest) continue; if (ty && e.ext.toUpperCase() !== ty) continue;
+      const i = fdShown.push(e) - 1, old = !e.latest;
+      h += '<tr data-i="' + i + '"' + (old ? ' class="old"' : "") + '><td class="mono">' + esc(e.name) + "</td><td>" + rv(e.rev, old ? "old" : "") + '</td><td><span class="chip">' + esc(e.ext.toUpperCase()) + '</span></td><td class="mono">' + esc(fdDir(e)) + '</td><td class="muted small">' + (e.mod ? fmtMod(e.mod) : "") + "</td><td>" + (e.latest ? '<span class="latest">Latest</span>' : e.sup ? '<span class="muted small">Superseded</span>' : "") + "</td></tr>";
+    }
+  }
+  $("#fBody").innerHTML = h || '<tr><td colspan="6" class="empty">' + (FD.rows.length ? "Nothing in this filter" : "Add the folders to look in, read them once, then paste drawing numbers and click Find") + "</td></tr>";
+  fdPickUI();
+}
+function fdPickUI() { const n = fdP.picked().length; $("#fN").textContent = n ? n + " picked" : "None picked = every row"; }
+const fdP = rowPicker($("#fBody"), fdPickUI);
+$("#fBody").addEventListener("dblclick", async e => { const tr = e.target.closest("tr[data-i]"); if (!tr) return; const f = fdShown[+tr.dataset.i]; if (!/^pdf$/i.test(f.ext)) { toast("Only PDFs open here. Copy the path to open it in Explorer"); return; } const blob = await f.h.getFile(); window.open(URL.createObjectURL(blob), "_blank"); });
+$("#fF").onclick = e => { const b = e.target.closest("button"); if (!b) return; FD.f = b.dataset.f; $$("#fF button").forEach(x => x.setAttribute("aria-pressed", x === b)); renderFind(); };
+$("#fType").onchange = () => { FD.type = $("#fType").value; renderFind(); };
+$$("#v-find [data-c]").forEach(b => b.onclick = async () => {
+  const p = fdP.picked(), L = p.length ? p.map(i => fdShown[i]) : fdShown, c = b.dataset.c;
+  if (c === "csv") { const miss = FD.rows.filter(r => r.miss); download("Find " + today() + ".csv", ["Drawing,Revision,Type,Folder,Modified,Latest"].concat(L.map(e => [reg(e.key) ? reg(e.key).num : e.key, e.rev, e.ext.toUpperCase(), fdDir(e), e.mod ? fmtMod(e.mod) : "", e.latest ? "yes" : ""].map(csvCell).join(",")), miss.map(r => csvCell(r.q.label) + ",,,not found,,")).join("\r\n")); toast("Saved to your Downloads folder"); return; }
+  if (!L.length) { toast("Nothing to copy"); return; }
+  const text = c === "paths" ? L.map(fdPath) : c === "folders" ? [...new Set(L.map(fdDir))] : [...new Set(L.map(e => (reg(e.key) ? reg(e.key).num : e.key) + (e.rev ? " " + e.rev : "")))];
+  await navigator.clipboard.writeText(text.join("\r\n")); toast("Copied " + text.length + " " + (c === "paths" ? "path" : c === "folders" ? "folder" : "line") + (text.length === 1 ? "" : "s"));
+});
+$("#fFrom").onchange = async () => {
+  const v = $("#fFrom").value; $("#fFrom").value = ""; if (!v) return; let L = [];
+  if (v === "reg") L = drawings().filter(d => !d.isModel).map(d => d.num);
+  else {
+    const opts = v === "task" ? tasks().filter(t => count(t)).map(t => [t.id, t.code + ": " + t.title]) : [...new Set(drawings().filter(d => !d.isModel).map(d => d.cat))].map(c => [c, c]);
+    if (!opts.length) { toast("Nothing there yet"); return; }
+    if (!(await dialog(v === "task" ? "Fill from a task" : "Fill from a MIDP section", '<div class="field"><span>' + (v === "task" ? "Task" : "Section") + '</span><select id="fSel">' + opts.map(o => '<option value="' + esc(o[0]) + '">' + esc(o[1]) + "</option>").join("") + "</select></div>", "Fill", "Cancel"))) return;
+    const s = $("#fSel").value;
+    L = v === "task" ? (byId(s).subs || []).filter(x => !x.listGone).map(x => { const k = subKey(x); return k && reg(k) ? reg(k).num : x.dwg || ""; }).filter(Boolean) : drawings().filter(d => !d.isModel && d.cat === s).map(d => d.num);
+  }
+  $("#fIn").value = L.join("\n"); toast(L.length + " drawing numbers");
+};
+async function initFind() { FD.folders = ((await kvGet("fFolders")) || []).map(x => ({ h: x.h, base: x.base || "" })); $("#fIn").value = (await kvGet("fIn")) || ""; fdFolders(); fdStatus(); }
+/* ---------- Smart Inbox: file loose drawings in the right place, with the right name ----------
+   Where a file goes: 1) next to its older revision already filed, 2) your rules (inbox.json, shared with
+   the toolbox), 3) you choose. Names are fixed to the register's number. Old revisions go to a
+   Superseded folder (the toolbox's name for it). Check first, then Run; nothing is overwritten; Undo. */
+const IB = { inDir: null, root: null, store: null, items: [], index: null, skip: new Set(), pickTo: {} };
+const IB_RULES = "pdf -> Drawings\\PDF\r\ndwg, dxf -> Drawings\\DWG\r\nrvt, rfa, ifc, nwc, nwd, nwf -> Models\r\nxlsx, xls, csv -> Schedules\r\ndocx, doc -> Documents";
+async function ibLoad() {
+  const s = await readJson("inbox.json", {}) || {};
+  if (s.rules == null) s.rules = IB_RULES; s.mode = s.mode === "move" ? "move" : "copy"; if (s.sup == null) s.sup = true; if (s.fix == null) s.fix = true;
+  IB.store = s; $("#iSup").checked = !!s.sup; $("#iFix").checked = !!s.fix; $$("#iMode button").forEach(b => b.setAttribute("aria-pressed", b.dataset.m === s.mode)); ibRules();
+}
+/* save only the shared choices; every other field the toolbox keeps is left as it is */
+async function ibSave(ch) { Object.assign(IB.store, ch); await update("inbox.json", d => { Object.assign(d, ch); }, {}); }
+function ibRuleList() {
+  const out = [];
+  for (const line of String(IB.store.rules || "").split(/\r?\n/)) { const m = /^\s*(.+?)\s*-+>\s*(.+?)\s*$/.exec(line); if (!m) continue; const t = /^(contains|starts)\s*:\s*(.+)$/i.exec(m[1]);
+    out.push(t ? { type: t[1].toLowerCase(), val: t[2].trim().toLowerCase(), folder: m[2], text: m[1] } : { type: "ext", val: "," + m[1].toLowerCase().replace(/[\s.]+/g, "").replace(/;/g, ",") + ",", folder: m[2], text: m[1] }); }
+  return out;
+}
+function ibRules() { $("#iRuleList").innerHTML = ibRuleList().map(r => '<li style="grid-template-columns:1fr 16px 1.3fr"><span class="mono">' + esc(r.text) + '</span><span class="muted">&rarr;</span><span class="mono">' + esc(r.folder) + "</span></li>").join("") || '<li class="muted small" style="display:block">No rules yet</li>'; }
+$("#iRules").onclick = async () => {
+  if (!(await dialog("Smart Inbox rules", '<p class="muted small">One rule a line, first match wins. By file type: <span class="mono">pdf, dwf -&gt; Drawings\\PDF</span>. By name: <span class="mono">contains: clash -&gt; Coordination</span> or <span class="mono">starts: RFI -&gt; RFI\\{REV}</span>. Folders are inside the filing folder. You can use {EXT}, {REV}, {TOWER} and {TYPO}.</p><div class="field"><textarea id="iRT" class="in rules">' + esc(IB.store.rules) + "</textarea></div>", "Save", "Cancel"))) return;
+  await ibSave({ rules: $("#iRT").value }); ibRules(); ibAnalyse(); toast(ibRuleList().length + " rules saved, shared with the toolbox");
+};
+$("#iSup").onchange = async () => { await ibSave({ sup: $("#iSup").checked }); ibAnalyse(); };
+$("#iFix").onchange = async () => { await ibSave({ fix: $("#iFix").checked }); ibAnalyse(); };
+$("#iMode").onclick = async e => { const b = e.target.closest("button"); if (!b) return; await ibSave({ mode: b.dataset.m }); $$("#iMode button").forEach(x => x.setAttribute("aria-pressed", x === b)); ibRender(); };
+$("#iIn").onclick = async () => { const d = await pickDir("ltinbox", "readwrite"); if (!d) return; IB.inDir = d; kvSet("iIn", d); $("#iInP").textContent = d.name; IB.skip.clear(); IB.pickTo = {}; await ibRead(false); };
+$("#iRoot").onclick = async () => { const d = await pickDir("ltfiling", "readwrite"); if (!d) return; IB.root = d; kvSet("iRoot", d); $("#iRootP").textContent = d.name; IB.index = null; IB.pickTo = {}; await ibRead(true); };
+$("#iRead").onclick = () => ibRead(true);
+/* read the incoming files and (once) what's already filed */
+async function ibRead(fresh) {
+  try {
+    if (IB.inDir) { if (!(await canUse(IB.inDir, "read"))) return; workStart("Reading " + IB.inDir.name); try { IB.items = (await walk(IB.inDir, { sub: true, max: 1500 })).filter(f => f.depth <= 2); } finally { workEnd(); } }
+    if (IB.root && (fresh || !IB.index)) {
+      if (!(await canUse(IB.root, "read"))) return; IB.index = {};
+      workStart("Reading the filing folder " + IB.root.name);
+      try { for (const f of await walk(IB.root, { sub: true, skipSup: false, max: 60000 })) { const p = parseName(f.name); if (p.key) (IB.index[p.key + "|" + p.ext] = IB.index[p.key + "|" + p.ext] || []).push({ dir: f.dir, dirPath: f.dirPath, rev: p.rev, name: f.name, sup: f.sup || /(^|\\)(superseded|ss|archive|old)(\\|$)/i.test(f.dirPath) }); } } finally { workEnd(); }
+    }
+    ibAnalyse();
+  } catch (e) { toast(e.message || String(e)); }
+}
+function ibAnalyse() {
+  const rl = ibRuleList(), out = [];
+  for (const f of IB.items) {
+    if (IB.skip.has(f.path)) continue;
+    const p = parseName(f.name), d = p.key ? reg(p.key) : null, it = { f, p, d, newName: f.name, dest: null, toMake: null, rel: "", why: "", block: "", old: [] };
+    if (IB.store.fix && d) { const g = goodName(f, d.num); if (g) it.newName = g; }
+    const rev = parseName(it.newName).rev, have = (IB.index && p.key ? IB.index[p.key + "|" + p.ext] || [] : []).filter(x => !x.sup);
+    let best = null; for (const x of have) if (!best || revCmp(x.rev, best.rev) > 0) best = x;
+    const chosen = IB.pickTo[f.path];
+    if (!IB.root) it.block = "Pick the filing folder";
+    else if (chosen) { it.dest = chosen.dir; it.rel = chosen.rel; it.why = "You chose"; }
+    else if (best) { it.dest = best.dir; it.rel = best.dirPath; it.why = "Next to " + (best.rev ? "revision " + best.rev : "the one filed"); }
+    else {
+      const low = f.name.toLowerCase();
+      for (const q of rl) {
+        if (!((q.type === "ext" && q.val.includes("," + p.ext + ",")) || (q.type === "contains" && low.includes(q.val)) || (q.type === "starts" && low.startsWith(q.val)))) continue;
+        const folder = q.folder.replace(/\{EXT\}/gi, p.ext.toUpperCase()).replace(/\{REV\}/gi, rev || "No rev").replace(/\{TOWER\}/gi, d && d.tower ? d.tower : "No tower").replace(/\{TYPO\}/gi, d && d.typo ? d.typo : "No typology");
+        if (/^([a-z]:|\\\\)/i.test(folder)) { it.block = "The rule points outside the filing folder"; break; }
+        it.rel = folder.replace(/^[\\/]+|[\\/]+$/g, "").replace(/\//g, "\\"); it.toMake = [IB.root, it.rel]; it.why = "Rule: " + q.text + (d && /\{(TOWER|TYPO)\}/i.test(q.folder) ? ", register" : ""); break;
+      }
+      if (!it.toMake && !it.block) it.block = "No rule fits: choose a place";
+    }
+    if (!it.block && (it.dest || it.toMake) && rev) {
+      const here = have.filter(x => x.dirPath.toLowerCase() === it.rel.toLowerCase() && x.rev);
+      for (const x of here) { const c = revCmp(x.rev, rev); if (c > 0) it.block = "Older than " + x.rev + " already filed"; else if (c < 0 && IB.store.sup) it.old.push(x); }
+    }
+    out.push(it);
+  }
+  IB.list = out; ibRender();
+}
+function ibRender() {
+  const L = IB.list || [], placed = L.filter(i => !i.block).length, ren = L.filter(i => i.newName !== i.f.name).length, red = L.filter(i => i.block).length, old = L.reduce((a, i) => a + (i.block ? 0 : i.old.length), 0);
+  $("#iSum").innerHTML = [["Waiting to file", L.length], ["Place found", placed, "ok"], ["Name to fix", ren, ren ? "warn" : ""], ["No place yet", red, red ? "bad" : ""], ["Old revisions to retire", old]].map(x => '<div class="' + (x[2] || "") + '"><b>' + x[1] + "</b><span>" + x[0] + "</span></div>").join("");
+  $("#nInb").textContent = L.length || "";
+  $("#iBody").innerHTML = L.map((it, i) => '<tr data-i="' + i + '"><td class="mono">' + esc(it.f.path) + "</td><td>" + (it.d ? '<span class="mono">' + esc(it.d.num.split("-").pop()) + "</span> " + rv(parseName(it.newName).rev) : '<span class="muted">' + (it.p.key ? "Not on the register" : "—") + "</span>") +
+    '</td><td><span class="dest' + (it.block ? " none" : "") + '">' + esc(it.block && !it.rel ? it.block : (IB.root ? IB.root.name : "") + (it.rel ? "\\" + it.rel : "")) + '</span><span class="why">' + esc(it.block && it.rel ? it.block : it.why) + "</span></td><td>" +
+    (it.newName !== it.f.name ? '<div class="ren"><del>' + esc(it.f.name) + "</del><br><ins>" + esc(it.newName) + "</ins></div>" : '<span class="muted">Fine</span>') + '</td><td class="muted small">' + (it.old.length ? it.old.map(x => rv(x.rev, "old")).join(" ") + " to Superseded" : "") + "</td></tr>").join("") ||
+    '<tr><td colspan="5" class="empty">' + (IB.inDir ? "Nothing waiting in " + esc(IB.inDir.name) : "Pick the Incoming folder with the loose files, and the filing folder they are sorted into") + "</td></tr>";
+  ibPickUI();
+}
+function ibPickUI() { const n = ibP.picked().length; $("#iN").textContent = n ? n + " picked" : "None picked = every file"; $("#iUndo").disabled = !(RUN.last.inbox && RUN.last.inbox.done.length); $("#iGo").textContent = "Check, then " + (IB.store && IB.store.mode === "move" ? "move" : "copy"); }
+const ibP = rowPicker($("#iBody"), ibPickUI);
+$("#iSkip").onclick = () => { const p = ibP.picked(); if (!p.length) { toast("Pick the files to leave out"); return; } p.forEach(i => IB.skip.add(IB.list[i].f.path)); ibAnalyse(); toast(p.length + " left out until you look again"); };
+$("#iSet").onclick = async () => {
+  const p = ibP.picked(); if (!p.length) { toast("Pick the files first"); return; } if (!IB.root) { toast("Pick the filing folder first"); return; }
+  const d = await pickDir("ltfiling", "readwrite"); if (!d) return;
+  const path = await IB.root.resolve(d); if (!path) { toast("Choose a folder inside " + IB.root.name); return; }
+  p.forEach(i => IB.pickTo[IB.list[i].f.path] = { dir: d, rel: path.join("\\") }); ibAnalyse();
+};
+$("#iGo").onclick = async () => {
+  try {
+    if (!IB.inDir || !IB.root) { toast("Pick the Incoming folder and the filing folder"); return; }
+    if (!(await canUse(IB.root, "readwrite")) || (IB.store.mode === "move" && !(await canUse(IB.inDir, "readwrite")))) return;
+    const p = ibP.picked(), L = (p.length ? p.map(i => IB.list[i]) : IB.list).filter(i => !i.block), steps = [];
+    if (!L.length) { toast("Nothing can be filed yet: the red ones need a place"); return; }
+    for (const it of L) {
+      for (const x of it.old) steps.push({ op: "move", f: { h: await x.dir.getFileHandle(x.name), dir: x.dir, name: x.name, path: (x.dirPath ? x.dirPath + "\\" : "") + x.name }, toMake: [x.dir, "Superseded"], toRel: (x.dirPath ? x.dirPath + "\\" : "") + "Superseded", name: x.name });
+      steps.push({ op: IB.store.mode, f: it.f, to: it.dest, toMake: it.dest ? null : it.toMake, toRel: it.rel, name: it.newName, it });
+    }
+    const done = await runSteps("inbox", (IB.store.mode === "move" ? "Move " : "Copy ") + L.length + " file" + (L.length > 1 ? "s" : "") + " into " + IB.root.name, steps, IB.store.mode === "move" ? "The files leave " + IB.inDir.name + "." : "The originals stay in " + IB.inDir.name + ".");
+    if (!done || !done.length) return;
+    const filed = done.filter(d => d.s.it), names = filed.map(d => d.name);
+    await diary("file", "Smart Inbox: " + filed.length + " file" + (filed.length === 1 ? "" : "s") + " filed into " + IB.root.name + ": " + names.join(", "));
+    /* tasks that hold these drawings get a line in their log */
+    const keys = new Set(filed.map(d => d.s.it.p.key).filter(Boolean)), ids = new Set(); keys.forEach(k => (X.tasks[k] || []).forEach(x => ids.add(x.t.id)));
+    if (ids.size) { S.TR = await update("tracker.json", o => { for (const t of o.tasks || []) if (ids.has(t.id)) taskEvent(t, "Filed by Smart Inbox: " + names.filter(n => (t.subs || []).some(s => subKey(s) && n.toUpperCase().startsWith(subKey(s)))).join(", ")); }, { tasks: [] }); index(); }
+    toast(filed.length + " filed. Undo last run puts them back"); IB.index = null; await ibRead(true);
+  } catch (e) { toast(e.message || String(e)); }
+};
+$("#iUndo").onclick = async () => { if (await undoRun("inbox")) { diary("file", "Smart Inbox: undid the last run"); IB.index = null; await ibRead(true); } ibPickUI(); };
+async function initInbox() { try { await ibLoad(); } catch (e) { toast(e.message); } const a = await kvGet("iIn"), b = await kvGet("iRoot"); if (a) { IB.inDir = a; $("#iInP").textContent = a.name; } if (b) { IB.root = b; $("#iRootP").textContent = b.name; } ibRender(); }
 /* ---------- tabs, project, data folder, logs, start ---------- */
-const TITLES = { task: ["Task", "Create, plan, link and delegate. The same tasks as the toolbox's Tasks tab."], memory: ["Memory", "Every deliverable in the Drawing Register. Click a group name to list its drawings, a dot for its history."], check: ["Checking", "An output folder against a task or a MIDP section: missing, older revision, more than one revision, no PDF, extra files."], logs: ["Logs", "The project diary, shared with the toolbox, and what is new in the core."] };
+const TITLES = { task: ["Task", "Plan, link and hand out work. The same tasks as the toolbox"], memory: ["Memory", "Every deliverable in the Drawing Register, with its history"], check: ["Folder Check", "Check an output folder against a task or a MIDP section, then fix it"], find: ["Find", "Drawings across many folders at once. Read only"], inbox: ["Smart Inbox", "Loose files into the right folder, with the right name"], logs: ["Logs", "The project diary, shared with the toolbox, and what is new"] };
 function go(v) {
   $$(".tab").forEach(b => b.setAttribute("aria-selected", b.dataset.v === v)); $$(".view").forEach(s => s.classList.toggle("on", s.id === "v-" + v));
   $("#vTitle").textContent = TITLES[v][0]; $("#vSub").textContent = TITLES[v][1]; kvSet("view", v);
-  if (v === "task") renderTask(); if (v === "check") renderCheck(); if (v === "logs") renderLogs(); if (v === "memory") setTimeout(() => { size(); colours(); }, 30);
+  if (v === "task") renderTask(); if (v === "check") renderCheck(); if (v === "find") renderFind(); if (v === "inbox") ibRender(); if (v === "logs") renderLogs(); if (v === "memory") setTimeout(() => { size(); colours(); }, 30);
 }
 $$(".tab").forEach(b => b.onclick = () => go(b.dataset.v));
 $$(".themes button").forEach(b => b.onclick = () => setTheme(b.dataset.t));
@@ -1133,13 +1742,17 @@ $("#fold").onclick = () => document.body.classList.toggle("fold");
 $("#hLoad").onclick = () => loadMidp();
 $("#hTask").onclick = () => newTask([], "");
 $("#fresh").onclick = () => reread(true);
-$("#hData").onclick = async () => { const ok = await dialog("toolbox data folder", '<p>Now: <b class="mono">' + esc(DIR ? DIR.name : "none") + '</b></p><p class="muted small">This is the folder the core and the toolbox share. Pick another only if the toolbox\'s Settings use another data folder.</p>', "pick another", "close"); if (ok) connect(true); };
+$("#hData").onclick = async () => { const ok = await dialog("Toolbox data folder", '<p>Now: <b class="mono">' + esc(DIR ? DIR.name : "none") + '</b></p><p class="muted small">This is the folder the core and the toolbox share. Pick another only if the toolbox\'s Settings use another data folder.</p>', "Pick another", "Close"); if (ok) connect(true); };
 $("#proj").onclick = async () => {
-  const L = S.ix.projects; const ok = await dialog("project", '<div class="field"><span>open</span><select id="pSel">' + L.map(p => '<option value="' + esc(p.id) + '"' + (p.id === S.pid ? " selected" : "") + ">" + esc(p.name) + "</option>").join("") + '<option value="+">+ new project</option></select></div><p class="muted small">The same projects as the toolbox\'s Drawing Register.</p>', "open");
+  const L = S.ix.projects; const ok = await dialog("Project", '<div class="field"><span>Open</span><select id="pSel">' + L.map(p => '<option value="' + esc(p.id) + '"' + (p.id === S.pid ? " selected" : "") + ">" + esc(p.name) + "</option>").join("") + '<option value="+">New project</option></select></div><p class="muted small">The same projects as the toolbox\'s Drawing Register.</p>', "Open");
   if (!ok) return; const v = $("#pSel").value; if (v === "+") { await newProject(); return; } S.pid = v; await kvSet("pid", v); hideList(); sel = null; $("#side").innerHTML = '<div class="empty">Pick a drawing on the sphere, or a group name for its list.</div>'; await reread(); };
 
 /* ---------- logs: the shared diary + what's new ---------- */
 const WHATS_NEW = [
+  ["2026.12.7", "New look: calm grey surfaces, one accent, revisions shown as title-block boxes. The menu is grouped into Work, Files and Record."],
+  ["2026.12.7", "Folder Check: against a list, contents, compare two folders, names, superseded, sort & copy, review. Fixes show a check list first, never overwrite, and Undo puts the last run back."],
+  ["2026.12.7", "Find: drawings across many folders, revision ignored, short numbers allowed, latest marked. Read only: copy paths, copy folders, copy list, save as CSV, open a PDF."],
+  ["2026.12.7", "Smart Inbox: files go next to their older revision, else by your rules (shared with the toolbox). Names fixed to the register, old revisions to Superseded, copy or move, Undo."],
   ["2026.12.6", "Still view: picking items in the planner or delegate only highlights them; nothing redraws or replays an animation."],
   ["2026.12.5", "One set of files with the HTA toolbox: Drawing Register, Tasks, Transmittals, Delegate and the Diary. A change in either shows in the other."],
   ["2026.12.5", "No folder per deliverable any more: each drawing keeps a history only (MIDP changes, row moves, tasks, transmittals, diary)."],
@@ -1158,11 +1771,11 @@ function renderLogs() {
 let rereading = false;
 async function reread(say) {
   if (!DIR || rereading) return; rereading = true;
-  try { await loadAll(); refreshAll(); $("#fresh").textContent = "read " + new Date().toTimeString().slice(0, 5); if (say) toast("Read the toolbox files again."); }
+  try { await loadAll(); refreshAll(); $("#fresh").textContent = "Read " + new Date().toTimeString().slice(0, 5); if (say) toast("Read the toolbox files again"); }
   catch (e) { toast(e.message); } finally { rereading = false; }
 }
 function refreshAll() {
-  $("#projName").textContent = S.P ? S.P.name : "none yet";
+  $("#projName").textContent = S.P ? S.P.name : "None yet";
   buildSphere(); renderTask(); renderCheck(); if ($("#v-logs").classList.contains("on")) renderLogs();
 }
 addEventListener("focus", () => { if (Date.now() - S.read > 4000 && !dragId && !mDrag) reread(); });
@@ -1172,8 +1785,11 @@ addEventListener("keydown", e => {
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "a" && !typing) {
     if (openHub && $("#v-memory").classList.contains("on")) { e.preventDefault(); openHub.items.forEach(i => picks[i.key] = 1); pickUI(); }
     else if (!$("#tk-dele").hidden && $("#v-task").classList.contains("on")) { e.preventDefault(); DGL.list.forEach(t => DGL.pick[t.id] = 1); dgPickUI(); }
+    else if ($("#v-check").classList.contains("on")) { e.preventDefault(); fcP.all(); }
+    else if ($("#v-find").classList.contains("on")) { e.preventDefault(); fdP.all(); }
+    else if ($("#v-inbox").classList.contains("on")) { e.preventDefault(); ibP.all(); }
   }
-  if (e.key === "Escape") { if ($("#scrim").classList.contains("on")) closeDlg(false); else { hideList(); DGL.pick = {}; PL.pick = {}; plPickUI(); if (DGL.list.length) dgPickUI(); } }
+  if (e.key === "Escape") { if ($("#scrim").classList.contains("on")) closeDlg(false); else { hideList(); DGL.pick = {}; PL.pick = {}; plPickUI(); if (DGL.list.length) dgPickUI(); fcP.none(); fdP.none(); ibP.none(); } }
   if ((e.ctrlKey || e.metaKey) && e.key === "[") document.body.classList.toggle("fold");
 });
 
@@ -1181,21 +1797,21 @@ addEventListener("keydown", e => {
 async function connect(pickNew) {
   $("#connect").hidden = false; $("#cMsg").textContent = "";
   let h = pickNew ? null : await kvGet("data");
-  if (h && !(await allowed(h, false))) { $("#cGo").textContent = "allow " + h.name; $("#cGo").onclick = async () => { if (await allowed(h, true)) start(h); else $("#cMsg").textContent = "Not allowed. Click again, or pick the folder."; }; $("#cMsg").innerHTML = 'Last time: <b>' + esc(h.name) + '</b>. <a href="#" id="cOther">pick another folder</a>'; $("#cOther").onclick = e => { e.preventDefault(); connect(true); }; return; }
+  if (h && !(await allowed(h, false))) { $("#cGo").textContent = "Allow " + h.name; $("#cGo").onclick = async () => { if (await allowed(h, true)) start(h); else $("#cMsg").textContent = "Not allowed. Click again, or pick the folder."; }; $("#cMsg").innerHTML = 'Last time: <b>' + esc(h.name) + '</b>. <a href="#" id="cOther">Pick another folder</a>'; $("#cOther").onclick = e => { e.preventDefault(); connect(true); }; return; }
   if (h) return start(h);
-  $("#cGo").textContent = "open the data folder";
+  $("#cGo").textContent = "Open the data folder";
   $("#cGo").onclick = async () => {
     let d; try { d = await showDirectoryPicker({ id: "ltdata", mode: "readwrite" }); } catch { return; }
     const names = []; for await (const [n] of d.entries()) names.push(n.toLowerCase());
     const known = ["register.json", "tracker.json", "delegate.json", "diary.json", "transmittals.json"].filter(n => names.includes(n));
-    if (!known.length && !(await dialog("this folder has no toolbox files", "<p><b>" + esc(d.name) + "</b> has no register.json, tracker.json or diary.json.</p><p class=\"muted small\">The toolbox's data folder is usually called LewsToolbox-data, next to LewsToolbox.hta. Use this folder anyway (for a new start)?</p>", "use it", "pick again"))) return;
+    if (!known.length && !(await dialog("This folder has no toolbox files", "<p><b>" + esc(d.name) + "</b> has no register.json, tracker.json or diary.json.</p><p class=\"muted small\">The toolbox's data folder is usually called LewsToolbox-data, next to LewsToolbox.hta. Use this folder anyway (for a new start)?</p>", "Use it", "Pick again"))) return;
     await kvSet("data", d); start(d);
   };
 }
 async function start(h) {
   DIR = h; $("#connect").hidden = true;
   try { await loadAll(); } catch (e) { toast(e.message, 8000); }
-  $("#gby").value = (await kvGet("gby")) || "cat"; size(); colours(); refreshAll(); $("#fresh").textContent = "read " + new Date().toTimeString().slice(0, 5);
+  $("#gby").value = (await kvGet("gby")) || "cat"; size(); colours(); await initCheck(); await initFind(); await initInbox(); refreshAll(); $("#fresh").textContent = "Read " + new Date().toTimeString().slice(0, 5);
   const v = await kvGet("view"); go(TITLES[v] ? v : "memory"); const k = await kvGet("tk"); if (k) tkTab(k);
 }
 (async () => {
@@ -1204,7 +1820,7 @@ async function start(h) {
   colours(); requestAnimationFrame(frame); connect(false);
 })();
 /* for the automatic tests only: read-only look at the state */
-window.LTcore = { S, get hubs() { return hubs; }, get items() { return items; }, showList, showHistory };
+window.LTcore = { S, CK, FD, IB, RUN, get hubs() { return hubs; }, get items() { return items; }, showList, showHistory };
 </script>
 </body>
 </html>

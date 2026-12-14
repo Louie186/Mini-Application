@@ -84,13 +84,41 @@ await p.screenshot({path:SHOT+'c2-map.png'});
 await p.click('#tkTabs [data-k=dele]');await p.waitForTimeout(300);await p.click('#dgBody tr >> nth=0');await p.fill('#dgWho','Sam');await p.click('#dgGo');await p.waitForTimeout(600);
 r=await rd('tracker.json');console.log('delegated:',r.o.tasks.filter(t=>t.waitingOn==='Sam').map(t=>t.code+' '+t.status).join(', '));
 await p.screenshot({path:SHOT+'c2-dele.png'});
-// checking
-await p.click('.tab[data-v=check]');await p.evaluate(()=>window.__dir='OUT');await p.click('#ckPick');await p.waitForTimeout(300);
-await p.selectOption('#ckAgainst',{index:1});await p.click('#ckRun');await p.waitForTimeout(800);
-console.log('check sum:',(await p.textContent('#sum')).replace(/\s+/g,' '));
+// folder check: against a list, superseded + undo, names + rename
+const ls=dir=>p.evaluate(async dir=>{const out=[];const go=async(d,pre)=>{for await(const [n,h] of d.entries()){if(h.kind==='file')out.push(pre+n);else await go(h,pre+n+'/');}};await go(await(await navigator.storage.getDirectory()).getDirectoryHandle(dir),'');return out.sort();},dir);
+await p.evaluate(async()=>{const o=await(await navigator.storage.getDirectory()).getDirectoryHandle('OUT');const w=await(await o.getFileHandle('5013_keo_xx_zz_drg_int_00003_t1 (1).pdf',{create:true})).createWritable();await w.write('y');await w.close();});
+await p.click('.tab[data-v=check]');await p.evaluate(()=>window.__dir='OUT');await p.click('#fcPick');await p.waitForTimeout(800);
+await p.selectOption('#fcAgainst',{index:1});await p.click('#fcRun');await p.waitForTimeout(800);
+console.log('check sum:',(await p.textContent('#fcSum')).replace(/\s+/g,' '));
 await p.screenshot({path:SHOT+'c2-check.png'});
+await p.click('#fcTools [data-t=super]');await p.click('#fcRun');await p.waitForTimeout(700);
+console.log('superseded rows',await p.locator('#fcBody tr[data-i]').count());
+await p.click('#fcAct [data-a=super]');await p.waitForTimeout(500);console.log('super dialog:',(await p.textContent('#dBody')).replace(/\s+/g,' ').slice(0,200));
+await p.click('#dYes');await p.waitForTimeout(900);console.log('OUT after super:',(await ls('OUT')).join(' | '));
+await p.click('#fcUndo');await p.waitForTimeout(300);await p.click('#dYes');await p.waitForTimeout(900);console.log('OUT after undo:',(await ls('OUT')).join(' | '));
+await p.click('#fcTools [data-t=names]');await p.click('#fcRun');await p.waitForTimeout(700);
+console.log('names:',(await p.textContent('#fcBody')).replace(/\s+/g,' ').slice(0,300));
+await p.screenshot({path:SHOT+'c2-names.png'});
+await p.click('#fcBody tr[data-i] >> nth=0');await p.click('#fcAct [data-a=rename]');await p.waitForTimeout(300);console.log('toast:',await p.textContent('#toast'));await p.waitForTimeout(500);await p.click('#dYes');await p.waitForTimeout(900);
+console.log('OUT after rename:',(await ls('OUT')).join(' | '));
+// find (read only)
+const before=(await ls('OUT')).join('|');
+await p.click('.tab[data-v=find]');await p.click('#fAdd');await p.waitForTimeout(300);await p.click('#fReadGo');await p.waitForTimeout(800);
+await p.fill('#fIn','00001\n5013-KEO-XX-ZZ-DRG-INT-00002-T1\n99999');await p.click('#fGo');await p.waitForTimeout(900);
+console.log('find sum:',(await p.textContent('#fSum')).replace(/\s+/g,' '),'rows',await p.locator('#fBody tr[data-i]').count(),'latest',await p.locator('#fBody .latest').count());
+console.log('find left OUT unchanged:',before===(await ls('OUT')).join('|'));
+await p.screenshot({path:SHOT+'c2-find.png'});
+// smart inbox
+await p.evaluate(async()=>{const r=await navigator.storage.getDirectory();try{await r.removeEntry('INB',{recursive:true});}catch{}const d=await r.getDirectoryHandle('INB',{create:true});for(const n of ['5013-KEO-XX-ZZ-DRG-INT-00001-T2.pdf','5013_KEO_XX_ZZ_DRG_INT_00004_T1.pdf','minutes.docx','mystery.zzz']){const w=await(await d.getFileHandle(n,{create:true})).createWritable();await w.write('z');await w.close();}});
+await p.click('.tab[data-v=inbox]');await p.evaluate(()=>window.__dir='INB');await p.click('#iIn');await p.waitForTimeout(600);await p.evaluate(()=>window.__dir='OUT');await p.click('#iRoot');await p.waitForTimeout(900);
+console.log('inbox:',(await p.textContent('#iSum')).replace(/\s+/g,' '));
+await p.screenshot({path:SHOT+'c2-inbox.png'});
+await p.click('#iMode [data-m=copy]');await p.waitForTimeout(300);await p.click('#iGo');await p.waitForTimeout(500);console.log('inbox dialog:',(await p.textContent('#dBody')).replace(/\s+/g,' ').slice(0,300));
+await p.click('#dYes');await p.waitForTimeout(1200);console.log('OUT after filing:',(await ls('OUT')).join(' | '));console.log('INB kept (copy):',(await ls('INB')).length);
+r=await rd('inbox.json');console.log('inbox.json shared with the toolbox, mode:',r.o.mode);
+await p.click('#iUndo');await p.waitForTimeout(300);await p.click('#dYes');await p.waitForTimeout(1200);console.log('OUT after inbox undo:',(await ls('OUT')).join(' | '));
 await p.click('.tab[data-v=logs]');await p.waitForTimeout(400);console.log('diary rows',await p.locator('#logMine li').count());
 await p.screenshot({path:SHOT+'c2-logs.png'});
 r=await rd('diary.json');console.log('diary core entries',r.o.events.filter(e=>/\(core\)$/.test(e.text)).length);
-for(const th of ['paper','graphite']){await p.click(`.themes [data-t=${th}]`);await p.click('.tab[data-v=memory]');await p.waitForTimeout(700);await p.screenshot({path:SHOT+`c2-memory-${th}.png`});}
+for(const th of ['paper','graphite']){await p.click(`.themes [data-t=${th}]`);await p.click('.tab[data-v=memory]');await p.waitForTimeout(700);await p.screenshot({path:SHOT+`c2-memory-${th}.png`});await p.click('.tab[data-v=check]');await p.waitForTimeout(300);await p.screenshot({path:SHOT+`c2-check-${th}.png`});}
 console.log(errs.length?'FAIL page errors '+errs.join(' | '):'PASS no page errors');console.log('screenshots in',SP);await b.close();srv.close();})();

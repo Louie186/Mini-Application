@@ -911,8 +911,11 @@ var LT = (function () {
     return o; };
 
   /* ---------- version + "What's new" (shown once after an update; newest first) ---------- */
-  L.VERSION = "2026.12.78";
+  L.VERSION = "2026.12.79";
   L.WHATS_NEW = [
+    { v: "2026.12.79", items: [
+      "\ud83c\udf10 Web core 2026.12.7 (LewsToolbox-Core.html): a calmer new look, and three new tabs - Folder Check (against a list, contents, compare, names, superseded, sort & copy, review), Find (many folders at once, read only) and Smart Inbox (uses the same rules as the toolbox's Smart Inbox). Every file fix shows a check list first, never overwrites, and has Undo."
+    ] },
     { v: "2026.12.78", items: [
       "\ud83d\udd17 Works with the web core (LewsToolbox-Core.html): both use this data folder - the Drawing Register, Tasks, Transmittals and the Diary. If the core changed a file after a tab opened it, the toolbox asks before saving over it."
     ] },

@@ -3,7 +3,7 @@
    (and only reads an output folder you pick for checking). Files are saved the toolbox's way:
    UTF-16 with a BOM, the previous copy kept as .backup. Every save reads the file fresh first,
    so a change the toolbox made a moment ago is never lost. */
-const VERSION = "2026.12.6";
+const VERSION = "2026.12.7";
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const pad = n => String(n).padStart(2, "0");
@@ -71,7 +71,7 @@ const work = { stop: false };
 function workStart(t) { work.stop = false; $("#workText").textContent = t; $("#workSub").textContent = ""; $("#workBar").style.width = "0%"; $("#working").hidden = false; }
 function workStep(i, n, s) { $("#workBar").style.width = (n ? i / n * 100 : 0) + "%"; if (s) $("#workSub").textContent = s; }
 function workEnd() { $("#working").hidden = true; }
-$("#workStop").onclick = () => { work.stop = true; $("#workSub").textContent = "stopping"; };
+$("#workStop").onclick = () => { work.stop = true; $("#workSub").textContent = "Stopping"; };
 
 /* ---------- dialog ---------- */
 let dlgDone = null;

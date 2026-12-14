@@ -1,0 +1,96 @@
+const {chromium}=require('playwright');
+// Test for the web core (LewsToolbox-Core.html): node tools/core-web/test-core.js  (serves the folder on 127.0.0.1:8767 itself)
+const fs=require('fs'),path=require('path'),http=require('http'),os=require('os');
+const APP=path.resolve(__dirname,'../..'),SP=fs.mkdtempSync(path.join(os.tmpdir(),'ltcore-')),SHOT=SP+'/';
+const N=(z,t,n)=>'5013-KEO-'+z+'-'+t+'-INT-'+n;
+const base=[['Project Number','5013'],['DELIVERABLE (TITLE)','DESCRIPTION'],['MODELS',''],[N('PD-ZZ','BIM','10001'),'Interior Design Podium'],[N('T1-T1','BIM','10011'),'Interior Design Residence 1 Tier 1'],['RESIDENTIAL - GENERAL DRAWINGS',''],
+  ...['COVER SHEET','LIST OF DRAWINGS','GENERAL NOTES','MATERIAL PATTERNS, SYMBOLS & ABBREVIATIONS','MEP LEGENDS','RESIDENCE 1 APARTMENT MATRIX'].map((t,i)=>[N('XX-ZZ','DRG','0000'+i)+'-T0',t]),
+  ['RESIDENCE 1 - TIER 1 PLANS',''],...Array.from({length:14},(_,i)=>[N('T1-T1','DRG','01'+String(i).padStart(2,'0'))+'-T1','LEVEL '+(i+1)+' FLOOR PLAN'])];
+const csv=rows=>rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\n');
+fs.writeFileSync(SP+'/akala.csv',csv(base));
+const v2=base.map(r=>/00002/.test(r[0])?[r[0],'GENERAL NOTES AND LEGENDS']:r);v2.splice(5,0,[N('XX-ZZ','DRG','00098'),'NEW KEY PLAN'],[N('XX-ZZ','DRG','00099'),'NEW ABBREVIATIONS']);fs.writeFileSync(SP+'/akala2.csv',csv(v2));
+const srv=http.createServer((q,r)=>{const f=path.join(APP,decodeURIComponent(q.url.split('?')[0]));if(!fs.existsSync(f)){r.writeHead(404);return r.end();}r.writeHead(200,{'content-type':'text/html'});fs.createReadStream(f).pipe(r);}).listen(8767,'127.0.0.1');
+(async()=>{const b=await chromium.launch();const p=await b.newPage({viewport:{width:1600,height:950}});
+const errs=[];p.on('pageerror',e=>errs.push(e.stack));p.on('console',m=>{if(m.type()==='error')errs.push(m.text())});
+await p.addInitScript(()=>{window.showDirectoryPicker=async()=>{const r=await navigator.storage.getDirectory();return await r.getDirectoryHandle(window.__dir||'LTD',{create:true});};});
+await p.goto('http://127.0.0.1:8767/LewsToolbox-Core.html');
+// seed toolbox files, written the HTA way (UTF-16 LE + BOM)
+await p.evaluate(async()=>{
+  const enc=t=>{const b=new Uint8Array(2+t.length*2);b[0]=255;b[1]=254;for(let i=0;i<t.length;i++){const c=t.charCodeAt(i);b[2+i*2]=c&255;b[3+i*2]=c>>8;}return b;};
+  const root=await navigator.storage.getDirectory();for(const n of ['LTD','OUT'])try{await root.removeEntry(n,{recursive:true});}catch{}
+  const d=await root.getDirectoryHandle('LTD',{create:true});
+  const put=async(path,o)=>{let x=d;const ps=path.split('/'),n=ps.pop();for(const q of ps)x=await x.getDirectoryHandle(q,{create:true});const w=await(await x.getFileHandle(n,{create:true})).createWritable();await w.write(enc(JSON.stringify(o)));await w.close();};
+  await put('register.json',{projects:[{id:'p1',name:'5013 Akala Hotels and Residences'}],current:'p1'});
+  await put('register/p1.json',{name:'5013 Akala Hotels and Residences',setup:{sheet:'',num:'',title:'',prefix:'',towerPart:0},rules:[],models:[],drawings:{},history:[],last:null,changes:{},zzKeep:'register extra'});
+  await put('tracker.json',{seq:2,zzKeep:42,tasks:[
+    {id:'tA',code:'TL-001',title:'Lobby RCP update',status:'To do',due:'2026-12-18',created:'2026-12-01',subs:[],events:[],zz:1},
+    {id:'tB',code:'TL-002',title:'Joinery details',status:'Doing',due:'2026-12-10',created:'2026-12-02',subs:[{code:'TL-002.1',title:'x',status:'To do',refs:[]}],events:[]}]});
+  await put('transmittals.json',{next:2,log:[{no:'TR-001',date:'2026-11-20',to:'Client PMC',purpose:'For approval',items:[{number:'5013-KEO-XX-ZZ-DRG-INT-00001',title:'LIST',rev:'T0',types:'PDF'}]}]});
+  await put('diary.json',{events:[{at:'2026-12-01 09:00',kind:'note',text:'Kick-off for 5013-KEO-XX-ZZ-DRG-INT-00001'}]});
+  const o=await root.getDirectoryHandle('OUT',{create:true});
+  for(const n of ['5013-KEO-XX-ZZ-DRG-INT-00000-T1.pdf','5013-KEO-XX-ZZ-DRG-INT-00001-T0.pdf','5013-KEO-XX-ZZ-DRG-INT-00001-T1.pdf','5013-KEO-XX-ZZ-DRG-INT-00002-T1.dwg','random notes.txt']){const w=await(await o.getFileHandle(n,{create:true})).createWritable();await w.write('x');await w.close();}
+});
+const rd=path=>p.evaluate(async path=>{let d=await(await navigator.storage.getDirectory()).getDirectoryHandle('LTD');const ps=path.split('/'),n=ps.pop();for(const q of ps)d=await d.getDirectoryHandle(q);const u=new Uint8Array(await(await(await d.getFileHandle(n)).getFile()).arrayBuffer());return {bom:u[0]===255&&u[1]===254,o:JSON.parse(new TextDecoder('utf-16le').decode(u.subarray(2)))};},path);
+const has=path=>p.evaluate(async path=>{let d=await(await navigator.storage.getDirectory()).getDirectoryHandle('LTD');const ps=path.split('/'),n=ps.pop();for(const q of ps)d=await d.getDirectoryHandle(q);try{await d.getFileHandle(n);return true;}catch{return false;}},path);
+await p.reload();await p.waitForTimeout(500);
+await p.click('#cGo');await p.waitForTimeout(800);
+console.log('connected, project:',await p.textContent('#projName'),' board cards:',await p.locator('.tcard').count());
+// 1st MIDP
+let fc=p.waitForEvent('filechooser');await p.click('#hLoad');(await fc).setFiles(SP+'/akala.csv');await p.waitForTimeout(800);
+console.log('dialog:',(await p.textContent('#dTitle')),'|',(await p.textContent('#dBody')).replace(/\s+/g,' ').slice(0,160));
+await p.click('#dYes');await p.waitForTimeout(800);
+let r=await rd('register/p1.json');console.log('register: bom',r.bom,'drawings',Object.keys(r.o.drawings).length,'history',r.o.history.length,'keep',r.o.zzKeep,'backup',await has('register/p1.json.backup'));
+console.log('sphere items',await p.evaluate(()=>LTcore.items.length),'hubs',await p.evaluate(()=>LTcore.hubs.map(h=>h.name+':'+h.items.length).join(' | ')));
+await p.screenshot({path:SHOT+'c2-memory.png'});
+// 2nd MIDP: rows added above + a title change
+fc=p.waitForEvent('filechooser');await p.click('#hLoad');(await fc).setFiles(SP+'/akala2.csv');await p.waitForTimeout(800);
+console.log('2nd dialog:',(await p.textContent('#dBody')).replace(/\s+/g,' ').slice(0,420));
+await p.screenshot({path:SHOT+'c2-midp.png'});
+await p.click('#dYes');await p.waitForTimeout(800);
+r=await rd('register/p1.json');const h0=r.o.history[0];console.log('history[0]: new',h0.newList.length,'chg',h0.chgList,'moved',Object.keys(h0.moved||{}).length,h0.movedKind);
+// history of a moved drawing
+await p.fill('#mFind','5013-KEO-XX-ZZ-DRG-INT-00001');await p.dispatchEvent('#mFind','change');await p.waitForTimeout(700);
+console.log('side:',(await p.textContent('#side')).replace(/\s+/g,' ').slice(0,400));
+await p.screenshot({path:SHOT+'c2-history.png'});
+// new task from a group (via the group list)
+await p.evaluate(()=>LTcore.showList(LTcore.hubs.find(h=>h.items.length>3&&!h.items[0].isModel)));await p.waitForTimeout(300);
+await p.click('#glList li >> nth=0');await p.click('#glList li >> nth=3',{modifiers:['Shift']});
+await p.click('#glTask');await p.waitForTimeout(300);await p.fill('#ntT','Enlarged plans T2');await p.fill('#ntD','2026-12-23');await p.click('#dYes');await p.waitForTimeout(800);
+r=await rd('tracker.json');const nt=r.o.tasks.find(t=>t.title==='Enlarged plans T2');console.log('new task',nt&&nt.code,'subs',nt&&nt.subs.length,nt&&nt.subs[0].dwg,'keep',r.o.zzKeep,'seq',r.o.seq);
+// board drag + undo
+await p.click('#tkTabs [data-k=board]');await p.waitForTimeout(300);
+await p.locator('.tcard[data-id=tA]').dragTo(p.locator('.bcol[data-col=Done]'));await p.waitForTimeout(600);
+r=await rd('tracker.json');let tA=r.o.tasks.find(t=>t.id==='tA');console.log('tA',tA.status,tA.doneOn,'events',tA.events.length,'zz',tA.zz);
+await p.keyboard.press('Control+z');await p.waitForTimeout(600);r=await rd('tracker.json');console.log('after undo',r.o.tasks.find(t=>t.id==='tA').status);
+await p.screenshot({path:SHOT+'c2-board.png'});
+// planner
+await p.click('#tkTabs [data-k=plan]');await p.waitForTimeout(400);
+await p.selectOption('#plTask',nt.id);await p.waitForTimeout(300);
+await p.click('#plDist');await p.waitForTimeout(700);
+r=await rd('tracker.json');let t2=r.o.tasks.find(t=>t.id===nt.id);console.log('planned',t2.subs.map(s=>s.plan+'/'+s.hrs).join(' '),'hpd',t2.plan.hpd);
+console.log('finish:',(await p.textContent('#plFinish')));
+await p.locator('.pc').first().dragTo(p.locator('.pday').nth(4));await p.waitForTimeout(600);
+r=await rd('tracker.json');console.log('first item now',r.o.tasks.find(t=>t.id===nt.id).subs.map(s=>s.plan).join(' '));
+await p.screenshot({path:SHOT+'c2-plan.png'});
+// map: link tA -> new task
+await p.click('#tkTabs [data-k=map]');await p.waitForTimeout(300);await p.check('#mapAll');await p.waitForTimeout(400);
+const hd=await p.locator('.node[data-id=tA] .handle').boundingBox(),tg=await p.locator(`.node[data-id="${nt.id}"]`).boundingBox();
+await p.mouse.move(hd.x+6,hd.y+6);await p.mouse.down();await p.mouse.move(tg.x+60,tg.y+30,{steps:8});await p.mouse.up();await p.waitForTimeout(600);
+r=await rd('tracker.json');console.log('link from:',r.o.tasks.find(t=>t.id===nt.id).from);
+await p.click('.node[data-id=tA]');await p.click('#mapAdd');await p.fill('#sbT','Client comment on lobby');await p.click('#dYes');await p.waitForTimeout(700);
+r=await rd('tracker.json');const sb=r.o.tasks.find(t=>t.title==='Client comment on lobby');console.log('subtask',sb.code,'from',sb.from,'pos',JSON.stringify(r.o.nodePos[sb.id]));
+await p.screenshot({path:SHOT+'c2-map.png'});
+// delegate
+await p.click('#tkTabs [data-k=dele]');await p.waitForTimeout(300);await p.click('#dgBody tr >> nth=0');await p.fill('#dgWho','Sam');await p.click('#dgGo');await p.waitForTimeout(600);
+r=await rd('tracker.json');console.log('delegated:',r.o.tasks.filter(t=>t.waitingOn==='Sam').map(t=>t.code+' '+t.status).join(', '));
+await p.screenshot({path:SHOT+'c2-dele.png'});
+// checking
+await p.click('.tab[data-v=check]');await p.evaluate(()=>window.__dir='OUT');await p.click('#ckPick');await p.waitForTimeout(300);
+await p.selectOption('#ckAgainst',{index:1});await p.click('#ckRun');await p.waitForTimeout(800);
+console.log('check sum:',(await p.textContent('#sum')).replace(/\s+/g,' '));
+await p.screenshot({path:SHOT+'c2-check.png'});
+await p.click('.tab[data-v=logs]');await p.waitForTimeout(400);console.log('diary rows',await p.locator('#logMine li').count());
+await p.screenshot({path:SHOT+'c2-logs.png'});
+r=await rd('diary.json');console.log('diary core entries',r.o.events.filter(e=>/\(core\)$/.test(e.text)).length);
+for(const th of ['paper','graphite']){await p.click(`.themes [data-t=${th}]`);await p.click('.tab[data-v=memory]');await p.waitForTimeout(700);await p.screenshot({path:SHOT+`c2-memory-${th}.png`});}
+console.log(errs.length?'FAIL page errors '+errs.join(' | '):'PASS no page errors');console.log('screenshots in',SP);await b.close();srv.close();})();

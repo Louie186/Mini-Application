@@ -67,8 +67,19 @@ var LT = (function () {
     }
     return dflt;
   };
+  /* the web core (LewsToolbox-Core.html) shares these files and stamps what it saves with _core.at.
+     If the file on disk has a newer core stamp than this tab loaded, ask before saving over it (nothing is lost silently). */
+  function coreOk(p, o) {
+    var t, disk, a, b;
+    try { if (!o || typeof o != "object" || !fso.FileExists(p)) return true; t = L.readText(p); if (t.indexOf('"_core"') < 0) return true; disk = J.parse(t); } catch (e) { return true; }
+    a = disk && disk._core ? disk._core.at || "" : ""; b = o._core ? o._core.at || "" : "";
+    if (!a || a == b) return true;
+    if (confirm("The web core changed this file after this tab opened it:\n" + p + "\n\nOK = save this tab's version anyway (the core's change is kept in the .backup copy)\nCancel = don't save now; close and reopen this tab to see the core's change")) { o._core = disk._core; return true; }
+    return false;
+  }
   /* writes a temp file first, keeps the previous version as ".backup" */
   L.saveJson = function (p, o) {
+    if (!coreOk(p, o)) throw new Error("Not saved: the web core changed this file. Reopen this tab to load it.");
     var tmp = p + ".tmp";
     L.writeText(tmp, J.stringify(o));
     if (fso.FileExists(p)) fso.CopyFile(p, p + ".backup", true);
@@ -900,8 +911,11 @@ var LT = (function () {
     return o; };
 
   /* ---------- version + "What's new" (shown once after an update; newest first) ---------- */
-  L.VERSION = "2026.12.77";
+  L.VERSION = "2026.12.78";
   L.WHATS_NEW = [
+    { v: "2026.12.78", items: [
+      "\ud83d\udd17 Works with the web core (LewsToolbox-Core.html): both use this data folder - the Drawing Register, Tasks, Transmittals and the Diary. If the core changed a file after a tab opened it, the toolbox asks before saving over it."
+    ] },
     { v: "2026.12.77", items: [
       "\ud83e\udded Task manager card 1 is more compact: one toolbar line - \u23f1 Time \u25be (S / M / L / hours / Together), \u2714 Done, \ud83d\udcc5 Move \u25be (Next day, To a date, No day, Move what's left, Undo) and smaller rows.",
       "Double-click an item = next status (To do \u2192 In progress \u2192 Done \u2192 To do). Works in the list and on the day cards; with several picked, all of them change.",

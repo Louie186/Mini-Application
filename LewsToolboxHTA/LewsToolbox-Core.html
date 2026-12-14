@@ -1,0 +1,1203 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="slate">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lew’s Toolbox core</title>
+<style>
+
+:root, [data-theme="slate"] {
+  --bg: #080b0f; --panel: #0f141a; --panel2: #141b23; --hover: #18202a; --line: #1d2630; --line2: #2a3642;
+  --text: #e7edf3; --muted: #7d8b99; --accent: #3f86a8; --accent2: #5fa8c9; --acc-text: #ffffff;
+  --ok: #4cc38a; --warn: #e5a94b; --bad: #e5645b; --todo: #7d8b99;
+  --glow: rgba(95, 168, 201, .35); --grid: rgba(95, 168, 201, .045);
+  --font: "Segoe UI", Tahoma, sans-serif; --mono: Consolas, "Cascadia Mono", monospace;
+  --r: 10px; --shadow: 0 16px 40px rgba(0,0,0,.55);
+}
+[data-theme="graphite"] {
+  --bg: #000000; --panel: #0a0a0a; --panel2: #111111; --hover: #1a1a1a; --line: #1f1f1f; --line2: #333333;
+  --text: #f2f2f2; --muted: #8a8a8a; --accent: #f2f2f2; --accent2: #ff5a36; --acc-text: #000000;
+  --ok: #f2f2f2; --warn: #ff9a3c; --bad: #ff5a36; --todo: #5c5c5c;
+  --glow: rgba(255, 90, 54, .25); --grid: rgba(255,255,255,.035);
+  --r: 6px; --shadow: 0 16px 40px rgba(0,0,0,.8);
+}
+[data-theme="paper"] {
+  --bg: #f3f1ec; --panel: #fbfaf7; --panel2: #efece5; --hover: #e8e4da; --line: #dcd7cb; --line2: #c9c2b2;
+  --text: #1c2530; --muted: #6b7178; --accent: #1f4e79; --accent2: #c2410c; --acc-text: #ffffff;
+  --ok: #2f7d4f; --warn: #b26a00; --bad: #b8322a; --todo: #9aa0a6;
+  --glow: rgba(31, 78, 121, .18); --grid: rgba(31, 78, 121, .06);
+  --r: 8px; --shadow: 0 14px 34px rgba(40,50,60,.16);
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); font: 14px/1.45 var(--font); }
+body { display: grid; grid-template-columns: auto 1fr; overflow: hidden; transition: background .4s, color .4s; }
+button, select { font: inherit; color: inherit; }
+select.btn { background: var(--panel2); color: var(--text); }
+select option { background: var(--panel); color: var(--text); }
+.mono { font-family: var(--mono); font-size: 12.5px; letter-spacing: .01em; }
+.muted { color: var(--muted); }
+
+/* side menu, like the HTA */
+nav { width: 214px; background: var(--panel); border-right: 1px solid var(--line); display: flex; flex-direction: column; transition: width .3s cubic-bezier(.2,.7,.2,1); }
+body.fold nav { width: 64px; }
+.brand { display: flex; align-items: center; gap: 10px; padding: 18px 16px 14px; white-space: nowrap; overflow: hidden; }
+.brand b { font-size: 15px; letter-spacing: .02em; }
+.brand .orb { width: 26px; height: 26px; flex: none; border-radius: 50%; background: radial-gradient(circle at 35% 30%, var(--accent2), var(--accent) 55%, transparent 72%); box-shadow: 0 0 18px var(--glow); animation: breathe 4s ease-in-out infinite; }
+@keyframes breathe { 50% { box-shadow: 0 0 30px var(--glow); transform: scale(1.06); } }
+.fold-btn { margin-left: auto; border: 0; background: none; color: var(--muted); cursor: pointer; }
+.proj { margin: 0 12px 12px; padding: 8px 10px; border: 1px solid var(--line); border-radius: var(--r); background: var(--panel2); font-size: 12px; white-space: nowrap; overflow: hidden; }
+.proj b { display: block; font-size: 13px; white-space: normal; }
+body.fold .proj, body.fold .tab span, body.fold .brand b, body.fold .side-foot { display: none; }
+.tab { position: relative; display: flex; align-items: center; gap: 12px; width: 100%; padding: 11px 20px; border: 0; background: none; text-align: left; cursor: pointer; color: var(--muted); white-space: nowrap; transition: color .2s, background .2s; }
+.tab svg { flex: none; width: 20px; height: 20px; }
+.tab:hover { background: var(--hover); color: var(--text); }
+.tab[aria-selected="true"] { color: var(--text); background: var(--hover); }
+.tab[aria-selected="true"]::before { content: ""; position: absolute; left: 0; top: 8px; bottom: 8px; width: 3px; border-radius: 3px; background: var(--accent2); animation: grow .35s ease-out; }
+@keyframes grow { from { transform: scaleY(0); } }
+.tab .n { margin-left: auto; min-width: 20px; padding: 0 6px; border-radius: 99px; background: var(--panel2); font-size: 11px; text-align: center; }
+.tab .n.bad { background: color-mix(in srgb, var(--bad) 25%, transparent); color: var(--bad); }
+.side-foot { margin-top: auto; padding: 14px 16px; border-top: 1px solid var(--line); font-size: 12px; }
+.themes { display: flex; gap: 6px; margin-top: 8px; }
+.themes button { flex: 1; padding: 6px 0; border: 1px solid var(--line2); border-radius: 99px; background: none; cursor: pointer; font-size: 11.5px; }
+.themes button[aria-pressed="true"] { background: var(--accent); color: var(--acc-text); border-color: var(--accent); }
+
+/* main */
+main { position: relative; overflow: hidden; display: flex; flex-direction: column; }
+header { display: flex; align-items: center; gap: 12px; padding: 14px 24px; border-bottom: 1px solid var(--line); background: var(--panel); }
+header h1 { margin: 0; font-size: 19px; font-weight: 600; }
+header .sub { color: var(--muted); font-size: 12.5px; }
+.sp { flex: 1; }
+.btn { padding: 7px 16px; border: 1px solid var(--line2); border-radius: 99px; background: var(--panel2); cursor: pointer; font-size: 13px; transition: transform .15s, background .2s, border-color .2s; white-space: nowrap; }
+.btn:hover { border-color: var(--accent2); }
+.btn:active { transform: scale(.97); }
+.btn.pri { background: var(--accent); border-color: var(--accent); color: var(--acc-text); }
+.btn.sm { padding: 4px 11px; font-size: 12px; }
+.view { position: absolute; inset: 61px 0 0 0; overflow: auto; padding: 22px 24px; opacity: 0; transform: translateY(10px); pointer-events: none; transition: opacity .35s, transform .35s cubic-bezier(.2,.7,.2,1); }
+.view.on { opacity: 1; transform: none; pointer-events: auto; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); padding: 16px 18px; }
+h2 { margin: 0 0 10px; font-size: 15px; font-weight: 600; }
+h3 { margin: 18px 0 8px; font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+.chip { display: inline-flex; align-items: center; gap: 6px; padding: 2px 9px; border-radius: 99px; background: var(--panel2); border: 1px solid var(--line); font-size: 11.5px; white-space: nowrap; }
+.dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.ok { color: var(--ok); } .warn { color: var(--warn); } .bad { color: var(--bad); } .todo { color: var(--todo); }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th { text-align: left; font-weight: 500; color: var(--muted); font-size: 11.5px; padding: 6px 10px; border-bottom: 1px solid var(--line); }
+td { padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+tbody tr { transition: background .15s; cursor: default; user-select: none; }
+tbody tr:hover { background: var(--hover); }
+tbody tr.pick { background: color-mix(in srgb, var(--accent) 22%, transparent); }
+
+/* memory: sphere + group list + history */
+#v-memory { padding: 0; display: grid; grid-template-columns: 1fr 420px; }
+.stage { position: relative; background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px); background-size: 44px 44px; }
+canvas { position: absolute; inset: 0; width: 100%; height: 100%; cursor: grab; }
+.legend { position: absolute; left: 18px; bottom: 18px; display: flex; gap: 8px; flex-wrap: wrap; }
+.hint { position: absolute; left: 18px; top: 16px; color: var(--muted); font-size: 12px; }
+.grouplist { position: absolute; width: 330px; max-height: 360px; display: flex; flex-direction: column; background: var(--panel); border: 1px solid var(--line2); border-radius: var(--r); box-shadow: var(--shadow); opacity: 0; transform: scale(.94) translateY(6px); transform-origin: top left; pointer-events: none; transition: opacity .22s, transform .28s cubic-bezier(.2,.8,.2,1.2); z-index: 5; }
+.grouplist.on { opacity: 1; transform: none; pointer-events: auto; }
+.grouplist .gh { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-bottom: 1px solid var(--line); }
+.grouplist .gh b { font-size: 13px; }
+.grouplist ul { list-style: none; margin: 0; padding: 4px; overflow: auto; }
+.grouplist li { user-select: none; display: grid; grid-template-columns: 8px 1fr; gap: 8px; align-items: center; padding: 6px 8px; border-radius: 6px; cursor: pointer; font-size: 12.5px; animation: slidein .3s backwards; }
+.grouplist li:hover { background: var(--hover); }
+.grouplist li.pick { background: color-mix(in srgb, var(--accent) 22%, transparent); }
+.grouplist li span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.grouplist .gf { display: flex; gap: 6px; padding: 8px 10px; border-top: 1px solid var(--line); }
+@keyframes slidein { from { opacity: 0; transform: translateX(-8px); } }
+.side { border-left: 1px solid var(--line); background: var(--panel); overflow: auto; padding: 20px 22px; }
+.side .code { color: var(--muted); }
+.side h2 { font-size: 20px; margin: 4px 0 8px; }
+.tags { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 4px; }
+.timeline { list-style: none; margin: 8px 0 0; padding: 0 0 0 18px; position: relative; }
+.timeline::before { content: ""; position: absolute; left: 5px; top: 6px; bottom: 6px; width: 1px; background: var(--line2); }
+.timeline li { position: relative; padding: 0 0 16px; animation: slidein .4s backwards; }
+.timeline li::before { content: ""; position: absolute; left: -17px; top: 5px; width: 9px; height: 9px; border-radius: 50%; background: var(--panel); box-shadow: inset 0 0 0 2px var(--ev, var(--muted)); }
+.timeline .when { font-size: 11.5px; color: var(--muted); }
+.timeline b { display: block; font-weight: 600; font-size: 13px; }
+.timeline .what { font-size: 12.5px; color: var(--muted); }
+.empty { padding: 40px 10px; text-align: center; color: var(--muted); }
+
+/* task board */
+.flow { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+.col { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); padding: 12px; min-height: 300px; }
+.col h2 { display: flex; justify-content: space-between; font-size: 13px; }
+.tcard { padding: 10px 12px; margin-top: 8px; border: 1px solid var(--line); border-radius: calc(var(--r) - 2px); background: var(--panel2); transition: transform .2s, border-color .2s; animation: slidein .35s backwards; }
+.tcard:hover { transform: translateY(-2px); border-color: var(--accent2); }
+.tcard b { display: block; font-size: 13px; margin-bottom: 4px; }
+.tcard .meta { display: flex; gap: 6px; flex-wrap: wrap; font-size: 11.5px; color: var(--muted); }
+.bar { height: 4px; border-radius: 4px; background: var(--line); margin-top: 8px; overflow: hidden; }
+.bar i { display: block; height: 100%; background: var(--accent2); transform-origin: left; animation: fill 1s cubic-bezier(.2,.7,.2,1) backwards; }
+@keyframes fill { from { transform: scaleX(0); } }
+
+/* task: board / planner / map / delegate */
+.tk.in { animation: slidein .3s; }
+.small { font-size: 12px; }
+.board { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+.bcol { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); padding: 12px; min-height: 380px; transition: border-color .2s, background .2s; }
+.bcol h2 { display: flex; justify-content: space-between; font-size: 13px; }
+.bcol.over { border-color: var(--accent2); background: color-mix(in srgb, var(--accent2) 8%, var(--panel)); }
+.drop-hint { margin-top: 8px; padding: 10px; border: 1px dashed var(--line2); border-radius: 8px; text-align: center; color: var(--muted); font-size: 12px; opacity: 0; transition: opacity .2s; }
+.bcol.over .drop-hint { opacity: 1; }
+.tcard { cursor: grab; user-select: none; }
+.ghost { opacity: .35; }
+.landed { animation: pop .45s cubic-bezier(.2,.8,.2,1.4); }
+@keyframes pop { from { transform: scale(.85); opacity: 0; } }
+.pl-top { display: grid; grid-template-columns: 1.3fr repeat(4, .8fr) 1.6fr; gap: 12px; align-items: end; padding: 12px 16px; }
+.pl-top > div:first-child b { display: block; font-size: 14px; margin-top: 2px; }
+.pl-top .field { margin: 0; }
+.pl-top .row { grid-column: 1 / -1; }
+.finish { display: grid; gap: 2px; padding: 8px 12px; border-radius: 10px; background: var(--panel2); border: 1px solid var(--line2); }
+.finish b { font-size: 15px; }
+.pl-body { display: grid; grid-template-columns: 360px 1fr; gap: 14px; margin-top: 14px; }
+.pl-h { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 8px; }
+.pl-items { padding: 12px; transition: border-color .2s; }
+.pl-items.over, .pday.over { border-color: var(--accent2); background: color-mix(in srgb, var(--accent2) 8%, var(--panel)); }
+.wts { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+.wt { display: inline-flex; align-items: center; gap: 4px; padding: 2px 4px 2px 9px; border: 1px solid var(--line); border-radius: 99px; font-size: 11.5px; background: var(--panel2); }
+.wt input { width: 46px; border: 0; background: transparent; color: var(--text); font: inherit; text-align: right; }
+#plList { list-style: none; margin: 0; padding: 0; max-height: 420px; overflow: auto; }
+.pit { display: grid; grid-template-columns: 52px 1fr auto 40px; gap: 8px; align-items: center; padding: 7px 8px; border-radius: 8px; font-size: 12px; cursor: grab; user-select: none; transition: background .15s; }
+.pit:hover { background: var(--hover); }
+.pit b, .pc b { text-align: right; font-variant-numeric: tabular-nums; }
+.pit.pick, .pc.pick { background: color-mix(in srgb, var(--accent) 24%, transparent); }
+.pl-days { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; align-content: start; }
+.pday { min-height: 150px; padding: 10px; border: 1px solid var(--line); border-radius: var(--r); background: var(--panel); transition: border-color .2s, background .2s; animation: slidein .3s backwards; }
+.pday.due { border-color: var(--warn); }
+.pday.past-due { opacity: .7; background: repeating-linear-gradient(135deg, var(--panel), var(--panel) 8px, var(--panel2) 8px, var(--panel2) 16px); }
+.pd-h { display: flex; gap: 6px; align-items: center; justify-content: space-between; font-size: 12px; }
+.hb { height: 4px; margin: 6px 0 8px; border-radius: 4px; background: var(--line); overflow: hidden; }
+.hb i { display: block; height: 100%; transition: width .4s cubic-bezier(.2,.7,.2,1); }
+.pc { display: flex; gap: 6px; align-items: center; padding: 5px 8px; margin-top: 5px; border: 1px solid var(--line); border-radius: 7px; background: var(--panel2); font-size: 11.5px; cursor: grab; user-select: none; }
+.pc b { margin-left: auto; }
+.ln { display: inline-block; width: 22px; height: 0; border-top: 2px solid var(--accent2); }
+.ln-from { border-top-style: dashed; }
+.map { position: relative; height: 520px; padding: 0; overflow: hidden; background-image: radial-gradient(var(--line) 1px, transparent 1px); background-size: 22px 22px; }
+#mapSvg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.lk { fill: none; stroke: var(--accent2); stroke-width: 2; cursor: pointer; }
+.lk-from { stroke-dasharray: 6 5; animation: march 1s linear infinite; }
+@keyframes march { to { stroke-dashoffset: -11; } }
+.lk-tmp { stroke-dasharray: 3 4; opacity: .7; }
+.lk-t { fill: var(--muted); font-size: 10.5px; text-anchor: middle; pointer-events: none; }
+.node { position: absolute; width: 220px; padding: 10px 12px; border: 1px solid var(--line2); border-radius: 12px; background: var(--panel2); box-shadow: var(--shadow); cursor: grab; user-select: none; touch-action: none; transition: border-color .2s, box-shadow .2s; }
+.node b { display: block; font-size: 13px; margin: 2px 0 4px; }
+.node .meta { display: flex; gap: 8px; font-size: 11px; color: var(--muted); }
+.node.pick { border-color: var(--accent2); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent2) 25%, transparent), var(--shadow); }
+.node.st-done { opacity: .75; }
+.node::before { content: ""; position: absolute; left: -1px; top: 10px; bottom: 10px; width: 3px; border-radius: 3px; background: var(--todo); }
+.node.st-doing::before { background: var(--warn); } .node.st-done::before { background: var(--ok); }
+.handle { position: absolute; right: -7px; top: 50%; width: 12px; height: 12px; margin-top: -6px; border-radius: 50%; background: var(--accent2); border: 2px solid var(--panel); cursor: crosshair; transition: transform .2s; }
+.node:hover .handle { transform: scale(1.35); }
+.dg { display: grid; grid-template-columns: 1fr 340px; gap: 14px; align-items: start; }
+.team h3 { margin-top: 16px; }
+.tm { display: grid; grid-template-columns: 54px 1fr 50px; gap: 8px; align-items: center; font-size: 12.5px; }
+.tm .hb { margin: 0; }
+
+/* checking */
+.row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.path { flex: 1; min-width: 280px; padding: 8px 12px; border: 1px solid var(--line2); border-radius: 99px; background: var(--panel2); font-family: var(--mono); font-size: 12px; }
+.sum { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; margin: 16px 0; }
+.sum div { padding: 12px 14px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); }
+.sum b { display: block; font-size: 24px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.sum span { font-size: 12px; color: var(--muted); }
+.subtabs { display: flex; gap: 4px; margin: 4px 0 12px; padding: 4px; border: 1px solid var(--line); border-radius: 99px; width: max-content; }
+.subtabs button { border: 0; background: none; padding: 5px 14px; border-radius: 99px; cursor: pointer; color: var(--muted); font-size: 12.5px; }
+.subtabs button[aria-pressed="true"] { background: var(--hover); color: var(--text); }
+.actbar { display: flex; gap: 8px; align-items: center; padding: 10px 12px; margin-bottom: 10px; border: 1px solid var(--accent); border-radius: var(--r); background: color-mix(in srgb, var(--accent) 10%, transparent); animation: slidein .3s; }
+
+/* logs */
+.logs { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+
+/* dialog */
+.scrim { position: fixed; inset: 0; background: rgba(0,0,0,.45); display: grid; place-items: center; opacity: 0; pointer-events: none; transition: opacity .25s; z-index: 20; }
+.scrim.on { opacity: 1; pointer-events: auto; }
+.dlg { width: min(560px, 92vw); background: var(--panel); border: 1px solid var(--line2); border-radius: var(--r); box-shadow: var(--shadow); padding: 20px 22px; transform: scale(.95); transition: transform .3s cubic-bezier(.2,.8,.2,1.2); }
+.scrim.on .dlg { transform: none; }
+.field { display: grid; gap: 4px; margin-top: 10px; font-size: 12px; color: var(--muted); }
+.field input, .field select { padding: 8px 10px; border: 1px solid var(--line2); border-radius: 8px; background: var(--panel2); color: var(--text); font: inherit; font-size: 13px; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.toast { position: fixed; left: 50%; bottom: 24px; transform: translate(-50%, 20px); padding: 9px 18px; border-radius: 99px; background: var(--panel); border: 1px solid var(--line2); box-shadow: var(--shadow); opacity: 0; transition: .3s; font-size: 13px; z-index: 30; }
+.toast.on { opacity: 1; transform: translate(-50%, 0); }
+.mockflag { position: fixed; right: 14px; bottom: 12px; z-index: 40; padding: 3px 10px; border-radius: 99px; font-size: 11px; background: var(--accent2); color: #000; opacity: .85; }
+@media (prefers-reduced-motion: reduce) { *, *::before { animation: none !important; transition: none !important; } }
+[hidden] { display: none !important; }
+/* real core extras */
+button.proj { display: grid; gap: 2px; text-align: left; width: calc(100% - 24px); cursor: pointer; color: var(--text); font: inherit; font-size: 12px; transition: border-color .2s; }
+button.proj:hover { border-color: var(--accent2); }
+.fresh { display: block; margin: 0 0 10px; padding: 0; border: 0; background: none; color: var(--muted); font: inherit; font-size: 11.5px; cursor: pointer; }
+.fresh:hover { color: var(--text); }
+.gb { position: absolute; left: 18px; top: 14px; display: flex; gap: 8px; align-items: center; z-index: 2; }
+.gb select, .gb input { padding: 5px 10px; border: 1px solid var(--line2); border-radius: 99px; background: var(--panel2); color: var(--text); font: inherit; font-size: 12.5px; }
+.gb input { width: 15rem; }
+.connect { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; background: var(--bg); }
+.connect .card { max-width: 520px; padding: 28px 30px; display: grid; gap: 10px; justify-items: start; animation: pop .5s cubic-bezier(.2,.8,.2,1.2); }
+.orb.big { width: 46px; height: 46px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, var(--accent2), var(--accent) 55%, transparent 72%); box-shadow: 0 0 30px var(--glow); animation: breathe 4s ease-in-out infinite; }
+.working { position: fixed; inset: 0; z-index: 45; display: grid; place-items: center; background: rgba(0,0,0,.35); }
+.working .card { width: min(420px, 90vw); display: grid; gap: 8px; }
+.working .bar i { transition: width .2s; animation: none; }
+.md { margin: 6px 0; border: 1px solid var(--line); border-radius: 10px; padding: 6px 10px; }
+.md summary { cursor: pointer; display: flex; gap: 8px; align-items: center; font-size: 13px; }
+.md .ic { width: 18px; text-align: center; color: var(--accent2); }
+.md ul { margin: 6px 0 2px; padding-left: 26px; font-size: 12.5px; max-height: 180px; overflow: auto; }
+.dlg { max-height: 86vh; overflow: auto; }
+.pc.is-done { opacity: .55; cursor: default; }
+.map-empty { position: absolute; left: 50%; top: 45%; transform: translate(-50%, -50%); text-align: center; max-width: 360px; }
+.node .bar i { animation: none; }
+.grouplist { z-index: 3; overflow: hidden; } .grouplist ul { min-height: 0; flex: 1; }
+.stage .hint { top: auto; bottom: 54px; }
+#plTask { width: 100%; margin-top: 4px; padding: 7px 10px; border: 1px solid var(--line2); border-radius: 8px; background: var(--panel2); color: var(--text); font: inherit; font-size: 13px; font-weight: 600; }
+.pit { grid-template-columns: 74px 1fr auto 40px; }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="brand"><span class="orb"></span><b>lew's toolbox core</b><button class="fold-btn" id="fold" title="Fold the menu (Ctrl+[)">&#9664;</button></div>
+  <button class="proj" id="proj" title="Change project"><span class="muted">project</span><b id="projName">none yet</b></button>
+  <button class="tab" data-v="task" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 12l3 3 5-6"/></svg><span>Task</span><span class="n" id="nTask"></span></button>
+  <button class="tab" data-v="memory" aria-selected="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="8"/><ellipse cx="12" cy="12" rx="8" ry="3.2"/><ellipse cx="12" cy="12" rx="3.2" ry="8"/></svg><span>Memory</span><span class="n" id="nMem"></span></button>
+  <button class="tab" data-v="check" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 7h6l2 2h8v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><path d="M9 14l2 2 4-4"/></svg><span>Checking</span><span class="n" id="nChk"></span></button>
+  <button class="tab" data-v="logs" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M6 4h12v16H6z"/><path d="M9 8h6M9 12h6M9 16h4"/></svg><span>Logs</span></button>
+  <div class="side-foot"><button class="fresh" id="fresh" title="Read the toolbox files again">read just now</button><span class="muted">Theme</span>
+    <div class="themes"><button data-t="slate" aria-pressed="true">Slate</button><button data-t="graphite" aria-pressed="false">Graphite</button><button data-t="paper" aria-pressed="false">Paper</button></div>
+  </div>
+</nav>
+
+<main>
+  <header><div><h1 id="vTitle">Memory</h1><div class="sub" id="vSub">Every deliverable from the MIDP. Click a group name to list its drawings.</div></div><span class="sp"></span>
+    <button class="btn" id="hData" title="The toolbox data folder">data folder</button><button class="btn" id="hLoad">load new MIDP</button><button class="btn pri" id="hTask">new task</button></header>
+
+  <!-- MEMORY -->
+  <section class="view on" id="v-memory">
+    <div class="stage" id="stage">
+      <canvas id="cv"></canvas>
+      <div class="gb"><span class="muted small">group by</span><select id="gby"><option value="cat">MIDP section</option><option value="tower">tower</option><option value="typo">typology</option><option value="model">model</option><option value="st">status</option></select><input id="mFind" placeholder="find a drawing number" list="mFindL"><datalist id="mFindL"></datalist></div>
+      <p class="hint">Drag to turn. Click a ring's name for its list, or a dot for its history.</p>
+      <div class="legend"><span class="chip"><span class="dot todo"></span>not started</span><span class="chip"><span class="dot warn"></span>in progress</span><span class="chip"><span class="dot ok"></span>issued</span><span class="chip"><span class="dot bad"></span>overdue</span><span class="chip">&#9711; new or changed in the last MIDP</span></div>
+      <div class="grouplist" id="gl"><div class="gh"><b id="glName"></b><span class="chip" id="glN"></span><span class="sp"></span><button class="btn sm" id="glClose">&times;</button></div><ul id="glList"></ul>
+        <div class="gf"><span class="muted" id="glPick" style="font-size:12px;align-self:center">click, Ctrl, Shift, Ctrl+A</span><span class="sp"></span><button class="btn sm" id="glHist">history</button><button class="btn sm pri" id="glTask">task for picked</button></div></div>
+    </div>
+    <aside class="side" id="side"><div class="empty">Pick a drawing on the sphere, or a group name for its list.<br><br>Models are shown but have no history.</div></aside>
+  </section>
+
+  <!-- TASK -->
+  <section class="view" id="v-task">
+    <div class="subtabs" id="tkTabs"><button data-k="board" aria-pressed="true">board</button><button data-k="plan" aria-pressed="false">planner</button><button data-k="map" aria-pressed="false">task map</button><button data-k="dele" aria-pressed="false">delegate</button></div>
+
+    <!-- BOARD: drag a card between columns to change its status -->
+    <div class="tk" id="tk-board">
+      <div class="board" id="board"></div>
+      <p class="muted small">Drag a card to another column to change its status. Double-click a card to open its planner. Undo for every move.</p>
+    </div>
+
+    <!-- PLANNER: one task, many items -->
+    <div class="tk" id="tk-plan" hidden>
+      <div class="pl-top card">
+        <div><span class="muted small">task</span><select id="plTask"></select></div>
+        <div class="field"><span>start</span><input type="date" id="plStart" ></div>
+        <div class="field"><span>my hours a day</span><input type="number" id="plHpd" value="6" min="1" max="12" step="0.5"></div>
+        <div class="field"><span>base hours per item</span><input type="number" id="plBase" value="2" min="0.25" step="0.25"></div>
+        <div class="field"><span>must finish by</span><input type="date" id="plDue" ></div>
+        <div class="finish" id="plFinish"></div>
+        <div class="row" style="gap:8px"><button class="btn" id="plDist">distribute by weight</button><button class="btn" id="plClear">clear days</button><button class="btn" id="plUndo">undo</button></div>
+      </div>
+      <div class="pl-body">
+        <div class="card pl-items"><div class="pl-h"><b>items</b><span class="muted small" id="plNo"></span></div>
+          <div class="wts" id="wts"></div>
+          <ul id="plList"></ul>
+          <p class="muted small">Drag items onto a day. Click, Ctrl, Shift to pick several and drag them together. Drag a card back here to take it off its day.</p></div>
+        <div class="pl-days" id="plDays"></div>
+      </div>
+    </div>
+
+    <!-- TASK MAP: subtasks that come up while doing a task -->
+    <div class="tk" id="tk-map" hidden>
+      <div class="row" style="margin-bottom:10px"><span class="chip"><i class="ln ln-from"></i>came up while doing</span><span class="chip"><i class="ln ln-after"></i>must finish first</span><span class="sp"></span><label class="muted small"><input type="checkbox" id="mapAll"> show every open task</label><button class="btn sm" id="mapAdd">+ subtask of picked</button></div>
+      <div class="map card" id="map"><svg id="mapSvg"></svg><p class="muted map-empty" id="mapEmpty" hidden>No linked tasks yet. Tick "show every open task", then drag from one task's dot onto another.</p></div>
+      <p class="muted small">Drag a task to move it. Drag from a task's dot onto another task to link them. Click a line to change or remove it. Positions are shared with the toolbox's Links view.</p>
+    </div>
+
+    <!-- DELEGATE: only tasks -->
+    <div class="tk" id="tk-dele" hidden>
+      <div class="dg">
+        <div class="card" style="padding:0"><div class="pl-h" style="padding:12px 14px"><b>tasks you can hand out</b><span class="muted small">click, Ctrl, Shift, Ctrl+A</span></div>
+          <table><thead><tr><th>Task</th><th>Items</th><th>Hours</th><th>Due</th><th>Now with</th></tr></thead><tbody id="dgBody"></tbody></table></div>
+        <div class="card dg-side"><h2 id="dgN">pick tasks on the left</h2>
+          <div class="field"><span>to</span><input id="dgWho" list="dgPeople" placeholder="name or team"><datalist id="dgPeople"></datalist></div>
+          <div class="field"><span>due back</span><input type="date" id="dgDue"></div>
+          <div class="team" id="team"></div>
+          <button class="btn pri" id="dgGo" style="margin-top:12px;width:100%">delegate</button>
+          <p class="muted small">The task moves to Waiting, with the person's name, in both the core and the toolbox. Task packs (HTML or Excel) are still made in the toolbox's Delegate tab for now.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CHECKING -->
+  <section class="view" id="v-check">
+    <div class="card"><div class="row"><b>Output folder</b><span class="path" id="ckPath">pick the folder to check (read only)</span><button class="btn" id="ckPick">pick folder</button><label class="muted small"><input type="checkbox" id="ckSub" checked> subfolders</label><span class="sp"></span>
+      <span class="muted small">check against</span><select class="btn" id="ckAgainst"></select><button class="btn pri" id="ckRun">check</button></div></div>
+    <div class="sum" id="sum"></div>
+    <div class="subtabs" id="ckTabs"><button data-k="all" aria-pressed="true">every row</button><button data-k="prob" aria-pressed="false">problems only</button><button data-k="extra" aria-pressed="false">not on the list</button></div>
+    <div class="card" style="padding:0"><table><thead><tr><th>Drawing</th><th>Title</th><th>Need rev</th><th>Found</th><th>Types</th><th>Result</th></tr></thead><tbody id="ckBody"><tr><td colspan="6" class="muted">Pick an output folder and what to check it against, then click check.</td></tr></tbody></table></div>
+    <p class="muted small">Checking only reads the folder. Rename, sort, copy and move come in the next step, with a preview first, no overwriting and Undo.</p>
+  </section>
+
+  <!-- LOGS -->
+  <section class="view" id="v-logs">
+    <div class="logs"><div class="card"><h2>what I did</h2><ul class="timeline" id="logMine"></ul></div>
+      <div class="card"><h2>updates</h2><ul class="timeline" id="logUpd"></ul></div></div>
+  </section>
+</main>
+
+<div class="scrim" id="scrim"><div class="dlg"><h2 id="dTitle">new task</h2><div id="dBody"></div><div class="row" style="justify-content:flex-end;margin-top:16px"><button class="btn" id="dNo">cancel</button><button class="btn pri" id="dYes">make task</button></div></div></div>
+<div class="toast" id="toast"></div>
+<div class="connect" id="connect" hidden><div class="card"><span class="orb big"></span><h2>Open your toolbox data folder</h2>
+  <p class="muted">The core and the HTA toolbox share one set of files: the Drawing Register, Tasks, Transmittals and the Diary. Pick the <b>LewsToolbox-data</b> folder once (the one next to LewsToolbox.hta, or the one set in the toolbox's Settings). A change made here shows in the toolbox, and the other way round.</p>
+  <button class="btn pri" id="cGo">open the data folder</button><p class="muted small" id="cMsg"></p></div></div>
+<div class="working" id="working" hidden><div class="card"><b id="workText">Still working</b><div class="bar"><i id="workBar" style="width:0%"></i></div><span class="muted small" id="workSub"></span><button class="btn sm" id="workStop">stop</button></div></div>
+
+<script>
+  (function () {
+    var ok = !!(window.Promise && window.Map && window.fetch !== undefined && "noModule" in document.createElement("script"));
+    if (!ok) { document.body.innerHTML = "<p style=\"font:16px sans-serif;padding:40px\">This browser is too old for the core. Open this file in Microsoft Edge or Google Chrome (right-click the file, Open with, Microsoft Edge).</p>"; }
+  })();
+</script>
+<script type="module">
+/* ---------- Lew's Toolbox core: shared files with the HTA toolbox ----------
+   Safe Edition: no internet, no eval, no scripts. Reads and writes only inside the data folder you pick
+   (and only reads an output folder you pick for checking). Files are saved the toolbox's way:
+   UTF-16 with a BOM, the previous copy kept as .backup. Every save reads the file fresh first,
+   so a change the toolbox made a moment ago is never lost. */
+const VERSION = "2026.12.5";
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const pad = n => String(n).padStart(2, "0");
+const iso = d => d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+const today = () => iso(new Date());
+const stamp = () => { const d = new Date(); return iso(d) + " " + pad(d.getHours()) + ":" + pad(d.getMinutes()); };
+const D8 = s => new Date(s + "T00:00");
+const niceD = s => s ? D8(s.slice(0, 10)).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" }) : "";
+const niceDs = d => d.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
+
+function toast(t, ms = 3600) { const e = $("#toast"); e.textContent = t; e.classList.add("on"); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove("on"), ms); }
+
+/* ---------- remembered folders (browser storage) ---------- */
+function idb() { return new Promise((res, rej) => { const q = indexedDB.open("lt-core2", 1); q.onupgradeneeded = () => q.result.createObjectStore("kv"); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); }); }
+async function kvGet(k) { const d = await idb(); return new Promise((res, rej) => { const q = d.transaction("kv").objectStore("kv").get(k); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); }); }
+async function kvSet(k, v) { const d = await idb(); return new Promise((res, rej) => { const t = d.transaction("kv", "readwrite"); t.objectStore("kv").put(v, k); t.oncomplete = res; t.onerror = () => rej(t.error); }); }
+async function allowed(h, ask) { const o = { mode: "readwrite" }; if (await h.queryPermission(o) === "granted") return true; return ask ? (await h.requestPermission(o)) === "granted" : false; }
+
+/* ---------- text: the toolbox writes UTF-16 LE with a BOM; it also reads UTF-8 ---------- */
+function decode(buf) {
+  const u = new Uint8Array(buf);
+  if (u[0] === 0xFF && u[1] === 0xFE) return new TextDecoder("utf-16le").decode(u.subarray(2));
+  if (u[0] === 0xEF && u[1] === 0xBB && u[2] === 0xBF) return new TextDecoder().decode(u.subarray(3));
+  if (u.length > 3 && u[1] === 0 && u[3] === 0) return new TextDecoder("utf-16le").decode(u);
+  return new TextDecoder().decode(u);
+}
+function encode(text) { const b = new Uint8Array(2 + text.length * 2); b[0] = 0xFF; b[1] = 0xFE; for (let i = 0; i < text.length; i++) { const c = text.charCodeAt(i); b[2 + i * 2] = c & 255; b[3 + i * 2] = c >> 8; } return b; }
+
+/* ---------- files in the data folder, by path like "register/p1.json" ---------- */
+let DIR = null;
+async function handle(path, create = false) {
+  const parts = path.split("/"), name = parts.pop(); let d = DIR;
+  for (const p of parts) { try { d = await d.getDirectoryHandle(p, { create }); } catch { return null; } }
+  try { return await d.getFileHandle(name, { create }); } catch { return null; }
+}
+async function readRaw(path) { const h = await handle(path); return h ? (await h.getFile()).arrayBuffer() : null; }
+async function writeRaw(path, bytes) { const h = await handle(path, true); const w = await h.createWritable(); await w.write(bytes); await w.close(); }
+async function readJson(path, dflt) {
+  const raw = await readRaw(path); if (raw == null) return dflt;
+  try { return JSON.parse(decode(raw)); }
+  catch (e) {
+    const bk = await readRaw(path + ".backup");
+    if (bk != null) { try { const o = JSON.parse(decode(bk)); toast(path + " was damaged, so its backup copy was read. Nothing was changed."); o.__fromBackup = true; return o; } catch { } }
+    throw new Error("Couldn't read " + path + ". Nothing was changed.");
+  }
+}
+/* One save at a time. fn gets the file as it is on disk right now and changes it; return false to save nothing. */
+let lock = Promise.resolve();
+function update(path, fn, dflt) {
+  const run = lock.then(async () => {
+    const raw = await readRaw(path);
+    let o; if (raw == null) o = structuredClone(dflt ?? {}); else { try { o = JSON.parse(decode(raw)); } catch { throw new Error("Couldn't read " + path + ", so nothing was saved (the file was left as it is)."); } }
+    const r = await fn(o); if (r === false) return o;
+    o._core = { at: stamp() + ":" + Date.now().toString(36), by: "core " + VERSION };
+    if (raw != null) await writeRaw(path + ".backup", new Uint8Array(raw));
+    await writeRaw(path, encode(JSON.stringify(o)));
+    return o;
+  });
+  lock = run.catch(() => { });
+  return run;
+}
+
+/* ---------- a "still working" box with stop, for long jobs ---------- */
+const work = { stop: false };
+function workStart(t) { work.stop = false; $("#workText").textContent = t; $("#workSub").textContent = ""; $("#workBar").style.width = "0%"; $("#working").hidden = false; }
+function workStep(i, n, s) { $("#workBar").style.width = (n ? i / n * 100 : 0) + "%"; if (s) $("#workSub").textContent = s; }
+function workEnd() { $("#working").hidden = true; }
+$("#workStop").onclick = () => { work.stop = true; $("#workSub").textContent = "stopping"; };
+
+/* ---------- dialog ---------- */
+let dlgDone = null;
+function dialog(title, html, yes = "ok", no = "cancel") {
+  $("#dTitle").textContent = title; $("#dBody").innerHTML = html; $("#dYes").textContent = yes; $("#dNo").textContent = no; $("#dNo").hidden = !no; $("#dYes").hidden = !yes;
+  $("#scrim").classList.add("on"); setTimeout(() => { const f = $("#dBody input, #dBody select"); if (f) f.focus(); }, 60);
+  return new Promise(res => { dlgDone = res; });
+}
+function closeDlg(v) { $("#scrim").classList.remove("on"); if (dlgDone) { const d = dlgDone; dlgDone = null; d(v); } }
+$("#dYes").onclick = () => closeDlg(true); $("#dNo").onclick = () => closeDlg(false);
+$("#scrim").addEventListener("pointerdown", e => { if (e.target.id === "scrim") closeDlg(false); });
+$("#dBody").addEventListener("keydown", e => { if (e.key === "Enter" && e.target.tagName === "INPUT") closeDlg(true); });
+async function readXlsx(buf) {
+  const u8 = new Uint8Array(buf), dv = new DataView(u8.buffer);
+  if (u8[0] !== 0x50 || u8[1] !== 0x4b) throw new Error("This is not an .xlsx file. Old .xls files need saving as .xlsx first.");
+  let eocd = -1;
+  for (let i = u8.length - 22; i >= Math.max(0, u8.length - 66000); i--) if (dv.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+  if (eocd < 0) throw new Error("Could not read inside this Excel file.");
+  const n = dv.getUint16(eocd + 10, true); let p = dv.getUint32(eocd + 16, true);
+  const ent = {}, td = new TextDecoder();
+  for (let k = 0; k < n; k++) {
+    const method = dv.getUint16(p + 10, true), csize = dv.getUint32(p + 20, true), nl = dv.getUint16(p + 28, true), el = dv.getUint16(p + 30, true), cl = dv.getUint16(p + 32, true), off = dv.getUint32(p + 42, true);
+    ent[td.decode(u8.subarray(p + 46, p + 46 + nl))] = { method, csize, off }; p += 46 + nl + el + cl;
+  }
+  async function read(name) {
+    const e = ent[name.replace(/^\//, "")]; if (!e) return null;
+    const start = e.off + 30 + dv.getUint16(e.off + 26, true) + dv.getUint16(e.off + 28, true);
+    const raw = u8.subarray(start, start + e.csize);
+    if (e.method === 0) return td.decode(raw);
+    return new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).text();
+  }
+  const xml = s => new DOMParser().parseFromString(s, "application/xml");
+  const wb = xml(await read("xl/workbook.xml") || "");
+  const rels = xml(await read("xl/_rels/workbook.xml.rels") || "<r/>");
+  const relMap = {}; for (const r of rels.getElementsByTagName("Relationship")) relMap[r.getAttribute("Id")] = r.getAttribute("Target");
+  const sheets = [...wb.getElementsByTagName("sheet")].map(s => {
+    const rid = s.getAttribute("r:id") || s.getAttributeNS("http://schemas.openxmlformats.org/officeDocument/2006/relationships", "id");
+    let t = relMap[rid] || ""; t = t.startsWith("/") ? t.slice(1) : "xl/" + t.replace(/^\.\//, "");
+    return { name: s.getAttribute("name"), path: t };
+  });
+  const ssx = await read("xl/sharedStrings.xml");
+  const shared = ssx ? [...xml(ssx).getElementsByTagName("si")].map(si => [...si.getElementsByTagName("t")].map(t => t.textContent).join("")) : [];
+  const colIx = ref => { let c = 0; for (const ch of ref.replace(/\d+/g, "")) c = c * 26 + ch.charCodeAt(0) - 64; return c - 1; };
+  async function rows(sheet) {
+    const doc = xml(await read(sheet.path) || "<x/>"), out = [];
+    for (const r of doc.getElementsByTagName("row")) {
+      const ri = +r.getAttribute("r") - 1, row = [];
+      for (const c of r.getElementsByTagName("c")) {
+        const ref = c.getAttribute("r"), t = c.getAttribute("t"), v = c.getElementsByTagName("v")[0];
+        let val = "";
+        if (t === "s") val = shared[+(v && v.textContent)] ?? "";
+        else if (t === "inlineStr") val = [...c.getElementsByTagName("t")].map(x => x.textContent).join("");
+        else if (v) val = v.textContent;
+        if (ref) row[colIx(ref)] = val; else row.push(val);
+      }
+      out[ri] = row;
+    }
+    return Array.from(out, r => r || []);
+  }
+  return { sheets, rows };
+}
+function readCsv(text) {
+  const out = []; let row = [], cell = "", q = false;
+  const first = text.split(/\r?\n/).find(l => l.trim()) || "";
+  const sep = text.includes("\t") ? "\t" : (first.includes(";") && !first.includes(",")) ? ";" : ",";
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (q) { if (ch === '"') { if (text[i + 1] === '"') { cell += '"'; i++; } else q = false; } else cell += ch; }
+    else if (ch === '"') q = true;
+    else if (ch === sep) { row.push(cell); cell = ""; }
+    else if (ch === "\n") { row.push(cell.replace(/\r$/, "")); out.push(row); row = []; cell = ""; }
+    else cell += ch;
+  }
+  if (cell || row.length) { row.push(cell); out.push(row); }
+  return out;
+}
+/* ---------- the shared data: register (MIDP), tasks, transmittals, delegate, diary ---------- */
+const S = { ix: null, pid: "", P: null, TR: null, TM: null, DG: null, DI: null, read: 0 };
+const regPath = id => "register/" + id + ".json";
+
+async function loadAll() {
+  S.ix = await readJson("register.json", { projects: [], current: "" }); S.ix.projects = S.ix.projects || [];
+  const want = (await kvGet("pid")) || S.ix.current;
+  S.pid = S.ix.projects.some(p => p.id === want) ? want : (S.ix.projects[0] || {}).id || "";
+  S.P = S.pid ? await readJson(regPath(S.pid), null) : null;
+  if (S.P) { S.P.drawings = S.P.drawings || {}; S.P.history = S.P.history || []; S.P.changes = S.P.changes || {}; S.P.models = S.P.models || []; }
+  S.TR = await readJson("tracker.json", { tasks: [] }); S.TR.tasks = S.TR.tasks || [];
+  S.TM = await readJson("transmittals.json", { log: [] }); S.TM.log = S.TM.log || [];
+  S.DG = await readJson("delegate.json", { tasks: [] }); S.DG.tasks = S.DG.tasks || [];
+  S.DI = await readJson("diary.json", { events: [] }); S.DI.events = S.DI.events || [];
+  S.read = Date.now(); index();
+}
+
+/* ---------- drawing numbers, the toolbox's way: a trailing revision (T1, P01, C2) is not part of the number ---------- */
+function splitNo(a) { const s = String(a || "").trim().replace(/\s+/g, "").replace(/-+$/, ""), p = s.split("-"); let rev = ""; if (p.length >= 4 && /^[A-Z]{1,2}\d{1,3}$/i.test(p[p.length - 1])) rev = p.pop().toUpperCase(); return { base: p.join("-"), key: p.join("-").toUpperCase(), rev }; }
+const isDocNo = s => { s = String(s || "").trim().replace(/\.[A-Za-z0-9]{2,4}$/, ""); return !/\s/.test(s) && /\d/.test(s) && (s.match(/[-_]/g) || []).length >= 3; };
+const normT = t => (" " + (t || "") + " ").toUpperCase().replace(/\s*-\s*/g, " - ").replace(/\s+/g, " ").trim();
+const isModel = d => /model/i.test(d.cat || "") || /-(M3|BIM|MOD|RVT)-/i.test(d.num || "");
+function revCmp(a, b) { a = String(a || "").toUpperCase(); b = String(b || "").toUpperCase(); const ma = /^([A-Z]*)(\d*)$/.exec(a), mb = /^([A-Z]*)(\d*)$/.exec(b); if (ma && mb) { if (ma[1] !== mb[1]) return ma[1] < mb[1] ? -1 : 1; return (+ma[2] || 0) - (+mb[2] || 0); } return a < b ? -1 : a > b ? 1 : 0; }
+
+/* where each drawing appears: tasks, transmittals, delegate, diary */
+const X = { tasks: {}, sent: {}, dele: {}, model: {} };
+function subKey(s) { const r = (s.refs || []).find(x => x.kind === "drawing"); const n = s.dwg || (r && r.value) || ((/^(\S+)\s+[–-]/.exec(s.title || "") || [])[1]) || ""; return isDocNo(n) ? splitNo(n).key : ""; }
+function index() {
+  X.tasks = {}; X.sent = {}; X.dele = {}; X.model = {};
+  for (const t of S.TR.tasks) (t.subs || []).forEach((s, i) => { const k = subKey(s); if (k) (X.tasks[k] = X.tasks[k] || []).push({ t, s, i }); });
+  for (const tr of S.TM.log) for (const it of tr.items || []) { const k = splitNo(it.number).key; if (k) (X.sent[k] = X.sent[k] || []).push({ tr, it }); }
+  for (const d of S.DG.tasks) { const j = JSON.stringify(d).toUpperCase(); d.__j = j; }
+  if (S.P) for (const m of S.P.models) if (m.model) X.model[(m.tower || "").toUpperCase() + "|" + (m.typo || "").toUpperCase()] = m.model;
+}
+function modelOf(d) { return d.model || (d.typo && d.typo !== "-" ? X.model[(d.tower || "").toUpperCase() + "|" + (d.typo || "").toUpperCase()] : "") || d.impModel || ""; }
+/* status for the sphere: issued / in progress / overdue / not started */
+function statusOf(k) {
+  const td = today(), ts = X.tasks[k] || [], sent = X.sent[k] || [];
+  let open = false, late = false;
+  for (const { t, s } of ts) { if (t.status === "Done" || s.status === "Done" || s.listGone) continue; open = true; const due = s.due || t.due; if (due && due < td) late = true; }
+  if (late) return "bad"; if (open) return "warn"; if (sent.length) return "ok"; return "todo";
+}
+function drawings() {
+  if (!S.P) return [];
+  const D = S.P.drawings, pos = {}; (S.P.order || []).forEach((k, i) => pos[k] = i);
+  return Object.keys(D).filter(k => D[k].inMidp !== false).sort((a, b) => (pos[a] ?? 1e9) - (pos[b] ?? 1e9) || (a < b ? -1 : 1)).map(k => {
+    const d = D[k], st = statusOf(k);
+    return { key: k, num: d.num || k, title: d.title || "", cat: d.cat || "(no section)", tower: d.tower || "", typo: d.typo || "", model: modelOf(d), rev: d.rev || "", isModel: isModel(d), st, fresh: !!S.P.changes[k], d };
+  });
+}
+
+/* ---------- the history of one drawing: no folders, only the record ---------- */
+function historyOf(k) {
+  const P = S.P, d = P.drawings[k], ev = [];
+  if (d.first) ev.push({ at: d.first, c: "--muted", t: "First seen in the register", w: (d.num || k) + (d.rev ? " rev " + d.rev : "") });
+  for (const h of P.history || []) {
+    const f = esc(h.file || "MIDP");
+    if ((h.newList || []).includes(k)) ev.push({ at: h.date, c: "--accent2", t: "Added in the MIDP", w: f });
+    if ((h.chgList || []).includes(k)) ev.push({ at: h.date, c: "--warn", t: "MIDP: title changed", w: (h.titles && h.titles[k] ? esc(h.titles[k]) + " &rarr; " : "") + f });
+    if ((h.renList || []).includes(k)) ev.push({ at: h.date, c: "--warn", t: "MIDP: renumbered", w: f });
+    if ((h.goneList || []).includes(k)) ev.push({ at: h.date, c: "--bad", t: "Removed from the MIDP", w: f });
+    if ((h.backList || []).includes(k)) ev.push({ at: h.date, c: "--accent2", t: "Back in the MIDP", w: f });
+    if (h.moved && h.moved[k]) ev.push({ at: h.date, c: "--muted", t: "MIDP: row moved, same drawing", w: (h.movedKind === "place" ? "Place in the list " : "Row ") + h.moved[k][0] + " to " + h.moved[k][1] + ". Same number" + ((h.chgList || []).includes(k) ? "" : " and title") + ", so it is kept as the same drawing." });
+  }
+  if (d.oldTitle && !(P.history || []).some(h => h.titles && h.titles[k])) ev.push({ at: "", c: "--warn", t: "Title before the last change", w: esc(d.oldTitle) });
+  for (const { tr, it } of X.sent[k] || []) ev.push({ at: tr.date, c: "--ok", t: "Submitted" + (it.rev ? " rev " + esc(it.rev) : "") + " in " + esc(tr.no), w: ["to " + esc(tr.to || "-"), tr.purpose && esc(tr.purpose), it.types && esc(it.types)].filter(Boolean).join(" &middot; ") });
+  for (const { t, s } of X.tasks[k] || []) {
+    ev.push({ at: t.created || "", c: "--accent2", t: "In task " + esc(t.code) + ": " + esc(t.title), w: "Item " + esc(s.code || "") + (s.plan ? ", planned for " + niceD(s.plan) : "") + (t.waitingOn ? ", with " + esc(t.waitingOn) : "") });
+    if (s.doneOn) ev.push({ at: s.doneOn, c: "--ok", t: "Done in " + esc(t.code), w: esc(s.who || t.who || "") });
+  }
+  const num = (d.num || k).toUpperCase();
+  for (const g of S.DG.tasks) if (g.__j && g.__j.includes(num)) ev.push({ at: g.created || g.date || g.sent || "", c: "--accent2", t: "Delegated" + (g.code ? " in " + esc(g.code) : ""), w: esc([g.title, g.who || g.to].filter(Boolean).join(", ")) });
+  for (const e of S.DI.events) if (e.text && String(e.text).toUpperCase().includes(num)) ev.push({ at: e.at, c: "--muted", t: "Diary", w: esc(e.text) });
+  return ev.sort((a, b) => String(b.at).localeCompare(String(a.at)));
+}
+
+/* ---------- tasks: the toolbox's tracker.json ---------- */
+const STATUSES = ["To do", "Doing", "Waiting", "Done"];
+function taskEvent(t, text) { (t.events = t.events || []).push({ at: stamp(), text: text + " (core)" }); }
+function nextCode(data) {
+  const used = new Set([...data.tasks.map(t => t.code), ...S.DG.tasks.map(t => t.code)].filter(Boolean).map(c => c.toLowerCase()));
+  data.seq = data.seq || 0; let c; do { data.seq++; c = "TL-" + String(data.seq).padStart(3, "0"); } while (used.has(c.toLowerCase())); return c;
+}
+function blankTask() { return { id: "t" + Date.now().toString(36) + Math.floor(Math.random() * 1e5).toString(36), code: "", title: "", project: "", due: "", priority: "Normal", status: "To do", waitingOn: "", who: "", notes: "", repeat: "", created: today(), doneOn: "", log: [], timer: 0, subs: [], refs: [], folder: "", fnotes: [] }; }
+const tasks = () => S.TR.tasks.filter(t => !t.fromDelegate);
+const byId = id => S.TR.tasks.find(t => t.id === id);
+/* change one task in tracker.json, fresh from disk */
+async function changeTask(id, fn) { const o = await update("tracker.json", d => { const t = (d.tasks || []).find(x => x.id === id); if (!t) throw new Error("That task is no longer in the toolbox's task list."); return fn(t, d); }, { tasks: [] }); S.TR = o; index(); return o; }
+
+/* ---------- diary: one record both apps read ---------- */
+async function diary(kind, text) { try { S.DI = await update("diary.json", d => { d.events = d.events || []; d.events.push({ at: stamp(), kind, text: text + " (core)" }); if (d.events.length > 4000) d.events = d.events.slice(-4000); }, { events: [] }); } catch { } }
+
+/* ---------- undo: each step knows how to put itself back ---------- */
+const undoStack = [];
+function undoable(label, back) { undoStack.push({ label, back }); if (undoStack.length > 50) undoStack.shift(); }
+async function undo() {
+  const u = undoStack.pop(); if (!u) { toast("Nothing to undo."); return; }
+  try { await u.back(); toast("Put back: " + u.label); diary("undo", "Undo: " + u.label); refreshAll(); } catch (e) { toast(e.message); }
+}
+/* ---------- Load new MIDP: the toolbox's Drawing Register rules ----------
+   A drawing is its number (without the revision), not its row. When rows are added above it, it is the same drawing:
+   the core records "row moved" in its history. New / removed / title changed / back are worked out like the toolbox does. */
+function midpList(rows) {
+  const per = {}; let nc = 0, best = 0;
+  rows.slice(0, 3000).forEach(r => r.forEach((v, c) => { if (isDocNo(v)) { per[c] = (per[c] || 0) + 1; if (per[c] > best) { best = per[c]; nc = c; } } }));
+  const out = [], seen = {}, dup = []; let cat = "";
+  rows.forEach((row, ri) => {
+    const a = String(row[nc] ?? "").trim(); if (!a) return;
+    if (isDocNo(a)) {
+      const s = splitNo(a); if (seen[s.key]) { dup.push(s.base); return; } seen[s.key] = 1;
+      out.push({ num: s.base, key: s.key, rev: s.rev, title: String(row[nc + 1] ?? "").trim().replace(/\s+/g, " "), cat, row: ri + 1 });
+    } else if (/[A-Za-z]/.test(a) && row.filter((v, c) => c !== nc && String(v ?? "").trim()).length <= 1) cat = a.replace(/\s+/g, " ");
+  });
+  return { list: out, dup, numCol: nc };
+}
+function midpDiff(P, list) {
+  const D = P.drawings, first = !P.last, o = { nw: [], back: [], chg: [], same: 0, gone: [], known: 0, moved: {} }, inNew = {};
+  const useRows = P.rows && P.last && P.rowsAt === P.last.date, oldRow = {};
+  if (useRows) Object.assign(oldRow, P.rows); else (P.order || []).forEach((k, i) => oldRow[k] = i + 1);
+  o.rowsKind = useRows ? "row" : "place";
+  list.forEach((x, i) => { if (!useRows) x.row2 = i + 1; });
+  for (const x of list) {
+    const d = D[x.key]; inNew[x.key] = 1;
+    if (!d) o.nw.push(x);
+    else if (first) o.known++;
+    else if (d.inMidp === false) o.back.push(x);
+    else if (normT(d.title) !== normT(x.title)) o.chg.push({ x, old: d.title });
+    else o.same++;
+    const now = o.rowsKind === "row" ? x.row : x.row2; if (d && oldRow[x.key] && oldRow[x.key] !== now && Object.keys(o.moved).length < 3000) o.moved[x.key] = [oldRow[x.key], now];
+  }
+  if (!first) for (const k in D) if (D[k].inMidp !== false && !inNew[k]) o.gone.push(k);
+  return o;
+}
+function midpApply(P, list, file) {
+  const d = midpDiff(P, list), D = P.drawings, ch = {}, only = {}, titles = {};
+  for (const x of list) {
+    let o = D[x.key];
+    if (!o) { o = D[x.key] = { num: x.num, title: x.title, cat: x.cat, rev: x.rev, tower: "", typo: "", model: "", how: "", ok: false, first: today() }; if (P.last || d.known) ch[x.key] = "new"; }
+    else {
+      if (P.last && o.inMidp === false) ch[x.key] = "back";
+      else if (P.last && normT(o.title) !== normT(x.title)) { ch[x.key] = "changed"; o.oldTitle = o.title; titles[x.key] = o.title + " → " + x.title; }
+      o.title = x.title; o.cat = x.cat; o.rev = x.rev; o.num = x.num;
+    }
+    o.inMidp = true; only[x.key] = 1;
+  }
+  for (const k of d.gone) { D[k].inMidp = false; ch[k] = "removed"; }
+  if (!P.last) for (const q in D) if (!only[q] && D[q].inMidp !== true) D[q].inMidp = false;
+  P.order = list.map(x => x.key); P.rows = {}; list.forEach(x => P.rows[x.key] = x.row);
+  P.changes = ch;
+  const keysOf = v => Object.keys(ch).filter(k => ch[k] === v);
+  P.history = P.history || [];
+  P.history.unshift({ date: stamp(), file, count: list.length, nw: d.nw.length, gone: d.gone.length, chg: d.chg.length, back: d.back.length,
+    newList: keysOf("new"), goneList: d.gone.slice(), chgList: keysOf("changed"), renList: [], backList: keysOf("back"), moved: d.moved, movedKind: d.rowsKind, titles, by: "core" });
+  if (P.history.length > 60) P.history.length = 60;
+  P.last = { file, path: "", date: stamp(), count: list.length }; P.rowsAt = P.last.date;
+  return d;
+}
+function blankProject(name) { return { name, setup: { sheet: "", num: "", title: "", prefix: "", towerPart: 0 }, rules: [{ find: "Unit Type {n} BR - Type {x} {y}", typo: "{n}BR{x}{y}" }, { find: "Unit Type {n} BR - Type {x}", typo: "{n}BR{x}" }], models: [], drawings: {}, history: [], last: null, changes: {} }; }
+
+async function newProject() {
+  const ok = await dialog("new project", '<div class="field"><span>project name (number and name)</span><input id="npName"></div><p class="muted small">It is added to the toolbox\'s Drawing Register too.</p>', "make project");
+  const name = ok && $("#npName") ? $("#npName").value.trim() : ""; if (!name) return false;
+  const id = "p" + Date.now().toString(36);
+  S.ix = await update("register.json", x => { x.projects = x.projects || []; x.projects.push({ id, name }); }, { projects: [], current: "" });
+  await update(regPath(id), p => { Object.assign(p, blankProject(name)); }, {});
+  S.pid = id; await kvSet("pid", id); await loadAll(); diary("register", "New project: " + name); refreshAll(); return true;
+}
+
+async function loadMidp() {
+  if (!S.P && !(await newProject())) return;
+  const inp = document.createElement("input"); inp.type = "file"; inp.accept = ".xlsx,.csv,.txt";
+  inp.onchange = async () => {
+    const f = inp.files[0]; if (!f) return;
+    try {
+      let rows;
+      if (/\.xlsx$/i.test(f.name)) {
+        const x = await readXlsx(await f.arrayBuffer()); let sh = x.sheets[0];
+        if (x.sheets.length > 1) {
+          const ok = await dialog("which sheet?", '<div class="field"><span>sheet</span><select id="mSheet">' + x.sheets.map((s, i) => '<option value="' + i + '"' + (S.P.setup && S.P.setup.sheet === s.name ? " selected" : "") + ">" + esc(s.name) + "</option>").join("") + "</select></div>", "read it");
+          if (!ok) return; sh = x.sheets[+$("#mSheet").value];
+        }
+        rows = await x.rows(sh);
+      } else rows = readCsv(await f.text());
+      const R = midpList(rows);
+      if (!R.list.length) { toast("No drawing numbers found in that sheet."); return; }
+      showMidp(R, f.name);
+    } catch (e) { toast(e.message || String(e)); }
+  };
+  inp.click();
+}
+async function showMidp(R, file) {
+  const d = midpDiff(S.P, R.list), P = S.P, mv = Object.keys(d.moved).length;
+  const li = (a, f, max = 10) => a.slice(0, max).map(x => "<li>" + f(x) + "</li>").join("") + (a.length > max ? '<li class="muted">and ' + (a.length - max) + " more</li>" : "");
+  const sec = (ic, t, n, body) => '<details class="md"' + (n && n < 40 ? " open" : "") + '><summary><span class="ic">' + ic + "</span>" + t + ' <span class="chip">' + n + "</span></summary><ul>" + body + "</ul></details>";
+  let h = '<p class="small"><b>' + esc(file) + "</b>: " + R.list.length + " drawings (numbers in column " + String.fromCharCode(65 + R.numCol) + ", titles next to them).</p>";
+  h += P.last ? '<p class="muted small">Compared with ' + esc(P.last.file) + " (" + esc(P.last.date) + ").</p>" : '<p class="muted small">First MIDP in this project' + (d.known ? ": " + d.known + " drawings are already known" : "") + ".</p>";
+  h += sec("+", "new", d.nw.length, li(d.nw, x => "<b class=mono>" + esc(x.num) + "</b> " + esc(x.title)));
+  if (P.last) {
+    h += sec("&minus;", "removed from the MIDP", d.gone.length, li(d.gone, k => "<b class=mono>" + esc(P.drawings[k].num) + "</b> " + esc(P.drawings[k].title)));
+    h += sec("&#9998;", "title changed", d.chg.length, li(d.chg, c => "<b class=mono>" + esc(c.x.num) + '</b> <span class="muted">' + esc(c.old) + "</span> &rarr; " + esc(c.x.title)));
+    if (d.back.length) h += sec("&#8617;", "back in the MIDP", d.back.length, li(d.back, x => "<b class=mono>" + esc(x.num) + "</b> " + esc(x.title)));
+    h += sec("&#8597;", "row moved, same drawing", mv, li(Object.keys(d.moved), k => "<b class=mono>" + esc(P.drawings[k].num) + "</b> " + (d.rowsKind === "row" ? "row " : "place ") + d.moved[k][0] + " &rarr; " + d.moved[k][1]));
+    h += '<p class="small">&#10003; same: ' + d.same + "</p>";
+  }
+  if (R.dup.length) h += '<p class="warn small">' + R.dup.length + " number(s) are in the MIDP twice; the first is used: " + esc(R.dup.slice(0, 5).join(", ")) + "</p>";
+  h += '<p class="muted small">Saved in the toolbox\'s Drawing Register, so both see it. New drawings need a Tower / Typology there, as usual. Undo puts the register back.</p>';
+  if (!(await dialog("load new MIDP", h, "update the register"))) return;
+  let before = null;
+  try {
+    S.P = await update(regPath(S.pid), p => { before = structuredClone(p); delete before._core; for (const k of ["drawings", "history", "changes", "models"]) p[k] = p[k] || (k === "drawings" || k === "changes" ? {} : []); midpApply(p, R.list, file); }, blankProject(S.P.name));
+    undoable("MIDP " + file, async () => { S.P = await update(regPath(S.pid), p => { for (const k in p) delete p[k]; Object.assign(p, before); }); });
+    index(); diary("register", "MIDP loaded: " + file + " (" + R.list.length + " drawings, " + d.nw.length + " new, " + d.gone.length + " removed, " + d.chg.length + " title changes, " + mv + " moved rows)");
+    toast("Register updated. Ctrl+Z puts it back."); refreshAll();
+  } catch (e) { toast(e.message); }
+}
+/* ---------- Memory: the sphere of every deliverable in the register ---------- */
+let items = [], hubs = [], picks = {}, openHub = null, sel = null, anchor = -1;
+const cv = $("#cv"), cx = cv.getContext("2d"), DPR = Math.min(devicePixelRatio || 1, 2);
+let W = 0, H = 0, rotY = .5, rotX = -.25, drag = null, hoverHub = null, proj = [], hubProj = [], t0 = performance.now(), calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const ST_NAME = { todo: "not started", warn: "in progress", ok: "issued", bad: "overdue" };
+function hash(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0) / 4294967295; }
+function groupKey(it, by) { if (by === "st") return ST_NAME[it.st]; if (by === "model") return it.isModel ? "models" : it.model || "(no model)"; return it[by] || "(not set)"; }
+function buildSphere() {
+  const by = $("#gby").value, list = drawings(), groups = new Map();
+  for (const it of list) { const g = it.isModel && by === "cat" ? it.cat : groupKey(it, by); if (!groups.has(g)) groups.set(g, []); groups.get(g).push(it); }
+  const names = [...groups.keys()];
+  hubs = names.map((name, gi) => { const phi = Math.acos(1 - 2 * (gi + .5) / names.length), th = Math.PI * (1 + Math.sqrt(5)) * gi; return { name, x: Math.sin(phi) * Math.cos(th), y: Math.cos(phi), z: Math.sin(phi) * Math.sin(th), items: groups.get(name) }; });
+  items = [];
+  const spread = Math.min(.72, 1.4 / Math.sqrt(names.length + 1));
+  for (const h of hubs) h.items.forEach(it => {
+    const a = hash(it.key) * 6.283, s = spread * (.35 + hash(it.key + "r") * .65), nx = h.x + Math.cos(a) * s * (1 - h.x * h.x * .5), ny = h.y + Math.sin(a) * s, nz = h.z + (hash(it.key + "z") - .5) * s;
+    const l = Math.hypot(nx, ny, nz); Object.assign(it, { x: nx / l, y: ny / l, z: nz / l, group: h.name, pri: it.st === "bad" ? 3 : it.st === "warn" ? 2 : 1, id: items.length }); items.push(it);
+  });
+  $("#nMem").textContent = items.length || "";
+  $("#mFindL").innerHTML = items.slice(0, 3000).map(i => '<option value="' + esc(i.num) + '">' + esc(i.title) + "</option>").join("");
+  if (openHub) { const h = hubs.find(x => x.name === openHub.name); if (h) showList(h); else hideList(); }
+  if (sel) { const it = items.find(i => i.key === sel.key); if (it) showHistory(it, true); else sel = null; }
+}
+function css(v) { return getComputedStyle(document.documentElement).getPropertyValue(v).trim(); }
+let C = {}; function colours() { C = {}; ["--text", "--muted", "--accent", "--accent2", "--ok", "--warn", "--bad", "--todo", "--line2", "--panel", "--glow"].forEach(k => C[k] = css(k)); }
+function size() { const r = cv.getBoundingClientRect(); W = r.width; H = r.height; cv.width = W * DPR; cv.height = H * DPR; cx.setTransform(DPR, 0, 0, DPR, 0, 0); }
+function P3(p, R) { const cy = Math.cos(rotY), sy = Math.sin(rotY), cr = Math.cos(rotX), sx = Math.sin(rotX); let x = p.x * cy - p.z * sy, z = p.x * sy + p.z * cy; const y = p.y * cr - z * sx; z = p.y * sx + z * cr; const f = 2.6 / (2.6 + z); return { x: W / 2 + x * R * f, y: H / 2 + y * R * f, z, f }; }
+function frame(now) {
+  requestAnimationFrame(frame);
+  if (!$("#v-memory").classList.contains("on") || !W) return;
+  const t = (now - t0) / 1000, R = Math.min(W, H) * .36 * Math.min(1, .55 + t * .9);
+  if (!drag && !calm && !openHub) rotY += .0016;
+  cx.clearRect(0, 0, W, H);
+  const g = cx.createRadialGradient(W / 2 - R * .3, H / 2 - R * .35, R * .1, W / 2, H / 2, R * 1.05); g.addColorStop(0, C["--glow"] || "transparent"); g.addColorStop(1, "transparent");
+  cx.fillStyle = g; cx.beginPath(); cx.arc(W / 2, H / 2, R, 0, 6.283); cx.fill();
+  cx.strokeStyle = C["--line2"]; cx.globalAlpha = .7; cx.lineWidth = 1; cx.beginPath(); cx.arc(W / 2, H / 2, R, 0, 6.283); cx.stroke();
+  cx.setLineDash([2, 5]); cx.globalAlpha = .35;
+  for (let k = -2; k <= 2; k++) { const la = k * .5, rr = Math.cos(la); cx.beginPath(); for (let a = 0; a <= 64; a++) { const q = P3({ x: rr * Math.cos(a / 64 * 6.283), y: Math.sin(la), z: rr * Math.sin(a / 64 * 6.283) }, R); a ? cx.lineTo(q.x, q.y) : cx.moveTo(q.x, q.y); } cx.stroke(); }
+  cx.setLineDash([]);
+  if (!items.length) { cx.globalAlpha = 1; cx.fillStyle = C["--muted"]; cx.font = "13px " + css("--font"); cx.textAlign = "center"; cx.fillText(S.P ? "No drawings yet: load a MIDP." : "No project yet: load a MIDP to start one.", W / 2, H / 2); return; }
+  hubProj = hubs.map(h => ({ h, p: P3(h, R) })); const hp = {}; hubProj.forEach(o => hp[o.h.name] = o.p);
+  proj = items.map(it => ({ it, p: P3(it, R) }));
+  cx.lineWidth = 1;
+  for (const o of proj) { const h = hp[o.it.group], on = openHub && openHub.name === o.it.group; cx.globalAlpha = (on ? .55 : items.length > 400 ? .07 : .14) * (o.p.z < 0 ? 1 : .35); cx.strokeStyle = on ? C["--accent2"] : C["--muted"]; cx.beginPath(); cx.moveTo(h.x, h.y); cx.quadraticCurveTo((h.x + o.p.x) / 2 + (W / 2 - (h.x + o.p.x) / 2) * .08, (h.y + o.p.y) / 2 + (H / 2 - (h.y + o.p.y) / 2) * .08, o.p.x, o.p.y); cx.stroke(); }
+  if (!calm) { const pi = Math.floor(t * .7) % proj.length, pt = (t * .7) % 1, po = proj[pi], ph = hp[po.it.group]; cx.globalAlpha = .9; cx.fillStyle = C["--accent2"]; cx.beginPath(); cx.arc(ph.x + (po.p.x - ph.x) * pt, ph.y + (po.p.y - ph.y) * pt, 2, 0, 6.283); cx.fill(); }
+  proj.slice().sort((a, b) => b.p.z - a.p.z).forEach(o => {
+    const it = o.it, r = (1.6 + it.pri * .8) * o.p.f, back = o.p.z > 0, col = C["--" + it.st];
+    cx.globalAlpha = back ? .3 : 1; cx.fillStyle = col;
+    if (it.isModel) { cx.strokeStyle = col; cx.lineWidth = 1.4; cx.beginPath(); cx.rect(o.p.x - r, o.p.y - r, r * 2, r * 2); cx.stroke(); }
+    else { cx.beginPath(); cx.arc(o.p.x, o.p.y, r, 0, 6.283); cx.fill(); }
+    if (it.st === "bad" && !back && !calm) { const w = (t * .8 + it.id * .1) % 1; cx.globalAlpha = (1 - w) * .6; cx.strokeStyle = col; cx.lineWidth = 1; cx.beginPath(); cx.arc(o.p.x, o.p.y, r + w * 10, 0, 6.283); cx.stroke(); }
+    if (it.fresh && !back) { cx.globalAlpha = .9; cx.strokeStyle = C["--accent2"]; cx.lineWidth = 1; cx.beginPath(); cx.arc(o.p.x, o.p.y, r + 3, 0, 6.283); cx.stroke(); }
+    if (picks[it.key] || (sel && sel.key === it.key)) { cx.globalAlpha = 1; cx.strokeStyle = C["--text"]; cx.lineWidth = 1.5; cx.beginPath(); cx.arc(o.p.x, o.p.y, r + 4 + Math.sin(t * 4), 0, 6.283); cx.stroke(); }
+  });
+  cx.font = "500 12px " + css("--font");
+  for (const o of hubProj) {
+    const back = o.p.z > .2, txt = o.h.name + "  " + o.h.items.length, w = cx.measureText(txt).width + 22, on = hoverHub === o.h || openHub === o.h;
+    o.box = { x: o.p.x - w / 2, y: o.p.y - 30, w, h: 22 };
+    cx.globalAlpha = back ? .35 : 1; cx.fillStyle = C["--panel"]; cx.strokeStyle = on ? C["--accent2"] : C["--line2"]; cx.lineWidth = 1;
+    cx.beginPath(); cx.roundRect(o.box.x, o.box.y, w, 22, 11); cx.fill(); cx.stroke();
+    cx.fillStyle = on ? C["--accent2"] : C["--text"]; cx.textAlign = "center"; cx.textBaseline = "middle"; cx.fillText(txt, o.p.x, o.p.y - 19);
+    cx.fillStyle = C["--accent2"]; cx.beginPath(); cx.arc(o.p.x, o.p.y, 3, 0, 6.283); cx.fill();
+  }
+  cx.globalAlpha = 1;
+  if (openHub) placeList();
+}
+function hitHub(x, y) { for (let i = hubProj.length - 1; i >= 0; i--) { const b = hubProj[i].box; if (b && hubProj[i].p.z < .2 && x > b.x && x < b.x + b.w && y > b.y && y < b.y + b.h) return hubProj[i].h; } return null; }
+function hitDot(x, y) { let best = null, d = 12; for (const o of proj) { if (o.p.z > .1) continue; const dd = Math.hypot(o.p.x - x, o.p.y - y); if (dd < d) { d = dd; best = o.it; } } return best; }
+cv.onpointerdown = e => { drag = { x: e.clientX, y: e.clientY, ry: rotY, rx: rotX, moved: false }; cv.setPointerCapture(e.pointerId); };
+cv.onpointermove = e => { const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+  if (drag) { const dx = e.clientX - drag.x, dy = e.clientY - drag.y; if (Math.abs(dx) + Math.abs(dy) > 4) drag.moved = true; rotY = drag.ry + dx * .006; rotX = Math.max(-1.2, Math.min(1.2, drag.rx + dy * .006)); return; }
+  hoverHub = hitHub(x, y); cv.style.cursor = hoverHub || hitDot(x, y) ? "pointer" : "grab"; };
+cv.onpointerup = e => { const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, moved = drag && drag.moved; drag = null; if (moved) return;
+  const h = hitHub(x, y); if (h) { showList(h); return; } const it = hitDot(x, y); if (it) { showHistory(it); return; } hideList(); };
+/* turn the sphere so a drawing faces you */
+function face(it) { rotY = Math.atan2(it.x, -it.z); rotX = Math.max(-1.2, Math.min(1.2, Math.atan2(-it.y, Math.hypot(it.x, it.z)) * .9)); }
+
+/* ---------- group list: click a ring's name, pick items easily ---------- */
+function showList(h) { openHub = h; picks = {}; anchor = -1; $("#glName").textContent = h.name; $("#glN").textContent = h.items.length + " items";
+  $("#glList").innerHTML = h.items.map((it, i) => '<li data-i="' + i + '" style="animation-delay:' + Math.min(i, 30) * 18 + 'ms"><span class="dot ' + it.st + '"></span><span><span class="mono">' + esc(it.num) + "</span>  " + esc(it.title) + "</span></li>").join("");
+  $("#gl").classList.add("on"); pickUI(); }
+function placeList() { const o = hubProj.find(x => x.h === openHub), gl = $("#gl"); if (!o) return; const x = Math.min(Math.max(10, o.p.x + 16), W - 340), y = Math.max(10, Math.min(o.p.y - 10, H - 370)); gl.style.left = x + "px"; gl.style.top = y + "px"; }
+function hideList() { openHub = null; picks = {}; $("#gl").classList.remove("on"); }
+function pickUI() { let n = 0; $$("#glList li").forEach(li => { const it = openHub.items[+li.dataset.i]; li.classList.toggle("pick", !!picks[it.key]); if (picks[it.key]) n++; }); $("#glPick").textContent = n ? n + " picked" : "click, Ctrl, Shift, Ctrl+A"; }
+$("#glList").onclick = e => { const li = e.target.closest("li"); if (!li) return; const i = +li.dataset.i, it = openHub.items[i];
+  if (e.shiftKey && anchor >= 0) { for (let k = Math.min(anchor, i); k <= Math.max(anchor, i); k++) picks[openHub.items[k].key] = 1; }
+  else if (e.ctrlKey || e.metaKey) { picks[it.key] ? delete picks[it.key] : picks[it.key] = 1; anchor = i; }
+  else { picks = {}; picks[it.key] = 1; anchor = i; showHistory(it, true); }
+  pickUI(); };
+$("#glClose").onclick = hideList;
+$("#glHist").onclick = () => { const p = openHub.items.filter(i => picks[i.key]); if (p[0]) showHistory(p[0], true); };
+$("#glTask").onclick = () => { const p = openHub.items.filter(i => picks[i.key]); newTask(p.length ? p : openHub.items, openHub.name); };
+$("#gby").onchange = () => { kvSet("gby", $("#gby").value); hideList(); buildSphere(); };
+$("#mFind").addEventListener("change", () => { const v = splitNo($("#mFind").value).key; const it = items.find(i => i.key === v) || items.find(i => i.key.includes(v)); $("#mFind").value = ""; if (it) { face(it); showHistory(it); } else toast("Not in this project's register."); });
+
+/* ---------- the history panel ---------- */
+function showHistory(it, keep) {
+  sel = it; if (!keep) hideList();
+  const side = $("#side"), d = it.d;
+  const tags = '<div class="tags"><span class="chip"><span class="dot ' + it.st + '"></span>' + ST_NAME[it.st] + "</span>" + (it.rev ? '<span class="chip">rev ' + esc(it.rev) + "</span>" : "") + (it.tower ? '<span class="chip">' + esc(it.tower) + "</span>" : "") + (it.typo ? '<span class="chip">' + esc(it.typo) + "</span>" : "") + (it.model ? '<span class="chip">model ' + esc(it.model) + "</span>" : "") + '<span class="chip">' + esc(it.cat) + "</span></div>";
+  if (it.isModel) { side.innerHTML = '<div class="code mono">' + esc(it.num) + "</div><h2>" + esc(it.title) + "</h2>" + tags + '<p class="muted">Models are kept for the Tower / Typology / Model look-up, but have no history.</p>'; return; }
+  const ev = historyOf(it.key);
+  side.innerHTML = '<div class="code mono">' + esc(it.num) + "</div><h2>" + esc(it.title) + "</h2>" + tags +
+    '<div class="row" style="margin:12px 0 4px"><button class="btn sm pri" id="hNew">new task</button><button class="btn sm" id="hChk">check output</button><button class="btn sm" id="hCopy">copy number</button></div>' +
+    "<h3>history</h3>" + (ev.length ? '<ul class="timeline">' + ev.map((e, i) => '<li style="--ev:var(' + e.c + ");animation-delay:" + Math.min(i, 20) * 50 + 'ms"><span class="when">' + esc(e.at ? niceD(e.at) + (e.at.length > 10 ? e.at.slice(10) : "") : "") + "</span><b>" + e.t + '</b><span class="what">' + e.w + "</span></li>").join("") + "</ul>" : '<p class="muted">Nothing yet.</p>');
+  $("#hNew").onclick = () => newTask([it], it.num);
+  $("#hChk").onclick = () => { CK.against = "pick:" + it.key; go("check"); };
+  $("#hCopy").onclick = () => navigator.clipboard.writeText(it.num).then(() => toast("Copied " + it.num));
+}
+addEventListener("resize", () => { size(); colours(); });
+/* ---------- Task: board, planner, task map, delegate. All in the toolbox's tracker.json ---------- */
+const COLS = [["To do", "To do"], ["Doing", "Ongoing"], ["Waiting", "Waiting on someone"], ["Done", "Done"]];
+const done = t => (t.subs || []).filter(s => s.status === "Done" && !s.listGone).length, count = t => (t.subs || []).filter(s => !s.listGone).length;
+function isLate(t) { return t.status !== "Done" && t.due && t.due < today(); }
+function renderBoard() {
+  const L = tasks(), td = today();
+  $("#nTask").textContent = L.filter(t => t.status !== "Done").length || "";
+  $("#board").innerHTML = COLS.map(([k, name]) => {
+    let list = L.filter(t => t.status === k);
+    if (k === "Done") list = list.sort((a, b) => String(b.doneOn).localeCompare(String(a.doneOn))).slice(0, 30);
+    return '<div class="bcol" data-col="' + k + '"><h2>' + name + '<span class="chip">' + L.filter(t => t.status === k).length + "</span></h2>" + list.map((t, i) => {
+      const n = count(t), dn = done(t), kids = L.filter(x => x.from === t.id), par = t.from && byId(t.from), who = t.waitingOn || t.who || "me";
+      return '<div class="tcard" draggable="true" data-id="' + esc(t.id) + '" style="animation-delay:' + Math.min(i, 12) * 40 + 'ms"><b><span class="mono muted">' + esc(t.code) + "</span> " + esc(t.title) + '</b><div class="meta"><span class="chip">' + esc(who) + "</span>" +
+        (t.due ? '<span class="chip' + (isLate(t) ? " bad" : "") + '">due ' + niceD(t.due).slice(0, 6) + (isLate(t) ? ", late" : "") + "</span>" : "") + (n ? '<span class="chip">' + dn + "/" + n + " items</span>" : "") +
+        (par ? '<span class="chip">&#8627; ' + esc(par.code) + "</span>" : "") + (kids.length ? '<span class="chip">' + kids.length + " subtask" + (kids.length > 1 ? "s" : "") + "</span>" : "") + ((t.after || []).length ? '<span class="chip">waits for ' + t.after.length + "</span>" : "") +
+        "</div>" + (n ? '<div class="bar"><i style="width:' + Math.round(dn / n * 100) + '%"></i></div>' : "") + "</div>";
+    }).join("") + '<div class="drop-hint">drop here</div></div>';
+  }).join("");
+}
+let dragId = null;
+$("#board").addEventListener("dragstart", e => { const c = e.target.closest(".tcard"); if (!c) return; dragId = c.dataset.id; c.classList.add("ghost"); e.dataTransfer.setData("text/plain", dragId); e.dataTransfer.effectAllowed = "move"; });
+$("#board").addEventListener("dragend", () => { $$(".ghost").forEach(x => x.classList.remove("ghost")); $$(".bcol.over").forEach(x => x.classList.remove("over")); });
+$("#board").addEventListener("dragover", e => { const col = e.target.closest(".bcol"); if (!col) return; e.preventDefault(); $$(".bcol").forEach(x => x.classList.toggle("over", x === col)); });
+$("#board").addEventListener("drop", async e => { const col = e.target.closest(".bcol"); if (!col || !dragId) return; e.preventDefault(); const id = dragId; dragId = null; await setStatus(id, col.dataset.col); });
+$("#board").addEventListener("dblclick", e => { const c = e.target.closest(".tcard"); if (c) { PL.id = c.dataset.id; tkTab("plan"); } });
+async function setStatus(id, to, quiet) {
+  const t0 = byId(id); if (!t0 || t0.status === to) return; const prev = { status: t0.status, doneOn: t0.doneOn || "" };
+  try {
+    await changeTask(id, t => { t.status = to; t.doneOn = to === "Done" ? today() : ""; taskEvent(t, "Status: " + to); });
+    if (!quiet) undoable(t0.code + " back to " + prev.status, () => changeTask(id, t => { t.status = prev.status; t.doneOn = prev.doneOn; taskEvent(t, "Status: " + prev.status + " (undo)"); }));
+    renderBoard(); const c = $('.tcard[data-id="' + id + '"]'); if (c) c.classList.add("landed");
+    if (!quiet) { toast(t0.code + " moved to " + COLS.find(c => c[0] === to)[1] + ". Ctrl+Z puts it back."); diary("task", t0.code + " " + t0.title + ": " + to); }
+  } catch (e) { toast(e.message); }
+}
+
+/* ---------- new task from drawings picked in Memory (or empty) ---------- */
+async function newTask(its, name) {
+  its = (its || []).filter(i => !i.isModel);
+  const ok = await dialog("new task", '<div class="field"><span>task</span><input id="ntT" value="' + esc(name || "") + '"></div><div class="grid2"><div class="field"><span>due</span><input type="date" id="ntD"></div><div class="field"><span>who</span><input id="ntW" placeholder="me"></div></div>' +
+    (its.length ? '<p class="muted small">' + its.length + " drawing" + (its.length > 1 ? "s" : "") + " become the task's items: " + esc(its.slice(0, 4).map(i => i.num).join(", ")) + (its.length > 4 ? " and " + (its.length - 4) + " more" : "") + ".</p>" : '<p class="muted small">No drawings: add items later, here or in the toolbox.</p>') +
+    '<p class="muted small">Saved in the toolbox\'s Tasks too.</p>', "make task");
+  if (!ok) return; const title = $("#ntT").value.trim() || name || "New task", due = $("#ntD").value, who = $("#ntW").value.trim();
+  let made = null;
+  try {
+    S.TR = await update("tracker.json", d => { d.tasks = d.tasks || []; const t = blankTask(); t.code = nextCode(d); t.title = title; t.due = due; t.who = who; t.project = S.P ? S.P.name : "";
+      t.subs = its.map((it, i) => ({ code: t.code + "." + (i + 1), title: it.num + " – " + it.title, who: "", due: "", status: "To do", refs: [{ kind: "drawing", value: it.num }], dwg: it.num }));
+      taskEvent(t, "Created"); d.tasks.push(t); made = t; }, { tasks: [] });
+    index(); undoable("new task " + made.code, () => update("tracker.json", d => { d.tasks = d.tasks.filter(t => t.id !== made.id); }).then(o => { S.TR = o; index(); }));
+    diary("task", "New task " + made.code + " " + title + (its.length ? " (" + its.length + " drawings)" : "")); toast(made.code + " made. It is in the toolbox's Tasks too."); go("task"); tkTab("board"); refreshAll();
+  } catch (e) { toast(e.message); }
+}
+
+/* ---------- planner: one task, many items, weights by typology ---------- */
+const PL = { id: "", pick: {}, anchor: -1 };
+function planTasks() { return tasks().filter(t => t.status !== "Done" && count(t)); }
+/* typology and weights, the toolbox's way (Tasks > Task manager > Weights): t.plan.wt = { by: "typo", base, w: { typology: weight } }, an item's time = base x weight */
+function typoOf(s) { const k = subKey(s), d = k && S.P && S.P.drawings[k]; if (d && d.typo && d.typo !== "-") return d.typo; const t = (s.title || "") + " " + (s.grp || "");
+  let m = t.match(/(\d)\s*-?\s*(BR|BED|B\/R|BHK)([A-Z](?![A-Za-z]))?/i); if (m) return m[1] + "BR" + (m[3] ? m[3].toUpperCase() : ""); if (/studio/i.test(t)) return "Studio";
+  m = t.match(/\b[Tt][Yy][Pp][Ee]\s+([A-Z]?\d[A-Z0-9]{0,3}|[A-Z])\b/); return m ? "Type " + m[1] : "(no typology)"; }
+function sugW(k) { const m = /^(\d)BR/.exec(k); return m ? .5 + .5 * m[1] : /studio/i.test(k) ? .75 : 1; }
+const sizeM = () => { const z = S.TR.sizes || {}; return z.M != null ? +z.M : 1; };
+function wtOf(t) { const w = (t.plan && t.plan.wt) || {}; return { base: w.base != null ? +w.base : sizeM(), w: Object.assign({}, w.w || {}) }; }
+const weightOf = (W, k) => W.w[k] != null ? +W.w[k] : sugW(k);
+function hoursOf(t, s) { if (s.hrs != null && !isNaN(+s.hrs)) return +s.hrs; const W = wtOf(t); return t.plan && t.plan.wt ? W.base * weightOf(W, typoOf(s)) : sizeM(); }
+const daysOn = t => (t.plan && Array.isArray(t.plan.days) && t.plan.days.length === 7) ? t.plan.days : [0, 1, 1, 1, 1, 1, 0];
+function workDays(t, from, n) { const out = [], on = daysOn(t), d = D8(from); let k = 0; while (out.length < n && k++ < 400) { if (on[d.getDay()]) out.push(iso(d)); d.setDate(d.getDate() + 1); } return out; }
+const shortNo = n => { const p = String(n || "").split("-"); return p.length > 2 ? "\u2026" + p.slice(-2).join("-") : String(n || ""); };
+const fmtH = h => (Math.round(h * 4) / 4).toString().replace(/\.25$/, "¼").replace(/\.5$/, "½").replace(/\.75$/, "¾") + "h";
+function renderPlan() {
+  const L = planTasks(); if (!L.length) { $("#plTask").innerHTML = "<option>no open task with items</option>"; $("#plList").innerHTML = ""; $("#plDays").innerHTML = '<p class="muted">Make a task from drawings in Memory first.</p>'; $("#plFinish").innerHTML = ""; $("#wts").innerHTML = ""; return; }
+  if (!L.some(t => t.id === PL.id)) PL.id = (L.find(t => t.plan) || L[0]).id;
+  const t = byId(PL.id), subs = t.subs || [], start = (t.plan && t.plan.start) || today(), hpd = (t.plan && +t.plan.hpd) || 6, W = wtOf(t);
+  $("#plTask").innerHTML = L.map(x => '<option value="' + esc(x.id) + '"' + (x.id === t.id ? " selected" : "") + ">" + esc(x.code + "  " + x.title) + "</option>").join("");
+  $("#plStart").value = start; $("#plHpd").value = hpd; $("#plBase").value = W.base; $("#plDue").value = t.due || "";
+  const used = [...new Set(subs.map(typoOf))];
+  $("#wts").innerHTML = used.map(k => '<label class="wt"><span>' + k + '</span><input type="number" step="0.25" min="0.25" data-w="' + k + '" value="' + weightOf(W, k) + '"><span class="muted">&times;</span></label>').join("");
+  const open = subs.map((s, i) => ({ s, i })).filter(o => !o.s.listGone && o.s.status !== "Done");
+  const noDay = open.filter(o => !o.s.plan);
+  $("#plNo").textContent = noDay.length + " not on a day, " + (subs.length - open.length) + " done";
+  $("#plList").innerHTML = noDay.map(o => '<li class="pit' + (PL.pick[o.i] ? " pick" : "") + '" draggable="true" data-i="' + o.i + '"><span class="mono" title="' + esc(o.s.dwg || "") + '">' + esc(shortNo(o.s.dwg || o.s.code)) + "</span><span>" + esc((o.s.title || "").replace(/^\S+\s+–\s+/, "")) + '</span><span class="chip">' + typoOf(o.s) + "</span><b>" + fmtH(hoursOf(t, o.s)) + "</b></li>").join("") || '<li class="muted small" style="padding:10px">Every open item has a day.</li>';
+  const lastPlan = open.reduce((m, o) => o.s.plan && o.s.plan > m ? o.s.plan : m, start), span = Math.max(10, workDays(t, start, 60).indexOf(lastPlan) + 3);
+  const days = workDays(t, start, Math.min(span, 40)), due = t.due || "";
+  $("#plDays").innerHTML = days.map((k, di) => {
+    const its = subs.map((s, i) => ({ s, i })).filter(o => o.s.plan === k && !o.s.listGone), h = its.filter(o => o.s.status !== "Done").reduce((a, o) => a + hoursOf(t, o.s), 0), over = h > hpd;
+    return '<div class="pday' + (k === due ? " due" : "") + (due && k > due ? " past-due" : "") + '" data-day="' + k + '" style="animation-delay:' + Math.min(di, 15) * 25 + 'ms"><div class="pd-h"><b>' + niceDs(D8(k)) + "</b>" + (k === due ? '<span class="chip warn">due</span>' : "") + '<span class="' + (over ? "bad" : "muted") + ' small">' + fmtH(h) + " / " + fmtH(hpd) + '</span></div><div class="hb"><i style="width:' + Math.min(100, h / hpd * 100) + "%;background:var(" + (over ? "--bad" : "--accent2") + ')"></i></div>' +
+      its.map(o => '<div class="pc' + (PL.pick[o.i] ? " pick" : "") + (o.s.status === "Done" ? " is-done" : "") + '" draggable="' + (o.s.status !== "Done") + '" data-i="' + o.i + '" title="' + esc(o.s.title || "") + '"><span class="mono">' + esc(shortNo(o.s.dwg || o.s.code)) + "</span> " + typoOf(o.s) + " <b>" + (o.s.status === "Done" ? "&#10003;" : fmtH(hoursOf(t, o.s))) + "</b></div>").join("") + "</div>";
+  }).join("");
+  // finish date: the last planned day, or an estimate from the hours left
+  const total = open.reduce((a, o) => a + hoursOf(t, o.s), 0), need = Math.max(1, Math.ceil(total / hpd - 1e-9));
+  const end = noDay.length ? workDays(t, start, need)[need - 1] : open.reduce((m, o) => o.s.plan > m ? o.s.plan : m, "");
+  if (!open.length) { $("#plFinish").innerHTML = '<b class="ok">all items done</b>'; return; }
+  const late = due && end > due, wd = due ? workDays(t, start, 400).filter(x => x <= due).length : 0, gap = due ? Math.round((D8(due) - D8(end)) / 864e5) : 0;
+  $("#plFinish").innerHTML = '<span class="muted small">' + (noDay.length ? "estimate" : "planned") + ", " + fmtH(total) + ' left</span><b class="' + (late ? "bad" : "ok") + '">finishes ' + niceDs(D8(end)) + '</b><span class="small ' + (late ? "bad" : "muted") + '">' + (!due ? "no due date" : late ? -gap + " day" + (gap < -1 ? "s" : "") + " after the due date" + (wd ? ", needs " + fmtH(total / wd) + " a day" : "") : gap ? gap + " day" + (gap > 1 ? "s" : "") + " before the due date" : "on the due date") + "</span>";
+}
+/* every planner change: one save of the task, with undo */
+async function planSave(label, fn) {
+  const t0 = byId(PL.id), before = JSON.stringify({ subs: (t0.subs || []).map(s => [s.plan || "", s.hrs]), plan: t0.plan || null });
+  try {
+    await changeTask(PL.id, t => { t.plan = t.plan || {}; fn(t); });
+    undoable(label, () => changeTask(PL.id, t => { const b = JSON.parse(before); (t.subs || []).forEach((s, i) => { const x = b.subs[i]; if (!x) return; if (x[0]) s.plan = x[0]; else delete s.plan; if (x[1] == null) delete s.hrs; else s.hrs = x[1]; }); if (b.plan) t.plan = b.plan; else delete t.plan; }));
+    renderPlan();
+  } catch (e) { toast(e.message); }
+}
+$("#plTask").onchange = () => { PL.id = $("#plTask").value; PL.pick = {}; renderPlan(); };
+$("#plDist").onclick = () => planSave("shared by weight", t => {
+  const hpd = +$("#plHpd").value || 6, start = $("#plStart").value || today(); t.plan.hpd = hpd; t.plan.start = start; const W = wtOf(t); W.base = +$("#plBase").value || sizeM(); t.plan.wt = { by: "typo", base: W.base, w: W.w };
+  (t.subs || []).forEach(s => { if (!s.listGone && s.status !== "Done") s.hrs = W.base * weightOf(W, typoOf(s)); });
+  const days = workDays(t, start, 400); let di = 0, used = 0;
+  (t.subs || []).forEach(s => { if (s.listGone || s.status === "Done") return; const h = hoursOf(t, s); if (used > 0 && used + h > hpd + .01) { di++; used = 0; } s.plan = days[di]; s.hrs = h; used += h; });
+  taskEvent(t, "Planner: items shared over the days by weight, " + hpd + "h a day"); toast("Shared by weight, up to " + fmtH(hpd) + " a day. Ctrl+Z puts them back.");
+});
+$("#plClear").onclick = () => planSave("days cleared", t => { (t.subs || []).forEach(s => { if (s.status !== "Done") delete s.plan; }); taskEvent(t, "Planner: days cleared"); });
+$("#plUndo").onclick = () => undo();
+for (const id of ["#plStart", "#plHpd", "#plBase"]) $(id).onchange = () => planSave("planner settings", t => { t.plan.start = $("#plStart").value || today(); t.plan.hpd = +$("#plHpd").value || 6; const W = wtOf(t); t.plan.wt = { by: "typo", base: +$("#plBase").value || sizeM(), w: W.w }; });
+$("#plDue").onchange = () => planSave("due date", t => { t.due = $("#plDue").value; taskEvent(t, "Due: " + (t.due || "none")); });
+$("#wts").addEventListener("change", e => { const k = e.target.dataset.w; if (!k) return; const v = +e.target.value; if (!(v > 0)) return; planSave("weight " + k, t => { const W = wtOf(t); W.w[k] = v; t.plan.wt = { by: "typo", base: W.base, w: W.w }; (t.subs || []).forEach(s => { if (s.status !== "Done" && typoOf(s) === k) s.hrs = W.base * v; }); }); });
+let plDrag = null;
+$("#tk-plan").addEventListener("click", e => { const it = e.target.closest("[data-i]"); if (!it || e.target.closest("input,select")) return; const i = +it.dataset.i;
+  if (e.shiftKey && PL.anchor >= 0) { const L = $$("#tk-plan [data-i]").map(x => +x.dataset.i), a = L.indexOf(PL.anchor), b = L.indexOf(i); for (let k = Math.min(a, b); k <= Math.max(a, b); k++) PL.pick[L[k]] = 1; }
+  else if (e.ctrlKey || e.metaKey) { PL.pick[i] ? delete PL.pick[i] : PL.pick[i] = 1; PL.anchor = i; }
+  else { const only = PL.pick[i] && Object.keys(PL.pick).length === 1; PL.pick = {}; if (!only) PL.pick[i] = 1; PL.anchor = i; }
+  renderPlan(); });
+$("#tk-plan").addEventListener("dragstart", e => { const it = e.target.closest("[data-i]"); if (!it) return; const i = +it.dataset.i; if (!PL.pick[i]) { PL.pick = {}; PL.pick[i] = 1; } plDrag = Object.keys(PL.pick).map(Number); e.dataTransfer.setData("text/plain", plDrag.join(",")); it.classList.add("ghost"); });
+$("#tk-plan").addEventListener("dragover", e => { const d = e.target.closest(".pday,.pl-items"); if (!d) return; e.preventDefault(); $$(".pday,.pl-items").forEach(x => x.classList.toggle("over", x === d)); });
+$("#tk-plan").addEventListener("drop", e => { const d = e.target.closest(".pday,.pl-items"); if (!d || !plDrag) return; e.preventDefault(); const day = d.dataset.day || "", L = plDrag; plDrag = null; PL.pick = {};
+  planSave(L.length + " item(s) " + (day ? "to " + day : "off their day"), t => { L.forEach(i => { const s = t.subs[i]; if (!s || s.status === "Done") return; if (day) s.plan = day; else delete s.plan; }); }).then(() => { $$(day ? '.pday[data-day="' + day + '"] .pc' : ".pit").forEach(c => c.classList.add("landed")); toast(L.length + " item" + (L.length > 1 ? "s" : "") + (day ? " on " + niceDs(D8(day)) : " taken off their day") + ". Ctrl+Z puts it back."); }); });
+$("#tk-plan").addEventListener("dragend", () => { $$(".over").forEach(x => x.classList.remove("over")); $$(".ghost").forEach(x => x.classList.remove("ghost")); });
+
+/* ---------- task map: subtasks that came up while doing a task, and tasks that must finish first ----------
+   t.from = the task it came up from (dashed line)   t.after = tasks that must finish first (solid arrow)   positions: tracker.json nodePos, shared with the toolbox's Links view */
+let mapPick = "", mDrag = null;
+function mapTasks() { const L = tasks(), on = new Set(); L.forEach(t => { if (t.from && byId(t.from)) { on.add(t.id); on.add(t.from); } (t.after || []).forEach(a => { if (byId(a)) { on.add(t.id); on.add(a); } }); }); if ($("#mapAll").checked) L.filter(t => t.status !== "Done").forEach(t => on.add(t.id)); if (mapPick) on.add(mapPick); return L.filter(t => on.has(t.id)); }
+/* a task with no saved place goes one column right of the task it came from or waits for */
+let LAY = {};
+function layout(L) { const ids = new Set(L.map(t => t.id)), dep = {}, rows = {};
+  const depth = (t, seen = new Set()) => { if (dep[t.id] != null) return dep[t.id]; if (seen.has(t.id)) return 0; seen.add(t.id); let d = 0; [t.from, ...(t.after || [])].forEach(q => { if (q && ids.has(q)) d = Math.max(d, depth(byId(q), seen) + 1); }); return dep[t.id] = d; };
+  LAY = {}; L.forEach(t => { const d = depth(t); rows[d] = (rows[d] || 0) + 1; LAY[t.id] = { x: 30 + d * 320, y: 30 + (rows[d] - 1) * 130 }; }); }
+function posOf(t) { const p = (S.TR.nodePos || {})[t.id]; return p ? { x: p[0], y: p[1] } : LAY[t.id]; }
+let NP = {};
+function renderMap() {
+  const m = $("#map"), L = mapTasks(); NP = {}; m.querySelectorAll(".node").forEach(n => n.remove());
+  if (!L.length) { $("#mapSvg").innerHTML = ""; $("#mapEmpty").hidden = false; return; } $("#mapEmpty").hidden = true; layout(L);
+  L.forEach(t => { NP[t.id] = posOf(t); const n = count(t), pct = n ? Math.round(done(t) / n * 100) : t.status === "Done" ? 100 : 0, el = document.createElement("div");
+    el.className = "node st-" + ({ "To do": "todo", Doing: "doing", Waiting: "doing", Done: "done" }[t.status] || "todo") + (mapPick === t.id ? " pick" : ""); el.dataset.id = t.id; el.style.left = NP[t.id].x + "px"; el.style.top = NP[t.id].y + "px";
+    el.innerHTML = '<span class="mono muted">' + esc(t.code) + "</span><b>" + esc(t.title) + '</b><div class="meta"><span>' + esc(t.waitingOn || t.who || "me") + "</span><span>" + esc(t.status) + "</span><span>" + (n ? pct + "%" : "") + '</span></div><div class="bar"><i style="width:' + pct + '%"></i></div><span class="handle" title="drag onto another task to connect"></span>';
+    m.appendChild(el); });
+  drawLinks();
+}
+function links() { const o = []; for (const id in NP) { const t = byId(id); if (t.from && NP[t.from]) o.push({ a: t.from, b: id, k: "from" }); (t.after || []).forEach(a => { if (NP[a]) o.push({ a, b: id, k: "after" }); }); } return o; }
+function anchorOf(id, side) { const el = $('.node[data-id="' + id + '"]'); return { x: NP[id].x + (side === "r" ? el.offsetWidth : 0), y: NP[id].y + el.offsetHeight / 2 }; }
+function drawLinks(tmp) {
+  let h = '<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--accent2)"/></marker></defs>';
+  links().forEach(l => { const a = anchorOf(l.a, "r"), b = anchorOf(l.b, "l"), mx = (a.x + b.x) / 2;
+    h += '<path class="lk lk-' + l.k + '" data-a="' + esc(l.a) + '" data-b="' + esc(l.b) + '" data-k="' + l.k + '" d="M' + a.x + " " + a.y + " C" + mx + " " + a.y + " " + mx + " " + b.y + " " + b.x + " " + b.y + '" marker-end="url(#ar)"/><text x="' + mx + '" y="' + ((a.y + b.y) / 2 - 6) + '" class="lk-t">' + (l.k === "from" ? "came up while doing" : "finish first") + "</text>"; });
+  if (tmp) h += '<path class="lk lk-tmp" d="M' + tmp.x1 + " " + tmp.y1 + " L" + tmp.x2 + " " + tmp.y2 + '"/>';
+  $("#mapSvg").innerHTML = h;
+}
+$("#map").addEventListener("pointerdown", e => { const n = e.target.closest(".node"); if (!n) return; const id = n.dataset.id, r = $("#map").getBoundingClientRect();
+  if (e.target.classList.contains("handle")) { const c = anchorOf(id, "r"); mDrag = { link: id, x1: c.x, y1: c.y }; }
+  else { mDrag = { id, dx: e.clientX - r.left - NP[id].x, dy: e.clientY - r.top - NP[id].y, moved: false }; mapPick = id; $$(".node").forEach(x => x.classList.toggle("pick", x.dataset.id === id)); }
+  $("#map").setPointerCapture(e.pointerId); });
+$("#map").addEventListener("pointermove", e => { if (!mDrag) return; const r = $("#map").getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+  if (mDrag.link) drawLinks({ x1: mDrag.x1, y1: mDrag.y1, x2: x, y2: y });
+  else { mDrag.moved = true; NP[mDrag.id] = { x: Math.max(0, x - mDrag.dx), y: Math.max(0, y - mDrag.dy) }; const el = $('.node[data-id="' + mDrag.id + '"]'); el.style.left = NP[mDrag.id].x + "px"; el.style.top = NP[mDrag.id].y + "px"; drawLinks(); } });
+$("#map").addEventListener("pointerup", async e => { const m = mDrag; mDrag = null; if (!m) return;
+  if (m.link) { const t = document.elementsFromPoint(e.clientX, e.clientY).map(x => x.closest && x.closest(".node")).find(Boolean); drawLinks();
+    if (t && t.dataset.id !== m.link) await linkTasks(m.link, t.dataset.id); return; }
+  if (m.moved) { const p = NP[m.id]; try { S.TR = await update("tracker.json", d => { d.nodePos = d.nodePos || {}; d.nodePos[m.id] = [Math.round(p.x), Math.round(p.y)]; }); index(); } catch (er) { toast(er.message); } } });
+/* would linking b to a make a loop? */
+function wouldLoop(a, b) { const seen = new Set(), st = [a]; while (st.length) { const x = st.pop(); if (x === b) return true; if (seen.has(x)) continue; seen.add(x); const t = byId(x); if (!t) continue; if (t.from) st.push(t.from); (t.after || []).forEach(y => st.push(y)); } return false; }
+async function linkTasks(a, b) {
+  const A = byId(a), B = byId(b); if (wouldLoop(a, b)) { toast("That would make a loop: " + B.code + " already leads to " + A.code + "."); return; }
+  const kind = B.from ? "after" : "from";
+  try { await changeTask(b, t => { if (kind === "from") t.from = a; else { t.after = t.after || []; if (!t.after.includes(a)) t.after.push(a); } taskEvent(t, kind === "from" ? "Came up while doing " + A.code : "Waits for " + A.code); });
+    undoable("link " + A.code + " to " + B.code, () => changeTask(b, t => { if (kind === "from") t.from = ""; else t.after = (t.after || []).filter(x => x !== a); }));
+    renderMap(); toast(B.code + (kind === "from" ? " came up while doing " : " waits for ") + A.code + ". Click the line to change or remove it."); } catch (e) { toast(e.message); }
+}
+$("#mapSvg").addEventListener("click", async e => { const p = e.target.closest("[data-k]"); if (!p) return; const a = p.dataset.a, b = p.dataset.b, k = p.dataset.k, A = byId(a), B = byId(b);
+  const ok = await dialog(B.code + " and " + A.code, '<div class="field"><span>how they are linked</span><select id="lkK"><option value="from"' + (k === "from" ? " selected" : "") + ">" + esc(B.code) + " came up while doing " + esc(A.code) + '</option><option value="after"' + (k === "after" ? " selected" : "") + ">" + esc(A.code) + " must finish first</option><option value=\"none\">no link</option></select></div>", "save");
+  if (!ok) return; const v = $("#lkK").value; if (v === k) return; const before = { from: B.from || "", after: (B.after || []).slice() };
+  try { await changeTask(b, t => { if (k === "from") t.from = ""; else t.after = (t.after || []).filter(x => x !== a); if (v === "from") t.from = a; if (v === "after") { t.after = t.after || []; t.after.push(a); } taskEvent(t, v === "none" ? "Link to " + A.code + " removed" : "Link to " + A.code + ": " + (v === "from" ? "came up while doing" : "finish first")); });
+    undoable("link change", () => changeTask(b, t => { t.from = before.from; t.after = before.after; })); renderMap(); } catch (er) { toast(er.message); } });
+$("#mapAdd").onclick = async () => {
+  const P0 = mapPick && byId(mapPick); if (!P0) { toast("Click a task in the map first, then add its subtask."); return; }
+  const ok = await dialog("subtask of " + P0.code, '<div class="field"><span>what came up</span><input id="sbT"></div><div class="field"><span>due</span><input type="date" id="sbD"></div>', "add subtask"); if (!ok) return;
+  const title = $("#sbT").value.trim(); if (!title) return; let made;
+  try { S.TR = await update("tracker.json", d => { const t = blankTask(); t.code = nextCode(d); t.title = title; t.due = $("#sbD").value; t.from = P0.id; t.project = P0.project || ""; taskEvent(t, "Created: came up while doing " + P0.code); d.tasks.push(t); made = t;
+      const p = (d.nodePos || {})[P0.id] || [NP[P0.id].x, NP[P0.id].y]; let y = p[1]; const taken = Object.values(NP); while (taken.some(q => Math.abs(q.x - (p[0] + 320)) < 230 && Math.abs(q.y - y) < 110)) y += 115; d.nodePos = d.nodePos || {}; d.nodePos[t.id] = [p[0] + 320, y]; });
+    index(); undoable("subtask " + made.code, () => update("tracker.json", d => { d.tasks = d.tasks.filter(t => t.id !== made.id); }).then(o => { S.TR = o; index(); }));
+    diary("task", "Subtask " + made.code + " " + title + " came up while doing " + P0.code); renderMap(); const el = $('.node[data-id="' + made.id + '"]'); if (el) el.classList.add("landed"); toast(made.code + " added under " + P0.code + ". It is on the board and in the toolbox too."); } catch (e) { toast(e.message); }
+};
+$("#mapAll").onchange = renderMap;
+
+/* ---------- delegate: whole tasks only ---------- */
+const DGL = { pick: {}, anchor: -1, list: [] };
+function people() { const s = new Set(); tasks().forEach(t => { if (t.waitingOn) s.add(t.waitingOn); }); S.DG.tasks.forEach(d => { if (d.who) s.add(d.who); }); return [...s].sort(); }
+function renderDele() {
+  DGL.list = tasks().filter(t => t.status !== "Done");
+  $("#dgBody").innerHTML = DGL.list.map((t, i) => { const hrs = (t.subs || []).filter(s => s.status !== "Done" && !s.listGone).reduce((a, s) => a + hoursOf(t, s), 0);
+    return '<tr data-i="' + i + '" class="' + (DGL.pick[t.id] ? "pick" : "") + '"><td><span class="mono muted">' + esc(t.code) + "</span> " + esc(t.title) + (t.from && byId(t.from) ? ' <span class="chip">&#8627; ' + esc(byId(t.from).code) + "</span>" : "") + "</td><td>" + count(t) + "</td><td>" + (hrs ? fmtH(hrs) : "") + "</td><td>" + (t.due ? niceD(t.due).slice(0, 6) : "") + "</td><td>" + (t.waitingOn ? esc(t.waitingOn) : '<span class="muted">me</span>') + "</td></tr>"; }).join("") || '<tr><td colspan="5" class="muted">No open tasks.</td></tr>';
+  const n = Object.keys(DGL.pick).length; $("#dgN").textContent = n ? n + " task" + (n > 1 ? "s" : "") + " to hand out" : "pick tasks on the left";
+  $("#dgPeople").innerHTML = people().map(p => '<option value="' + esc(p) + '">').join("");
+  const load = {}; tasks().filter(t => t.status !== "Done" && t.waitingOn).forEach(t => { load[t.waitingOn] = (load[t.waitingOn] || 0) + (t.subs || []).filter(s => s.status !== "Done").reduce((a, s) => a + hoursOf(t, s), 0); });
+  const P = Object.keys(load).sort(); $("#team").innerHTML = P.length ? "<h3>with each person now</h3>" + P.map(p => { const h = load[p], c = h > 30 ? "--bad" : h > 24 ? "--warn" : "--ok"; return '<div class="tm"><span>' + esc(p) + '</span><div class="hb"><i style="width:' + Math.min(100, h / 30 * 100) + "%;background:var(" + c + ')"></i></div><span class="small muted">' + fmtH(h) + "</span></div>"; }).join("") : "";
+}
+$("#dgBody").onclick = e => { const tr = e.target.closest("tr[data-i]"); if (!tr) return; const i = +tr.dataset.i, id = DGL.list[i].id;
+  if (e.shiftKey && DGL.anchor >= 0) { for (let k = Math.min(DGL.anchor, i); k <= Math.max(DGL.anchor, i); k++) DGL.pick[DGL.list[k].id] = 1; } else if (e.ctrlKey || e.metaKey) { DGL.pick[id] ? delete DGL.pick[id] : DGL.pick[id] = 1; DGL.anchor = i; } else { DGL.pick = {}; DGL.pick[id] = 1; DGL.anchor = i; } renderDele(); };
+$("#dgGo").onclick = async () => { const ids = Object.keys(DGL.pick), who = $("#dgWho").value.trim(), due = $("#dgDue").value; if (!ids.length) { toast("Pick one or more tasks first."); return; } if (!who) { toast("Type who it goes to."); $("#dgWho").focus(); return; }
+  const before = ids.map(id => { const t = byId(id); return { id, status: t.status, waitingOn: t.waitingOn || "", due: t.due || "" }; });
+  try { S.TR = await update("tracker.json", d => { ids.forEach(id => { const t = d.tasks.find(x => x.id === id); if (!t) return; t.waitingOn = who; t.status = "Waiting"; if (due) t.due = due; taskEvent(t, "Delegated to " + who + (due ? ", due back " + due : "")); }); }); index();
+    undoable("delegated " + ids.length, () => update("tracker.json", d => { before.forEach(b => { const t = d.tasks.find(x => x.id === b.id); if (t) { t.status = b.status; t.waitingOn = b.waitingOn; t.due = b.due; } }); }).then(o => { S.TR = o; index(); }));
+    diary("delegate", before.map(b => byId(b.id).code).join(", ") + " delegated to " + who); DGL.pick = {}; renderDele(); renderBoard(); toast(ids.length + " task" + (ids.length > 1 ? "s" : "") + " with " + who + " now. Ctrl+Z puts it back."); } catch (e) { toast(e.message); } };
+
+/* ---------- sub-tabs ---------- */
+function tkTab(k) { kvSet("tk", k); $$("#tkTabs button").forEach(b => b.setAttribute("aria-pressed", b.dataset.k === k)); ["board", "plan", "map", "dele"].forEach(x => { const el = $("#tk-" + x); el.hidden = x !== k; if (x === k) { el.classList.remove("in"); void el.offsetWidth; el.classList.add("in"); } }); renderTask(); }
+function renderTask() { const k = ($$("#tkTabs button").find(b => b.getAttribute("aria-pressed") === "true") || {}).dataset?.k || "board"; if (k === "board") renderBoard(); if (k === "plan") renderPlan(); if (k === "map") renderMap(); if (k === "dele") renderDele(); }
+$("#tkTabs").onclick = e => { const b = e.target.closest("button"); if (b) tkTab(b.dataset.k); };
+/* ---------- Checking: an output folder against a task, a MIDP section or a picked drawing (read only) ---------- */
+const CK = { dir: null, against: "", rows: [], tab: "all" };
+function ckOptions() {
+  const o = [], L = tasks().filter(t => count(t)), secs = [...new Set(drawings().filter(d => !d.isModel).map(d => d.cat))];
+  L.forEach(t => o.push(["task:" + t.id, "Task " + t.code + ": " + t.title + " (" + count(t) + ")"]));
+  secs.forEach(s => o.push(["cat:" + s, "MIDP: " + s]));
+  if (CK.against.startsWith("pick:")) { const d = S.P && S.P.drawings[CK.against.slice(5)]; if (d) o.unshift([CK.against, "Drawing " + (d.num || "")]); }
+  if (!o.some(x => x[0] === CK.against)) CK.against = (o[0] || [""])[0];
+  $("#ckAgainst").innerHTML = o.map(x => '<option value="' + esc(x[0]) + '"' + (x[0] === CK.against ? " selected" : "") + ">" + esc(x[1]) + "</option>").join("") || "<option>nothing to check against yet</option>";
+}
+function needList() {
+  const a = CK.against, D = S.P ? S.P.drawings : {};
+  if (a.startsWith("task:")) { const t = byId(a.slice(5)); return t ? (t.subs || []).filter(s => !s.listGone).map(s => { const k = subKey(s), d = D[k]; return { key: k || (s.dwg || s.title), num: (d && d.num) || s.dwg || s.title, title: d ? d.title : s.title, rev: d ? d.rev : "" }; }) : []; }
+  if (a.startsWith("cat:")) return drawings().filter(d => !d.isModel && d.cat === a.slice(4)).map(d => ({ key: d.key, num: d.num, title: d.title, rev: d.rev }));
+  if (a.startsWith("pick:")) { const d = D[a.slice(5)]; return d ? [{ key: a.slice(5), num: d.num, title: d.title, rev: d.rev }] : []; }
+  return [];
+}
+$("#ckPick").onclick = async () => { try { CK.dir = await showDirectoryPicker({ id: "ltout", mode: "read" }); $("#ckPath").textContent = CK.dir.name; } catch { } };
+$("#ckAgainst").onchange = () => { CK.against = $("#ckAgainst").value; };
+async function listFiles(dir, sub, path = "", out = []) {
+  for await (const [name, h] of dir.entries()) {
+    if (work.stop) break;
+    if (h.kind === "file") { if (!/^~\$|\.tmp$|\.bak$|\.\d{4}\.rvt$/i.test(name)) out.push({ name, path: path + name }); if (out.length % 200 === 0) workStep(0, 0, out.length + " files read"); }
+    else if (sub && !/^(_superseded|superseded|_replaced|backups?)$/i.test(name)) await listFiles(h, sub, path + name + "\\", out);
+  }
+  return out;
+}
+$("#ckRun").onclick = async () => {
+  if (!CK.dir) { toast("Pick the output folder first."); return; }
+  if (!(await CK.dir.queryPermission({ mode: "read" }) === "granted" || await CK.dir.requestPermission({ mode: "read" }) === "granted")) return;
+  const need = needList(); if (!need.length) { toast("Nothing to check against: pick a task or a MIDP section."); return; }
+  workStart("Reading the output folder"); let files;
+  try { files = await listFiles(CK.dir, $("#ckSub").checked); } finally { workEnd(); }
+  const byKey = {}, used = new Set();
+  for (const f of files) { const base = f.name.replace(/\.[^.]+$/, ""), s = splitNo(base.replace(/_/g, "-").split(/\s/)[0]); (byKey[s.key] = byKey[s.key] || []).push({ f, rev: s.rev, ext: (/\.([^.]+)$/.exec(f.name) || [, ""])[1].toUpperCase() }); }
+  CK.rows = need.map(n => {
+    const k = String(n.key).toUpperCase(), hits = byKey[k] || []; hits.forEach(h => used.add(h.f.path));
+    const revs = [...new Set(hits.map(h => h.rev).filter(Boolean))].sort(revCmp), top = revs[revs.length - 1] || "", types = [...new Set(hits.map(h => h.ext))].sort();
+    let res = "found", cls = "ok";
+    if (!hits.length) { res = "missing"; cls = "bad"; }
+    else if (n.rev && top && revCmp(top, n.rev) < 0) { res = "older rev than the register (" + n.rev + ")"; cls = "bad"; }
+    else if (n.rev && !top) { res = "no rev in the file name"; cls = "warn"; }
+    else if (revs.length > 1) { res = "more than one rev here: " + revs.join(", "); cls = "warn"; }
+    else if (!types.includes("PDF")) { res = "no PDF"; cls = "warn"; }
+    return { num: n.num, title: n.title, need: n.rev, found: hits.length, rev: top, types: types.join(" "), res, cls };
+  });
+  CK.extra = files.filter(f => !used.has(f.path));
+  const c = { ok: CK.rows.filter(r => r.cls === "ok").length, warn: CK.rows.filter(r => r.cls === "warn").length, bad: CK.rows.filter(r => r.cls === "bad").length };
+  $("#sum").innerHTML = [["needed", need.length], ["found", c.ok, "ok"], ["to look at", c.warn, "warn"], ["missing or old", c.bad, "bad"], ["not on the list", CK.extra.length], ["files read", files.length]].map(x => '<div><b class="' + (x[2] || "") + '">' + x[1] + "</b><span>" + x[0] + "</span></div>").join("");
+  $("#nChk").textContent = c.bad || ""; $("#nChk").className = "n" + (c.bad ? " bad" : "");
+  renderCheck(); diary("check", "Output check of " + CK.dir.name + " against " + $("#ckAgainst").selectedOptions[0].text + ": " + c.ok + " found, " + c.warn + " to look at, " + c.bad + " missing or old, " + CK.extra.length + " extra");
+};
+function renderCheck() {
+  ckOptions(); if (!CK.rows.length) return;
+  const rows = CK.tab === "extra" ? null : CK.rows.filter(r => CK.tab === "all" || r.cls !== "ok");
+  $("#ckBody").innerHTML = rows ? rows.map((r, i) => '<tr style="animation:slidein .3s ' + Math.min(i, 20) * 20 + 'ms backwards"><td class="mono">' + esc(r.num) + "</td><td>" + esc(r.title) + "</td><td>" + esc(r.need) + "</td><td>" + (r.found ? r.found + " file" + (r.found > 1 ? "s" : "") + (r.rev ? ", rev " + esc(r.rev) : "") : "") + "</td><td>" + esc(r.types) + '</td><td class="' + r.cls + '">' + esc(r.res) + "</td></tr>").join("") || '<tr><td colspan="6" class="muted">No problems.</td></tr>'
+    : CK.extra.slice(0, 500).map(f => '<tr><td colspan="5" class="mono">' + esc(f.path) + '</td><td class="warn">not on the list</td></tr>').join("") || '<tr><td colspan="6" class="muted">Every file is on the list.</td></tr>';
+}
+$("#ckTabs").onclick = e => { const b = e.target.closest("button"); if (!b) return; CK.tab = b.dataset.k; $$("#ckTabs button").forEach(x => x.setAttribute("aria-pressed", x === b)); renderCheck(); };
+/* ---------- tabs, project, data folder, logs, start ---------- */
+const TITLES = { task: ["Task", "Create, plan, link and delegate. The same tasks as the toolbox's Tasks tab."], memory: ["Memory", "Every deliverable in the Drawing Register. Click a group name to list its drawings, a dot for its history."], check: ["Checking", "An output folder against a task or a MIDP section: missing, older revision, more than one revision, no PDF, extra files."], logs: ["Logs", "The project diary, shared with the toolbox, and what is new in the core."] };
+function go(v) {
+  $$(".tab").forEach(b => b.setAttribute("aria-selected", b.dataset.v === v)); $$(".view").forEach(s => s.classList.toggle("on", s.id === "v-" + v));
+  $("#vTitle").textContent = TITLES[v][0]; $("#vSub").textContent = TITLES[v][1]; kvSet("view", v);
+  if (v === "task") renderTask(); if (v === "check") renderCheck(); if (v === "logs") renderLogs(); if (v === "memory") setTimeout(() => { size(); colours(); }, 30);
+}
+$$(".tab").forEach(b => b.onclick = () => go(b.dataset.v));
+$$(".themes button").forEach(b => b.onclick = () => setTheme(b.dataset.t));
+function setTheme(t) { document.documentElement.dataset.theme = t; $$(".themes button").forEach(b => b.setAttribute("aria-pressed", b.dataset.t === t)); kvSet("theme", t); setTimeout(colours, 50); }
+$("#fold").onclick = () => document.body.classList.toggle("fold");
+$("#hLoad").onclick = () => loadMidp();
+$("#hTask").onclick = () => newTask([], "");
+$("#fresh").onclick = () => reread(true);
+$("#hData").onclick = async () => { const ok = await dialog("toolbox data folder", '<p>Now: <b class="mono">' + esc(DIR ? DIR.name : "none") + '</b></p><p class="muted small">This is the folder the core and the toolbox share. Pick another only if the toolbox\'s Settings use another data folder.</p>', "pick another", "close"); if (ok) connect(true); };
+$("#proj").onclick = async () => {
+  const L = S.ix.projects; const ok = await dialog("project", '<div class="field"><span>open</span><select id="pSel">' + L.map(p => '<option value="' + esc(p.id) + '"' + (p.id === S.pid ? " selected" : "") + ">" + esc(p.name) + "</option>").join("") + '<option value="+">+ new project</option></select></div><p class="muted small">The same projects as the toolbox\'s Drawing Register.</p>', "open");
+  if (!ok) return; const v = $("#pSel").value; if (v === "+") { await newProject(); return; } S.pid = v; await kvSet("pid", v); hideList(); sel = null; $("#side").innerHTML = '<div class="empty">Pick a drawing on the sphere, or a group name for its list.</div>'; await reread(); };
+
+/* ---------- logs: the shared diary + what's new ---------- */
+const WHATS_NEW = [
+  ["2026.12.5", "One set of files with the HTA toolbox: Drawing Register, Tasks, Transmittals, Delegate and the Diary. A change in either shows in the other."],
+  ["2026.12.5", "No folder per deliverable any more: each drawing keeps a history only (MIDP changes, row moves, tasks, transmittals, diary)."],
+  ["2026.12.5", "Load new MIDP: matched by drawing number, not by row. Rows that moved because something was added above are kept as the same drawing."],
+  ["2026.12.5", "Task: board (drag to change status), planner (drag items to days, share by weight, finish date), task map (subtasks and finish-first links), delegate (whole tasks only)."],
+  ["2026.12.5", "Checking: an output folder against a task or a MIDP section (read only)."],
+  ["2026.12.5", "Three themes: Slate, Graphite, Paper."]
+];
+function renderLogs() {
+  const ev = S.DI.events.slice(-300).reverse(), mine = $("#logMine");
+  mine.innerHTML = ev.map((e, i) => '<li style="--ev:var(' + (/\(core\)$/.test(e.text || "") ? "--accent2" : "--muted") + ");animation-delay:" + Math.min(i, 20) * 30 + 'ms"><span class="when">' + esc(e.at) + "</span><b>" + esc(e.kind || "") + '</b><span class="what">' + esc(e.text) + "</span></li>").join("") || '<li class="muted">Nothing in the diary yet.</li>';
+  $("#logUpd").innerHTML = WHATS_NEW.map((w, i) => '<li style="--ev:var(--ok);animation-delay:' + i * 40 + 'ms"><span class="when">' + w[0] + '</span><span class="what">' + esc(w[1]) + "</span></li>").join("");
+}
+
+/* ---------- read everything again (also when you come back to this window) ---------- */
+let rereading = false;
+async function reread(say) {
+  if (!DIR || rereading) return; rereading = true;
+  try { await loadAll(); refreshAll(); $("#fresh").textContent = "read " + new Date().toTimeString().slice(0, 5); if (say) toast("Read the toolbox files again."); }
+  catch (e) { toast(e.message); } finally { rereading = false; }
+}
+function refreshAll() {
+  $("#projName").textContent = S.P ? S.P.name : "none yet";
+  buildSphere(); renderTask(); renderCheck(); if ($("#v-logs").classList.contains("on")) renderLogs();
+}
+addEventListener("focus", () => { if (Date.now() - S.read > 4000 && !dragId && !mDrag) reread(); });
+addEventListener("keydown", e => {
+  const typing = /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName);
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z" && !typing && !$("#scrim").classList.contains("on")) { e.preventDefault(); undo(); }
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "a" && !typing) {
+    if (openHub && $("#v-memory").classList.contains("on")) { e.preventDefault(); openHub.items.forEach(i => picks[i.key] = 1); pickUI(); }
+    else if (!$("#tk-dele").hidden && $("#v-task").classList.contains("on")) { e.preventDefault(); DGL.list.forEach(t => DGL.pick[t.id] = 1); renderDele(); }
+  }
+  if (e.key === "Escape") { if ($("#scrim").classList.contains("on")) closeDlg(false); else { hideList(); DGL.pick = {}; PL.pick = {}; if ($("#v-task").classList.contains("on")) renderTask(); } }
+  if ((e.ctrlKey || e.metaKey) && e.key === "[") document.body.classList.toggle("fold");
+});
+
+/* ---------- connect to the data folder ---------- */
+async function connect(pickNew) {
+  $("#connect").hidden = false; $("#cMsg").textContent = "";
+  let h = pickNew ? null : await kvGet("data");
+  if (h && !(await allowed(h, false))) { $("#cGo").textContent = "allow " + h.name; $("#cGo").onclick = async () => { if (await allowed(h, true)) start(h); else $("#cMsg").textContent = "Not allowed. Click again, or pick the folder."; }; $("#cMsg").innerHTML = 'Last time: <b>' + esc(h.name) + '</b>. <a href="#" id="cOther">pick another folder</a>'; $("#cOther").onclick = e => { e.preventDefault(); connect(true); }; return; }
+  if (h) return start(h);
+  $("#cGo").textContent = "open the data folder";
+  $("#cGo").onclick = async () => {
+    let d; try { d = await showDirectoryPicker({ id: "ltdata", mode: "readwrite" }); } catch { return; }
+    const names = []; for await (const [n] of d.entries()) names.push(n.toLowerCase());
+    const known = ["register.json", "tracker.json", "delegate.json", "diary.json", "transmittals.json"].filter(n => names.includes(n));
+    if (!known.length && !(await dialog("this folder has no toolbox files", "<p><b>" + esc(d.name) + "</b> has no register.json, tracker.json or diary.json.</p><p class=\"muted small\">The toolbox's data folder is usually called LewsToolbox-data, next to LewsToolbox.hta. Use this folder anyway (for a new start)?</p>", "use it", "pick again"))) return;
+    await kvSet("data", d); start(d);
+  };
+}
+async function start(h) {
+  DIR = h; $("#connect").hidden = true;
+  try { await loadAll(); } catch (e) { toast(e.message, 8000); }
+  $("#gby").value = (await kvGet("gby")) || "cat"; size(); colours(); refreshAll(); $("#fresh").textContent = "read " + new Date().toTimeString().slice(0, 5);
+  const v = await kvGet("view"); go(TITLES[v] ? v : "memory"); const k = await kvGet("tk"); if (k) tkTab(k);
+}
+(async () => {
+  setTheme((await kvGet("theme")) || "slate");
+  if (!window.showDirectoryPicker) { $("#connect").hidden = false; $("#cGo").hidden = true; $("#cMsg").textContent = "This browser can't open folders. Open this file in Microsoft Edge or Google Chrome."; return; }
+  colours(); requestAnimationFrame(frame); connect(false);
+})();
+/* for the automatic tests only: read-only look at the state */
+window.LTcore = { S, get hubs() { return hubs; }, get items() { return items; }, showList, showHistory };
+</script>
+</body>
+</html>

@@ -214,14 +214,14 @@ function optMenu(x, y) {
   LT.menu(x, y, [
     { label: "Revision order (now: " + esc(cfg.order) + ")...", fn: function () { var v = prompt("Revision letters from OLDEST to NEWEST, with commas.\nWithin the same letter, the higher number is newer.\ne.g.  T, P, C   or   A, B, C   or   P, C, AB", cfg.order); if (v) { cfg.order = LT.trim(v); save(); if (groups.length) find(); } } },
     { label: 'Name of the folder next to them (now: "' + esc(cfg.subName) + '")...', fn: function () { var v = prompt("Folder name for old revisions:", cfg.subName); if (v && LT.safeName(v)) { cfg.subName = LT.safeName(v); save(); render(); } } },
-    { label: "Central folder" + (cfg.central ? " (now: " + esc(cfg.central) + ")" : "") + "...", fn: function () { var f = LT.pickFolder("Pick the central folder for old revisions"); if (f) { cfg.central = f; save(); $("where").value = "central"; paths(); render(); } } }]);
+    { label: "Central folder" + (cfg.central ? " (now: " + esc(cfg.central) + ")" : "") + "...", fn: function () { LT.pickFolderCb("Pick the central folder for old revisions", function (f) { if (f) { cfg.central = f; save(); $("where").value = "central"; paths(); render(); } }); } }]);
 }
-$("bFolder").onclick = function () { var f = LT.pickFolder("Pick the folder with your printed sheets"); if (f) { cfg.folder = f; save(); paths(); find(); } };
+$("bFolder").onclick = function () { LT.pickFolderCb("Pick the folder with your printed sheets", function (f) { if (f) { cfg.folder = f; save(); paths(); find(); } }); };
 $("bLook").onclick = find;
 $("keepBy").onchange = function () { cfg.keepBy = this.value; save(); if (ALL) find(); };
 $("keepInfo").onclick = function (e) { e = e || window.event; var t = e.target || e.srcElement; if (t.id == "kForget" && confirm("Forget your own choices for " + nKeep() + " drawing(s)? The " + (cfg.keepBy == "midp" ? "MIDP revision / latest" : "latest") + " is kept again.")) { cfg.keep = {}; save(); keepInfo(); if (ALL) find(); } return false; }; $("bRun").onclick = run; $("bUndo").onclick = undo; $("bUndoM").onclick = function () { LT.undoMenu(this, cfg.runs, undoRun); };
 $("bOpt").onclick = function (e) { var r = this.getBoundingClientRect(); optMenu(r.left, r.bottom + 2); (e || window.event).cancelBubble = true; };
-$("where").onchange = function () { cfg.where = this.value; save(); if (this.value == "central" && !cfg.central) { var f = LT.pickFolder("Pick the central folder for old revisions"); if (f) { cfg.central = f; save(); } else { this.value = "next"; } } paths(); render(); };
+$("where").onchange = function () { var me = this; cfg.where = me.value; save(); if (me.value == "central" && !cfg.central) { LT.pickFolderCb("Pick the central folder for old revisions", function (f) { if (f) { cfg.central = f; save(); } else { me.value = "next"; } paths(); render(); }); return; } paths(); render(); };
 function look() { LT.applyLook(LT.VIEW_LOOK.concat([".num{background:{accent};color:{accText};border-radius:{rc}px}", "tr.grp td{border-top:{bw}px solid {line};color:{ok}}", "#res tr.rsel td{background-color:{accSoft}!important}#res tr.off td{opacity:.55}#res .kb{padding:0 6px;height:20px;margin-left:6px;font-size:11px}#res td[data-w]{white-space:normal;min-width:150px;line-height:1.5}"])); }
 window.ltTheme = look; window.ltReload = function () { load(); paths(); };
 look(); load(); paths(); render(); LT.tabKeys();

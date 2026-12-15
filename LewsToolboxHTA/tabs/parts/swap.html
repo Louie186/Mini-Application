@@ -191,7 +191,7 @@ function undoRun(R, older) { var L = (R && R.items) || [], n = 0, lost = 0, bad 
 
 /* ---------- the controls ---------- */
 function setFolder(f) { if (!f) return; cfg.folder = f; for (var i = cfg.recent.length - 1; i >= 0; i--) if (cfg.recent[i].toLowerCase() == f.toLowerCase()) cfg.recent.splice(i, 1); cfg.recent.unshift(f); cfg.recent = cfg.recent.slice(0, 8); save(); read(); }
-$("bFolder").onclick = function () { setFolder(LT.pickFolder("Pick the folder with the models (." + cfg.from + " and ." + cfg.to + ")")); };
+$("bFolder").onclick = function () { LT.pickFolderCb("Pick the folder with the models (." + cfg.from + " and ." + cfg.to + ")", setFolder); };
 $("bRecent").onclick = function (e) { var r = this.getBoundingClientRect(), m = []; for (var i = 0; i < cfg.recent.length; i++) (function (f) { m.push({ label: esc(f), fn: function () { if (fso.FolderExists(f)) setFolder(f); else alert("Not found:\n" + f); } }); })(cfg.recent[i]);
   if (!m.length) m.push({ label: '<span class="muted">No folders yet</span>', fn: function () { } }); LT.menu(r.left, r.bottom + 2, m); (e || window.event).cancelBubble = true; };
 $("bRead").onclick = read;

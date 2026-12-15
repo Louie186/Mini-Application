@@ -115,8 +115,8 @@ function folderMenu(x, y) {
   var m = [], F = cfg.folders;
   for (var i = 0; i < F.length; i++) (function (f) { m.push({ label: "&#10005; <b>" + esc(fso.GetFileName(f) || f) + '</b> <span class="muted">' + esc(f) + "</span>", fn: function () { cfg.folders.splice(cfg.folders.indexOf(f), 1); save(); show(); } }); })(F[i]);
   if (F.length) m.push("-");
-  m.push({ label: "&#10133; Add a folder...", fn: function () { var f = LT.pickFolder("A folder to check"); if (f && cfg.folders.indexOf(f) < 0) { cfg.folders.push(f); save(); show(); LT.folderPicked(f); } } });
-  if (F.length) m.push({ label: "&#128260; Change to another folder...", fn: function () { var f = LT.pickFolder("The folder to check"); if (f) { cfg.folders = [f]; save(); show(); LT.folderPicked(f); } } });
+  m.push({ label: "&#10133; Add a folder...", fn: function () { LT.pickFolderCb("A folder to check", function (f) { if (f && cfg.folders.indexOf(f) < 0) { cfg.folders.push(f); save(); show(); LT.folderPicked(f); } }); } });
+  if (F.length) m.push({ label: "&#128260; Change to another folder...", fn: function () { LT.pickFolderCb("The folder to check", function (f) { if (f) { cfg.folders = [f]; save(); show(); LT.folderPicked(f); } }); } });
   m.push("-", { label: "Include subfolders", on: cfg.subs !== false, fn: function () { cfg.subs = cfg.subs === false; save(); show(); } });
   LT.menu(x, y, m);
 }
@@ -126,9 +126,9 @@ function otherMenu(x, y) {
     { label: "Near matches: short / incorrect names (e.g. 40440 &rarr; 5013-&hellip;-40440)", on: cfg.near !== false, fn: function () { cfg.near = cfg.near === false; save(); show(); } }];
   if (r) m.push({ label: "Names against the naming rule (" + esc(r.name) + ")", on: cfg.names !== false, fn: function () { cfg.names = cfg.names === false; save(); show(); } });
   m.push({ label: "Only the drawings in the folder (don&rsquo;t list the missing ones)", on: cfg.onlyIn === true, fn: function () { cfg.onlyIn = cfg.onlyIn !== true; save(); show(); } });
-  m.push("-", { label: "&#128344; Compare with an earlier submission: " + (cfg.prev ? "<b>" + esc(short(cfg.prev)) + "</b>" : '<span class="muted">none</span>') + " &hellip;", fn: function () { var f = LT.pickFolder("The earlier submission (the last one sent)"); if (f) { cfg.prev = f; save(); show(); } } });
+  m.push("-", { label: "&#128344; Compare with an earlier submission: " + (cfg.prev ? "<b>" + esc(short(cfg.prev)) + "</b>" : '<span class="muted">none</span>') + " &hellip;", fn: function () { LT.pickFolderCb("The earlier submission (the last one sent)", function (f) { if (f) { cfg.prev = f; save(); show(); } }); } });
   if (cfg.prev) m.push({ label: "&#10005; No comparing", fn: function () { cfg.prev = ""; save(); show(); } });
-  m.push("-", { label: "&#128194; Folder 1 &ndash; where they come from (to Collect): " + (cfg.f1 ? "<b>" + esc(short(cfg.f1)) + "</b>" : '<span class="muted">none</span>') + " &hellip;", fn: function () { var f = LT.pickFolder("Folder 1 - where the drawings come from (WIP / print folder)"); if (f) { cfg.f1 = f; save(); show(); } } });
+  m.push("-", { label: "&#128194; Folder 1 &ndash; where they come from (to Collect): " + (cfg.f1 ? "<b>" + esc(short(cfg.f1)) + "</b>" : '<span class="muted">none</span>') + " &hellip;", fn: function () { LT.pickFolderCb("Folder 1 - where the drawings come from (WIP / print folder)", function (f) { if (f) { cfg.f1 = f; save(); show(); } }); } });
   if (cfg.f1) m.push({ label: "&#10005; No Folder 1", fn: function () { cfg.f1 = ""; save(); show(); } });
   LT.menu(x, y, m);
 }

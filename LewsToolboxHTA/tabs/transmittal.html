@@ -119,11 +119,12 @@ function addFiles(paths) {
   render(); return added;
 }
 function fromFolder() {
-  var d = LT.pickFolder("Pick the folder with the files to issue"); if (!d) return;
+  LT.pickFolderCb("Pick the folder with the files to issue", function (d) { if (!d) return;
   var list = [], walk = function (dir) { var fo = fso.GetFolder(dir), e = new Enumerator(fo.Files); for (; !e.atEnd(); e.moveNext()) { var f = e.item(); if (!(f.Attributes & 6) && !/^~\$|^thumbs\.db$|^desktop\.ini$/i.test("" + f.Name)) list.push("" + f.Path); }
     var s = new Enumerator(fo.SubFolders); for (; !s.atEnd(); s.moveNext()) if (!(s.item().Attributes & 6)) walk("" + s.item().Path); };
   try { walk(d); } catch (e) { alert("Couldn't read that folder."); return; }
   var n = addFiles(list); LT.toast(n + " document(s) added"); fillTitles(true);
+  });
 }
 function pasteList() {
   var t = prompt("Paste drawing numbers, one per line (or separated by ;).\nYou can add the revision after a tab or space, e.g.\n5013-KEO-ZZ-DR-A-10101  P02", ""); if (!t) return;
@@ -206,7 +207,7 @@ function logMenu(x, y) {
   for (var i = store.log.length - 1; i >= 0 && m.length < 15; i--) (function (t) { m.push({ label: esc(t.no) + " &nbsp; " + esc(t.date) + " &nbsp; " + esc(t.to || "(no recipient)") + " &nbsp; <span class=\"muted\">" + t.items.length + " doc(s)</span>", fn: function () { logEntry(t); } }); })(store.log[i]);
   if (!m.length) m.push({ label: "No transmittals yet", fn: function () { } });
   m.push("-", { label: "Numbering: " + esc(store.prefix) + " / next " + esc(no(store.next)) + "...", fn: function () { var p = prompt("Number prefix (e.g. TR-  or  5013-TR-):", store.prefix); if (p == null) return; var n = parseInt(prompt("Next number:", "" + store.next), 10); store.prefix = p; if (n > 0) store.next = n; save(); header(); } },
-    { label: "Transmittal folder" + (store.out ? ": " + esc(store.out) : " (exports\\Transmittals)") + "...", fn: function () { var f = LT.pickFolder("Where should transmittals be saved? (e.g. 06 OUTGOING\\Transmittals)"); if (f) { store.out = f; save(); header(); } } },
+    { label: "Transmittal folder" + (store.out ? ": " + esc(store.out) : " (exports\\Transmittals)") + "...", fn: function () { LT.pickFolderCb("Where should transmittals be saved? (e.g. 06 OUTGOING\\Transmittals)", function (f) { if (f) { store.out = f; save(); header(); } }); } },
     { label: "Export the log (CSV)", fn: function () { var t = [["No.", "Date", "Project", "To", "Attention", "Purpose", "Documents"]]; for (var i = 0; i < store.log.length; i++) { var e = store.log[i], n = []; for (var k = 0; k < e.items.length; k++) n.push(e.items[k].number + (e.items[k].rev ? " " + e.items[k].rev : "")); t.push([e.no, e.date, e.project, e.to, e.attn, e.purpose, n.join("; ")]); } var f = LT.exportsDir() + "\\Transmittal_log_" + LT.stamp() + ".csv"; LT.writeCsv(f, t); LT.open(f); } });
   LT.menu(x, y, m);
 }
@@ -365,7 +366,7 @@ function setMenu(x, y) {
 }
 /* for drawings without files: look in a folder, take the highest revision of each */
 function findFiles() {
-  var dir = LT.pickFolder("Where are the files of these drawings?"); if (!dir) return;
+  LT.pickFolderCb("Where are the files of these drawings?", function (dir) { if (!dir) return;
   var best = {}, walk = function (d) { var fo = fso.GetFolder(d), e = new Enumerator(fo.Files); for (; !e.atEnd(); e.moveNext()) { var f = e.item(), n = "" + f.Name, i = n.lastIndexOf("."), sp = split(i > 0 ? n.substring(0, i) : n), k = sp.base.toUpperCase();
       var b = best[k]; if (!b || LT.revCmp(sp.rev, b.rev) > 0) best[k] = b = { rev: sp.rev, files: [] }; if (LT.revCmp(sp.rev, b.rev) == 0) b.files.push("" + f.Path); }
     var s2 = new Enumerator(fo.SubFolders); for (; !s2.atEnd(); s2.moveNext()) walk("" + s2.item().Path); };
@@ -374,6 +375,7 @@ function findFiles() {
   for (var j = 0; j < docs.length; j++) { var d = docs[j]; if (d.files.length) continue; var x = best[d.number.toUpperCase()]; if (!x) { miss.push(d.number); continue; }
     d.rev = d.rev || x.rev; d.files = x.files.slice(0); d.types = []; for (var t = 0; t < x.files.length; t++) { var ext = x.files[t].substring(x.files[t].lastIndexOf(".") + 1).toLowerCase(); if (d.types.indexOf(ext) < 0) d.types.push(ext); } c++; }
   render(); LT.toast(c + " found" + (miss.length ? " &middot; " + miss.length + " not in that folder" : "")); wizShow();
+  });
 }
 function wizMake() {
   $("hTo").value = W.to || ""; $("hAttn").value = W.attn || ""; $("hPurp").value = W.purp || $("hPurp").value; $("hNotes").value = W.notes || ""; if (W.proj) $("hProj").value = W.proj;

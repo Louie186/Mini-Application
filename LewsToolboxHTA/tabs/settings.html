@@ -159,9 +159,10 @@ LT.$("tips").onclick = function () { var on = this.checked; save(function (s) { 
 LT.$("bName").onclick = function () { save(function (s) { s.userName = LT.trim(LT.$("uname").value); }); LT.toast("Saved"); };
 LT.$("bDataOpen").onclick = function () { try { LT.mkdirs(LT.dataDir()); LT.open(LT.dataDir()); } catch (e) { } };
 LT.$("bData").onclick = function () {
-  var f = LT.pickFolder("Pick a folder for Lew's Toolbox data (e.g. in OneDrive)"); if (!f) return;
+  LT.pickFolderCb("Pick a folder for Lew's Toolbox data (e.g. in OneDrive)", function (f) { if (!f) return;
   if (!/LewsToolbox-data$/i.test(f) && !LT.fso.FolderExists(f + "\\QuickLaunch-data") && !LT.fso.FileExists(f + "\\tracker.json")) f = f + "\\LewsToolbox-data";
   setData(f);
+  });
 };
 LT.$("bDataDef").onclick = function () { setData(""); };
 /* ---------- backups ---------- */
@@ -195,16 +196,18 @@ function setData(f) {
   if (LT.main()) LT.main().dataChanged();
 }
 LT.$("bLhQl").onclick = function () {
-  var f = LT.pickFolder("Pick the folder that has QuickLaunch.hta in it"); if (!f) return;
+  LT.pickFolderCb("Pick the folder that has QuickLaunch.hta in it", function (f) { if (!f) return;
   if (!LT.fso.FolderExists(f + "\\QuickLaunch-data") && !confirm("There's no QuickLaunch-data folder there yet.\n\nUse it anyway?")) return;
   alert("Tip: don't keep QuickLaunch.hta and the Toolbox's Launcher open at the same time - the one you close last saves the list.");
   save(function (s) { s.launcherHome = f; }); if (LT.main()) LT.main().dataChanged();
+  });
 };
 LT.$("bLhOwn").onclick = function () { save(function (s) { s.launcherHome = ""; }); if (LT.main()) LT.main().dataChanged(); };
 LT.$("bTr").onclick = function () {
-  var f = LT.pickFolder("Pick Lew's Tracker data folder (it has Delegation.json)"); if (!f) return;
+  LT.pickFolderCb("Pick Lew's Tracker data folder (it has Delegation.json)", function (f) { if (!f) return;
   if (!LT.fso.FileExists(f + "\\Delegation.json") && !confirm("There's no Delegation.json there yet.\n\nUse it anyway?")) return;
   save(function (s) { s.trackerFolder = f; });
+  });
 };
 LT.$("bTrOff").onclick = function () { save(function (s) { s.trackerFolder = ""; }); };
 /* pin to the taskbar: the user makes the shortcut by hand; we only show their paths (nothing is made or changed here) */
@@ -291,9 +294,10 @@ LT.$("hcRes").onclick = function (e) { var b = LT.up(e.target || e.srcElement, "
 function accShow() { var c = LT.accCfg(); LT.$("accBatch").value = c.batch; LT.$("accPause").value = c.pause; LT.$("accInfo").innerHTML = c.list.length ? "Marked as ACC by you: " + LT.esc(c.list.join(" ; ")) : ""; }
 LT.$("bAccSave").onclick = function () { var c = LT.accCfg(), b = parseInt(LT.$("accBatch").value, 10), p = parseInt(LT.$("accPause").value, 10); if (!(b > 0)) { alert("Batch: a number of files, e.g. 100"); return; } if (!(p >= 0)) { alert("Pause: seconds, e.g. 20 (0 = no pause)"); return; } c.batch = b; c.pause = p; LT.accSave(c); accShow(); LT.toast("Saved"); };
 LT.$("bAccList").onclick = function () { if (LT.accEdit()) accShow(); };
-LT.$("bAccTest").onclick = function () { var f = LT.pickFolder("Pick a folder to test"); if (!f) return; var a = LT.isAcc(f);
+LT.$("bAccTest").onclick = function () { LT.pickFolderCb("Pick a folder to test", function (f) { if (!f) return; var a = LT.isAcc(f);
   if (a) alert("\u2601 Yes - the Toolbox treats this as an ACC folder:\n" + f + "\n\nIt asks first, never makes (2) copies, gives same names a new version and copies in batches.");
-  else if (confirm("Not seen as ACC:\n" + f + "\n\nIs it a Desktop Connector (ACC) folder after all? OK = mark it as ACC.")) { var c = LT.accCfg(); c.list.push(f); LT.accSave(c); accShow(); } };
+  else if (confirm("Not seen as ACC:\n" + f + "\n\nIs it a Desktop Connector (ACC) folder after all? OK = mark it as ACC.")) { var c = LT.accCfg(); c.list.push(f); LT.accSave(c); accShow(); }
+  }); };
 accShow();
 
 /* ---------- safe update: back up the program, copy the new one in; go back any time ---------- */
@@ -315,7 +319,7 @@ function showUpdate() {
 }
 function restartAsk(msg) { if (confirm(msg + "\n\nRestart the Toolbox now to use it?")) { try { (LT.main() ? LT.main().window || top : top).location.reload(); } catch (e) { try { top.location.reload(); } catch (x) { } } } }
 LT.$("bUpdate").onclick = function () {
-  var f = LT.pickFolder("Pick the folder of the new version (the one with LewsToolbox.hta in it)"); if (!f) return;
+  LT.pickFolderCb("Pick the folder of the new version (the one with LewsToolbox.hta in it)", function (f) { if (!f) return;
   var fso = LT.fso; if (!fso.FileExists(f + "\\LewsToolbox.hta") || !fso.FileExists(f + "\\core\\lt-core.js")) { alert("That folder doesn't look like Lew's Toolbox - it needs LewsToolbox.hta and the core folder.\n\nIf you got a zip: extract it first, then pick the extracted folder."); return; }
   if (f.toLowerCase() == LT.appDir().toLowerCase()) { alert("That's the folder you're running now - pick the new version's folder."); return; }
   var nv = versionIn(f), older = nv && nv != "?" && nv < LT.VERSION;
@@ -323,6 +327,7 @@ LT.$("bUpdate").onclick = function () {
   var bk; try { bk = backupProgram(""); } catch (e) { alert("Couldn't back up the program first - nothing was changed.\n" + (e.message || e)); return; }
   var n = 0; try { n = copyProgram(f, LT.appDir()); } catch (e) { alert("The update stopped half way: " + (e.message || e) + "\n\nUse Go back to put the old version back."); showUpdate(); return; }
   showUpdate(); restartAsk("Updated to " + nv + " (" + n + " files). The old version is kept in " + LT.fso.GetFileName(bk) + ".");
+  });
 };
 LT.$("bRollback").onclick = function () {
   var p = LT.$("upList").value; if (!p) return; var nm = LT.$("upList").options[LT.$("upList").selectedIndex].text;

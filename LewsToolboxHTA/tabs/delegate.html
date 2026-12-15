@@ -823,7 +823,7 @@ $("oAdd").onclick = function () { var v = LT.trim($("oLink").value); if (!v) { $
 $("oLink").onkeydown = function (e) { e = e || window.event; if (e.keyCode == 13) { $("oAdd").onclick(); return false; } };
 $("oPaste").onclick = function () { var p = []; try { p = LT.clipPaths(); } catch (e) { } if (!p.length) { alert("Nothing to paste.\n\n" + LT.PASTE_HINT); return; } addOut(p, "pasted"); };
 $("oFile").onclick = function () { LT.pickFile(function (p) { addOut([p], ""); }); };
-$("oFolder").onclick = function () { var f = LT.pickFolder("The folder with the output"); if (f) addOut([f], ""); };
+$("oFolder").onclick = function () { LT.pickFolderCb("The folder with the output", function (f) { if (f) addOut([f], ""); }); };
 $("oCopy").onclick = function () { var tf = taskFolder(oFor.t), fs = []; for (var i = 0; i < (oFor.x.outputs || []).length; i++) if (oFor.x.outputs[i].kind == "file") fs.push(oFor.x.outputs[i].path);
   if (!fs.length) { alert("No files to copy (links stay links)."); return; } var r = LT.tfAdd(tf, "Output", fs, false); LT.toast((r.added || []).length + " file(s) copied into the task folder > Output"); };
 $("oList").onclick = function (e) { var x = LT.up(e.target || e.srcElement, "data-ox"); if (x) { oFor.x.outputs.splice(+x.getAttribute("data-ox"), 1); save(); render(); drawOut(); } };
@@ -1437,7 +1437,7 @@ function look() { LT.applyLook([".tsc{background:{panel};border:1px solid {line}
   ".ev{background:{chip};color:{text};border-left:3px solid {muted};border-radius:{r}px}.ev.ip{border-left-color:{warn}}.ev.ok{border-left-color:{ok};color:{muted};text-decoration:line-through}.ev.lt{border-left-color:{bad};color:{bad}}",
   ".evm{color:{accent}}"]); }
 $("bFrom").onclick = function (e) { var r = this.getBoundingClientRect(); fromMenu(r.left, r.bottom + 2); (e || window.event).cancelBubble = true; };
-$("gOk").onclick = saveGroup; $("gBrowse").onclick = function () { var f = LT.pickFolder("The group's shared team folder (its Team Board goes here)"); if (f) $("gFolder").value = f; }; $("gCancel").onclick = function () { $("gdlg").style.display = "none"; };
+$("gOk").onclick = saveGroup; $("gBrowse").onclick = function () { LT.pickFolderCb("The group's shared team folder (its Team Board goes here)", function (f) { if (f) $("gFolder").value = f; }); }; $("gCancel").onclick = function () { $("gdlg").style.display = "none"; };
 $("gDel").onclick = function () { if (gEditing && confirm('Delete the group "' + gEditing.name + '"? Its tasks stay (assigned to "' + gEditing.name + '").')) { data.groups.splice(data.groups.indexOf(gEditing), 1); $("gdlg").style.display = "none"; save(); render(); } };
 $("bSend").onclick = function () { openSend(null); };
 $("bLoad").onclick = loadReplies;

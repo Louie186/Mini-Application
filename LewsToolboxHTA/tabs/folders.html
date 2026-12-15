@@ -109,17 +109,18 @@ function tplMenu(x, y) {
 }
 /* reads the folder tree (folders only, no files) of a project you already have */
 function copyFrom() {
-  var src = LT.pickFolder("Pick an existing project folder to copy its folder structure"); if (!src) return;
+  LT.pickFolderCb("Pick an existing project folder to copy its folder structure", function (src) { if (!src) return;
   var out = [], walk = function (dir, rel, depth) { if (depth > 6 || out.length > 400) return; var e = new Enumerator(fso.GetFolder(dir).SubFolders);
     for (; !e.atEnd(); e.moveNext()) { var sf = e.item(); if (sf.Attributes & 6) continue; var r = rel ? rel + "\\" + sf.Name : "" + sf.Name; out.push(r); walk("" + sf.Path, r, depth + 1); } };
   try { walk(src, "", 0); } catch (e) { alert("Couldn't read that folder."); return; }
   if (!out.length) { alert("That folder has no sub-folders."); return; }
   $("tpl").value = out.join("\r\n"); preview();
   LT.toast(out.length + " folders copied - Template > Save as a new template to keep them");
+  });
 }
 $("pick").onchange = function () { store.last = +this.value; save(); fillPick(); preview(); };
 $("bTpl").onclick = function (e) { var r = this.getBoundingClientRect(); tplMenu(r.left, r.bottom + 2); (e || window.event).cancelBubble = true; };
-$("bWhere").onclick = function () { var f = LT.pickFolder("Pick where the project folder should go"); if (f) { parent = f; store.parent = f; save(); preview(); } };
+$("bWhere").onclick = function () { LT.pickFolderCb("Pick where the project folder should go", function (f) { if (f) { parent = f; store.parent = f; save(); preview(); } }); };
 $("proj").onkeyup = preview; $("tpl").onkeyup = preview;
 $("bMake").onclick = make;
 function look() { LT.applyLook([".num{background:{accent};color:{accText};border-radius:{rc}px}", "#right{background:{panel};border:{bw}px solid {line};border-radius:{r}px;padding:10px}"]); }

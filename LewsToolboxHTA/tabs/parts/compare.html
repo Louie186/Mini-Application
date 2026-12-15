@@ -156,7 +156,7 @@ function summary() {
 $("app").onclick = function (e) {
   var t = e.target || e.srcElement, p = LT.up(t, "data-pick"), f = LT.up(t, "data-f");
   if (p) { var side = p.getAttribute("data-pick"), kind = p.getAttribute("data-k");
-    if (kind == "folder") { var d = LT.pickFolder(side == "a" ? "Pick the BEFORE folder (last submission)" : "Pick the NOW folder (this submission)"); if (d) { cfg[side] = { kind: "folder", path: d }; save(); paths(); if (side == "b") LT.folderPicked(d); } }
+    if (kind == "folder") { LT.pickFolderCb(side == "a" ? "Pick the BEFORE folder (last submission)" : "Pick the NOW folder (this submission)", function (d) { if (d) { cfg[side] = { kind: "folder", path: d }; save(); paths(); if (side == "b") LT.folderPicked(d); } }); }
     else LT.pickFile(function (fp) { cfg[side] = { kind: "list", path: fp }; save(); paths(); }); }
   else if (f) { filter = f.getAttribute("data-f"); render(); }
 };

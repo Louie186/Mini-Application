@@ -80,7 +80,7 @@
       else if (/(^| )go( |$)/.test(t.className) && i >= 0) { try { L.open(refs[i].kind == "drawing" ? L.drawingLink(refs[i].value) : refs[i].value); } catch (x) { alert("Couldn't open:\n" + refs[i].value); } }
       else if (t.className == "rfo" && i >= 0) { try { L.open(refs[i].kind == "drawing" ? L.drawingLink(refs[i].value) : refs[i].value); } catch (x) { alert("Couldn't open:\n" + refs[i].value); } }
       else if ((" " + t.className + " ").indexOf(" rfa ") >= 0) add();
-      else if ((" " + t.className + " ").indexOf(" rfb ") >= 0) { if (q("rfk").value == "folder") { var f = L.pickFolder("Pick the folder"); if (f) { q("rfnew").value = f; add(); } } else L.pickFile(function (p) { q("rfnew").value = p; add(); }); } };
+      else if ((" " + t.className + " ").indexOf(" rfb ") >= 0) { if (q("rfk").value == "folder") { L.pickFolderCb("Pick the folder", function (f) { if (f) { q("rfnew").value = f; add(); } }); } else L.pickFile(function (p) { q("rfnew").value = p; add(); }); } };
     el.onchange = function (e) { e = e || window.event; var t = e.target || e.srcElement, row = L.up(t, "data-ri"), i = row ? +row.getAttribute("data-ri") : -1;
       if (t.className == "rfk") { el.__kind = t.value; hint(); return; }
       if (i < 0) return; if (t.className == "rfv") refs[i].value = L.trim(t.value); else if (t.className == "rfl") refs[i].label = L.trim(t.value); else if (t.className == "rfs") refs[i].send = t.value;

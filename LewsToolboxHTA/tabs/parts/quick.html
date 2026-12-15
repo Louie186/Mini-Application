@@ -118,7 +118,7 @@ $("pTy").onclick = function (e) { var h = ['<div class="small muted" style="marg
   for (var j = 0; j < all.length; j++) h.push('<label><input type="checkbox" data-ty="' + all[j] + '"' + (cfg.types.indexOf(all[j]) >= 0 ? " checked" : "") + "> " + all[j].toUpperCase() + "</label>");
   h.push('<div style="margin-top:6px"><button class="btn small" id="tyOther">Another type...</button></div>'); popAt(this, h.join("")); (e || window.event).cancelBubble = true; };
 $("pop").onclick = function (e) { e = e || window.event; var t = e.target || e.srcElement; e.cancelBubble = true;
-  if (t.id == "fAdd") { var f = LT.pickFolder("A folder to check"); if (f) { for (var i = 0; i < cfg.folders.length; i++) if (cfg.folders[i].toLowerCase() == f.toLowerCase()) return; cfg.folders.push(f); save(); bar(); $("pFold").onclick({}); } return; }
+  if (t.id == "fAdd") { LT.pickFolderCb("A folder to check", function (f) { if (f) { for (var i = 0; i < cfg.folders.length; i++) if (cfg.folders[i].toLowerCase() == f.toLowerCase()) return; cfg.folders.push(f); save(); bar(); $("pFold").onclick({}); } }); return; }
   if (t.id == "fSubs") { cfg.subs = t.checked; save(); return; }
   if (t.getAttribute && t.getAttribute("data-rmf") != null) { cfg.folders.splice(+t.getAttribute("data-rmf"), 1); save(); bar(); $("pFold").onclick({}); return; }
   var ty = t.getAttribute && t.getAttribute("data-ty"); if (ty) { var k = cfg.types.indexOf(ty); if (t.checked && k < 0) cfg.types.push(ty); if (!t.checked && k >= 0) cfg.types.splice(k, 1); save(); bar(); if (M) analyse(); return; }

@@ -136,12 +136,40 @@
     const d = D.get(norm(p)); if (!d || !d.root || d.root.kind !== "disk" || Date.now() - d.seen < 15000 || d.refreshing || Q.length) return;
     d.refreshing = true; scanDisk(d.root, d.path, null, 0).catch(() => { }).finally(() => { d.refreshing = false; });
   }
-  const notYet = p => err("The toolbox is still reading this file - try again in a moment:\n" + p, -2146828238);
-  function bytesOf(p) { const f = F.get(norm(p)); if (!f) throw err("File not found: " + p, -2146828235); if (f.text != null) return utf8(f.text); if (!f.bytes) { loadBytes(p).catch(() => { }); throw notYet(p); } return f.bytes; }
-  function textOf(p, fmt) {
+  const notYet = p => err("The toolbox is still reading this file - it carries on by itself in a moment:\n" + p, -2146828238);
+  /* "still reading": the page that asked is woken when the file is in. A page that was opening is opened again; a click is played again
+     (once); anything else gets a toast. So nobody has to reload by hand. */
+  const WAIT = new Map();   // norm path -> [{ win, kind: "load" | "click" | "tell", tgt, type }]
+  function asked(win, p) {
+    const n = norm(p), a = WAIT.get(n) || [];
+    if (win) { const ev = win.event, opening = !win.__ltLoaded || Date.now() - win.__ltLoaded < 1500;
+      const e = opening ? { win, kind: "load" } : ev && ev.target && /^(click|dblclick|change|keydown)$/.test(ev.type) ? { win, kind: "click", tgt: ev.target, type: ev.type } : { win, kind: "tell" };
+      if (!a.some(x => x.win === win && x.kind === e.kind)) a.push(e); }
+    WAIT.set(n, a); ui.reading(nameOf(p));
+    return notYet(p);
+  }
+  function fetchFor(p, win, how) { asked(win, p); (how || loadBytes)(p).then(() => wake(p), e => { WAIT.delete(norm(p)); ui.toast("Couldn't read " + nameOf(p) + ": " + (e && (e.message || e.name) || e)); }); return notYet(p); }
+  function wake(p) {
+    const a = WAIT.get(norm(p)) || []; WAIT.delete(norm(p)); ui.reading(null);
+    for (const e of a) {
+      const w = e.win; let alive = false; try { alive = !!(w && w.document && (w === W || w.frameElement && w.frameElement.isConnected)); } catch (x) { }
+      if (!alive) continue;
+      if (e.kind === "load") { let more = false; for (const [, b] of WAIT) if (b.some(x => x.win === w && x.kind === "load")) more = true; if (more) continue;   // the last file it waits for opens it again
+        const fe = w.frameElement || null, k = fe || W; k.__ltWakes = (k.__ltWakes || 0) + 1; if (k.__ltWakes > 3) { ui.toast("Ready - open the tab again"); continue; } w.location.reload(); }
+      else if (e.kind === "click" && e.tgt && e.tgt.isConnected) replay(w, e.tgt, e.type);
+      else ui.toast("Ready: " + nameOf(p) + " has been read - try again");
+    }
+  }
+  function replay(win, tgt, type) {
+    if (type === "change") tgt.dispatchEvent(new win.Event("change", { bubbles: true }));
+    else if (type === "click" && /^(checkbox|radio)$/i.test(tgt.type || "")) { tgt.checked = !tgt.checked; tgt.dispatchEvent(new win.MouseEvent("click", { bubbles: true, cancelable: true })); }
+    else tgt.dispatchEvent(new win.MouseEvent(type === "keydown" ? "click" : type, { bubbles: true, cancelable: true, view: win }));
+  }
+  function bytesOf(p, win) { const f = F.get(norm(p)); if (!f) throw err("File not found: " + p, -2146828235); if (f.text != null) return utf8(f.text); if (!f.bytes) throw fetchFor(p, win); return f.bytes; }
+  function textOf(p, fmt, win) {
     const f = F.get(norm(p)); if (!f) throw err("File not found: " + p);
     if (f.text != null) return f.text;   // a page of the toolbox itself
-    const b = bytesOf(p); const bom16 = b[0] === 255 && b[1] === 254;
+    const b = bytesOf(p, win); const bom16 = b[0] === 255 && b[1] === 254;
     return fmt == -1 || (fmt == -2 && bom16) ? dec16(b) : decAnsi(b);
   }
 
@@ -185,7 +213,7 @@
       GetParentFolderName: p => parentOf(p), GetFileName: p => nameOf(p), GetBaseName: p => nameOf(p).replace(/\.[^.]*$/, ""), GetExtensionName: p => { const m = /\.([^.\\]*)$/.exec(nameOf(p)); return m ? m[1] : ""; },
       GetAbsolutePathName: p => clean(p), BuildPath: (a, b) => clean(a) + "\\" + b,
       GetDriveName: p => { const m = /^([a-z]:|\\\\[^\\]+\\[^\\]+)/i.exec(p || ""); return m ? m[1] : ""; },
-      GetDrive: d => ({ FreeSpace: 1e12, AvailableSpace: 1e12, TotalSize: 2e12, DriveLetter: ("" + d).charAt(0), IsReady: true }),   // the browser can't see free space
+      GetDrive: d => Object.assign(FB.space(), { DriveLetter: ("" + d).charAt(0) }),   // the browser can't see free space (see the stand-ins)
       GetSpecialFolder: n => n == 2 ? wsh.ExpandEnvironmentStrings("%TEMP%") : "C:\\Windows",
       GetTempName: () => "rad" + Math.random().toString(36).slice(2, 7) + ".tmp",
       GetFolder: p => folderObj(p),
@@ -195,14 +223,14 @@
       CreateTextFile: (p, ow, unicode) => { needDir(p); if (F.has(norm(p)) && ow === false) throw err("File already exists: " + p, -2146828230); return writer(p, !!unicode); },
       OpenTextFile: (p, mode, create, fmt) => {
         mode = mode || 1; const ex = F.has(norm(p));
-        if (mode == 1) { if (!ex) throw err("File not found: " + p, -2146828235); return reader(textOf(p, fmt)); }
+        if (mode == 1) { if (!ex) throw err("File not found: " + p, -2146828235); return reader(textOf(p, fmt, win)); }
         if (!ex && !create) throw err("File not found: " + p, -2146828235);
         needDir(p); const f = F.get(norm(p)); if (f && f.text != null) throw err("Permission denied", -2146828218);
         if (mode == 2) return writer(p, fmt == -1);
         /* append: only touches the file when something is written (the HTA opens for append just to ask "is it open in another program?"; a browser can't tell, so the answer is no) */
         const buf = []; return { Write(t) { buf.push("" + t); }, WriteLine(t) { buf.push((t == null ? "" : t) + "\r\n"); }, WriteBlankLines(n) { for (let i = 0; i < n; i++) buf.push("\r\n"); },
           Close() { if (!buf.length) return; const t = buf.join(""), cur = F.get(norm(p)); let old = new Uint8Array(0);
-            if (cur && cur.size) { if (!cur.bytes) { loadBytes(p).catch(() => { }); throw notYet(p); } old = cur.bytes; }
+            if (cur && cur.size) { if (!cur.bytes) throw fetchFor(p, win); old = cur.bytes; }
             const add = fmt == -1 ? enc16(t).subarray(old.length ? 2 : 0) : encAnsi(t), all = new Uint8Array(old.length + add.length); all.set(old); all.set(add, old.length); put(p, all); } };
       },
       CopyFile: (a, b, ow) => { if (wild(a)) { const d = D.get(norm(parentOf(a))); if (!d) throw err("Path not found: " + a, -2146828212); const re = wildRe(a); let n = 0; for (const k of [...d.files]) { const f = F.get(k); if (f && re.test(nameOf(f.path))) { copyOne(f.path, clean(b) + "\\" + nameOf(f.path), ow); n++; } } if (!n) throw err("File not found: " + a, -2146828235); return; } copyOne(a, b, ow); },
@@ -260,7 +288,7 @@
   };
 
   /* ---------------- ADODB.Stream (UTF-8 text and binary) + Microsoft.XMLDOM (base64 -> bytes) ---------------- */
-  function makeStream() {
+  function makeStream(win) {
     let buf = new Uint8Array(0), len = 0;
     const grow = n => { if (n > buf.length) { const b = new Uint8Array(Math.max(n, buf.length * 2, 256)); b.set(buf.subarray(0, len)); buf = b; } };
     const s = { Type: 2, Charset: "unicode", Position: 0, Open() { len = 0; s.Position = 0; }, Close() { },
@@ -271,7 +299,7 @@
       Read(n) { const e = n == null || n < 0 ? len : Math.min(len, s.Position + n), b = buf.slice(s.Position, e); s.Position = e; return b; },
       CopyTo(other, n) { other.Write(s.Read(n)); },
       SetEOS() { len = s.Position; },
-      LoadFromFile(p) { const b = bytesOf(p); len = 0; s.Position = 0; s.Write(b); s.Position = 0; },
+      LoadFromFile(p) { const b = bytesOf(p, win); len = 0; s.Position = 0; s.Write(b); s.Position = 0; },
       SaveToFile(p, opt) { if (opt != 2 && W.__ltFso.FileExists(p)) throw err("Write to file failed.", -2146825284); W.__ltFso.__put(p, buf.slice(0, len)); } };
     return s;
   }
@@ -320,7 +348,7 @@
     return { Visible: false, DisplayAlerts: true, ScreenUpdating: true, AutomationSecurity: 1, Quit() { }, Version: "16.0 (web bridge)",
       Workbooks: { Add: () => new Book([Sheet("Sheet1")]),
         Open: p => { const n = norm(p); if (!F.has(n)) throw err("Excel can't find " + p); const c = XL.get(n), f = F.get(n);
-          if (!c || c.size !== f.size || c.time !== f.time) { xlPrepare(p).catch(e => ui.toast("Couldn't read " + nameOf(p) + ": " + e.message)); throw notYet(p); }
+          if (!c || c.size !== f.size || c.time !== f.time) throw fetchFor(p, win, xlPrepare);
           return new Book(c.sheets.map(s => Sheet(s.name, s.rows)), p); } } };
   }
   /* a plain .xlsx: values, bold, column widths (no colours, borders or pictures yet) - stored zip, no compression */
@@ -355,43 +383,95 @@
     const all = [...parts, ...central, new Uint8Array(e.buffer)], out = new Uint8Array(all.reduce((a, b) => a + b.length, 0)); let p = 0; for (const a of all) { out.set(a, p); p += a.length; } return out;
   }
 
-  /* ---------------- Shell.Application: open = show it in the browser or copy the path ---------------- */
+  /* ================= what a browser can't do: every stand-in, in one place =================
+     - Outlook draft (LT.mail)        -> the text is copied, and the mail program opens with To + Subject (mailto:)
+     - open a dwg / rvt / Office file -> the path is copied + a toast "paste it in Explorer"
+     - open a folder / show in folder -> the path is copied + a toast
+     - open a PDF, picture or text    -> a new Edge tab
+     - web links                      -> not opened (Safe Edition); copied
+     - Recycle Bin (Bulk Files Undo)  -> moved to "_Deleted\<date>" next to the file, logged there, with Undo in the toast
+     - file dates                     -> Edge can't set them: on disk a copy gets today's date; the toolbox remembers the
+                                         original date, so its "same file" checks still work
+     - free disk space                -> unknown: the answer is "plenty" so nothing is blocked
+     ========================================================================================= */
   const VIEW = /\.(pdf|png|jpe?g|gif|bmp|svg|txt|csv|html?|json|log)$/i;
   const MIME = { pdf: "application/pdf", png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", gif: "image/gif", bmp: "image/bmp", svg: "image/svg+xml", txt: "text/plain", csv: "text/plain", log: "text/plain", json: "text/plain", htm: "text/html", html: "text/html" };
-  async function openFile(p) {
-    if (/^(https?:|mailto:)/i.test(p)) { copy(p); ui.toast("Web links don't open from the toolbox (Safe Edition). Copied: " + p); return; }
-    if (D.has(norm(p))) { copy(p); ui.toast("Folder path copied - paste it in Explorer's address bar: " + p); return; }
-    if (F.has(norm(p)) && VIEW.test(p)) { const f = await loadBytes(p); const b = f.text != null ? utf8(f.text) : f.bytes; const u = URL.createObjectURL(new Blob([b], { type: MIME[p.split(".").pop().toLowerCase()] || "application/octet-stream" })); W.open(u, "_blank"); setTimeout(() => URL.revokeObjectURL(u), 60000); return; }
-    copy(p); ui.toast("Edge can't open this kind of file. Path copied - paste it in Explorer: " + nameOf(p));
-  }
+  const FB = {
+    async open(p) {
+      p = clean(p);
+      if (/^mailto:/i.test(p)) { FB.mailto(p); return; }
+      if (/^(https?:|www\.)/i.test(p)) { copy(p); ui.toast("Web links don't open from the toolbox (Safe Edition). Copied: " + p); return; }
+      if (D.has(norm(p))) { copy(p); ui.toast("Folder path copied - paste it in Explorer's address bar: " + p); return; }
+      if (F.has(norm(p)) && VIEW.test(p)) { const f = await loadBytes(p); const b = f.text != null ? utf8(f.text) : f.bytes; const u = URL.createObjectURL(new Blob([b], { type: MIME[p.split(".").pop().toLowerCase()] || "application/octet-stream" })); W.open(u, "_blank"); setTimeout(() => URL.revokeObjectURL(u), 60000); FB.last = { kind: "tab", path: p }; return; }
+      copy(p); FB.last = { kind: "copied", path: p }; ui.toast("Edge can't open this kind of file. Path copied - paste it in Explorer: " + nameOf(p));
+    },
+    explore(p) { p = clean(p); copy(p); FB.last = { kind: "copied", path: p }; ui.toast((D.has(norm(p)) ? "Folder" : "File") + " path copied - paste it in Explorer's address bar: " + p); },
+    mailto(url) { const a = document.createElement("a"); a.href = url; a.style.display = "none"; document.body.appendChild(a); try { a.click(); } catch (e) { } a.remove(); FB.last = { kind: "mailto", url }; },
+    mail(to, subject, body) {
+      copy((subject ? subject + "\r\n\r\n" : "") + (body || ""));
+      FB.mailto("mailto:" + encodeURIComponent(to || "").replace(/%40/g, "@").replace(/%3B/g, ";") + "?subject=" + encodeURIComponent(subject || ""));
+      ui.toast("The email text is copied - your mail program opens: paste it in (Ctrl+V), check it and press Send");
+      return true;
+    },
+    /* the Recycle Bin: the file goes to _Deleted\<date> in its own folder (never over another file), logged, Undo in the toast */
+    DELETED: [],
+    recycle(p) {
+      const fso = W.__ltFso; p = clean(p); if (!F.has(norm(p))) throw err("File not found: " + p, -2146828235);
+      const d = new Date(), day = d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2);
+      let dir = parentOf(p) + "\\_Deleted\\" + day, to = dir + "\\" + nameOf(p);
+      if (F.has(norm(to))) { dir = dir + " " + ("0" + d.getHours()).slice(-2) + ("0" + d.getMinutes()).slice(-2) + ("0" + d.getSeconds()).slice(-2); to = dir + "\\" + nameOf(p); }
+      if (F.has(norm(to))) throw err("File already exists: " + to, -2146828230);
+      for (const x of [parentOf(p) + "\\_Deleted", dir]) if (!D.has(norm(x))) fso.CreateFolder(x);
+      fso.MoveFile(p, to);
+      const log = dir + "\\_deleted-log.csv", f = F.get(norm(log)), line = '"' + d.toISOString() + '","' + p.replace(/"/g, '""') + '","' + to.replace(/"/g, '""') + '"\r\n';
+      if (f && f.bytes) { const add = encAnsi(line), all = new Uint8Array(f.bytes.length + add.length); all.set(f.bytes); all.set(add, f.bytes.length); fso.__put(log, all); }
+      else if (!f) fso.__put(log, encAnsi('"When","Was","Now in"\r\n' + line));
+      const rec = { from: p, to, at: Date.now() }; FB.DELETED.push(rec);
+      ui.toast("Not in the Recycle Bin (Edge can't reach it): moved to " + parentOf(to).substring(parentOf(p).length + 1) + " next to the file", { label: "Undo", fn: () => FB.undelete() });
+      return true;
+    },
+    /* puts back the files of the last few seconds' deletes (one Bulk Files Undo = one batch); a file that is back meanwhile is kept */
+    undelete() {
+      const fso = W.__ltFso, last = FB.DELETED.length ? FB.DELETED[FB.DELETED.length - 1].at : 0, batch = FB.DELETED.filter(r => last - r.at < 10000 && !r.back);
+      let n = 0; const kept = [];
+      for (const r of batch) { if (!F.has(norm(r.to))) { kept.push(nameOf(r.to) + " (not in _Deleted any more)"); continue; } if (F.has(norm(r.from))) { kept.push(nameOf(r.from) + " (a file with that name is back)"); continue; } fso.MoveFile(r.to, r.from); r.back = true; n++; }
+      ui.toast(n + " file(s) put back" + (kept.length ? " - kept: " + kept.join(", ") : ""));
+      return n;
+    },
+    space: () => ({ FreeSpace: 1e12, AvailableSpace: 1e12, TotalSize: 2e12, IsReady: true })
+  };
+  const openFile = p => FB.open(p);
   function copy(t) { try { navigator.clipboard.writeText(t); } catch (e) { } W.__clip = t; }
   function makeShell(win) { return {
     BrowseForFolder: (h, title) => { const p = pickSync(win, title || "Pick a folder", "folder"); return p ? { Self: { Path: p } } : null; },
-    ShellExecute: p => { openFile("" + p); }, Explore: p => { openFile("" + p); }, Open: p => { openFile("" + p); },
-    NameSpace: () => null   // Recycle Bin etc.: not in a browser
+    ShellExecute: (p, args) => { if (/explorer(\.exe)?$/i.test("" + p)) { const m = /\/select,"?([^"]+)"?/i.exec(args || ""); FB.explore(m ? m[1] : ""); return; } FB.open("" + p); },
+    Explore: p => FB.explore("" + p), Open: p => FB.open("" + p),
+    NameSpace: n => n == 10 ? { MoveHere: (p) => FB.recycle("" + p) } : null
   }; }
 
   /* ---------------- pickers ---------------- */
-  /* LT.pickFolder is synchronous in the HTA. Here: the first call opens the picker and returns null; when Lew picks,
-     the folder is read, and the click that asked is played again - this time pickFolder answers at once. */
+  /* the HTA's pages ask with LT.pickFolderCb (the answer comes when Lew has picked). Old-style LT.pickFolder (synchronous) is kept as a
+     safety net: the first call opens the picker and returns null; when Lew picks, the click that asked is played again and answers at once. */
   let ANSWER = null;
   function pickSync(win, title, mode) {
     if (ANSWER && ANSWER.title === title && Date.now() - ANSWER.at < 30000) { const p = ANSWER.path; ANSWER = null; return p; }
     const ev = win.event, tgt = ev && ev.target, type = ev && ev.type;
     pick(title, mode).then(p => { if (!p) return; ANSWER = { title, path: p, at: Date.now() };
-      if (tgt && tgt.isConnected && /^(click|change|dblclick|keydown)$/.test(type || "")) { if (type === "change") tgt.dispatchEvent(new win.Event("change", { bubbles: true })); else if (type === "click" && /^(checkbox|radio)$/i.test(tgt.type || "")) { tgt.checked = !tgt.checked; tgt.dispatchEvent(new win.MouseEvent("click", { bubbles: true, cancelable: true })); } else tgt.dispatchEvent(new win.MouseEvent(type === "keydown" ? "click" : type, { bubbles: true, cancelable: true, view: win })); }
+      if (tgt && tgt.isConnected && /^(click|change|dblclick|keydown)$/.test(type || "")) replay(win, tgt, type);
       else ui.toast("Picked " + p + " - click the same button again to use it"); });
     return null;
   }
-  async function pick(title, mode) { const p = await ui.picker(title, mode); if (!p) return null;
+  async function pick(title, mode, start) { const p = await ui.picker(title, mode, start); if (!p) return null;
     if (mode === "folder") await scanTree(p); else { await loadBytes(p); if (/\.xls[xm]$/i.test(p)) await xlPrepare(p); }
     return p; }
-  async function scanTree(p) { const d = D.get(norm(p)); if (!d || !d.root || d.root.kind !== "disk") return; const prog = { files: 0, dirs: 0, load: [], t0: Date.now() }; stopScan = false; W.__ltStopScan = false; ui.busy(true, "Reading the folder..."); try { await scanDisk(d.root, d.path, prog); } finally { ui.busy(false); } }
+  /* a picked folder is read again (names, sizes, dates) and its small text files (json, csv, txt) are read in full, so the page can use them at once */
+  async function scanTree(p) { const d = D.get(norm(p)); if (!d || !d.root || d.root.kind !== "disk") return; const prog = { files: 0, dirs: 0, load: [], t0: Date.now(), want: (fp, size) => size < 2e6 && /\.(json|csv|txt|xml|ini)$/i.test(fp) }; stopScan = false; W.__ltStopScan = false; ui.busy(true, "Reading the folder...");
+    try { await scanDisk(d.root, d.path, prog); for (const f of prog.load.slice(0, 400)) await loadBytes(f).catch(() => { }); } finally { ui.busy(false); } }
 
   /* ---------------- each page (top frame, the shell, every tab and view) ---------------- */
   let BUNDLE = null, APPURL = "", APP = "";
   function install(win, rel) {
-    win.__ltHref = APPURL + rel;
+    win.__ltHref = APPURL + rel; win.addEventListener("load", () => { win.__ltLoaded = Date.now(); });
     const fso = makeFso(win); fso.__put = (p, b) => { const ex = F.get(norm(p)); if (ex && ex.text != null) throw err("Permission denied", -2146828218); if (!D.has(norm(parentOf(p)))) throw err("Path not found: " + parentOf(p), -2146828212); addFile(p, { size: b.length, time: Date.now(), bytes: b }); diskWrite(p, b); };
     if (!W.__ltFso) W.__ltFso = fso;
     win.ActiveXObject = function (name) {
@@ -399,7 +479,7 @@
       if (/FileSystemObject/i.test(name)) return fso;
       if (/^WScript\.Shell$/i.test(name)) return wsh;
       if (/^Shell\.Application$/i.test(name)) return makeShell(win);
-      if (/^ADODB\.Stream$/i.test(name)) return makeStream();
+      if (/^ADODB\.Stream$/i.test(name)) return makeStream(win);
       if (/XMLDOM|DOMDocument/i.test(name)) return makeXmlDom();
       if (/^Excel\.Application$/i.test(name)) return makeExcel(win);
       throw err("Automation server can't create object: " + name + " (not available in Edge)", -2146827859);   // Outlook, WIA, Word...
@@ -415,10 +495,12 @@
   }
   function afterCore(win) {   // the HTA's own pickers -> the bridge's
     const L = win.LT; if (!L) return;
+    L.web = true;   // the toolbox runs in Edge (the HTA pages only look at this where Edge needs another way)
     L.pickFolder = (title) => pickSync(win, title || "Pick a folder", "folder");
-    L.pickFolderCb = (title, fn) => { pick(title || "Pick a folder", "folder").then(p => { if (p) fn(p); }); };
-    L.pickFile = cb => { pick("Pick a file", "file").then(p => { if (p) cb(p); }); };
-    L.mail = () => false;   // no Outlook from a browser: the HTA copies the text instead
+    /* the answer is handed over on its own turn, so an error in the page shows like any click error */
+    L.pickFolderCb = (title, fn, start) => { pick(title || "Pick a folder", "folder", start).then(p => win.setTimeout(() => fn(p || null), 0), e => { ui.toast("Couldn't read that folder: " + (e && (e.message || e.name))); win.setTimeout(() => fn(null), 0); }); };
+    L.pickFile = cb => { pick("Pick a file", "file").then(p => { if (p) win.setTimeout(() => cb(p), 0); }); };
+    L.mail = FB.mail;
   }
   function resolve(fromRel, src) { const base = fromRel.split("/"); base.pop(); for (const part of decodeURI(src.replace(/[?#].*$/, "")).split("/")) { if (part === "..") base.pop(); else if (part && part !== ".") base.push(part); } return base.join("/"); }
   function page(rel) {
@@ -434,14 +516,17 @@
   const ui = (() => {
     const $ = id => document.getElementById(id);
     let toastT = 0;
-    function toast(m) { const t = $("bxToast"); t.textContent = m; t.style.display = "block"; clearTimeout(toastT); toastT = setTimeout(() => { t.style.display = "none"; }, 5000); }
+    function toast(m, act) { const t = $("bxToast"); t.textContent = m; if (act) { const b = document.createElement("button"); b.className = "bxb"; b.id = "bxToastAct"; b.textContent = act.label; b.onclick = () => { t.style.display = "none"; act.fn(); }; t.appendChild(b); }
+      t.style.display = "block"; clearTimeout(toastT); toastT = setTimeout(() => { t.style.display = "none"; }, act ? 12000 : 5000); }
+    /* "Reading <file>..." while a file a page asked for is fetched */
+    function reading(name) { const r = $("bxRead"); if (!r) return; if (name) { r.querySelector("span").textContent = name; r.style.display = "flex"; } else if (!WAIT.size) r.style.display = "none"; }
     function saving() { const s = $("bxSave"), e = $("bxErr"); if (!s) return;
       const n = Q.length; s.style.display = n && !qErr ? "flex" : "none"; s.querySelector("b").textContent = n;
       if (qErr) { e.style.display = "block"; e.querySelector("span").textContent = "Couldn't save: " + qErr.job.label + " - " + (qErr.e && (qErr.e.message || qErr.e.name) || qErr.e) + ". Nothing after it was saved yet (" + n + " waiting)."; } else e.style.display = "none"; }
     function busy(on, title) { const b = $("bxBusy"); b.style.display = on ? "block" : "none"; if (on) { b.querySelector("h4").textContent = title; b.querySelector(".bm").textContent = ""; b.querySelector(".bp").textContent = ""; } }
     function busyMsg(prog, where) { const b = $("bxBusy"); if (b.style.display !== "block") return; b.querySelector(".bm").textContent = prog.files + " files, " + prog.dirs + " folders read - " + Math.round((Date.now() - prog.t0) / 1000) + " s"; b.querySelector(".bp").textContent = where; }
     /* the picker: a tree of the folders the toolbox may use, read from memory (rows pick like My sets: click = pick, double-click = open) */
-    function picker(title, mode) { return new Promise(res => {
+    function picker(title, mode, start) { return new Promise(res => {
       const box = $("bxPick"), tree = $("bxTree"), path = $("bxPath"); let cur = null;
       box.querySelector("h3").textContent = title; box.dataset.mode = mode; path.value = ""; box.style.display = "flex";
       const row = (p, isDir, depth) => { const n = norm(p); return '<div class="pr' + (isDir ? " d" : " f") + '" data-p="' + esc(p) + '" style="padding-left:' + (10 + depth * 18) + 'px"><span class="tw">' + (isDir ? "&#9656;" : "") + "</span>" + esc(depth === 0 ? p : nameOf(p)) + "</div>" + (isDir ? '<div class="kids" data-k="' + esc(n) + '"></div>' : ""); };
@@ -453,6 +538,9 @@
       const choose = el => { if (cur) cur.classList.remove("on"); cur = el; el.classList.add("on"); path.value = el.dataset.p; };
       const done = p => { box.style.display = "none"; tree.onclick = tree.ondblclick = $("bxOk").onclick = $("bxCancel").onclick = $("bxAdd").onclick = box.onkeydown = null; res(p); };
       draw();
+      /* start: open the tree down to that folder and pick it */
+      if (start && D.has(norm(start))) { const chain = []; for (let q = D.get(norm(start)).path; q; q = parentOf(q)) { chain.unshift(q); if (ROOTS.some(r => r.kind === "disk" && r.n === norm(q))) break; }
+        for (const q of chain) { const el = tree.querySelector('.pr[data-p="' + CSS.escape(q) + '"]'); if (!el) break; if (q === chain[chain.length - 1]) { choose(el); el.scrollIntoView({ block: "nearest" }); } else if (!el.classList.contains("open")) toggle(el); } }
       tree.onclick = e => { const el = e.target.closest(".pr"); if (!el) return; if (e.target.classList.contains("tw")) { toggle(el); return; } choose(el); };
       tree.ondblclick = e => { const el = e.target.closest(".pr"); if (!el) return; if (el.classList.contains("d")) toggle(el); else if (mode === "file") done(el.dataset.p); };
       const ok = () => { const p = clean(path.value.trim()); if (!p) return; const want = mode === "folder" ? D.has(norm(p)) : F.has(norm(p));
@@ -467,11 +555,13 @@
       const end = v => { b.style.display = "none"; $("bxRootOk").onclick = $("bxRootNo").onclick = i.onkeydown = null; res(v); };
       $("bxRootOk").onclick = () => { const v = clean(i.value.trim()); if (!/^([a-z]:|\\\\[^\\]+\\[^\\]+)(\\|$)/i.test(v + "\\")) { i.focus(); toast("Paste the full path, for example P:\\Projects\\Akala"); return; } if (nameOf(v).toLowerCase() !== name.toLowerCase() && !confirm("The path ends in \"" + nameOf(v) + "\" but the folder you picked is \"" + name + "\". Use it anyway?")) return; end(v); };
       $("bxRootNo").onclick = () => end(null); i.onkeydown = e => { if (e.key === "Enter") $("bxRootOk").click(); else if (e.key === "Escape") end(null); }; }); }
-    return { toast, saving, busy, busyMsg, picker, askPath };
+    return { toast, reading, saving, busy, busyMsg, picker, askPath };
   })();
 
   /* ---------------- granted folders ---------------- */
-  async function saveRoots() { const list = ROOTS.filter(r => r.kind === "disk").map(r => ({ path: r.path, handle: r.handle })); try { await kvSet("roots", list); } catch (e) { await kvSet("roots", []); W.__ltRootsMemOnly = list; } }
+  async function saveRoots() { const list = ROOTS.filter(r => r.kind === "disk").map(r => ({ path: r.path, handle: r.handle }));   /* a folder not allowed this time stays remembered */
+    const old = W.__ltRootsMemOnly || (await kvGet("roots").catch(() => null)) || []; for (const o of old) if (!list.some(x => norm(x.path) === norm(o.path))) list.push(o);
+    try { await kvSet("roots", list); } catch (e) { await kvSet("roots", []); W.__ltRootsMemOnly = list; } }
   async function addRoot(handle, path, scan) {
     path = clean(path); const old = ROOTS.findIndex(r => r.n === norm(path)); if (old >= 0) ROOTS.splice(old, 1);
     const r = { path, n: norm(path), kind: "disk", handle }; ROOTS.push(r); addDir(path, r);
@@ -487,38 +577,59 @@
   }
 
   /* ---------------- start ---------------- */
+  let DATA = "";
   async function start(opts) {
     BUNDLE = opts.bundle;
     for (const k in TIMES) delete TIMES[k]; Object.assign(TIMES, (await kvGet("times").catch(() => null)) || {});
     ENV.username = (await kvGet("username").catch(() => null)) || ENV.username;
-    let app = await kvGet("app").catch(() => null);
+    const app = await kvGet("app").catch(() => null), data = await kvGet("data").catch(() => null);
     const urlPath = (() => { let h = decodeURIComponent(location.href.replace(/[?#].*$/, "").replace(/^file:/i, "")); if (/^\/\/\/[a-z]:/i.test(h)) h = h.substring(3); else if (/^\/\//.test(h)) h = "\\\\" + h.substring(2); return parentOf(h.replace(/\//g, "\\")); })();
-    /* 1 the toolbox's own pages (read only, from this file) */
-    APP = clean((app && app.path) || opts.appPath || urlPath);
-    APPURL = "file:///" + APP.replace(/\\/g, "/") + "/";
-    const br = ["tabs", "core"].map(x => ({ path: APP + "\\" + x, n: norm(APP + "\\" + x), kind: "bundle" }));
-    /* 2 private settings (the HTA keeps them in %APPDATA%): IndexedDB */
-    const ad = wsh.ExpandEnvironmentStrings("%APPDATA%"), lr = { path: ad, n: norm(ad), kind: "local" };
-    ROOTS.push(lr); addDir(ad, lr); for (let p = parentOf(ad); p; p = parentOf(p)) addDir(p, lr).virtual = true;
-    const locals = await idb("local", "readonly", s => s.getAllKeys()); for (const k of locals || []) { const v = await idb("local", "readonly", s => s.get(k)); if (v && v.bytes) addFile(v.path, { size: v.bytes.length, time: Date.now(), bytes: v.bytes }); }
-    /* 3 folders Lew gave the toolbox */
+    setApp((app && app.path) || opts.appPath || urlPath); DATA = data && data.path || "";
+    /* private settings (the HTA keeps them in %APPDATA%): IndexedDB */
+    if (!ROOTS.some(r => r.kind === "local")) { const ad = wsh.ExpandEnvironmentStrings("%APPDATA%"), lr = { path: ad, n: norm(ad), kind: "local" };
+      ROOTS.push(lr); addDir(ad, lr); for (let p = parentOf(ad); p; p = parentOf(p)) addDir(p, lr).virtual = true;
+      const locals = await idb("local", "readonly", s => s.getAllKeys()); for (const k of locals || []) { const v = await idb("local", "readonly", s => s.get(k)); if (v && v.bytes) addFile(v.path, { size: v.bytes.length, time: Date.now(), bytes: v.bytes }); } }
+    /* folders Lew gave the toolbox (the data folder is one of them) */
     const saved = W.__ltRootsMemOnly || (await kvGet("roots").catch(() => null)) || [];
-    return { APP, urlPath, saved, br, needAsk: !app };
+    return { APP, DATA, urlPath, saved, needAsk: !DATA || !saved.length };
   }
-  async function open(st, opts) {
-    /* permissions: one click per session (Edge may offer "Allow on every visit") */
-    for (const s of st.saved) { try { let q = await s.handle.queryPermission({ mode: "readwrite" }); if (q !== "granted") q = await s.handle.requestPermission({ mode: "readwrite" }); if (q === "granted") await addRoot(s.handle, s.path, false); } catch (e) { console.warn("lt-bridge root", s.path, e); } }
+  function setApp(p) { APP = clean(p); APPURL = "file:///" + APP.replace(/\\/g, "/") + "/"; }
+  /* first start: Lew picks the toolbox's data folder once (the LewsToolbox-data folder next to LewsToolbox.hta, or wherever the HTA keeps it) */
+  async function pickData() {
+    let h; try { h = await W.showDirectoryPicker({ mode: "readwrite", id: "lt-data" }); } catch (e) { return null; }
+    if ((await h.requestPermission({ mode: "readwrite" })) !== "granted") { ui.toast("The toolbox needs read and write access to its data folder."); return null; }
+    const guess = /^lewstoolbox-data$/i.test(h.name) ? APP + "\\" + h.name : APP + "\\LewsToolbox-data";
+    const p = await ui.askPath(h.name, guess); if (!p) return null;
+    const r = await addRoot(h, p, false); DATA = r.path; await kvSet("data", { path: DATA });
+    if (/\\lewstoolbox-data$/i.test(DATA)) { setApp(parentOf(DATA)); await kvSet("app", { path: APP }); }
+    return r;
+  }
+  /* later starts: one click gives every remembered folder back (all asked at once, inside that click) */
+  async function allow(saved) {
+    const res = await Promise.all(saved.map(s => (async () => { try { let q = await s.handle.queryPermission({ mode: "readwrite" }); if (q !== "granted") q = await s.handle.requestPermission({ mode: "readwrite" }); return q === "granted"; } catch (e) { console.warn("lt-bridge root", s.path, e); return false; } })()));
+    const no = []; for (let i = 0; i < saved.length; i++) { if (res[i]) { if (!ROOTS.some(r => r.kind === "disk" && r.n === norm(saved[i].path))) await addRoot(saved[i].handle, saved[i].path, false); } else no.push(saved[i].path); }
+    return no;
+  }
+  async function open(st) {
+    if (st && st.saved) { const no = await allow(st.saved.filter(s => !ROOTS.some(r => r.kind === "disk" && r.n === norm(s.path)))); if (no.length) ui.toast("Not allowed (left out this time): " + no.join(", ")); }
+    /* the data folder isn't next to the program: tell the toolbox where it is (its own settings file, like the HTA's Settings > Data folder) */
+    if (DATA && norm(DATA) !== norm(APP + "\\LewsToolbox-data")) {
+      const sf = wsh.ExpandEnvironmentStrings("%APPDATA%") + "\\LewsToolbox\\settings-hta.json"; let js = {};
+      try { const f = F.get(norm(sf)); if (f && f.bytes) js = JSON.parse(textOf(sf, -2).replace(/^﻿/, "")) || {}; } catch (e) { js = {}; }
+      if (norm(js.dataFolder || "") !== norm(DATA)) { js.dataFolder = DATA; if (!D.has(norm(parentOf(sf)))) addDir(parentOf(sf)); const b = enc16(JSON.stringify(js)); addFile(sf, { size: b.length, bytes: b }); diskWrite(sf, b); }
+    }
     /* the bundled pages sit over the toolbox folder (tabs, core) */
     if (!D.has(norm(APP))) { addDir(APP, null).virtual = true; for (let p = parentOf(APP); p; p = parentOf(p)) addDir(p, null).virtual = true; }
-    for (const r of st.br) { ROOTS.push(r); const d = D.get(r.n); if (d) dropDir(r.path); addDir(r.path, r); }
+    for (const x of ["tabs", "core"]) { const r = { path: APP + "\\" + x, n: norm(APP + "\\" + x), kind: "bundle" }; if (ROOTS.some(q => q.n === r.n)) continue; ROOTS.push(r); if (D.has(r.n)) dropDir(r.path); addDir(r.path, r); }
     for (const rel in BUNDLE) { const p = APP + "\\" + rel.replace(/\//g, "\\"); if (/^(tabs|core)\//.test(rel)) { addDir(parentOf(p)); addFile(p, { text: BUNDLE[rel], size: BUNDLE[rel].length, ro: true }); } }
     /* read every granted folder (names, sizes, dates); the data folder's small files are read in full */
-    const prog = { files: 0, dirs: 0, load: [], t0: Date.now(), want: (p, size) => size < 4e6 && /lewstoolbox-data\\[^\\]+$|lewstoolbox-data\\(register|coord|present|sort-undo|swap-undo)\\/i.test(p) };
+    const dn = norm(DATA || APP + "\\LewsToolbox-data");
+    const prog = { files: 0, dirs: 0, load: [], t0: Date.now(), want: (p, size) => { const n = norm(p); if (size >= 4e6 || !n.startsWith(dn + "\\")) return false; const rest = n.substring(dn.length + 1); return rest.indexOf("\\") < 0 || /^(register|coord|present|sort-undo|swap-undo|names-undo|superseded-undo)\\/.test(rest); } };
     ui.busy(true, "Reading your folders...");
     try { for (const r of ROOTS.filter(r => r.kind === "disk")) await scanDisk(r, r.path, prog); for (const p of prog.load) await loadBytes(p); }
     finally { ui.busy(false); }
   }
 
-  W.__ltBridge = { install, afterCore, page, start, open, addRoot, addRootAsk, retry, idle, pick, pickSync, ui, kvSet, kvGet, ENV,
-    get APP() { return APP; }, F, D, ROOTS, Q, get qErr() { return qErr; }, loadBytes, xlPrepare, enc16, dec16, writeXlsx, norm };
+  W.__ltBridge = { install, afterCore, page, start, open, pickData, allow, addRoot, addRootAsk, retry, idle, pick, pickSync, ui, kvSet, kvGet, ENV, FB, WAIT,
+    get APP() { return APP; }, get DATA() { return DATA; }, F, D, ROOTS, Q, get qErr() { return qErr; }, loadBytes, xlPrepare, enc16, dec16, writeXlsx, norm };
 })();

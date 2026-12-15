@@ -239,6 +239,9 @@ var LT = (function () {
   L.copyText = function (t) { try { window.clipboardData.setData("Text", t); return true; } catch (e) { return false; } };
   /* noNew: no "Make New Folder" button (Windows' rename box in that dialog loses what you type when the tree refreshes) */
   L.pickFolder = function (title, noNew) { try { var f = L.shell().BrowseForFolder(0, title || "Pick a folder", 0x51 | (noNew ? 0x200 : 0)); return f ? f.Self.Path : null; } catch (e) { return null; } };
+  /* the same, with the answer handed to fn(path or null). In the HTA it asks at once and calls fn straight away (so nothing changes here);
+     the Edge version of the toolbox waits for its folder picker instead. start = a folder to open the picker at (Edge only) */
+  L.pickFolderCb = function (title, fn, start, noNew) { var f = L.pickFolder(title, noNew); fn(f || null); };
   /* file picker: the HTA engine gives the full path from a file input */
   /* a view inside Folder Check picked a folder: the other views use it too */
   L.folderPicked = function (f) { try { if (f && window.parent !== window && window.parent.ltFolderPicked) window.parent.ltFolderPicked(f); } catch (e) { } };

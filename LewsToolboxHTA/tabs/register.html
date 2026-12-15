@@ -1612,8 +1612,8 @@ $("mlL").ondblclick = function (e) { if (LT.up((e || window.event).target || (e 
 (function () { var tb = document.querySelectorAll(".edTab"); for (var i = 0; i < tb.length; i++) tb[i].onclick = function () { edTab(this.getAttribute("data-et")); }; })();
 $("edPair").onchange = function () { if (this.value === "") return; var p = EK.byModel[up(fv("Model"))][+this.value]; $("edPairBox").style.display = "none"; setPair(p.tower, p.typo, fv("Model")); };
 $("edTower").onkeyup = function () { edChanged("Tower"); }; $("edTypo").onkeyup = function () { edChanged("Typo"); }; $("edModel").onkeyup = function () { edCheck(); };
-$("sOk").onclick = setupSave; $("sAccB").onclick = function () { var f = LT.pickFolder("Your ACC project folder on this PC (Desktop Connector: ...\\DC\\ACCDocs\\<company>\\<project>)"); if (f) $("sAcc").value = f; };
-$("sModDirB").onclick = function () { var f = LT.pickFolder("The folder with the project's models (.rvt / .nwd)"); if (f) $("sModDir").value = f; }; $("sCancel").onclick = function () { $("ovSetup").style.display = "none"; };
+$("sOk").onclick = setupSave; $("sAccB").onclick = function () { LT.pickFolderCb("Your ACC project folder on this PC (Desktop Connector: ...\\DC\\ACCDocs\\<company>\\<project>)", function (f) { if (f) $("sAcc").value = f; }); };
+$("sModDirB").onclick = function () { LT.pickFolderCb("The folder with the project's models (.rvt / .nwd)", function (f) { if (f) $("sModDir").value = f; }); }; $("sCancel").onclick = function () { $("ovSetup").style.display = "none"; };
 $("sTowerPart").onkeyup = setupEx;
 $("sModImp").onclick = function () { startImport("models"); }; $("sListImp").onclick = function () { $("ovSetup").style.display = "none"; startImport("list"); };
 $("iOk").onclick = impDo; $("iCancel").onclick = function () { $("ovImp").style.display = "none"; };

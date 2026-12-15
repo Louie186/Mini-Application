@@ -1484,7 +1484,10 @@ function openTF(t) {
   tfTask = t; tfDirty = false; $("tfMsg").innerHTML = "";
   if (tfSub == "Notes" || tfSub == "Timeline") tfSub = "Reference";   // always opens on the files (with the drop box), not on the last Notes / Timeline tab
   $("tfT").innerHTML = "&#128193; " + esc(t.code) + " " + esc(t.title);
-  if (t.folder && !LT.fso.FolderExists(t.folder)) { if (confirm("This task's folder isn't there any more:\n" + t.folder + "\n\nPick where it is now? (Cancel = make a new one)")) { var f = LT.pickFolder("Where is the folder of " + t.code + " " + t.title + "?"); if (f) { t.folder = f; save(); } } else { t.folder = ""; save(); } }
+  if (t.folder && !LT.fso.FolderExists(t.folder)) { if (confirm("This task's folder isn't there any more:\n" + t.folder + "\n\nPick where it is now? (Cancel = make a new one)")) { LT.pickFolderCb("Where is the folder of " + t.code + " " + t.title + "?", function (f) { if (f) { t.folder = f; save(); } openTF2(t); }); return; } else { t.folder = ""; save(); } }
+  openTF2(t);
+}
+function openTF2(t) {
   var has = !!t.folder && LT.fso.FolderExists(t.folder);
   $("tfMake").style.display = has ? "none" : ""; $("tfBody").style.display = has ? "" : "none"; $("tfActs").style.display = has ? "" : "none";
   if (!has) { $("tfName").value = (t.code ? t.code + " " : "") + t.title; $("tfWhere").value = LT.settings().tfLast || ""; $("tf").style.display = "block"; try { $("tfName").focus(); } catch (e) { } return; }
@@ -1587,7 +1590,7 @@ function closeTF() {
 }
 /* a task folder picked in Explorer: open its task, or add it as a task (made on another PC, or before) */
 function openTaskFolder() {
-  var dir = LT.pickFolder("Pick a task folder (it has Reference, Incoming and Output)"); if (!dir) return;
+  LT.pickFolderCb("Pick a task folder (it has Reference, Incoming and Output)", function (dir) { if (!dir) return;
   var j = LT.tfRead(dir);
   if (!j) { alert("That isn't a task folder made by the Toolbox (no _task.json in it).\n\nTo make one: open a task > Task folder..."); return; }
   var t = null; for (var i = 0; i < data.tasks.length && !t; i++) { var x = data.tasks[i]; if ((j.id && x.id == j.id) || (x.folder && x.folder.toLowerCase() == dir.toLowerCase()) || (x.code == j.code && x.title == j.title)) t = x; }
@@ -1599,6 +1602,7 @@ function openTaskFolder() {
     addTask(t); save(); render(); LT.toast("Added " + t.code + " from its folder");
   }
   openTF(t);
+  });
 }
 
 /* ---------- Ctrl+V: a snip or files copied in Explorer go into the task's folder ---------- */
@@ -1711,7 +1715,7 @@ function mpUpdate() {
 }
 /* checking: a folder (e.g. the prints, or what came back) - every drawing found in it is ticked */
 function mpCheck() {
-  readSubs(); var dir = LT.pickFolder("Pick the folder to check against this list (subfolders too)"); if (!dir) return;
+  readSubs(); LT.pickFolderCb("Pick the folder to check against this list (subfolders too)", function (dir) { if (!dir) return;
   var names = [], walk = function (d) { var fo; try { fo = LT.fso.GetFolder(d); } catch (e) { return; } var e2 = new Enumerator(fo.Files); for (; !e2.atEnd(); e2.moveNext()) names.push(("" + e2.item().Name).toUpperCase());
     var s = new Enumerator(fo.SubFolders); for (; !s.atEnd(); s.moveNext()) walk("" + s.item().Path); };
   walk(dir);
@@ -1725,6 +1729,7 @@ function mpCheck() {
   else if (!newly) alert(msg);
   if (miss.length && LT.copyText(miss.map(function (s) { return s.dwg; }).join("\r\n"))) LT.toast("The missing drawing numbers are copied");
   LT.taskEvent(work, "Checked a folder: " + found.length + " of " + (found.length + miss.length) + " found (" + LT.fso.GetFileName(dir) + ")");
+  });
 }
 
 /* ---------- checklist in the edit dialog ---------- */
@@ -2085,7 +2090,7 @@ $("eTF").onclick = function () { saveEdit(); if ($("dlg").style.display == "none
 $("bOpenTF").onclick = openTaskFolder;
 $("bTpl").onclick = function (e) { var r = this.getBoundingClientRect(); tplMenu(r.left, r.bottom + 2); (e || window.event).cancelBubble = true; };
 $("tfClose2").onclick = function () { var r = closeOut(tfTask); if (r) tfAfter({}, ""); };
-$("tfBrowse").onclick = function () { var f = LT.pickFolder("Where should this task's folder go? (The folder itself is made by the Toolbox - type its name in the Toolbox window)", true); if (f) $("tfWhere").value = f; };
+$("tfBrowse").onclick = function () { LT.pickFolderCb("Where should this task's folder go? (The folder itself is made by the Toolbox - type its name in the Toolbox window)", function (f) { if (f) $("tfWhere").value = f; }, null, true); };
 $("tfMakeB").onclick = makeTF; $("tfCancel").onclick = function () { pastePending = null; $("tf").style.display = "none"; };
 $("tfClose").onclick = closeTF;
 $("tfOpen").onclick = function () { try { LT.open(tfTask.folder + (tfSub != "Notes" ? "\\" + tfSub : "")); } catch (e) { } };
@@ -2095,7 +2100,7 @@ $("tfRe").onclick = function () { tfShow(tfSub); };
 $("tfTabs").onclick = function (e) { var b = LT.up(e ? e.target : window.event.srcElement, "data-tfs"); if (b) tfShow(b.getAttribute("data-tfs")); };
 $("tfCopy").onclick = function () { tfMode(false); }; $("tfMove").onclick = function () { tfMode(true); };
 $("tfAddF").onclick = function () { LT.pickFile(function (p) { var r = LT.tfAdd(tfTask.folder, tfSub, [p], $("tfMove").checked); tfAfter(r, (r.added.length ? ($("tfMove").checked ? "Moved " : "Copied ") + r.added.join(", ") + " to " + tfSub : "")); }); };
-$("tfAddD").onclick = function () { var d = LT.pickFolder("Pick a folder to " + ($("tfMove").checked ? "move" : "copy") + " into " + tfSub); if (!d) return; var r = LT.tfAdd(tfTask.folder, tfSub, [d], $("tfMove").checked); tfAfter(r, r.added.length ? ($("tfMove").checked ? "Moved " : "Copied ") + r.added.join(", ") + " to " + tfSub : ""); };
+$("tfAddD").onclick = function () { LT.pickFolderCb("Pick a folder to " + ($("tfMove").checked ? "move" : "copy") + " into " + tfSub, function (d) { if (!d) return; var r = LT.tfAdd(tfTask.folder, tfSub, [d], $("tfMove").checked); tfAfter(r, r.added.length ? ($("tfMove").checked ? "Moved " : "Copied ") + r.added.join(", ") + " to " + tfSub : ""); }); };
 $("tfShot").onclick = tfPasteHere;
 $("ePaste").onclick = function () { saveEdit(); if ($("dlg").style.display == "none") { var t = byCode(work.code); if (t) pasteTo(t); } };
 /* Ctrl+V: in the task folder window = into the folder you're looking at; in the list = into the clicked task's Reference */

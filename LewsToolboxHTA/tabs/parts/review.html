@@ -252,7 +252,7 @@ function recentMenu(x, y) {
 }
 
 /* ---------- events ---------- */
-$("bFolder").onclick = function () { var f = LT.pickFolder("The folder of drawings to review"); if (f) { open(f); LT.folderPicked(f); } };
+$("bFolder").onclick = function () { LT.pickFolderCb("The folder of drawings to review", function (f) { if (f) { open(f); LT.folderPicked(f); } }); };
 $("bRecent").onclick = function (e) { var r = this.getBoundingClientRect(); recentMenu(r.left, r.bottom + 2); (e || window.event).cancelBubble = true; };
 $("bReport").onclick = function (e) { if (!R) return; var r = this.getBoundingClientRect(); reportMenu(r.right - 340, r.bottom + 2); (e || window.event).cancelBubble = true; };
 $("bRescan").onclick = function () { if (R) { read(); save(); render(); } };

@@ -215,7 +215,7 @@ function main() { var q = pt(), h = []; if (!q) { $("pMain").innerHTML = '<div c
   $("qTalk").onchange = function () { q.talk = this.value; save(); }; $("qNeed").onchange = function () { q.need = this.value; save(); };
   $("bPtDel").onclick = function () { if (!confirm('Delete the point "' + q.title + '"? (the files themselves are not touched)')) return; var P = pts(), i = ptIx(q); P.splice(i, 1); CUR = P[Math.min(i, P.length - 1)] ? P[Math.min(i, P.length - 1)].id : ""; save(); render(); };
   $("aAdd").onclick = function () { LT.pickFile(function (v) { addRefs(q, [v]); }); };
-  $("aDir").onclick = function () { var f = LT.pickFolder("A folder to open in the meeting", true); if (f) addRefs(q, [f]); };
+  $("aDir").onclick = function () { LT.pickFolderCb("A folder to open in the meeting", function (f) { if (f) addRefs(q, [f]); }, null, true); };
   $("aPaste").onclick = function () { var L = LT.clipPaths ? LT.clipPaths() : []; if (!L.length) { alert(LT.PASTE_HINT || "Copy the files as paths first."); return; } addRefs(q, L); };
   $("sAdd").onclick = function () { LT.pickFile(function (v) { if (!isImg(v)) { alert("Pick a picture (PNG / JPG)."); return; } q.snips.push({ path: v, cap: "" }); save(); render(); }); };
   $("sLast").onclick = function () { lastSnips(q); };

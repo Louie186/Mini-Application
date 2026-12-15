@@ -349,7 +349,7 @@ function inside(p, root) { p = ("" + p).toLowerCase().replace(/\\+$/, ""); root 
 function freeName(dir, name) { var i = name.lastIndexOf("."), st = i > 0 ? name.substring(0, i) : name, x = i > 0 ? name.substring(i) : "", k = 2, p; do { p = dir + "\\" + st + " (" + k++ + ")" + x; } while (fso.FileExists(p)); return p; }
 var COPYING = false;
 function copyTo() { if (COPYING || scanning) return; if (!shown.length) { alert("Find something first - the files shown below are the ones copied."); return; }
-  var dest = LT.pickFolder("Copy the " + picked().length + (nSel() ? " picked" : "") + " file(s) into which folder? (not inside a folder you search)"); if (!dest) return;
+  LT.pickFolderCb("Copy the " + picked().length + (nSel() ? " picked" : "") + " file(s) into which folder? (not inside a folder you search)", function (dest) { if (!dest) return;
   for (var r = 0; r < cfg.roots.length; r++) if (inside(dest, cfg.roots[r])) { alert("That folder is inside a folder you search:\n" + cfg.roots[r] + "\n\nFind keeps those folders untouched (company library / history).\nPick a folder of your own, outside them."); return; }
   var L = picked(), acc = LT.isAcc(dest), AC = LT.accCfg(), sent = 0;
   if (acc) { if (!LT.accGuard([dest], "copying files into it", L.length, "A file with the same name that's already there is NOT copied (no \"(2)\" copies in ACC) - use Folder Check \u203a Sort & copy to give it a new version. Files go in batches of " + AC.batch + (AC.pause ? " with a " + AC.pause + " s pause between" : "") + ".")) return; }
@@ -371,11 +371,12 @@ function copyTo() { if (COPYING || scanning) return; if (!shown.length) { alert(
     if (bad.length) alert(msg + "\n\nSkipped:\n" + bad.slice(0, 15).join("\n") + (bad.length > 15 ? "\n..." : ""));
     if (acc && done.length) alert("\u2601 " + done.length + " file(s) went into ACC.\n\nDesktop Connector now uploads them. Wait for the green ticks before you move, rename or open them.");
     if ((done.length || same.length) && confirm(msg + "\n\nSort them now in Folder Check \u203a Sort & copy?")) { try { var m = LT.main(); if (m) m.send("check", "groups-copy", dest); } catch (e3) { } } };
-  step(); }
+  step();
+  }); }
 
 /* ---------- events ---------- */
 $("roots").onclick = function (e) { var b = LT.up(e.target || e.srcElement, "data-rm"); if (!b) return; cfg.roots.splice(+b.getAttribute("data-rm"), 1); IDX = null; save(); showRoots(); };
-$("bAdd").onclick = function () { addFolder(LT.pickFolder("Pick a folder to search (its subfolders are included)")); };
+$("bAdd").onclick = function () { LT.pickFolderCb("Pick a folder to search (its subfolders are included)", addFolder); };
 $("subs").onclick = function () { cfg.subs = this.checked; IDX = null; save(); showRoots(); };
 $("bRead").onclick = function () { IDX = null; readFolders(last ? find : null); };
 $("bStop").onclick = $("busyStop").onclick = function () { stopNow = true; $("busyW").innerHTML = "Stopping&hellip;"; };

@@ -180,11 +180,11 @@ function optMenu(x, y) {
 }
 function paste() { var p = []; try { p = LT.clipPaths(); } catch (e) { } if (!p.length) { alert("Nothing to paste.\n\n" + LT.PASTE_HINT); return; } var n = 0; for (var i = 0; i < p.length; i++) n += addPath(p[i]); added(n, "the clipboard"); }
 
-$("bFolder").onclick = function () { var f = LT.pickFolder("Pick the folder with the loose files"); if (f) added(addPath(f), fso.GetFileName(f)); };
+$("bFolder").onclick = function () { LT.pickFolderCb("Pick the folder with the loose files", function (f) { if (f) added(addPath(f), fso.GetFileName(f)); }); };
 $("bPaste").onclick = paste;
 $("bWatch").onclick = function () { var w = LT.watchLoad(), n = 0; for (var a = 0; a < w.folders.length; a++) { var pd = w.folders[a].pending || []; for (var b = 0; b < pd.length; b++) if (pd[b].kind != "deleted") n += addPath(pd[b].path); } added(n, "Incoming"); };
 $("bClear").onclick = function () { items = []; render(); };
-$("bRoot").onclick = function () { var f = LT.pickFolder("Pick the project's filing folder (files are sorted into its sub-folders)"); if (f) { store.root = f; save(); index = null; for (var i = 0; i < items.length; i++) items[i].pick = ""; analyse(); render(); } };
+$("bRoot").onclick = function () { LT.pickFolderCb("Pick the project's filing folder (files are sorted into its sub-folders)", function (f) { if (f) { store.root = f; save(); index = null; for (var i = 0; i < items.length; i++) items[i].pick = ""; analyse(); render(); } }); };
 $("bRules").onclick = function () { $("rules").value = store.rules; $("rdlg").style.display = "block"; };
 $("rCancel").onclick = function () { $("rdlg").style.display = "none"; };
 $("rOk").onclick = function () { store.rules = $("rules").value; save(); $("rdlg").style.display = "none"; analyse(); render(); LT.toast(rules().length + " rule(s) saved"); };
@@ -193,7 +193,7 @@ $("bGo").onclick = go; $("bUndo").onclick = function () { if (confirm("Undo the 
 $("res").onclick = function (e) { e = e || window.event; var el = e.target || e.srcElement;
   if (el.id == "ckAll") { for (var i = 0; i < items.length; i++) items[i].on = el.checked; render(); $("ckAll").checked = el.checked; return; }
   if (el.tagName == "INPUT" && el.getAttribute("data-i") != null) { items[+el.getAttribute("data-i")].on = el.checked; render(); return; }
-  var to = el.getAttribute && el.getAttribute("data-to"); if (to != null) { var f = LT.pickFolder("Where should " + items[+to].name + " go?"); if (f) { items[+to].pick = f; analyse(); render(); } } };
+  var to = el.getAttribute && el.getAttribute("data-to"); if (to != null) { LT.pickFolderCb("Where should " + items[+to].name + " go?", function (f) { if (f) { items[+to].pick = f; analyse(); render(); } }); } };
 document.onkeydown = function (e) { e = e || window.event; var t = e.target || e.srcElement; if (e.ctrlKey && e.keyCode == 86 && !(t && (t.tagName == "INPUT" || t.tagName == "TEXTAREA"))) { paste(); return false; } };
 function look() { LT.applyLook([".num{background:{accent};color:{accText};border-radius:{rc}px}"]); }
 window.ltTheme = look; window.ltReload = function () { load(); index = null; analyse(); render(); }; window.ltShown = function () { render(); };

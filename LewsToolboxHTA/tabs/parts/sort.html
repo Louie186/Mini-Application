@@ -476,7 +476,7 @@ function selFrom() { var o = [], L = picked(); for (var i = 0; i < L.length; i++
 function selInto() { var o = [], T = listDir(cfg.dest || ""); for (var i = 0; i < T.length; i++) if (SELR[T[i].path]) o.push(T[i]); return o; }
 function planFwd(op, files) { if (WORK) return; if (!cfg.folder) { alert("Pick the folder with the files first (1)."); return; }
   if (!files.length) { alert("Pick the files first (click, Ctrl / Shift for more) - or use the big button (3) for all of them."); return; }
-  if (!cfg.dest) { $("bDest").onclick(); if (!cfg.dest) return; }
+  if (!cfg.dest) { LT.pickFolderCb("Where should the files go?", function (f) { if (f) { cfg.dest = f; DONEC = null; SELR = {}; save(); draw(); planFwd(op, files); } }); return; }
   if (!sortMode() && isHere()) { alert("From and Into are the same folder.\n\nTick how to sort (2) to make folders in it, or pick another folder to go into."); return; }
   PLAN = { op: op, back: false, root: cfg.dest, items: [] }; for (var i = 0; i < files.length; i++) PLAN.items.push({ f: files[i], dir: dirFor(files[i]) }); check(); }
 function planBack(op, files) { if (WORK) return; if (!cfg.folder || !cfg.dest) { alert("Pick both folders first."); return; } if (!files.length) { alert("Pick files on the Into side first."); return; }
@@ -720,10 +720,10 @@ function ddClose(except) { var d = document.querySelectorAll(".dd.open"); for (v
   if (document.addEventListener) document.addEventListener("click", function () { ddClose(null); }, false); else document.attachEvent("onclick", function () { ddClose(null); }); })();
 
 /* ---------- events ---------- */
-$("bFolder").onclick = function () { var f = LT.pickFolder("Pick the folder to sort"); if (f) { cfg.folder = f; OPEN = {}; save(); draw(); read(); } };
+$("bFolder").onclick = function () { LT.pickFolderCb("Pick the folder to sort", function (f) { if (f) { cfg.folder = f; OPEN = {}; save(); draw(); read(); } }); };
 $("subs").onclick = function () { cfg.subs = this.checked; save(); read(); };
 $("bRead").onclick = read; $("busyStop").onclick = function () { stopNow = true; };
-$("bDest").onclick = $("bDestI").onclick = function () { var f = LT.pickFolder("Where should the files go?"); if (f) { cfg.dest = f; DONEC = null; SELR = {}; save(); draw(); } };
+$("bDest").onclick = $("bDestI").onclick = function () { LT.pickFolderCb("Where should the files go?", function (f) { if (f) { cfg.dest = f; DONEC = null; SELR = {}; save(); draw(); } }); };
 $("bUpI").onclick = function () { if (!cfg.dest) return; var p = fso.GetParentFolderName(cfg.dest); if (p) { cfg.dest = p; SELR = {}; save(); draw(); } };
 $("bGo").onclick = function () { planFwd(cfg.move ? "move" : "copy", scope()); };
 $("bGoList").onclick = function () { var L = scopeList(); if (!L.length) { alert("None of the files (with the file types in step 1) are in your list."); return; } planFwd(cfg.move ? "move" : "copy", L); };

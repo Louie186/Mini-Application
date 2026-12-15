@@ -90,7 +90,7 @@ function ext(n) { var i = n.lastIndexOf("."); return i > 0 ? n.substring(i) : ""
 function join(a, b) { return a.replace(/\\+$/, "") + "\\" + b; }
 
 /* ---------- step 1: load ---------- */
-function pickSource() { var f = LT.pickFolder("Pick the folder with the files"); if (f) { folder = f; loadFiles(); } }
+function pickSource() { LT.pickFolderCb("Pick the folder with the files", function (f) { if (f) { folder = f; loadFiles(); } }); }
 function optionsMenu(x, y) {
   LT.menu(x, y, [
     { label: "Include subfolders", on: opt.subs, fn: function () { opt.subs = !opt.subs; if (folder) reload(); } },
@@ -308,7 +308,7 @@ function readNames(p) {
 }
 
 /* ---------- step 3: run ---------- */
-function pickDest() { var f = LT.pickFolder("Pick the folder to copy / move the files into"); if (f) { dest = f; validate(); } }
+function pickDest() { LT.pickFolderCb("Pick the folder to copy / move the files into", function (f) { if (f) { dest = f; validate(); } }); }
 function inside(child, parent) { return child && parent && (child.toLowerCase().replace(/\\+$/, "") + "\\").indexOf(parent.toLowerCase().replace(/\\+$/, "") + "\\") == 0; }
 function run() {
   validate();

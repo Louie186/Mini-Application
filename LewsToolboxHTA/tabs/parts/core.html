@@ -278,7 +278,7 @@ document.onmouseup = function (e) { if (!drag) return; e = ev(e); var D = drag; 
   var msg = job(it, to); LT.toast(msg || nodeOf(open)[1] + " → " + nodeOf(to)[1] + ": nothing to do for this pair"); };
 $("hi").onclick = function (e) { var t = tgt(ev(e)), f = LT.up(t, "data-wf"), H = hin();
   if (t.id == "wRef") { if (H) H.refresh(); else { LT.watchScan(); render(); } return; }
-  if (t.id == "wAdd") { if (H) H.add(); else { var p = LT.pickFolder("A folder to watch (where new drawings arrive)"); if (p) { LT.watchAdd(p); render(); } } return; }
+  if (t.id == "wAdd") { if (H) H.add(); else LT.pickFolderCb("A folder to watch (where new drawings arrive)", function (p) { if (p) { LT.watchAdd(p); render(); } }); return; }
   if (f && H) H.open(+f.getAttribute("data-wf")); };
 document.ondblclick = function (e) { var nd = LT.up(tgt(ev(e)), "data-n"); if (nd) go(nodeOf(nd.getAttribute("data-n"))[3]); };
 document.onclick = function (e) { var o = LT.up(tgt(ev(e)), "data-open"); if (o) go(nodeOf(o.getAttribute("data-open"))[3]); };

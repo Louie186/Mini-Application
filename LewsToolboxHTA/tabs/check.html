@@ -92,7 +92,7 @@ function showPaths() {
   $("subs").checked = cfg.subs;
   $("cols").style.display = table ? "" : "none";
 }
-function pickFolder() { var f = LT.pickFolder("Pick the submission folder"); if (f) { cfg.folder = f; saveCfg(); showPaths(); } }
+function pickFolder() { LT.pickFolderCb("Pick the submission folder", function (f) { if (f) { cfg.folder = f; saveCfg(); showPaths(); } }); }
 /* a My set (Drawing Register > My sets) as the list: cfg.list = "set:<id>". Its drawings in the set's order, with the MIDP's title, revision, tower, typology and model */
 function isSet(p) { return /^set:/.test(p || ""); }
 function setOfList(p) { try { var R = LT.register(), a = R ? R.sets() : [], id = ("" + p).substring(4); for (var i = 0; i < a.length; i++) if (a[i].id == id) return { R: R, S: a[i] }; } catch (e) { } return null; }

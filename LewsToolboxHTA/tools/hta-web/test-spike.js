@@ -25,14 +25,14 @@ function memFs({ seed, N }) {
     async getFileHandle(n, o) { let h = this.kids.get(n); if (!h) { if (!(o && o.create)) throw new DOMException("not found", "NotFoundError"); h = new FH(n, new Uint8Array(0), Date.now()); h.parent = this; this.kids.set(n, h); } if (h.kind !== "file") throw new DOMException("type", "TypeMismatchError"); return h; }
     async removeEntry(n, o) { const h = this.kids.get(n); if (!h) throw new DOMException("not found", "NotFoundError"); if (h.kind === "directory" && h.kids.size && !(o && o.recursive)) throw new DOMException("not empty", "InvalidModificationError"); this.kids.delete(n); }
     async queryPermission() { return "granted"; } async requestPermission() { return "granted"; } }
-  const root = { LT: new DH("LT"), Jobs: new DH("Jobs") };
+  const root = { LT: new DH("LT"), Jobs: new DH("Jobs") }; { const dd = new DH("LewsToolbox-data"); dd.parent = root.LT; root.LT.kids.set(dd.name, dd); }
   for (const dir in seed) { let d = root.Jobs; for (const part of dir.split("/")) { let k = d.kids.get(part); if (!k) { k = new DH(part); k.parent = d; d.kids.set(part, k); } d = k; }
     seed[dir].forEach((x, i) => { const h = new FH(N + x, new TextEncoder().encode("pdf " + x), T0 - i * 1000); h.parent = d; d.kids.set(h.name, h); }); }
   window.__mem = root; window.__pickQ = [];
-  window.showDirectoryPicker = async () => { const n = window.__pickQ.shift(); if (!n) throw new DOMException("cancelled", "AbortError"); return root[n]; };
+  window.showDirectoryPicker = async () => { const n = window.__pickQ.shift(); if (!n) throw new DOMException("cancelled", "AbortError"); const parts = n.split("/"); let d = root[parts.shift()]; for (const q of parts) d = d.kids.get(q); return d; };
 }
 /* OPFS stands in for Lew's folders (http only: Edge has no OPFS on file://) */
-function opfsPicker() { if (window !== window.top) return; window.__pickQ = []; window.showDirectoryPicker = async () => { const n = window.__pickQ.shift(); if (!n) throw new DOMException("cancelled", "AbortError"); return (await navigator.storage.getDirectory()).getDirectoryHandle(n, { create: true }); }; }
+function opfsPicker() { if (window !== window.top) return; window.__pickQ = []; window.showDirectoryPicker = async () => { const n = window.__pickQ.shift(); if (!n) throw new DOMException("cancelled", "AbortError"); let d = await navigator.storage.getDirectory(); for (const q of n.split("/")) d = await d.getDirectoryHandle(q, { create: true }); return d; }; }
 
 (async () => {
   let url = "file://" + HTML, srv = null;
@@ -48,14 +48,15 @@ function opfsPicker() { if (window !== window.top) return; window.__pickQ = []; 
     const j = await r.getDirectoryHandle("Jobs", { create: true }); await r.getDirectoryHandle("LT", { create: true });
     for (const dir in seed) { let d = j; for (const p of dir.split("/")) d = await d.getDirectoryHandle(p, { create: true }); for (const x of seed[dir]) { const w = await (await d.getFileHandle(N + x, { create: true })).createWritable(); await w.write("pdf " + x); await w.close(); } } }, [SEED, N]);
   await page.waitForFunction(() => { const m = document.getElementById("bxMsg"); return m && !/Starting/.test(m.textContent); });
-  ok(await page.evaluate(() => /First time/.test(document.getElementById("bxMsg").textContent)), "first start: asks for the toolbox folder");
-  // 1 the toolbox folder's Windows path (saved) - the page reloads with it
-  await page.fill("#bxApp", "C:\\LT"); await page.fill("#bxUser", "lew");
-  await Promise.all([page.waitForNavigation(), page.click("#bxAddR")]); await page.waitForFunction(() => { const m = document.getElementById("bxMsg"); return m && !/Starting/.test(m.textContent); });
-  // 2 give it the toolbox folder and the project folder (Edge's folder picker; Lew pastes the path once)
-  const grant = async (name, winPath) => { await page.evaluate(n => window.__pickQ.push(n), name); await page.click("#bxAddR"); await page.waitForSelector("#bxRoot", { state: "visible" }); await page.fill("#bxRootIn", winPath); await page.click("#bxRootOk"); await page.waitForFunction(p => [...document.querySelectorAll("#bxRoots li")].some(l => l.textContent === p), winPath); };
-  await grant("LT", "C:\\LT"); await grant("Jobs", "P:\\Jobs");
-  ok(await page.evaluate(() => document.querySelectorAll("#bxRoots li").length === 2), "two folders given: C:\\LT and P:\\Jobs");
+  ok(await page.evaluate(() => /First time/.test(document.getElementById("bxMsg").textContent) && document.getElementById("bxFirst").style.display === ""), "first start: asks for the toolbox data folder");
+  // 1 the data folder, picked once (Edge's folder picker; Lew pastes its path once)
+  await page.fill("#bxUser", "lew");
+  const grant = async (name, winPath, btn) => { await page.evaluate(n => window.__pickQ.push(n), name); await page.click(btn || "#bxAddR"); await page.waitForSelector("#bxRoot", { state: "visible" }); await page.fill("#bxRootIn", winPath); await page.click("#bxRootOk"); await page.waitForFunction(p => [...document.querySelectorAll("#bxRoots li")].some(l => l.textContent.indexOf(p) === 0), winPath); };
+  await grant("LT/LewsToolbox-data", "C:\\LT\\LewsToolbox-data", "#bxData");
+  ok(await page.evaluate(() => window.__ltBridge.DATA === "C:\\LT\\LewsToolbox-data" && window.__ltBridge.APP === "C:\\LT" && document.getElementById("bxFirst").style.display === "none"), "data folder picked: C:\\LT\\LewsToolbox-data (the toolbox sits in C:\\LT)");
+  // 2 a project folder
+  await grant("Jobs", "P:\\Jobs");
+  ok(await page.evaluate(() => document.querySelectorAll("#bxRoots li").length === 2), "two folders given: the data folder and P:\\Jobs");
   await page.click("#bxGo");
   await page.waitForFunction(() => { try { return !!(window.LTMain && document.getElementById("bxShell").contentWindow.LT); } catch (e) { return false; } }, null, { timeout: 20000 });
   await page.waitForTimeout(1500);
@@ -131,7 +132,7 @@ function opfsPicker() { if (window !== window.top) return; window.__pickQ = []; 
   } else {
     // real handles were kept in IndexedDB: reload = one click, folders come back
     await page.reload(); await page.waitForFunction(() => { const m = document.getElementById("bxMsg"); return m && !/Starting/.test(m.textContent); });
-    ok(await page.evaluate(() => document.querySelectorAll("#bxRoots li").length === 2 && !/First time/.test(document.getElementById("bxMsg").textContent)), "after a reload: the two folders are remembered (handles in IndexedDB)");
+    ok(await page.evaluate(() => document.querySelectorAll("#bxRoots li").length === 2 && !/First time/.test(document.getElementById("bxMsg").textContent) && document.getElementById("bxGo").textContent === "Allow and open"), "after a reload: the two folders are remembered (handles in IndexedDB), one button: Allow and open");
     await page.click("#bxGo"); await page.waitForFunction(() => { try { return !!document.getElementById("bxShell").contentWindow.LT; } catch (e) { return false; } }, null, { timeout: 20000 });
     const sh2 = await fr(/LewsToolbox\.hta$/);
     ok(await sh2.evaluate(n => !!LT.readJson(LT.registerFile("p1"), null) && LT.fso.FileExists("P:\\Jobs\\WIP\\Issue\\" + n + "30100-T1.pdf"), N), "after a reload: the register and the project files read back from disk");

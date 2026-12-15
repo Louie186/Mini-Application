@@ -738,7 +738,7 @@ function pickFile(cb){
   inp.onchange=function(){ var v=inp.value; try{ document.body.removeChild(inp); }catch(e){} if(v) cb(v); };
   inp.click();
 }
-function pickFolder(cb){ try{ var f=shApp().BrowseForFolder(0,"Pick a folder",0x51); if(f) cb(f.Self.Path); }catch(e){ toast("Please paste the folder path instead"); } }
+function pickFolder(cb){ if(window.LT&&LT.web){ LT.pickFolderCb("Pick a folder",function(p){ if(p) cb(p); }); return; } try{ var f=shApp().BrowseForFolder(0,"Pick a folder",0x51); if(f) cb(f.Self.Path); }catch(e){ toast("Please paste the folder path instead"); } }
 
 /* ---------- groups ---------- */
 function addGroup(n){

@@ -388,8 +388,9 @@ svg.aim{position:absolute;left:0;top:0;width:100%;height:100%;z-index:4;pointer-
 
   /* ---- the optional drop box: copy scored files into a folder ---- */
   function optShow() { $("cpOn").checked = st.copy; $("cpLbl").innerHTML = st.copyTo ? LT.esc(st.copyTo) : "no folder picked"; }
-  $("cpOn").onclick = function () { if (this.checked && !st.copyTo) { var f = LT.pickFolder("Copy the files you score into this folder"); if (f) st.copyTo = f; else { this.checked = false; return; } } st.copy = this.checked; saveSt(); optShow(); };
-  $("cpPick").onclick = function () { var f = LT.pickFolder("Copy the files you score into this folder"); if (f) { st.copyTo = f; saveSt(); optShow(); } };
+  $("cpOn").onclick = function () { var me = this, go = function () { st.copy = me.checked; saveSt(); optShow(); };
+    if (me.checked && !st.copyTo) { LT.pickFolderCb("Copy the files you score into this folder", function (f) { if (f) { st.copyTo = f; go(); } else me.checked = false; }); return; } go(); };
+  $("cpPick").onclick = function () { LT.pickFolderCb("Copy the files you score into this folder", function (f) { if (f) { st.copyTo = f; saveSt(); optShow(); } }); };
 
   window.ltFun = { batch: function () { return batch; }, pile: function () { return pile; }, launch: launch, spill: spill, floor: floorItems, dunk: dunk, autoShot: autoShot, addPaths: addPaths, state: s, queue: queue, st: st, optShow: optShow };
   window.ltTheme = function () { paint(); };

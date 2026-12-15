@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Lew's Toolbox</title>
+<style>
+html,body{margin:0;height:100%;overflow:hidden;font:14px "Segoe UI",system-ui,sans-serif;color:#1d2228;background:#eef0f3}
+#bxShell{position:absolute;inset:0;width:100%;height:100%;border:0;display:none}
+#bxStart{position:absolute;inset:0;display:flex;align-items:center;justify-content:center}
+.bxCard{width:520px;max-width:92%;background:#fff;border:1px solid #d5d9df;border-radius:10px;padding:24px 28px;box-shadow:0 8px 28px rgba(20,30,40,.12)}
+.bxCard h2{margin:0 0 4px;font-size:18px;font-weight:600}.bxCard p{margin:8px 0;line-height:1.5;color:#4a525c}
+.bxCard label{display:block;margin:14px 0 4px;font-size:12px;font-weight:600;color:#4a525c}
+.bxCard input{width:100%;box-sizing:border-box;height:32px;padding:0 10px;font:inherit;border:1px solid #c5cbd3;border-radius:6px}
+.bxb{height:32px;padding:0 14px;font:inherit;font-weight:600;border-radius:6px;border:1px solid #c5cbd3;background:#fff;cursor:pointer}
+.bxb.pri{background:#2f5d8a;border-color:#2f5d8a;color:#fff}.bxRow{display:flex;gap:8px;margin-top:16px;justify-content:flex-end}
+#bxRoots{margin:8px 0 0;padding:0;list-style:none;font-size:13px}#bxRoots li{padding:4px 0;border-bottom:1px solid #eef0f3}
+.ov{position:fixed;inset:0;background:rgba(15,20,25,.35);display:none;align-items:center;justify-content:center;z-index:90}
+#bxPick .bxCard{width:640px;display:flex;flex-direction:column;max-height:80vh}
+#bxTree{flex:1 1 0px;min-height:240px;overflow:auto;border:1px solid #d5d9df;border-radius:6px;margin-top:10px;outline:none;user-select:none}
+#bxTree .pr{height:28px;line-height:28px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:default}
+#bxTree .pr:hover{background:#f2f4f7}#bxTree .pr.on{background:#dbe6f2}
+#bxTree .tw{display:inline-block;width:16px;color:#6b7480;cursor:pointer}#bxTree .pr.open>.tw{transform:rotate(90deg)}
+#bxTree .kids{display:none}#bxTree .pr.f{color:#4a525c}
+#bxBusy{position:fixed;right:20px;bottom:20px;width:380px;background:#fff;border:1px solid #d5d9df;border-radius:10px;padding:14px 16px;display:none;z-index:95;box-shadow:0 8px 28px rgba(20,30,40,.16)}
+#bxBusy h4{margin:0 0 6px;font-size:14px;font-weight:600}#bxBusy .bm{font-variant-numeric:tabular-nums}#bxBusy .bp{font-size:12px;color:#6b7480;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:4px}
+#bxSave{position:fixed;left:14px;bottom:12px;z-index:96;display:none;align-items:center;gap:6px;height:26px;padding:0 10px;border-radius:13px;background:#1d2228;color:#fff;font-size:12px}
+#bxErr{position:fixed;left:0;right:0;top:0;z-index:97;display:none;padding:10px 14px;background:#a8323e;color:#fff;font-weight:600}
+#bxErr button{margin-left:10px}
+#bxToast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:98;display:none;max-width:70%;padding:9px 14px;border-radius:8px;background:#1d2228;color:#fff}
+</style>
+</head>
+<body>
+<iframe id="bxShell" title="Lew's Toolbox"></iframe>
+<div id="bxStart"><div class="bxCard">
+  <h2>Lew's Toolbox</h2>
+  <p id="bxMsg">Starting...</p>
+  <div id="bxFirst" style="display:none">
+    <label for="bxApp">This toolbox folder (where this file is)</label><input id="bxApp" spellcheck="false">
+    <label for="bxUser">Your Windows user name</label><input id="bxUser" spellcheck="false">
+  </div>
+  <ul id="bxRoots"></ul>
+  <div class="bxRow"><button class="bxb" id="bxAddR">Add a folder...</button><button class="bxb pri" id="bxGo">Open the toolbox</button></div>
+</div></div>
+<div class="ov" id="bxPick"><div class="bxCard"><h3 style="margin:0;font-size:16px;font-weight:600"></h3>
+  <div id="bxTree" tabindex="0"></div>
+  <label for="bxPath">Picked</label><input id="bxPath" spellcheck="false">
+  <div class="bxRow"><button class="bxb" id="bxAdd" style="margin-right:auto">Add a folder to the toolbox...</button><button class="bxb" id="bxCancel">Cancel</button><button class="bxb pri" id="bxOk">Pick</button></div>
+</div></div>
+<div class="ov" id="bxRoot"><div class="bxCard"><h3 style="margin:0;font-size:16px;font-weight:600">Where is "<b></b>"?</h3>
+  <p>Edge only tells the toolbox the folder's name. Paste its full path once (in Explorer: click the address bar, copy).</p>
+  <input id="bxRootIn" spellcheck="false" placeholder="P:\Projects\Akala">
+  <div class="bxRow"><button class="bxb" id="bxRootNo">Cancel</button><button class="bxb pri" id="bxRootOk">Use this folder</button></div>
+</div></div>
+<div id="bxBusy"><h4></h4><div class="bm"></div><div class="bp"></div><div class="bxRow" style="margin-top:8px"><button class="bxb" id="bxStop">Stop</button></div></div>
+<div id="bxSave"><span>Saving</span><b>0</b></div>
+<div id="bxErr"><span></span><button class="bxb" id="bxRetry">Try again</button></div>
+<div id="bxToast"></div>
+<!--SCRIPTS-->
+<script>
+(async function () {
+  "use strict";
+  const B = window.__ltBridge, $ = id => document.getElementById(id);
+  const bundle = JSON.parse($("ltBundle").textContent);
+  $("bxRetry").onclick = () => B.retry();
+  $("bxStop").onclick = () => { window.__ltStopScan = true; };
+  const st = await B.start({ bundle });
+  const paint = () => { $("bxRoots").innerHTML = st.saved.map(s => "<li>" + s.path.replace(/</g, "&lt;") + "</li>").join("") + B.ROOTS.filter(r => r.kind === "disk" && !st.saved.some(s => s.path === r.path)).map(r => "<li>" + r.path.replace(/</g, "&lt;") + "</li>").join(""); };
+  if (st.needAsk || !st.saved.length) {
+    $("bxFirst").style.display = ""; $("bxApp").value = st.APP; $("bxUser").value = B.ENV.username;
+    $("bxMsg").textContent = "First time in Edge: give the toolbox its own folder (it keeps its data there), then any project folders you work in. Edge asks once; next time it is one click.";
+  } else $("bxMsg").textContent = "Edge asks again each session before the toolbox may use your folders.";
+  paint();
+  const firstSave = async () => { if ($("bxFirst").style.display === "none") return true;
+    const app = $("bxApp").value.trim().replace(/\\+$/, ""); if (!/^([a-z]:|\\\\[^\\]+\\[^\\]+)/i.test(app)) { B.ui.toast("Paste the toolbox folder's full path"); return false; }
+    await B.kvSet("app", { path: app }); await B.kvSet("username", $("bxUser").value.trim() || "User"); B.ENV.username = $("bxUser").value.trim() || "User";
+    if (app !== st.APP) { location.reload(); return false; } return true; };
+  $("bxAddR").onclick = async () => { if (!(await firstSave())) return; const r = await B.addRootAsk(); if (r) { st.saved.push({ path: r.path, handle: r.handle }); paint(); } };
+  $("bxGo").onclick = async () => {
+    if (!(await firstSave())) return;
+    if (!st.saved.length && !B.ROOTS.some(r => r.kind === "disk")) { B.ui.toast("Add the toolbox folder first (Add a folder...)"); return; }
+    $("bxGo").disabled = true; $("bxMsg").textContent = "Reading your folders...";
+    await B.open(st);
+    const shell = $("bxShell");
+    Object.defineProperty(window, "LTMain", { configurable: true, get: () => { try { return shell.contentWindow.LTMain; } catch (e) { return null; } } });
+    shell.srcdoc = B.page("LewsToolbox.hta"); shell.style.display = "block"; $("bxStart").style.display = "none";
+  };
+})();
+</script>
+</body>
+</html>

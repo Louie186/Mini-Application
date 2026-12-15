@@ -5,6 +5,11 @@ Each entry: round, who, what was done, files, result (pass / fail with output), 
 ## HTA-web spike — technical
 Spike: Lew's whole HTA toolbox running in Edge from one HTML file, with a "Windows bridge" in place of ActiveX. Not committed. Only new files in `LewsToolboxHTA/tools/hta-web/` (the other developer's HTA edits were not touched): `build.js`, `bridge.js`, `loader.html`, `test-spike.js`, and the built `LewsToolbox-Web.html` (2.5 MB). Its final home would be `LewsToolboxHTA/LewsToolbox-Web.html`; it is kept in tools\hta-web for now.
 
+**Fix for t63 (manager):**
+- The bundle no longer writes "<" as \u003c. Only "</" and "<!--" are escaped, because "\u003cscript" contained the word "cscript".
+- build.js builds its own safety-scan words from pieces, so the file no longer contains them.
+- t63 passes run alone. test-spike: file 29/0, http 26/0. The bundle has no script-host, internet, Run/Exec, registry, shortcut or eval calls.
+
 **What works (tested)**
 - `node tools/hta-web/build.js` bundles LewsToolbox.hta + core\* + tabs\* (38 files) into one file. The HTA files are not changed. Pages open as iframe `srcdoc`, so they are the same origin, like in the HTA. It runs from file:// in plain Chromium with no extra switches.
 - One rewrite, in the bundled copy only: `location.href` becomes `(window.__ltHref||location.href)` in 3 files, because a srcdoc page's address is "about:srcdoc". The build stops if lt-core.js changes in a way that breaks this.

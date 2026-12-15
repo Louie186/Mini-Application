@@ -491,7 +491,7 @@ await p.click('#fcTools [data-t=compare]');await p.evaluate(()=>{LTcore.CK.dirB=
 {const tv=await p.isVisible('#toast.on'),tt=await p.textContent('#toast'),et=await p.textContent('#fcBody');ok(!(tv&&/second folder/i.test(tt))&&/Pick the second folder/.test(et),'compare: first folder alone gives no error, the table asks for the second',tt+' | '+et);}
 {const D5='5013-KEO-XX-ZZ-DRG-INT-';await mk('CMPA',[[D5+'00001-T0.pdf','a'],[D5+'00002-T1.pdf','b'],[D5+'00003-T0.pdf','c'],[D5+'00004-T0.pdf','d']]);await mk('CMPB',[[D5+'00002-T1.pdf','b'],[D5+'00004-T1.pdf','d']]);
 await p.evaluate(()=>window.__dir='CMPA');await p.click('#fcPick');await p.waitForTimeout(500);await p.evaluate(()=>window.__dir='CMPB');await p.click('#fcPickB');await p.waitForTimeout(900);
-const secs=await p.$$eval('#fcBody tr.sec',L=>L.map(x=>x.textContent));ok(secs.length===new Set(secs).size&&secs[0]==='Second is newer'&&secs.filter(x=>x==='Only in the first').length===1,'compare: rows sorted by result, "Only in the first" is one group',secs.join(' | '));
+const secs=await p.locator('#fcBody tr.sec').evaluateAll(L=>L.map(x=>x.textContent));ok(secs.length===new Set(secs).size&&secs[0]==='Second is newer'&&secs.filter(x=>x==='Only in the first').length===1,'compare: rows sorted by result, "Only in the first" is one group',secs.join(' | '));
 ok(await p.evaluate(()=>{const d=[...document.querySelectorAll('#fcSum > div')].find(x=>/Different revision/.test(x.textContent));return d&&d.className==='warn';}),'compare: "Different revision" number is amber');
 await p.evaluate(()=>{LTcore.CK.dirB=null;});}
 ok(await p.isHidden('#fcF [data-f=extra]')&&/Ctrl\+C copies/.test(await p.textContent('#fcHint'))&&!/choose a fix/.test(await p.textContent('#fcHint')),'compare: no "Not on the list" filter, hint without "choose a fix"');
@@ -556,7 +556,7 @@ await p.evaluate(()=>{if(window.__rafW)return;window.__rafW=1;window.__raf=0;con
 const rafRun=async ms=>{const a=await p.evaluate(()=>window.__raf);await p.waitForTimeout(ms);return (await p.evaluate(()=>window.__raf))-a;};
 await p.click('#themeBtn');await p.click('#pmenu [data-t=slate]');
 ok(await p.evaluate(()=>LTcore.motion)==='on','Motion is Full by default (data-m=on)',await p.evaluate(()=>LTcore.motion));
-{const t=(await p.$$eval('#motion button',L=>L.map(b=>b.textContent))).join(' ');ok(t==='Full Calm Still','three Motion buttons: Full, Calm, Still',t);}
+{const t=(await p.locator('#motion button').evaluateAll(L=>L.map(b=>b.textContent))).join(' ');ok(t==='Full Calm Still','three Motion buttons: Full, Calm, Still',t);}
 // Full: the sphere loop runs while Memory shows, and stops when another tab shows
 await p.click('.tab[data-v=memory]');await p.waitForTimeout(400);
 ok(await rafRun(500)>10,'Full: the sphere animates while it shows');

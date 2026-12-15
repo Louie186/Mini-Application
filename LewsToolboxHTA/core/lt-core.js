@@ -911,8 +911,11 @@ var LT = (function () {
     return o; };
 
   /* ---------- version + "What's new" (shown once after an update; newest first) ---------- */
-  L.VERSION = "2026.12.81";
+  L.VERSION = "2026.12.82";
   L.WHATS_NEW = [
+    { v: "2026.12.82", items: [
+      "\u21c4 Sort & copy: new button \u201cOnly my list\u201d under Check, then copy - copies only the file types you typed in step 1 (e.g. pdf) whose drawing is in your list in \u201cProgress against\u201d (a My set or a pasted list). Same check list first, Undo as before."
+    ] },
     { v: "2026.12.81", items: [
       "\ud83c\udf10 Web core 2026.12.9 (LewsToolbox-Core.html): showpiece effects - the Memory sphere bursts open with depth, glow and moving links; DONE / DELEGATED / ISSUED stamps on task cards; links draw themselves on the Task map; file jobs tick row by row with a scan line, names morph and Smart Inbox files fly to their folder. New Motion switch: Full, Calm or Still (Still turns every effect off)."
     ] },

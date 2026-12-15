@@ -529,6 +529,9 @@ One list of every drawing in a project, kept up to date from the MIDP. One regis
 - No finish date yet? It still draws your actual progress and asks for the date
 - **Export (CSV)** – week by week, planned and issued, to make your own chart in Excel
 
+## Sort & copy – Only my list (2026.12.82)
+- **Lew (15 Dec):** a second button `#bGoList` under *Check, then copy*: copies only the files that pass *Which files* (types + latest revision) **and** whose drawing is in the list picked in *Progress against* (My set, pasted list, list groupings). `listKeys()` (from `tgtNums()`, keys `dkey(nk(num))`) + `scopeList()` (= `scope()` filtered by `fileDk`). Hidden when no list is picked; same `planFwd` check list → Run → Undo. Test t140
+
 ## Web core (optional, 2026.12.81)
 
 - **`LewsToolbox-Core.html`** – a second way into the same data: the deliverables as a turning sphere, each drawing's history, a task board, planner, task map and delegate, plus **Folder Check**, **Find** and **Smart Inbox**

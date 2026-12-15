@@ -127,6 +127,7 @@
     <div class="row"><span class="muted small" style="margin-right:6px;flex:none">Progress against:</span><button class="btn small" id="bTgt" title="Which drawings should end up in the Into folder - green = there already, red = still to come" style="flex:1 1 0px;width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left"></button></div>
     <div class="row seg"><label id="lCopy"><input type="radio" name="mv" id="mCopy" checked> Copy <span class="muted small">(safe)</span></label><label id="lMove"><input type="radio" name="mv" id="mMove"> Move</label></div>
     <button class="btn primary wide" id="bGo">&#9654; Check, then copy</button>
+    <button class="btn wide" id="bGoList" style="display:none;margin-top:6px" title="Only the files of the file types in step 1 (Which files) whose drawing is in your list (Progress against) - nothing else is copied"></button>
     <button class="btn wide" id="bUndo" style="display:none;margin-top:6px">&#8630; Undo last run</button>
   </div>
  </div>
@@ -248,6 +249,9 @@ function filtSync() { var L = picked(), m = {}, k = [], i; for (i = 0; i < L.len
   var key = k.join("|"); if (key == FILTK) return false; FILTK = key; FILT = k.length ? m : null; return true; }
 function filtOn() { return !!FILT && !SHOWALL; }
 function scope() { var L = picked(); if (!filtOn()) return L; var o = []; for (var i = 0; i < L.length; i++) if (FILT[L[i].full]) o.push(L[i]); return o; }
+/* only my list (Lew, .82): the files that pass Which files (types, latest) AND whose drawing is in the list picked in "Progress against" (My set / pasted list / list groupings) */
+function listKeys() { var T = tgtNums(), m = {}, n = 0; if (!T || !T.nums.length) return null; for (var i = 0; i < T.nums.length; i++) { var k = dkey(nk(T.nums[i])); if (k && !m[k]) { m[k] = 1; n++; } } return n ? m : null; }
+function scopeList() { var m = listKeys(), L = scope(), o = []; if (!m) return o; for (var i = 0; i < L.length; i++) if (m[fileDk(L[i])]) o.push(L[i]); return o; }
 function filtNote() { var b = $("pickNote"); if (!b) return; var n = 0, k; for (k in (FILT || {})) if (FILT.hasOwnProperty(k)) n++;
   if (!n || !cfg.dest) { b.style.display = "none"; b.innerHTML = ""; return; } b.style.display = "";
   b.innerHTML = SHOWALL ? "&#128193; Showing every folder &middot; <a href=\"#\" data-showall=\"0\">only where your " + n + " picked file" + (n == 1 ? "" : "s") + " go</a>" : "&#128204; Showing where your <b>" + n + "</b> picked file" + (n == 1 ? "" : "s") + " go &middot; <a href=\"#\" data-showall=\"1\">show all folders</a> &middot; <a href=\"#\" data-clearpick=\"1\">clear (Esc)</a>"; }
@@ -453,6 +457,7 @@ function drawSum() { var L = scope(), fo = filtOn(), c = { ok: 0, newer: 0, newr
   for (i = 0; i < L.length; i++) { var t = tagOf(L[i]); if (t) c[t.g]++; }
   var V = cfg.move ? "move " : "copy ", where = sortMode() ? NF + " folder(s)" : esc(fso.GetFileName(cfg.dest || "") || "…");
   $("bGo").innerHTML = "&#9654; Check, then " + V + L.length + (fo ? " picked" : "") + " file(s) into " + where;
+  var LK = listKeys(), gl = $("bGoList"); if (LK && cfg.folder) { var LL = scopeList(), ty = LT.trim($("types").value || ""); gl.style.display = ""; gl.disabled = !LL.length; gl.innerHTML = "&#9654; Only my list: " + V + LL.length + " file(s)" + (ty ? " (" + esc(ty) + ")" : "") + (cfg.latest ? ", latest revision" : ""); } else gl.style.display = "none";
   $("intoLbl").innerHTML = cfg.dest ? (isHere() ? "&#8627; here: " : "") + esc(cfg.dest) : '<span class="muted" style="font-weight:normal">pick the folder &rarr;</span>'; $("intoLbl").title = cfg.dest || "";
   $("midBack").style.display = sortMode() ? "none" : "";
   var tags = cfg.dest && !(isHere() && !sortMode()) ? (c.ok ? '<span class="tg t-ok">&#10004; ' + c.ok + " new</span>" : "") + (c.newrev ? '<span class="tg t-acc">&#8635; ' + c.newrev + " newer revision (old one to _Superseded)</span>" : "") + (c.newer ? '<span class="tg t-ok">&#8679; ' + c.newer + " newer than there</span>" : "") + (c.same ? '<span class="tg t-mu">= ' + c.same + " already there</span>" : "") + (c.look ? '<span class="tg t-warn">&#9888; ' + c.look + " to look at</span>" : "") : "";
@@ -694,6 +699,7 @@ $("bRead").onclick = read; $("busyStop").onclick = function () { stopNow = true;
 $("bDest").onclick = $("bDestI").onclick = function () { var f = LT.pickFolder("Where should the files go?"); if (f) { cfg.dest = f; DONEC = null; SELR = {}; save(); draw(); } };
 $("bUpI").onclick = function () { if (!cfg.dest) return; var p = fso.GetParentFolderName(cfg.dest); if (p) { cfg.dest = p; SELR = {}; save(); draw(); } };
 $("bGo").onclick = function () { planFwd(cfg.move ? "move" : "copy", scope()); };
+$("bGoList").onclick = function () { var L = scopeList(); if (!L.length) { alert("None of the files (with the file types in step 1) are in your list."); return; } planFwd(cfg.move ? "move" : "copy", L); };
 $("flt").onkeyup = function () { drawFrom(); };
 $("mid").onclick = function (e) { e = e || window.event; var b = LT.up(e.target || e.srcElement, "data-op"); if (!b) return; var a = b.getAttribute("data-op").split("|"); if (a[1] == "F") planFwd(a[0], selFrom()); else planBack(a[0], selInto()); };
 $("fromL").onclick = function (e) { e = e || window.event; var t = e.target || e.srcElement, r = LT.up(t, "data-fp"), d = LT.up(t, "data-dk"); if (r) fileClick(e, r.getAttribute("data-fp"), "fromL"); else if (d) dwgClick(e, d.getAttribute("data-dk")); };

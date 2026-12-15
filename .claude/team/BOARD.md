@@ -2,6 +2,25 @@
 
 Each entry: round, who, what was done, files, result (pass / fail with output), what is open.
 
+## HTA in Edge, rounds 1 + 2 — technical
+**Round 1 – foundations (commit 03a2e7a)**
+- `LT.pickFolderCb(title, fn, start, noNew)` in core/lt-core.js. In the HTA it calls LT.pickFolder at once, then fn(path or null): same behaviour, old tests and `top.__nextFolder` / `LT.pickFolder = ...` stubs still work.
+- All 53 folder pickers in tabs + core/lt-refs.js now use it (ES5). Tricky ones done by hand: sort planFwd (picks Into, then carries on with the plan), tracker openTF (split into openTF2), find bAdd / swap bFolder (callback = addFolder / setFolder), fun cpOn (unticks on cancel), superseded "where" (back to "next" on cancel), home + quick (the `return` stays outside the callback). Launcher uses it only in Edge (`LT.web`).
+- Bridge: pickers wait for Edge's picker; a picked folder is read first (and its small json/csv/txt files), so the page has it at once. Old LT.pickFolder replay kept as a safety net.
+- "Still reading": the page that asked is woken when the file is in - a page that was opening re-opens, a click is played again once, otherwise a toast. Small "Reading <file>..." pill.
+- Start screen: pick the toolbox data folder once (remembered in IndexedDB); later opens = one "Allow and open" click (all folders asked at once). A folder not allowed this time stays remembered. Data folder not next to the program = written into the toolbox's own settings (dataFolder).
+- Browser stand-ins, one block in bridge.js (`FB`): Outlook draft = text copied + mailto; dwg/rvt/Office/folder = path copied + toast; PDF/pictures = new Edge tab; Recycle Bin = move to `_Deleted\<date>` next to the file + `_deleted-log.csv` + Undo in the toast; free space = unknown (never blocks); dates = copies get today on disk, the toolbox remembers the original date so "same file" checks still work.
+
+**Round 2 – Files tabs end to end (commit 77c3741)**
+- test-spike.js file mode: **59 pass, 0 fail**, no page errors; http mode (real OPFS handles + reload): **28 pass, 0 fail**.
+- Real disk round trips (do it, look on disk, Undo, look again): Replace by file type, Superseded, Names, Quick check (Keep the latest + Undo), Sort & copy, Bulk Files (copy, Undo to _Deleted, Undo in toast puts back), Smart Inbox (file + Undo).
+- Disk checked, no Undo in the HTA for that action: Check (Collect from Folder 1), Project Folders (make folders), Review (review.json UTF-16 on disk, mark on and off).
+- Read only proven: Find (library same names, bytes, dates; a folder inside the library refused), Contents + Compare (folders unchanged; Compare CSV in exports).
+- Bridge fixes found by the tests: private settings now follow the user name typed on the start screen (they were silently not saved); copies into the private store keep their bytes (settings could be lost after a reload); clipboard falls back when Edge says no.
+
+**HTA behaviour changed:** none (pickers ask at once, as before). Full suite (141 tests, 3 at a time): 135 clean, 1973 PASS, 0 FAIL; the 6 that clashed in parallel (t100, t122, t124, t139, t51, t80) pass alone. t63 safe-edition passes with tools/hta-web present. ES5 check: 28 changed HTA files OK.
+**Left:** styled Excel writer (round 3); Check "fix names" / "move old" and Project Folders have no Undo in the HTA (not added); `_Deleted` is not in LT.skipDir (Folder Check would list it); Edge policy check on Lew's PC.
+
 ## HTA-web spike — technical
 Spike: Lew's whole HTA toolbox running in Edge from one HTML file, with a "Windows bridge" in place of ActiveX. Not committed. Only new files in `LewsToolboxHTA/tools/hta-web/` (the other developer's HTA edits were not touched): `build.js`, `bridge.js`, `loader.html`, `test-spike.js`, and the built `LewsToolbox-Web.html` (2.5 MB). Its final home would be `LewsToolboxHTA/LewsToolbox-Web.html`; it is kept in tools\hta-web for now.
 

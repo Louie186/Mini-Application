@@ -2,6 +2,31 @@
 
 Each entry: round, who, what was done, files, result (pass / fail with output), what is open.
 
+## HTA in Edge, round 3 (Excel) — technical
+**What was done**
+- New `tools/hta-web/xl.js` = a small Excel of its own for Edge. The HTA pages call it exactly as they call Excel (Workbooks, Worksheets, Cells, Range, Font, Interior, Borders, Merge, AutoFilter, widths, row heights, hidden columns, row groups, Shapes.AddPicture, Hyperlinks, Validation, FormatConditions, PageSetup, FreezePanes, ChartObjects for reading pictures). No extra installs, no internet: built on Edge's own unzip (DecompressionStream), XML reader and picture decoder.
+- Reading .xlsx: every sheet (hidden and very hidden too, with Visible 0 / 2 like Excel), values, dates (given back as yyyy-mm-dd, same as the HTA's cellText), numbers, styles, column widths, row heights, merged cells, hyperlinks (the link behind the text), pictures (where they sit + their bytes; a JPEG comes back as .png from Chart.Export).
+- Writing .xlsx: real styled files - fonts (name, size, bold, italic, underline, colour), fills, borders (thin / medium / colour, per edge), widths, heights, merges, wrap, alignment, indent, number formats (text, dates, %), AutoFilter, hidden columns, row groups, frozen panes, drop-down lists, conditional colours, hyperlinks, pictures anchored in their cells, print setup (landscape, fit to width, print titles), tab colour, hidden sheets. Formulas are saved for Excel to work out when the file opens (=DATE is worked out at once, as the HTA needs).
+- Same rules as real Excel: SaveAs refuses [ ] in a file name and paths over 218 (so LT.xlBase still matters); "12" typed into a General cell becomes a number, "'text" stays text, "=..." is a formula.
+- A file the toolbox has just saved reads back at once (like Excel), not "still reading".
+- Old .xls / .xlsb: a plain message at once - "Edge can't read old Excel files ... Save As > Excel Workbook (.xlsx)". A password-protected .xlsx gets its own plain message.
+- bridge.js: the old plain writer is gone; Excel.Application now comes from xl.js; VBArray stand-in knows 2-D arrays. build.js bundles xl.js (and scans it for banned words).
+- Test files made by another program (openpyxl): `tools/hta-web/fixtures/` (midp-sample.xlsx with a hidden sheet, merged title, dates, links; coord-reply.xlsx with their JPEG; old-format.xls) + `make-fixtures.py`.
+
+**Every Excel use in the HTA, and its test (test-spike, file mode)**
+- Reads: Register MIDP load (readBook: visible sheets only, hidden left out) · Register models import (readExcelAll + hyperlinks) · LT.readExcel / readList (checklists, Find, Folder Check lists) · Delegate reply (hidden _lt sheet) · Coordination readReplies (responses + their pictures) · Launcher bulk import.
+- Exports: Register list · Register List lookup · Register Model list · Transmittal · Delegate task plan · Coordination (plain) · Coordination (Consultant layout) · Folder Check > Check report · Submission check report (check.html).
+- Not Excel (no change needed): Present (no Excel), Tasks reports / Find / Quick check / Review / Contents (CSV only).
+- Each export is made by the HTA's own code in Edge, then the file on disk is read again with the reader and checked: values + bold, fill, font colour, borders, widths, merges, hidden column, row heights, frozen heading, filter, drop-down, pictures inside their cells. Also: no Excel call the HTA made was missing from the stand-in (checked).
+
+**Tests**
+- test-spike file mode: **80 pass, 0 fail** (was 59; 21 new Excel checks), no page errors except 5 "file not found" console lines: the Coordination tab shows its pictures from file:/// paths, which the pretend disk in the test doesn't have (on Lew's PC the files are real). http mode: **28 pass, 0 fail**.
+- Outside check: all 9 exported files open in openpyxl and LibreOffice (converted to PDF; the Consultant layout, task plan and transmittal look right).
+- HTA suite (141 tests, 3 at a time): 134 clean; 7 clashed in parallel (t1, t6, t19, t77, t100, t101, t102 - shared temp folder) and all 7 pass alone; t32 skips by design (needs a MIDP csv). t63 safe-edition passes with xl.js + the fixtures in tools. No HTA file changed, so no ES5 check was needed; no "powershell" in tools/hta-web.
+
+**HTA changes:** none.
+**Left / can't in Edge:** .xls/.xlsb (message: save as .xlsx); pictures pasted through the clipboard into Excel (the HTA only does this when a picture couldn't be saved as a file - in Edge they always are); formulas other than =DATE are not worked out until Excel opens the file; conditional colours are written but not read back; files are stored uncompressed (bigger than Excel's own, opens the same).
+
 ## HTA in Edge, rounds 1 + 2 — technical
 **Round 1 – foundations (commit 03a2e7a)**
 - `LT.pickFolderCb(title, fn, start, noNew)` in core/lt-core.js. In the HTA it calls LT.pickFolder at once, then fn(path or null): same behaviour, old tests and `top.__nextFolder` / `LT.pickFolder = ...` stubs still work.

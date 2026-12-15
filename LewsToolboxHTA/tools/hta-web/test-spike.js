@@ -428,6 +428,23 @@ function opfsPicker() { if (window !== window.top) return; window.__pickQ = []; 
     ok(kp && ky.name === "Check" && ky.h === "Drawing" && ky.hb && ky.filter && ky.w1 > 20 && ky.res.length >= 2 && ky.res.some(x => x[0] === "OK" && x[1] === 0xCEEFC6) && ky.res.some(x => x[0] !== "OK" && x[1] === 0xCEC7FF), "Folder Check > Check > Excel report: read back - bold header, filter, columns fitted, result cells coloured (OK green, missing red): " + JSON.stringify(ky));
     await k.evaluate(() => { cfg.folders = []; save(); });
 
+    // --- Register > List lookup > Excel (title, purple header, borders, Checked drop-down, frozen heading)
+    { const reg2 = await tab("register");
+      await reg2.evaluate(() => { const t = Object.keys(P.drawings).filter(k => /-7\d{4}$/.test(k)).map(k => P.drawings[k].num).join("\r\n"); P.lookup = { text: t, at: LT.today(), rows: lookRun(lookParse(t)) }; saveP(); lookExcel(); }); await B2();
+      const lp = await newest(reg2, /^Drawing list_.*\.xlsx$/); await keep(lp, "lookup.xlsx");
+      const lx = await page.evaluate(async p => { const wb = await window.__xlOpen(p), ws = wb.Worksheets(1), n = ws.UsedRange.Columns.Count, hd = []; for (let c = 1; c <= n; c++) hd.push(ws.Cells(3, c).Value);
+        const ck = hd.indexOf("Checked") + 1; return { name: ws.Name, t: ws.Cells(1, 1).Value, tb: ws.Cells(1, 1).Font.Bold, ts: ws.Cells(1, 1).Font.Size, hfill: ws.Cells(3, 1).Interior.Color, hd, bd: ws.Cells(4, 1).Borders(7).Color, wrap: ws.Cells(4, 2).WrapText, frozen: wb.Windows(1).FreezePanes, filter: ws.AutoFilterMode, v: ck ? ws.Cells(4, ck).Validation.Formula1 : "(no Checked column)" }; }, lp);
+      ok(lp && lx.name === "Drawing list" && /^Drawing list/.test(lx.t) && lx.tb && lx.ts === 14 && lx.hfill === 0x7E3E5B && lx.bd === 0xE2D7D0 && lx.wrap && lx.frozen && lx.filter && (lx.v === "Yes,No,Query" || lx.v === "(no Checked column)"), "Register > List lookup > Excel: read back - title 14 pt, purple header, borders, wrap, filter, frozen heading, Checked drop-down: " + JSON.stringify(lx)); }
+    // --- the launcher's bulk edit import reads the first sheet (dates as yyyy-mm-dd, like its own cellText)
+    { const ln = await tab("launcher"); const lr2 = await ln.evaluate(p => { try { const r = readExcel(p); return [r[0][0], r[4][3], r.length]; } catch (e) { return "ERR " + e.message; } }, MIDP);
+      ok(Array.isArray(lr2) && lr2[0] === "Akala - Master Information Delivery Plan" && lr2[1] === "2026-12-15" && lr2[2] === 10, "Launcher > import from Excel: the first sheet reads in Edge: " + JSON.stringify(lr2)); }
+    // --- the old Submission check's Excel report (check.html): two sheets, coloured results
+    { const ck = await fr(/tabs\/check\.html$/) || (await shell.evaluate(() => LTMain.show("check")), await fr(/tabs\/check\.html$/));
+      const cp = await ck.evaluate(() => { try { cfg.folder = "P:\\Jobs\\Print"; last = { rows: [{ no: 1, cat: "", entry: "5013-KEO-T1-ZZ-DR-A-10100", title: "Plan", rev: "C01", found: ["pdf"], status: "Found", files: [{ rel: "a.pdf" }], note: "", tower: "T1", typo: "1BRA", model: "" }, { no: 2, cat: "", entry: "5013-KEO-T1-ZZ-DR-A-10199", title: "Gone", rev: "C01", found: [], status: "Missing", files: [], note: "", tower: "", typo: "", model: "" }], extra: [], files: [] }; return excelReport() || ""; } catch (e) { return "ERR " + e.message; } });
+      await B2(); if (!/^ERR/.test(cp)) await keep(cp, "submission.xlsx");
+      const cy = /\.xlsx$/.test(cp) ? await page.evaluate(async p => { const wb = await window.__xlOpen(p), s1 = wb.Worksheets(1), s2 = wb.Worksheets(2); return { names: [s1.Name, s2.Name], t: s1.Cells(1, 1).Font.Size, w: s1.Columns(1).ColumnWidth, hfill: s2.Cells(1, 1).Interior.Color, found: [s2.Cells(2, 7).Value, s2.Cells(2, 7).Font.Color], miss: [s2.Cells(3, 7).Value, s2.Cells(3, 7).Font.Color], nf: s2.Cells(2, 3).NumberFormat, filter: s2.AutoFilterMode }; }, cp) : null;
+      ok(cy && JSON.stringify(cy.names) === '["Summary","Checklist"]' && cy.t === 14 && cy.w === 110 && cy.hfill === 0x7E3E5B && cy.found[1] === 0x578B2E && cy.miss[1] === 0x2B39C0 && cy.nf === "@" && cy.filter, "Folder Check > Submission check > Excel report: read back - Summary + Checklist sheets, coloured results, text cells, filter: " + JSON.stringify(cy || cp)); }
+
     // --- nothing the HTA asked Excel for was missing from the stand-in
     const miss = await page.evaluate(() => [...window.__ltXl.MISSING]);
     ok(!miss.length, "every Excel call the HTA made in these exports and reads is stood in for (none missing): " + JSON.stringify(miss));

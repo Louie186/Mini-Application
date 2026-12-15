@@ -20,6 +20,7 @@
   const MISSING = new Set();   // anything the HTA asked for that this stand-in doesn't have (tests check it stays empty)
   const xlErr = (msg, num) => { const e = new Error(msg); e.number = num || -2146827284; e.description = msg; return e; };
   const OLD_MSG = "Edge can't read old Excel files (.xls / .xlsb). Open the file in Excel, File > Save As > Excel Workbook (.xlsx), then pick the .xlsx.";
+  const LOCKED_MSG = "Edge can't open this Excel file: it has a password, or it is really an old .xls with a new name. Open it in Excel, take the password off (File > Info > Protect Workbook) or File > Save As > Excel Workbook (.xlsx), then pick it again.";
 
   /* ---------------- small helpers ---------------- */
   const colName = c => { let s = ""; while (c > 0) { const m = (c - 1) % 26; s = String.fromCharCode(65 + m) + s; c = Math.floor((c - 1) / 26); } return s; };
@@ -424,7 +425,7 @@
   /* ================= reading a .xlsx ================= */
   async function unzip(u8) {
     const dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
-    if (u8[0] !== 0x50 || u8[1] !== 0x4b) throw xlErr(u8[0] === 0xd0 && u8[1] === 0xcf ? OLD_MSG : "This isn't an Excel workbook (.xlsx) - it can't be read.");
+    if (u8[0] !== 0x50 || u8[1] !== 0x4b) throw xlErr(u8[0] === 0xd0 && u8[1] === 0xcf ? LOCKED_MSG : "This isn't an Excel workbook (.xlsx) - it can't be read.");
     let eocd = -1; for (let i = u8.length - 22; i >= Math.max(0, u8.length - 66000); i--) if (dv.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
     if (eocd < 0) throw xlErr("This Excel file looks damaged - it can't be read.");
     const n = dv.getUint16(eocd + 10, true), ent = {}, td = new TextDecoder(); let p = dv.getUint32(eocd + 16, true);

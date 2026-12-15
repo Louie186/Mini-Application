@@ -114,7 +114,7 @@
 
     <div class="tk" id="tk-map" hidden>
       <div class="row mapbar"><span class="chip"><i class="ln"></i>Finish first</span><span class="chip"><i class="ln ln-from"></i>Came up while doing</span><span class="chip"><i class="ln ln-cont"></i>Continues</span><span class="sp"></span>
-        <label class="muted small"><input type="checkbox" id="mapAll"> Show every open task</label><button class="btn sm" id="mapAdd">New task that came up</button><button class="btn sm" id="mapMs">Milestones</button><button class="btn sm" id="mapTidy" title="Place every task again, in rows by its links">Tidy up</button>
+        <button class="btn sm trayb" id="mapTrayB" aria-pressed="false" title="Tasks not on the map yet: drag one onto the map">Not connected <span class="num" id="mapTrayBN"></span></button><label class="muted small"><input type="checkbox" id="mapAll"> Show every open task</label><button class="btn sm" id="mapAdd">New task that came up</button><button class="btn sm" id="mapMs">Milestones</button><button class="btn sm" id="mapTidy" title="Place every task again, in rows by its links">Tidy up</button>
         <div class="seg zoom" id="mapZoom"><button data-z="-" title="Zoom out (Ctrl + wheel)">−</button><button data-z="1" id="mapZv" title="Back to 100%">100%</button><button data-z="+" title="Zoom in (Ctrl + wheel)">+</button><button data-z="fit" title="Fit every task in the window">Fit</button></div></div>
       <div class="mapw">
         <aside class="card mtray"><div class="ch"><b>Not connected yet</b><span class="sp"></span><span class="muted small" id="mapTrayN"></span></div><ul id="mapTray"></ul><p class="note">Drag a task onto the map</p></aside>
@@ -190,7 +190,7 @@
             <span id="fcNeedW" hidden><span class="lbl">Each drawing needs</span> <input class="ctl ext" id="needT" placeholder="pdf dwg" title="File types every drawing should have, e.g. pdf dwg"></span>
             <span id="fcSortW" hidden><span class="lbl">Sort into</span> <select id="fcSortBy"><option value="type">File type (PDF, DWG…)</option><option value="tower">Tower</option><option value="cat">MIDP section</option><option value="none">One folder</option></select></span>
             <span class="sp"></span><button class="btn sm pri" id="fcRun">Check</button></div>
-          <div class="filt" id="fcFilt"><div class="seg" id="fcF"><button data-f="all" aria-pressed="true">All</button><button data-f="fix" aria-pressed="false">To fix</button><button data-f="ok" aria-pressed="false">Fine</button><button data-f="extra" aria-pressed="false">Not on the list</button></div><span class="sp"></span><span class="muted small">Drag over cells or pick rows, then choose a fix. Ctrl+C copies</span></div>
+          <div class="filt" id="fcFilt"><div class="seg" id="fcF"><button data-f="all" aria-pressed="true">All</button><button data-f="fix" aria-pressed="false">To fix</button><button data-f="ok" aria-pressed="false">Fine</button><button data-f="extra" aria-pressed="false">Not on the list</button></div><span class="sp"></span><span class="muted small" id="fcHint">Drag over cells or pick rows, then choose a fix. Ctrl+C copies</span></div>
           <div class="tbl" style="margin-top:12px"><table id="fcTab"><thead id="fcHead"></thead><tbody id="fcBody"></tbody></table></div>
           <div class="actbar" id="fcAct"><span class="cnt" id="fcN">0 picked</span><span class="sp"></span>
             <button class="btn sm" data-a="rename">Rename</button><button class="btn sm pri" data-a="swap">Replace</button><button class="btn sm" data-a="openq">Open in Quick check</button><button class="btn sm" data-a="super">Old revisions to _Superseded</button><button class="btn sm" data-a="copy">Copy to…</button><button class="btn sm" data-a="move">Move to…</button><button class="btn sm ghost" data-a="accept">Accept</button><button class="btn sm ghost" id="fcUndo" disabled>Undo last run</button></div>
@@ -198,12 +198,11 @@
         <p class="note" id="fcNote">Checking only reads. A fix shows a check list first, then Run. Nothing is overwritten: a file that is already there is skipped. Undo puts the last run back</p>
       </div>
       <div class="rvpane" id="rvPane" hidden>
-        <div class="card qbar">
+        <div class="card qbar rvq">
           <div class="qstep"><span class="lbl">Folder</span><span class="p mono rvp" id="rvPath">None picked</span><button class="btn sm" id="rvPick">Pick folder</button><button class="btn sm ghost" id="rvRecent">Recent</button><button class="btn sm ghost" id="rvRead">Read again</button></div>
-          <div class="qstep"><label class="small"><input type="checkbox" id="rvSubs" checked> Subfolders</label><label class="small" title="A PDF and a DWG with the same name are one line"><input type="checkbox" id="rvByDwg" checked> One line per drawing</label></div>
-          <div class="qstep"><span class="lbl">From</span><input class="ctl rvin" id="rvFrom" placeholder="Who sent it"><span class="lbl">About</span><input class="ctl rvin" id="rvAbout" placeholder="e.g. Tower 1 GA plans for comment"></div>
-          <span class="sp"></span><button class="btn sm" id="rvRep">Report</button>
-          <div class="qstep rvfull"><span class="lbl">Full path</span><input class="ctl mono" id="rvFull" placeholder="e.g. P:\5013\Incoming\2026-12-14 GA plans" title="The folder's full path, so the toolbox shows the same marks. Copy it from the Explorer address bar"><span class="lbl">Your name</span><input class="ctl rvin" id="rvMe" placeholder="Shown with each mark"><span class="muted small" id="rvKeyN"></span></div>
+          <button class="btn sm rvrep" id="rvRep">Report</button>
+          <div class="qstep rvrow"><label class="small"><input type="checkbox" id="rvSubs" checked> Subfolders</label><label class="small" title="A PDF and a DWG with the same name are one line"><input type="checkbox" id="rvByDwg" checked> One line per drawing</label><span class="lbl">From</span><input class="ctl rvin" id="rvFrom" placeholder="Who sent it"><span class="lbl">About</span><input class="ctl rvin rvgrow" id="rvAbout" placeholder="e.g. Tower 1 GA plans for comment"></div>
+          <div class="qstep rvrow rvfull"><span class="lbl">Full path</span><input class="ctl mono rvgrow" id="rvFull" placeholder="e.g. P:\5013\Incoming\2026-12-14 GA plans" title="The folder's full path, so the toolbox shows the same marks. Copy it from the Explorer address bar"><span class="lbl">Your name</span><input class="ctl rvin rvme" id="rvMe" placeholder="Shown with each mark"><span class="muted small" id="rvKeyN"></span></div>
         </div>
         <div class="card rvsum" id="rvSum"></div>
         <div class="rvsplit">

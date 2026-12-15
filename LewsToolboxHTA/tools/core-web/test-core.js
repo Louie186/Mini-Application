@@ -341,8 +341,10 @@ ok(await p.getAttribute('#fcTools [aria-selected=true]','data-t')==='quick'&&(aw
 await mk('SUP',[['5013-KEO-XX-ZZ-DRG-INT-00001-T1.pdf','a'],['5013-KEO-XX-ZZ-DRG-INT-00001-P01.pdf','b']]);
 await p.click('#fcTools [data-t=super]');await p.evaluate(()=>window.__dir='SUP');await p.click('#fcPick');await p.waitForTimeout(800);
 ok(await p.inputValue('#revOrd')==='T, P, C'&&/P01/.test(await p.locator('#fcBody tr[data-i] >> nth=0').evaluate(tr=>tr.cells[2].textContent))&&/T1/.test(await p.locator('#fcBody tr[data-i] >> nth=0').evaluate(tr=>tr.cells[3].textContent)),'superseded: P01 is newer than T1 (toolbox order T, P, C)');
-await p.click('#fcTools [data-t=contents]');await p.fill('#needT','pdf dwg');await p.dispatchEvent('#needT','change');await p.waitForTimeout(800);
-ok(/no dwg/.test(await p.textContent('#fcBody')),'contents: each drawing needs pdf and dwg, lacking ones flagged');
+await mk('CNT',[['5013-KEO-XX-ZZ-DRG-INT-00001-T1.pdf','a'],['5013-KEO-XX-ZZ-DRG-INT-00001-T1.dwg','a'],['5013-KEO-XX-ZZ-DRG-INT-00002-T1.pdf','b']]);
+await p.click('#fcTools [data-t=contents]');await p.evaluate(()=>window.__dir='CNT');await p.click('#fcPick');await p.waitForTimeout(600);await p.fill('#needT','pdf dwg');await p.dispatchEvent('#needT','change');await p.waitForTimeout(800);
+{const rs=await p.evaluate(()=>[...document.querySelectorAll('#fcBody tr[data-i]')].map(r=>r.textContent));const r1=rs.find(x=>/00001/.test(x)),r2=rs.find(x=>/00002/.test(x));
+ok(r1&&r2&&!/No (PDF|DWG)/i.test(r1)&&/No DWG/.test(r2)&&!/No PDF/.test(r2),'contents: only the drawing without a DWG is flagged (one has both)',JSON.stringify([r1,r2]));}
 await p.fill('#needT','');await p.dispatchEvent('#needT','change');await p.waitForTimeout(300);
 await p.click('#fcTools [data-t=accepted]');await p.waitForTimeout(200);ok(await p.isVisible('#fcPane')&&/Accepted/.test(await p.textContent('#fcSum')),'accepted rows: still its own tool');
 await p.click('#fcTools [data-t=quick]');
@@ -356,7 +358,7 @@ await p.click('.tab[data-v=task]');await p.waitForTimeout(200);await p.click('#t
 const menuPick=async(sel,label)=>{await p.click(sel,{button:'right'});await p.waitForTimeout(150);await p.locator('#pmenu').getByText(label,{exact:false}).first().click();await p.waitForTimeout(400);};
 // right-click menu has the toolbox entries
 await p.click('#tlBody tr[data-id=r4a] td:nth-child(3)',{button:'right'});await p.waitForTimeout(150);const mt=(await p.textContent('#pmenu')).replace(/\s+/g,' ');
-ok(['Open','Delegate','Planner','Due today','Due tomorrow','Due next Monday','No due date','Start timer','Add time','Found while doing','continues','Copy as email','Duplicate','Delete','Save as template'].every(w=>mt.includes(w)),'right-click task menu has the toolbox entries',mt.slice(0,200));
+ok(['Open','Delegate','Planner','Due today','Due tomorrow','Due next Monday','No due date','Start timer','Add time','New task that came up','continues','Copy as email','Duplicate','Delete','Save as template'].every(w=>mt.includes(w)),'right-click task menu has the toolbox entries',mt.slice(0,200));
 await p.keyboard.press('Escape');await p.waitForTimeout(100);
 // timer: start on alpha (To do -> Doing), start on beta stops alpha
 await menuPick('#tlBody tr[data-id=r4a] td:nth-child(3)','Start timer');let o=await TR();
@@ -379,6 +381,11 @@ await p.click('#coBox [data-co=tr]');await p.fill('#coTr','TR-014');await p.clic
 ok(a.status==='Done'&&a.close&&a.close.how==='tr'&&a.close.tr==='TR-014'&&a.zzT==='keep','Issued + TR no saved on the task (t.close)',JSON.stringify(a.close));
 await blur();await p.keyboard.press('Control+z');await p.waitForTimeout(500);o=await TR();ok(!byT(o,t=>t.id==='r4a').close,'Ctrl+Z takes the close note back');
 await p.evaluate(async()=>{LTcore.S.TR=await LTcore.update('tracker.json',d=>{d.closeAsk='always';});});
+// R16: undo of Done takes the close strip away; toasts have no full stop at the end
+await menuPick('#tlBody tr[data-id=r4b] td:nth-child(3)','Done');await p.waitForTimeout(600);ok(await p.isVisible('#coBox'),'Done on beta shows the close strip');
+await blur();await p.keyboard.press('Control+z');await p.waitForTimeout(600);o=await TR();
+ok(!await p.isVisible('#coBox')&&byT(o,t=>t.id==='r4b').status!=='Done','Ctrl+Z of Done takes the close strip away',byT(o,t=>t.id==='r4b').status);
+{const tt=await p.textContent('#toast');ok(!/[^.]\.$/.test(tt.trim()),'toast has no full stop at the end',tt);}
 // templates: save beta as one, new task from it
 await menuPick('#tlBody tr[data-id=r4b] td:nth-child(3)','Save as template');await p.fill('#tpN','Coordination round');await p.click('#dYes');await p.waitForTimeout(500);o=await TR();
 const tp=(o.templates||[]).find(x=>x.name==='Coordination round');ok(tp&&tp.subs.length===2&&tp.title==='Round4 beta'&&tp.who==='Sam'&&tp.days===3&&!('status' in tp.subs[0]),'Save as template: the toolbox template fields',tp&&JSON.stringify(tp).slice(0,160));
@@ -393,7 +400,7 @@ await menuPick('#tlBody tr[data-id=r4b] td:nth-child(3)','Copy as email');let cl
 ok(clip.startsWith('TL-402 Round4 beta')&&clip.includes('Checklist:')&&clip.includes('[x] TL-402.2 Sections'),'Copy as email: subject, items',clip.slice(0,90).replace(/\r?\n/g,' | '));
 await p.click('#tlWeek');await p.waitForTimeout(200);clip=await p.evaluate(()=>navigator.clipboard.readText());ok(/^Week /.test(clip)&&clip.includes('DONE (')&&clip.includes('Round4 alpha')&&clip.includes('TIME ('),'week summary copies done, open and time',clip.slice(0,80).replace(/\r?\n/g,' | '));
 // found while doing -> new task
-await menuPick('#tlBody tr[data-id=r4b] td:nth-child(3)','Found while doing');await p.fill('#fuT','Fix lobby clash');await p.check('#fuW');await p.click('#dYes');await p.waitForTimeout(600);
+await menuPick('#tlBody tr[data-id=r4b] td:nth-child(3)','New task that came up');await p.fill('#fuT','Fix lobby clash');await p.check('#fuW');await p.click('#dYes');await p.waitForTimeout(600);
 o=await TR();const fu=byT(o,t=>t.title==='Fix lobby clash');ok(fu&&fu.from==='r4b'&&(byT(o,t=>t.id==='r4b').after||[]).includes(fu.id),'found while doing: new task linked, beta waits for it');
 if(await p.isVisible('#edScrim.on'))await p.click('#edCancel');await p.waitForTimeout(200);
 await blur();await p.keyboard.press('Control+z');await p.waitForTimeout(500);o=await TR();ok(!byT(o,t=>t.title==='Fix lobby clash')&&!(byT(o,t=>t.id==='r4b').after||[]).length,'Ctrl+Z takes the new task and the wait away');
@@ -411,6 +418,12 @@ await dragTo('r4b',tgt,false);o=await TR();ok(byT(o,t=>t.id==='r4b').due===tgt,'
 await blur();await p.keyboard.press('Control+z');await p.waitForTimeout(500);o=await TR();ok(byT(o,t=>t.id==='r4b').due===T3,'Ctrl+Z puts it back');
 const nT=o.tasks.length;await dragTo('r4b',tgt,true);o=await TR();const cp=o.tasks.length===nT+1&&o.tasks[o.tasks.length-1];ok(cp&&cp.due===tgt&&cp.title==='Round4 beta'&&byT(o,t=>t.id==='r4b').due===T3,'Ctrl + drag makes a copy on that day',cp&&cp.code);
 await blur();await p.keyboard.press('Control+z');await p.waitForTimeout(500);o=await TR();ok(o.tasks.length===nT,'Ctrl+Z takes the copy away');
+// R15: the calendar week follows the working days (Sun-Thu starts on Sunday, Fri and Sat shaded)
+{const pd0=(await TR()).planDays;await p.evaluate(async()=>{LTcore.S.TR=await LTcore.update('tracker.json',d=>{d.planDays=[1,1,1,1,1,0,0];});});
+await p.click('#tkTabs [data-k=list]');await p.click('#tkTabs [data-k=cal]');await p.waitForTimeout(300);
+const cw=await p.evaluate(()=>({h:[...document.querySelectorAll('#cal .calh')].map(x=>x.textContent),we:[...new Set([...document.querySelectorAll('#cal .cday.we')].map(x=>new Date(x.dataset.day+'T12:00').getDay()))].sort()}));
+ok(cw.h[0]==='Sun'&&cw.h[6]==='Sat'&&JSON.stringify(cw.we)==='[5,6]','calendar: Sun-Thu week starts on Sunday, Fri and Sat are the days off',JSON.stringify(cw));
+await p.evaluate(async pd=>{LTcore.S.TR=await LTcore.update('tracker.json',d=>{if(pd)d.planDays=pd;else delete d.planDays;});},pd0);await p.click('#tkTabs [data-k=list]');await p.click('#tkTabs [data-k=cal]');await p.waitForTimeout(200);}
 // checklist: every item, edit in place
 await p.click('#tkTabs [data-k=ck]');await p.waitForTimeout(300);await p.click('#ckS [data-s=all]');await p.waitForTimeout(200);await p.selectOption('#ckT','r4b');await p.waitForTimeout(200);
 const ck0=p.locator('#ckBody tr[data-k]').filter({has:p.locator('input[value="Plan check"]')}).first(),ckK=await ck0.getAttribute('data-k'),ckr=p.locator('#ckBody tr[data-k="'+ckK+'"]');ok(await ck0.count()===1&&(await p.locator('#ckBody tr.sec').count())>=1,'checklist lists the items by task');
@@ -423,14 +436,22 @@ await p.screenshot({path:SHOT+'r4-ck.png'});
 // map: ring + health on every card, same size; milestone
 await p.click('#tkTabs [data-k=map]');await p.waitForTimeout(400);await p.check('#mapAll');await p.waitForTimeout(400);
 const nd=await p.evaluate(()=>{const L=[...document.querySelectorAll('#mapIn .node')];return{n:L.length,r:L.filter(x=>x.querySelector('.ring')).length,h:L.filter(x=>x.querySelector('.hl')).length,sz:[...new Set(L.map(x=>x.offsetWidth+'x'+x.offsetHeight))]};});
-ok(nd.n>0&&nd.r===nd.n&&nd.h===nd.n&&nd.sz.length===1,'map cards: ring and health line on each, all one size',JSON.stringify(nd));
+ok(nd.n>0&&nd.r>0&&nd.r<=nd.n&&nd.h===nd.n&&nd.sz.length===1,'map cards: health line on each, ring where it has items, all one size',JSON.stringify(nd));
 if(await p.locator('#mapIn .node[data-id=r4b]').count()){await p.click('#mapIn .node[data-id=r4b] b');await p.waitForTimeout(200);
-  ok(/days? left|Due today|late/.test(await p.textContent('#mapIn .node[data-id=r4b] .hl'))&&(await p.textContent('#mapIn .node[data-id=r4b] .ring')).includes('1/2'),'beta card: days left and 1/2 ring',await p.textContent('#mapIn .node[data-id=r4b] .hl'));
+  ok(/days? left|Due today|late/.test(await p.textContent('#mapIn .node[data-id=r4b] .hl'))&&(await p.textContent('#mapIn .node[data-id=r4b] .hl')).includes('1/2')&&!(await p.textContent('#mapIn .node[data-id=r4b] .ring')).trim(),'beta card: days left and 1/2 in the health line, ring without text',await p.textContent('#mapIn .node[data-id=r4b] .hl'));
   await p.click('#mapMs');await p.waitForTimeout(150);await p.locator('#pmenu').getByText('New milestone').click();await p.fill('#msN','IFC submission');await p.fill('#msD',T7);await p.click('#dYes');await p.waitForTimeout(600);
   o=await TR();const ms=(o.miles||[])[0];ok(ms&&ms.name==='IFC submission'&&ms.date===T7&&byT(o,t=>t.id==='r4b').ms===ms.id,'New milestone saved as the toolbox data.miles, task.ms',JSON.stringify(o.miles));
   ok(await p.locator('#mapIn .msnode').count()===1&&await p.locator('#mapSvg .lk-ms').count()===1,'milestone node and its dashed line on the map',await p.locator('#mapIn .msnode').count()+' nodes, '+await p.locator('#mapSvg .lk-ms').count()+' lines, errs '+errs.join('|').slice(0,300));
   await p.screenshot({path:SHOT+'r4-map.png'});
   await blur();await p.keyboard.press('Control+z');await p.waitForTimeout(500);o=await TR();ok(!(o.miles||[]).length&&!byT(o,t=>t.id==='r4b').ms,'Ctrl+Z takes the milestone away');
+  // R5: at 1366 the tray and the side panel are overlays, the map gets the width
+  await p.setViewportSize({width:1366,height:657});await p.evaluate(()=>{LTcore.MP.pick='';});await p.click('#tkTabs [data-k=list]');await p.click('#tkTabs [data-k=map]');await p.waitForTimeout(500);
+  {const v=await p.evaluate(()=>({tray:getComputedStyle(document.querySelector('.mapw .mtray')).display,side:getComputedStyle(document.querySelector('.mapw .mside')).display,b:getComputedStyle(document.querySelector('#mapTrayB')).display,w:document.querySelector('#mapIn').parentElement.clientWidth,z:LTcore.MP?LTcore.MP.z:1}));
+  ok(v.tray==='none'&&v.side==='none'&&v.b!=='none'&&v.w>1000&&v.z>=.85,'map at 1366: tray behind a button, no side panel until a pick, map over 1000px wide, zoom 85% or more',JSON.stringify(v));}
+  await p.click('#mapTrayB');await p.waitForTimeout(200);ok(await p.isVisible('.mapw .mtray'),'Not connected button opens the tray');await p.click('#mapTrayB');
+  await p.click('#mapIn .node[data-id=r4b] b');await p.waitForTimeout(200);ok(await p.isVisible('.mapw .mside'),'picking a card opens the side panel over the map');
+  await p.screenshot({path:SHOT+'r5-map1366.png'});
+  await p.setViewportSize({width:1600,height:950});await p.waitForTimeout(300);
 }else ok(false,'beta is on the map');
 }
 // ---------- round 4: QA round-3 fixes: many saves in one session, editor keeps toolbox changes, group undo, waitSince ----------
@@ -457,6 +478,61 @@ ok(JSON.stringify(await p.evaluate(()=>LTcore.weekOrder([1,0,1,0,1,0,0]).o))==="
 await p.click('#tlNew');await p.waitForTimeout(300);
 await p.fill('#edT','Waiting test task');await p.selectOption('#edS','Waiting');await p.click('#edSave');await p.waitForTimeout(500);o=await TR();const wt=byT(o,t=>t.title==='Waiting test task');
 ok(wt&&wt.waitSince===isoD(new Date()),'new task saved as Waiting gets waitSince',wt&&wt.waitSince);
+}
+// ---------- round 5: QA fixes (Superseded follows superseded.json, template / milestone undo keep the toolbox's additions, Review skip list, Replace undo after restart) ----------
+{
+const regRev=await p.evaluate(()=>{const d=Object.values(LTcore.S.P.drawings).find(x=>/DRG-INT-00001$/.test(x.num));return d&&d.rev||'';});
+const other=regRev==='T1'?'T2':'T1';
+await mk('SUP2',[['5013-KEO-XX-ZZ-DRG-INT-00001-'+regRev+'.pdf','a'],['5013-KEO-XX-ZZ-DRG-INT-00001-'+other+'.pdf','b']]);
+await putJ('superseded.json',{order:'T, P, C',keepBy:'midp',zzS:1});
+await p.click('.tab[data-v=check]');await p.waitForTimeout(400);
+// R19: Compare with only the first folder: no error, the table says to pick the second
+await p.click('#fcTools [data-t=compare]');await p.evaluate(()=>{LTcore.CK.dirB=null;window.__dir='SUP2';});await p.click('#fcPick');await p.waitForTimeout(700);
+{const tv=await p.isVisible('#toast.on'),tt=await p.textContent('#toast'),et=await p.textContent('#fcBody');ok(!(tv&&/second folder/i.test(tt))&&/Pick the second folder/.test(et),'compare: first folder alone gives no error, the table asks for the second',tt+' | '+et);}
+ok(await p.isHidden('#fcF [data-f=extra]')&&/Ctrl\+C copies/.test(await p.textContent('#fcHint'))&&!/choose a fix/.test(await p.textContent('#fcHint')),'compare: no "Not on the list" filter, hint without "choose a fix"');
+await p.click('#fcTools [data-t=super]');await p.evaluate(()=>window.__dir='SUP2');await p.click('#fcPick');await p.waitForTimeout(800);
+{const c=await p.locator('#fcBody tr[data-i] >> nth=0').evaluate(tr=>[tr.cells[2].textContent,tr.cells[3].textContent]).catch(()=>null);
+ok(!!regRev&&c&&c[0].includes(regRev)&&/as the MIDP/.test(c[0])&&c[1].includes(other),'superseded: keepBy "midp" keeps the MIDP revision '+regRev,JSON.stringify(c));}
+await mk('SUP3',[['5013-KEO-XX-ZZ-DRG-INT-00002-T0.pdf','a'],['5013-KEO-XX-ZZ-DRG-INT-00002-T1.pdf','b']]);
+await putJ('superseded.json',{order:'T, P, C',keepBy:'latest',subName:'Old revs',keep:{'p:\\5013\\out\\sup3|5013-keo-xx-zz-drg-int-00002|pdf':'T0'},zzS:2});
+await p.evaluate(()=>window.__dir='SUP3');await p.click('#fcPick');await p.waitForTimeout(800);
+{const c=await p.locator('#fcBody tr[data-i] >> nth=0').evaluate(tr=>[tr.cells[2].textContent,tr.cells[3].textContent]).catch(()=>null);
+ok(c&&c[0].includes('T0')&&/your choice/.test(c[0])&&c[1].includes('T1'),'superseded: your ★ Keep choice (superseded.json keep) stays',JSON.stringify(c));}
+await p.click('#fcAct [data-a=super]');await p.waitForTimeout(300);await p.click('#dYes');await p.waitForTimeout(800);
+{const names=await p.evaluate(async()=>{const d=await(await navigator.storage.getDirectory()).getDirectoryHandle('SUP3');const o=[];for await(const [n,h] of d.entries())o.push(n+(h.kind==='directory'?'/':''));try{const s=await d.getDirectoryHandle('Old revs');for await(const [n] of s.entries())o.push('Old revs/'+n);}catch{}return o.sort();});
+ok(names.includes('5013-KEO-XX-ZZ-DRG-INT-00002-T0.pdf')&&names.includes('Old revs/5013-KEO-XX-ZZ-DRG-INT-00002-T1.pdf'),'superseded: T1 goes to the toolbox folder name (subName "Old revs"), T0 stays',names.join(' | '));}
+{const o=(await rd('superseded.json')).o;ok(o.zzS===2&&o.keep&&o.subName==='Old revs','superseded.json keeps its fields');}
+await p.click('#fcUndo');await p.waitForTimeout(200);if(await p.isVisible('#scrim.on'))await p.click('#dYes');await p.waitForTimeout(600);
+await putJ('superseded.json',{order:'T, P, C'});
+// Review lists what the toolbox lists: Old / Archive folders and .bak files too; only Superseded, _Replaced and skipfolders.json names are left out
+await mk('RV2',[['5013-KEO-XX-ZZ-DRG-INT-00001-T0.pdf','a'],['Old/5013-KEO-XX-ZZ-DRG-INT-00003-T0.pdf','b'],['x.bak','c'],['Superseded/5013-KEO-XX-ZZ-DRG-INT-00001-P01.pdf','d'],['Skipme/5013-KEO-XX-ZZ-DRG-INT-00004-T0.pdf','e']]);
+await putJ('skipfolders.json',{list:['Skipme']});
+await p.click('#fcTools [data-t=review]');await p.evaluate(()=>window.__dir='RV2');await p.click('#rvPick');await p.waitForTimeout(800);
+{const L=await p.evaluate(()=>LTcore.RV.lines.map(l=>l.key).sort());ok(L.length===3&&L.some(k=>/^old\\/.test(k))&&L.includes('x')&&!L.some(k=>/00004|p01/.test(k)),'review: same lines as the toolbox (Old folder and .bak in, Superseded and skipfolders.json out)',JSON.stringify(L));}
+await putJ('skipfolders.json',{list:[]});
+// Replace: wording, and undo after a restart
+await mk('SWP2',[['N1.nwc','old'],['N1.nwd','clean']]);
+await p.click('#fcTools [data-t=swap]');await p.evaluate(()=>window.__dir='SWP2');await p.click('#fcPick');await p.waitForTimeout(800);
+ok((await p.textContent('#fcN'))==='None picked = every ready row','replace: bar says every ready row',await p.textContent('#fcN'));
+await p.click('#fcAct [data-a=swap]');await p.waitForTimeout(300);await p.click('#dYes');await p.waitForTimeout(900);
+ok(/N1/.test(JSON.stringify((await rd('swap.json')).o.coreLast||{})),'replace: the run is written in swap.json (coreLast)');
+await p.reload();await p.waitForTimeout(600);if(await p.isVisible('#cGo'))await p.click('#cGo');await p.waitForTimeout(900);
+await p.click('.tab[data-v=check]');await p.click('#fcTools [data-t=swap]');await p.waitForTimeout(300);
+ok(!(await p.isDisabled('#fcUndo')),'replace: Undo last run is still there after a restart');
+await p.click('#fcUndo');await p.waitForTimeout(300);if(await p.isVisible('#scrim.on'))await p.click('#dYes');await p.waitForTimeout(900);
+{const t=await p.evaluate(async()=>{const d=await(await navigator.storage.getDirectory()).getDirectoryHandle('SWP2');return{nwc:await(await(await d.getFileHandle('N1.nwc')).getFile()).text(),nwd:await(await(await d.getFileHandle('N1.nwd')).getFile()).text()};}).catch(e=>String(e));
+ok(t&&t.nwc==='old'&&t.nwd==='clean','replace: undo after the restart puts both files back',JSON.stringify(t));}
+await p.click('.tab[data-v=task]');await p.waitForTimeout(200);
+// template and milestone undo keep what the toolbox added meanwhile
+await p.evaluate(async()=>{LTcore.S.TR=await LTcore.update('tracker.json',d=>{d.templates=[{name:'QA tpl',title:'a',subs:[]},{name:'Made in HTA',title:'b',subs:[]}];d.miles=[{id:'mA',name:'MA',date:''},{id:'mH',name:'MH',date:''}];});LTcore.index();});
+await p.click('#tkTabs [data-k=list]');await p.click('#tlTpl');await p.waitForTimeout(150);await p.locator('#pmenu').getByText('Delete QA tpl').click();await p.click('#dYes');await p.waitForTimeout(500);
+await p.evaluate(async()=>{LTcore.S.TR=await LTcore.update('tracker.json',d=>{d.templates.push({name:'Added by HTA after',title:'c',subs:[]});});});
+await blur();await p.keyboard.press('Control+z');await p.waitForTimeout(500);
+{const o=await TR();ok(JSON.stringify((o.templates||[]).map(x=>x.name).sort())===JSON.stringify(['Added by HTA after','Made in HTA','QA tpl']),'undo delete template: back, and the toolbox one added meanwhile is kept',JSON.stringify((o.templates||[]).map(x=>x.name)));}
+await p.evaluate(()=>{LTcore.msEdit('mA');});await p.waitForTimeout(300);await p.check('#msX');await p.click('#dYes');await p.waitForTimeout(500);
+await p.evaluate(async()=>{LTcore.S.TR=await LTcore.update('tracker.json',d=>{d.miles.push({id:'mH2',name:'MH2',date:''});});});
+await blur();await p.keyboard.press('Control+z');await p.waitForTimeout(500);
+{const o=await TR();ok(JSON.stringify((o.miles||[]).map(x=>x.id).sort())===JSON.stringify(['mA','mH','mH2']),'undo delete milestone: back, and the toolbox one added meanwhile is kept',JSON.stringify((o.miles||[]).map(x=>x.id)));}
 }
 const themes=await p.evaluate(()=>LTcore.THEMES);await p.click('#themeBtn');await p.waitForTimeout(150);console.log('themes',themes.join(' '),'menu',(await p.textContent('#pmenu')).replace(/\s+/g,' '));await p.keyboard.press('Escape');
 await p.evaluate(()=>LTcore.setTheme('carbon'));console.log('saved carbon falls back to',await p.evaluate(()=>document.documentElement.dataset.theme));

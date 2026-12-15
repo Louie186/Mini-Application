@@ -14,7 +14,7 @@ const D8 = s => new Date(s + "T00:00");
 const niceD = s => s ? D8(s.slice(0, 10)).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" }) : "";
 const niceDs = d => d.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
 
-function toast(t, ms = 3600) { const e = $("#toast"); e.textContent = t; e.classList.add("on"); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove("on"), ms); }
+function toast(t, ms = 3600) { const e = $("#toast"); e.textContent = String(t).replace(/([^.])\.$/, "$1"); e.classList.add("on"); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove("on"), ms); }
 
 /* ---------- remembered folders (browser storage) ---------- */
 function idb() { return new Promise((res, rej) => { const q = indexedDB.open("lt-core2", 1); q.onupgradeneeded = () => q.result.createObjectStore("kv"); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); }); }

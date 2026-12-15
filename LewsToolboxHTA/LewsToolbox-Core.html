@@ -708,7 +708,7 @@ input.ctl.rvin { width: 160px; height: 28px; font-size: 12px; }
 .tktimer[hidden] { display: none; }
 .tktimer .tt { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text2); }
 .tktimer .num { font-variant-numeric: tabular-nums; font-weight: 600; min-width: 56px; text-align: right; }
-.cobox { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 8px 12px; margin: 0 0 12px; border-left: 3px solid var(--ok); }
+.cobox { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 8px 12px; margin: 0 0 12px; border: 1px solid var(--line2); }
 .cobox[hidden] { display: none; }
 .cobox .coh { margin-right: 4px; }
 .cobox .x { border: 0; background: none; color: var(--muted); font-size: 18px; width: 28px; height: 28px; border-radius: var(--r); cursor: pointer; }
@@ -816,6 +816,56 @@ input.ctl.rvin { width: 160px; height: 28px; font-size: 12px; }
 #coAsk { height: 28px; width: auto; }
 #ckTab th:nth-child(2) { width: 100px; }
 @media (max-width: 1500px) { #rvTab th:nth-child(1) { width: 27%; } #rvTab th:nth-child(6) { width: 116px; } #rvTab th:nth-child(3) { width: 96px; } .rvside .seg button { padding: 0 5px; } }
+
+/* ---------- Round 5: design fixes ---------- */
+/* R1 map side panel rows keep their height */
+.mside > * { flex-shrink: 0; }
+.mlk { min-height: 0; }
+/* R5 Task map at 1366: tray and side panel are overlays, the map gets the width */
+.trayb { display: none; }
+@media (max-width: 1500px) {
+  .trayb { display: inline-flex; gap: 6px; align-items: center; }
+  .mapw { grid-template-columns: minmax(0, 1fr); position: relative; }
+  .mapw .mtray { position: absolute; left: 12px; top: 12px; bottom: 12px; width: 240px; z-index: 6; display: none; box-shadow: var(--shadow); }
+  .mapw.tray-on .mtray { display: flex; }
+  .mapw .mside { position: absolute; right: 12px; top: 12px; bottom: 12px; width: 280px; z-index: 6; box-shadow: var(--shadow); }
+  .mapw:not(.picked) .mside { display: none; }
+}
+/* R6 ring without text; the count is in the health line */
+.node .ring { top: 10px; right: 10px; }
+.node b { padding-right: 24px; }
+.node .hl .mono { font-size: 12px; }
+
+/* R17 empty date boxes */
+input.nod:not(:focus)::-webkit-datetime-edit { color: transparent; }
+#edItems th:nth-child(5) { width: 136px; }
+/* R13 */
+#tlTab th:nth-child(5) { width: 136px; }
+/* the Task column keeps at least 160px: the list scrolls sideways before it squeezes the title away */
+.tlm #tlTab { min-width: 960px; } .tlm.one #tlTab { min-width: 848px; }
+@media (max-width: 1500px) { .tlm #tlTab { min-width: 840px; } .tlm.one #tlTab { min-width: 0; } #tlTab th:nth-child(9) { width: 136px; } }
+/* R8 Contents numbers on one line */
+#fcTab td:first-child .mono { white-space: nowrap; }
+#needT { width: 96px; }
+/* R3 planner fields */
+#plHpd, #plBase { width: 96px; }
+@media (max-width: 1500px) {
+  /* R7 Review at 1366 */
+  #rvTab tr > :nth-child(5), #rvTab tr > :nth-child(7) { display: none; }
+  #rvTab th:nth-child(1) { width: 256px; }
+  .rvside .ch { flex-wrap: wrap; row-gap: 8px; }
+  .rvside .ch .seg { order: 2; }
+  /* R14 Delegate */
+  #dgTab th:nth-child(6) { width: 88px; } #dgTab th:nth-child(7) { width: 92px; } #dgTab th:nth-child(8) { width: 108px; } #dgTab th:nth-child(9) { width: 72px; }
+  #dgTab select { padding-right: 20px; }
+}
+/* R2 Review top bar: three rows, Report stays top right */
+.rvpane .qbar.rvq { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; row-gap: 8px; column-gap: 16px; }
+.rvq .rvrep { justify-self: end; }
+.rvq .rvrow { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px 12px; min-width: 0; }
+.rvq input.ctl.rvin { width: 200px; }
+.rvq input.ctl.rvme { width: 160px; }
+.rvq .rvrow input.ctl.rvgrow { flex: 1 1 auto; width: auto; min-width: 160px; }
 </style>
 </head>
 <body>
@@ -935,7 +985,7 @@ input.ctl.rvin { width: 160px; height: 28px; font-size: 12px; }
 
     <div class="tk" id="tk-map" hidden>
       <div class="row mapbar"><span class="chip"><i class="ln"></i>Finish first</span><span class="chip"><i class="ln ln-from"></i>Came up while doing</span><span class="chip"><i class="ln ln-cont"></i>Continues</span><span class="sp"></span>
-        <label class="muted small"><input type="checkbox" id="mapAll"> Show every open task</label><button class="btn sm" id="mapAdd">New task that came up</button><button class="btn sm" id="mapMs">Milestones</button><button class="btn sm" id="mapTidy" title="Place every task again, in rows by its links">Tidy up</button>
+        <button class="btn sm trayb" id="mapTrayB" aria-pressed="false" title="Tasks not on the map yet: drag one onto the map">Not connected <span class="num" id="mapTrayBN"></span></button><label class="muted small"><input type="checkbox" id="mapAll"> Show every open task</label><button class="btn sm" id="mapAdd">New task that came up</button><button class="btn sm" id="mapMs">Milestones</button><button class="btn sm" id="mapTidy" title="Place every task again, in rows by its links">Tidy up</button>
         <div class="seg zoom" id="mapZoom"><button data-z="-" title="Zoom out (Ctrl + wheel)">−</button><button data-z="1" id="mapZv" title="Back to 100%">100%</button><button data-z="+" title="Zoom in (Ctrl + wheel)">+</button><button data-z="fit" title="Fit every task in the window">Fit</button></div></div>
       <div class="mapw">
         <aside class="card mtray"><div class="ch"><b>Not connected yet</b><span class="sp"></span><span class="muted small" id="mapTrayN"></span></div><ul id="mapTray"></ul><p class="note">Drag a task onto the map</p></aside>
@@ -1011,7 +1061,7 @@ input.ctl.rvin { width: 160px; height: 28px; font-size: 12px; }
             <span id="fcNeedW" hidden><span class="lbl">Each drawing needs</span> <input class="ctl ext" id="needT" placeholder="pdf dwg" title="File types every drawing should have, e.g. pdf dwg"></span>
             <span id="fcSortW" hidden><span class="lbl">Sort into</span> <select id="fcSortBy"><option value="type">File type (PDF, DWG…)</option><option value="tower">Tower</option><option value="cat">MIDP section</option><option value="none">One folder</option></select></span>
             <span class="sp"></span><button class="btn sm pri" id="fcRun">Check</button></div>
-          <div class="filt" id="fcFilt"><div class="seg" id="fcF"><button data-f="all" aria-pressed="true">All</button><button data-f="fix" aria-pressed="false">To fix</button><button data-f="ok" aria-pressed="false">Fine</button><button data-f="extra" aria-pressed="false">Not on the list</button></div><span class="sp"></span><span class="muted small">Drag over cells or pick rows, then choose a fix. Ctrl+C copies</span></div>
+          <div class="filt" id="fcFilt"><div class="seg" id="fcF"><button data-f="all" aria-pressed="true">All</button><button data-f="fix" aria-pressed="false">To fix</button><button data-f="ok" aria-pressed="false">Fine</button><button data-f="extra" aria-pressed="false">Not on the list</button></div><span class="sp"></span><span class="muted small" id="fcHint">Drag over cells or pick rows, then choose a fix. Ctrl+C copies</span></div>
           <div class="tbl" style="margin-top:12px"><table id="fcTab"><thead id="fcHead"></thead><tbody id="fcBody"></tbody></table></div>
           <div class="actbar" id="fcAct"><span class="cnt" id="fcN">0 picked</span><span class="sp"></span>
             <button class="btn sm" data-a="rename">Rename</button><button class="btn sm pri" data-a="swap">Replace</button><button class="btn sm" data-a="openq">Open in Quick check</button><button class="btn sm" data-a="super">Old revisions to _Superseded</button><button class="btn sm" data-a="copy">Copy to…</button><button class="btn sm" data-a="move">Move to…</button><button class="btn sm ghost" data-a="accept">Accept</button><button class="btn sm ghost" id="fcUndo" disabled>Undo last run</button></div>
@@ -1019,12 +1069,11 @@ input.ctl.rvin { width: 160px; height: 28px; font-size: 12px; }
         <p class="note" id="fcNote">Checking only reads. A fix shows a check list first, then Run. Nothing is overwritten: a file that is already there is skipped. Undo puts the last run back</p>
       </div>
       <div class="rvpane" id="rvPane" hidden>
-        <div class="card qbar">
+        <div class="card qbar rvq">
           <div class="qstep"><span class="lbl">Folder</span><span class="p mono rvp" id="rvPath">None picked</span><button class="btn sm" id="rvPick">Pick folder</button><button class="btn sm ghost" id="rvRecent">Recent</button><button class="btn sm ghost" id="rvRead">Read again</button></div>
-          <div class="qstep"><label class="small"><input type="checkbox" id="rvSubs" checked> Subfolders</label><label class="small" title="A PDF and a DWG with the same name are one line"><input type="checkbox" id="rvByDwg" checked> One line per drawing</label></div>
-          <div class="qstep"><span class="lbl">From</span><input class="ctl rvin" id="rvFrom" placeholder="Who sent it"><span class="lbl">About</span><input class="ctl rvin" id="rvAbout" placeholder="e.g. Tower 1 GA plans for comment"></div>
-          <span class="sp"></span><button class="btn sm" id="rvRep">Report</button>
-          <div class="qstep rvfull"><span class="lbl">Full path</span><input class="ctl mono" id="rvFull" placeholder="e.g. P:\5013\Incoming\2026-12-14 GA plans" title="The folder's full path, so the toolbox shows the same marks. Copy it from the Explorer address bar"><span class="lbl">Your name</span><input class="ctl rvin" id="rvMe" placeholder="Shown with each mark"><span class="muted small" id="rvKeyN"></span></div>
+          <button class="btn sm rvrep" id="rvRep">Report</button>
+          <div class="qstep rvrow"><label class="small"><input type="checkbox" id="rvSubs" checked> Subfolders</label><label class="small" title="A PDF and a DWG with the same name are one line"><input type="checkbox" id="rvByDwg" checked> One line per drawing</label><span class="lbl">From</span><input class="ctl rvin" id="rvFrom" placeholder="Who sent it"><span class="lbl">About</span><input class="ctl rvin rvgrow" id="rvAbout" placeholder="e.g. Tower 1 GA plans for comment"></div>
+          <div class="qstep rvrow rvfull"><span class="lbl">Full path</span><input class="ctl mono rvgrow" id="rvFull" placeholder="e.g. P:\5013\Incoming\2026-12-14 GA plans" title="The folder's full path, so the toolbox shows the same marks. Copy it from the Explorer address bar"><span class="lbl">Your name</span><input class="ctl rvin rvme" id="rvMe" placeholder="Shown with each mark"><span class="muted small" id="rvKeyN"></span></div>
         </div>
         <div class="card rvsum" id="rvSum"></div>
         <div class="rvsplit">
@@ -1144,7 +1193,7 @@ const D8 = s => new Date(s + "T00:00");
 const niceD = s => s ? D8(s.slice(0, 10)).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" }) : "";
 const niceDs = d => d.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
 
-function toast(t, ms = 3600) { const e = $("#toast"); e.textContent = t; e.classList.add("on"); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove("on"), ms); }
+function toast(t, ms = 3600) { const e = $("#toast"); e.textContent = String(t).replace(/([^.])\.$/, "$1"); e.classList.add("on"); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove("on"), ms); }
 
 /* ---------- remembered folders (browser storage) ---------- */
 function idb() { return new Promise((res, rej) => { const q = indexedDB.open("lt-core2", 1); q.onupgradeneeded = () => q.result.createObjectStore("kv"); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); }); }
@@ -1497,10 +1546,13 @@ async function showMidp(R, file) {
   if (R.dup.length) h += '<p class="warn small">' + R.dup.length + " number(s) are in the MIDP twice; the first is used: " + esc(R.dup.slice(0, 5).join(", ")) + "</p>";
   h += '<p class="muted small">Saved in the toolbox\'s Drawing Register, so both see it. New drawings need a Tower / Typology there, as usual. Undo puts the register back.</p>';
   if (!(await dialog("Load new MIDP", h, "update the register"))) return;
-  let before = null;
+  let before = null, chK = [], chD = [];
   try {
-    S.P = await update(regPath(S.pid), p => { before = structuredClone(p); delete before._core; for (const k of ["drawings", "history", "changes", "models"]) p[k] = p[k] || (k === "drawings" || k === "changes" ? {} : []); midpApply(p, R.list, file); }, blankProject(S.P.name));
-    undoable("MIDP " + file, async () => { S.P = await update(regPath(S.pid), p => { for (const k in p) delete p[k]; Object.assign(p, before); }); });
+    S.P = await update(regPath(S.pid), p => { before = structuredClone(p); delete before._core; for (const k of ["drawings", "history", "changes", "models"]) p[k] = p[k] || (k === "drawings" || k === "changes" ? {} : []); midpApply(p, R.list, file);
+      // remember only what the load changed, so Undo leaves alone what the toolbox changes meanwhile (a tower, a My set)
+      const J = x => JSON.stringify(x); chK = [...new Set(Object.keys(p).concat(Object.keys(before)))].filter(k => k !== "drawings" && k !== "_core" && J(p[k]) !== J(before[k]));
+      const bd = before.drawings || {}; chD = [...new Set(Object.keys(p.drawings).concat(Object.keys(bd)))].filter(k => J(p.drawings[k]) !== J(bd[k])); }, blankProject(S.P.name));
+    undoable("MIDP " + file, async () => { S.P = await update(regPath(S.pid), p => { for (const k of chK) { if (k in before) p[k] = before[k]; else delete p[k]; } p.drawings = p.drawings || {}; const bd = before.drawings || {}; for (const k of chD) { if (k in bd) p.drawings[k] = bd[k]; else delete p.drawings[k]; } }); index(); });
     index(); diary("register", "MIDP loaded: " + file + " (" + R.list.length + " drawings, " + d.nw.length + " new, " + d.gone.length + " removed, " + d.chg.length + " title changes, " + mv + " moved rows)");
     toast("Register updated. Ctrl+Z puts it back."); refreshAll();
   } catch (e) { toast(e.message); }
@@ -1989,7 +2041,7 @@ const subInfo = s => { const k = subKey(s), d = k && S.P && S.P.drawings[k]; ret
 function edItems() {
   const t = ED.t, L = t.subs, nd = L.filter(s => s.status === "Done" && !s.listGone).length, live = L.filter(s => !s.listGone).length;
   $("#edIN").textContent = "Items " + (live ? nd + "/" + live : "");
-  $("#edIBody").innerHTML = L.map((s, r) => '<tr data-r="' + r + '"' + (s.listGone ? ' class="old" title="Left its My set"' : "") + '><td class="mono">' + esc(s.code || "new") + '</td><td title="' + esc(s.title || "") + '"><input class="cin" data-f="title" value="' + esc(s.title || "") + '"></td><td class="muted small">' + esc(subInfo(s)) + '</td><td><input class="cin" data-f="who" list="edPeople" value="' + esc(s.who || "") + '"></td><td><input class="cin" type="date" data-f="due" value="' + esc(s.due || "") + '"></td><td><select class="cin" data-f="status">' + ["To do", "Doing", "Done"].map(v => "<option" + ((s.status || "To do") === v ? " selected" : "") + ">" + v + "</option>").join("") + '</select></td><td><button class="x" data-rm="' + r + '" title="Remove this item">&#10005;</button></td></tr>').join("") ||
+  $("#edIBody").innerHTML = L.map((s, r) => '<tr data-r="' + r + '"' + (s.listGone ? ' class="old" title="Left its My set"' : "") + '><td class="mono">' + esc(s.code || "new") + '</td><td title="' + esc(s.title || "") + '"><input class="cin" data-f="title" value="' + esc(s.title || "") + '"></td><td class="muted small">' + esc(subInfo(s)) + '</td><td><input class="cin" data-f="who" list="edPeople" value="' + esc(s.who || "") + '"></td><td><input class="cin' + (s.due ? "" : " nod") + '" type="date" data-f="due" value="' + esc(s.due || "") + '"></td><td><select class="cin" data-f="status">' + ["To do", "Doing", "Done"].map(v => "<option" + ((s.status || "To do") === v ? " selected" : "") + ">" + v + "</option>").join("") + '</select></td><td><button class="x" data-rm="' + r + '" title="Remove this item">&#10005;</button></td></tr>').join("") ||
     '<tr><td colspan="7" class="empty small">No items. Add one, or add drawings from My list, a My set or the MIDP.</td></tr>';
 }
 /* read the form into the working copy */
@@ -2122,15 +2174,17 @@ function renderPlan() {
   $("#plTask").innerHTML = L.map(x => '<option value="' + esc(x.id) + '"' + (x.id === t.id ? " selected" : "") + ">" + esc(x.code + "  " + x.title) + "</option>").join("");
   $("#plStart").value = start; $("#plHpd").value = hpd; $("#plBase").value = W.base; $("#plDue").value = t.due || ""; plWdUI(t);
   const used = [...new Set(subs.map(typoOf))];
-  $("#wts").innerHTML = used.map(k => '<label class="wt"><span>' + k + '</span><input type="number" step="0.25" min="0.25" data-w="' + k + '" value="' + weightOf(W, k) + '"><span class="muted">&times;</span></label>').join("");
+  $("#wts").innerHTML = used.map(k => '<label class="wt"><span>' + esc(k === "(no typology)" ? "No typology" : k) + '</span><input type="number" step="0.25" min="0.25" data-w="' + esc(k) + '" value="' + weightOf(W, k) + '"><span class="muted">&times;</span></label>').join("");
   const open = subs.map((s, i) => ({ s, i })).filter(o => !o.s.listGone && o.s.status !== "Done");
   const noDay = open.filter(o => !o.s.plan);
   $("#plNo").textContent = noDay.length + " not on a day, " + (subs.length - open.length) + " done";
   $("#plList").innerHTML = noDay.map(o => '<li class="pit' + (PL.pick[o.i] ? " pick" : "") + '" draggable="true" data-i="' + o.i + '"><span class="mono" title="' + esc(o.s.dwg || "") + '">' + esc(shortNo(o.s.dwg || o.s.code)) + "</span><span>" + esc((o.s.title || "").replace(/^\S+\s+–\s+/, "")) + '</span>' + (typoOf(o.s) === "(no typology)" ? "<span></span>" : '<span class="chip">' + typoOf(o.s) + "</span>") + "<b>" + fmtH(hoursOf(t, o.s)) + "</b></li>").join("") || '<li class="muted small" style="padding:10px">Every open item has a day.</li>';
   // finish date: the last planned day, or an estimate from the hours left (working days only)
   const total = open.reduce((a, o) => a + hoursOf(t, o.s), 0), need = Math.max(1, Math.ceil(total / hpd - 1e-9));
-  const lastOpen = open.reduce((m, o) => o.s.plan && o.s.plan > m ? o.s.plan : m, ""), noH = noDay.reduce((a, o) => a + hoursOf(t, o.s), 0), needN = Math.max(1, Math.ceil(noH / hpd - 1e-9)),
-    shareOut = noDay.length ? workDays(t, lastOpen && lastOpen >= start ? addD(lastOpen, 1) : start, needN)[needN - 1] : "";
+  const lastOpen = open.reduce((m, o) => o.s.plan && o.s.plan > m ? o.s.plan : m, ""), noH = noDay.reduce((a, o) => a + hoursOf(t, o.s), 0),
+    // R12: the free hours on the last planned day are used first, then the working days after it
+    lastFree = lastOpen && lastOpen >= start ? Math.max(0, hpd - open.filter(o => o.s.plan === lastOpen).reduce((a, o) => a + hoursOf(t, o.s), 0)) : 0, rest = noH - lastFree, needN = Math.max(1, Math.ceil(rest / hpd - 1e-9)),
+    shareOut = !noDay.length ? "" : lastOpen && lastOpen >= start && rest <= 1e-9 ? lastOpen : workDays(t, lastOpen && lastOpen >= start ? addD(lastOpen, 1) : start, needN)[needN - 1];
   const end = !open.length ? start : [lastOpen, shareOut].reduce((m, x) => x > m ? x : m, "") || workDays(t, start, need)[need - 1];
   // the week grid: a row per week, a column per working day, every card the same size
   const { k, o } = weekOrder(on), due = t.due || "", d0 = D8(start); d0.setDate(d0.getDate() - (d0.getDay() - k + 7) % 7); const first = iso(d0);
@@ -2145,13 +2199,13 @@ function renderPlan() {
         its.map(x => '<div class="pc' + (PL.pick[x.i] ? " pick" : "") + (x.s.status === "Done" ? " is-done" : "") + '" draggable="' + (x.s.status !== "Done") + '" data-i="' + x.i + '" title="' + esc(x.s.title || "") + '"><span class="mono">' + esc(shortNo(x.s.dwg || x.s.code)) + '</span>' + (typoOf(x.s) === "(no typology)" ? "" : '<span class="ty">' + typoOf(x.s) + "</span>") + "<b>" + (x.s.status === "Done" ? "&#10003;" : fmtH(hoursOf(t, x.s))) + "</b></div>").join("") + "</div></div>"; }); }
   $("#plDays").innerHTML = '<div class="pweek" style="--n:' + o.length + '">' + h + "</div>";
   if (!open.length) { $("#plFinish").innerHTML = '<b class="ok">All items done</b>'; return; }
-  const late = due && end > due, wd = due ? workDays(t, start, 400).filter(x => x <= due).length : 0, gap = due ? Math.round((D8(due) - D8(end)) / 864e5) : 0;
-  $("#plFinish").innerHTML = '<span class="muted small">' + (noDay.length ? "Estimate" : "Planned") + " · " + fmtH(total) + ' left</span><b class="' + (late ? "bad" : "ok") + '">Finishes ' + niceDs(D8(end)) + '</b><span class="small ' + (late ? "bad" : "muted") + '">' + (!due ? "no due date" : late ? -gap + " day" + (gap < -1 ? "s" : "") + " after the due date" + (wd ? ", needs " + fmtH(total / wd) + " a day" : "") : gap ? gap + " day" + (gap > 1 ? "s" : "") + " before the due date" : "on the due date") + "</span>";
+  const late = due && end > due, gap = due ? Math.round((D8(due) - D8(end)) / 864e5) : 0;
+  $("#plFinish").innerHTML = '<span class="muted small">' + (noDay.length ? "Estimate" : "Planned") + " · " + fmtH(total) + ' left</span><b class="' + (late ? "bad" : "ok") + '">Finishes ' + niceDs(D8(end)) + '</b><span class="small ' + (late ? "bad" : "muted") + '">' + (!due ? "no due date" : late ? -gap + " day" + (gap < -1 ? "s" : "") + " after the due date" : gap ? gap + " day" + (gap > 1 ? "s" : "") + " before the due date" : "on the due date") + "</span>";
 }
 /* the working-day picker shows this task's days */
 function plWdUI(t) { const on = t ? daysOn(t) : defDays(), s = daysStr(on), own = !!(t && normDays(t.plan && t.plan.days));
   $$("#plPre button").forEach(b => b.setAttribute("aria-pressed", b.dataset.p === s)); $$("#plWd button").forEach(b => b.setAttribute("aria-pressed", !!on[+b.dataset.d]));
-  $("#plDefN").textContent = !t ? "" : own ? (s === daysStr(defDays()) ? "same as my default" : "this task only") : "my default"; }
+  $("#plDefN").textContent = !t ? "" : own ? (s === daysStr(defDays()) ? "same as my default" : "Own days for this task") : "my default"; }
 /* every planner change: one save of the task, with undo */
 async function planSave(label, fn) {
   const t0 = byId(PL.id); if (!t0) return;
@@ -2210,11 +2264,11 @@ function renderMap() {
   $("#mapEmpty").hidden = L.length > 0;
   L.forEach(t => { const n = count(t), hl = health(t), el = document.createElement("div"), late = isLate(t);
     el.className = "node st-" + ({ "To do": "todo", Doing: "doing", Waiting: "doing", Done: "done" }[t.status] || "todo") + (MP.pick === t.id ? " pick" : "") + (late ? " late" : ""); el.dataset.id = t.id; el.style.left = NP[t.id].x + "px"; el.style.top = NP[t.id].y + "px";
-    el.innerHTML = '<span class="port in" data-l="receive" title="Receive: drop a link here"></span><span class="port out" data-l="send" title="Send: drag from here onto another task"></span><span class="mono muted">' + esc(t.code) + '</span><b title="' + esc(t.title) + '">' + esc(t.title) + '</b><div class="meta"><span>' + esc(t.who || t.waitingOn || "me") + "</span><span>" + esc(statusText(t)) + '</span></div><div class="hl h-' + hl.c + '">' + (hl.label ? '<span class="hk">' + hl.label + "</span> · " : "") + esc(hl.txt) + "</div>" + ring(done(t), n, hl.c === "none" ? "ok" : hl.c);
+    el.innerHTML = '<span class="port in" data-l="receive" title="Receive: drop a link here"></span><span class="port out" data-l="send" title="Send: drag from here onto another task"></span><span class="mono muted">' + esc(t.code) + '</span><b title="' + esc(t.title) + '">' + esc(t.title) + '</b><div class="meta"><span>' + esc(t.who || t.waitingOn || "me") + "</span><span>" + esc(statusText(t)) + '</span></div><div class="hl h-' + hl.c + '">' + (n ? '<span class="mono">' + done(t) + "/" + n + "</span> · " : "") + (hl.label && hl.label !== "Late" ? '<span class="hk">' + hl.label + "</span> · " : "") + esc(hl.txt) + "</div>" + (n ? ring(done(t), n, hl.c === "none" ? "ok" : hl.c) : "");
     inn.appendChild(el); });
   mapSize(); drawLinks(); mapTray(); mapSide();
   if (!MP.zSet && !MP.fitted && L.length) { MP.fitted = true; const m = $("#map"); let x0 = 1e9, y0 = 1e9, x1 = 0, y1 = 0; for (const id in NP) { x0 = Math.min(x0, NP[id].x); y0 = Math.min(y0, NP[id].y); x1 = Math.max(x1, NP[id].x + NW); y1 = Math.max(y1, NP[id].y + NH); } x1 += msW();
-    if (m.clientWidth && x1 + 40 > m.clientWidth) { MP.z = Math.max(.7, Math.min(1, Math.floor(Math.min((m.clientWidth - 40) / (x1 - x0), (m.clientHeight - 40) / (y1 - y0)) * 100) / 100)); mapSize(); drawLinks(); m.scrollLeft = x0 * MP.z - 20; m.scrollTop = y0 * MP.z - 20; } }
+    if (m.clientWidth && x1 + 40 > m.clientWidth) { MP.z = Math.max(.85, Math.min(1, Math.floor(Math.min((m.clientWidth - 40) / (x1 - x0), (m.clientHeight - 40) / (y1 - y0)) * 100) / 100)); mapSize(); drawLinks(); m.scrollLeft = x0 * MP.z - 20; m.scrollTop = y0 * MP.z - 20; } }
 }
 function mapSize() { let w = 600, h = 400; for (const id in NP) { w = Math.max(w, NP[id].x + NW + 240); h = Math.max(h, NP[id].y + NH + 200); } const m = $("#map"); w = Math.max(w, m.clientWidth / MP.z); h = Math.max(h, m.clientHeight / MP.z);
   const inn = $("#mapIn"); inn.style.width = w + "px"; inn.style.height = h + "px"; inn.style.transform = "scale(" + MP.z + ")"; $("#mapSz").style.width = w * MP.z + "px"; $("#mapSz").style.height = h * MP.z + "px"; $("#mapSvg").setAttribute("width", w); $("#mapSvg").setAttribute("height", h); $("#mapZv").textContent = Math.round(MP.z * 100) + "%"; }
@@ -2230,7 +2284,7 @@ function drawLinks() {
 }
 /* where the pointer is on the map, in map units (works when scrolled and zoomed) */
 function mapXY(e) { const r = $("#mapIn").getBoundingClientRect(); return { x: (e.clientX - r.left) / MP.z, y: (e.clientY - r.top) / MP.z }; }
-function mapPickUI() { $$("#mapIn .node").forEach(x => x.classList.toggle("pick", x.dataset.id === MP.pick)); $$("#mapSvg .lk-hit").forEach(p => p.parentNode.classList.toggle("on", !!MP.pick && (p.dataset.a === MP.pick || p.dataset.b === MP.pick))); mapSide(); }
+function mapPickUI() { $(".mapw").classList.toggle("picked", !!MP.pick); $$("#mapIn .node").forEach(x => x.classList.toggle("pick", x.dataset.id === MP.pick)); $$("#mapSvg .lk-hit").forEach(p => p.parentNode.classList.toggle("on", !!MP.pick && (p.dataset.a === MP.pick || p.dataset.b === MP.pick))); mapSide(); }
 function mapShow(id) { const p = NP[id], m = $("#map"); if (!p) return; m.scrollLeft = Math.max(0, p.x * MP.z - m.clientWidth / 2 + NW * MP.z / 2); m.scrollTop = Math.max(0, p.y * MP.z - m.clientHeight / 2 + NH * MP.z / 2); }
 $("#map").addEventListener("pointerdown", e => {
   if (e.button !== 0) return; const n = e.target.closest(".node"), m = $("#map"); const ms = e.target.closest(".msnode"); if (ms) { msEdit(ms.dataset.ms); return; }
@@ -2246,7 +2300,7 @@ $("#map").addEventListener("pointermove", e => { const m = $("#map");
   else { if (!g.moved && Math.abs(p.x - g.dx - NP[g.id].x) + Math.abs(p.y - g.dy - NP[g.id].y) < 3) return; g.moved = true; NP[g.id] = { x: Math.max(0, Math.round(p.x - g.dx)), y: Math.max(0, Math.round(p.y - g.dy)) }; const el = $('#mapIn .node[data-id="' + g.id + '"]'); el.style.left = NP[g.id].x + "px"; el.style.top = NP[g.id].y + "px"; drawLinks(); } });
 const mapNodeAt = e => document.elementsFromPoint(e.clientX, e.clientY).map(x => x.closest && x.closest("#mapIn .node")).find(Boolean);
 function mapEnd() { MP.drag = null; MP.pan = null; $("#map").classList.remove("linking", "panning"); $$("#mapIn .node.hot").forEach(x => x.classList.remove("hot")); const t = $("#mapTmp"); if (t) t.setAttribute("d", ""); }
-$("#map").addEventListener("pointerup", async e => { const g = MP.drag; if (MP.pan) { mapEnd(); return; } if (!g) return; const tgt = mapNodeAt(e); mapEnd();
+$("#map").addEventListener("pointerup", async e => { const g = MP.drag; if (MP.pan) { const still = Math.abs(e.clientX - MP.pan.x) + Math.abs(e.clientY - MP.pan.y) < 4; mapEnd(); if (still && MP.pick) { MP.pick = ""; mapPickUI(); } return; } if (!g) return; const tgt = mapNodeAt(e); mapEnd();
   if (g.link) { if (tgt && tgt.dataset.id !== g.link) linkMenu(g.link, tgt.dataset.id, e.clientX, e.clientY); return; }
   if (!g.moved) { const now = Date.now(); if (MP.last && MP.last.id === g.id && now - MP.last.t < 450) { MP.last = null; openTask(g.id); } else MP.last = { id: g.id, t: now }; return; }
   { const p = NP[g.id], was = (S.TR.nodePos || {})[g.id];
@@ -2287,7 +2341,7 @@ $("#mapSvg").addEventListener("click", e => { const p = e.target.closest(".lk-hi
   popMenu(e.clientX, e.clientY, [{ head: B.code + " " + LK_T[k] + " " + A.code }].concat(["after", "from", "cont"].filter(x => x !== k).map(x => ({ label: "Change to: " + c(B.code) + " " + (x === "after" ? "waits for" : LK_T[x]) + " " + c(A.code), attr: 'data-lk="' + x + '"', fn: () => unlink(a, b, k, x) })), ["-", { label: "Remove the link", attr: 'data-lk="rm"', fn: () => unlink(a, b, k) }, { label: "Cancel", fn: () => { } }])); });
 /* not connected yet: open tasks with no link and no place on the map. Drag one onto the map */
 function mapTray() { const on = new Set(Object.keys(NP)), L = projTasks().filter(t => !isDone(t) && !on.has(t.id));
-  $("#mapTrayN").textContent = L.length || ""; $("#mapTray").innerHTML = L.map(t => '<li data-id="' + esc(t.id) + '" title="' + esc(t.title) + '"><span class="mono muted">' + esc(t.code) + "</span><span>" + esc(t.title) + "</span></li>").join("") || '<li class="muted small empty">Every open task is on the map.</li>'; }
+  $("#mapTrayN").textContent = L.length || ""; $("#mapTrayBN").textContent = L.length || ""; $("#mapTray").innerHTML = L.map(t => '<li data-id="' + esc(t.id) + '" title="' + esc(t.title) + '"><span class="mono muted">' + esc(t.code) + "</span><span>" + esc(t.title) + "</span></li>").join("") || '<li class="muted small empty">Every open task is on the map.</li>'; }
 let TRD = null;
 $("#mapTray").addEventListener("pointerdown", e => { const li = e.target.closest("li[data-id]"); if (!li || e.button !== 0) return; TRD = { id: li.dataset.id, x: e.clientX, y: e.clientY, g: null }; li.setPointerCapture(e.pointerId); e.preventDefault(); });
 $("#mapTray").addEventListener("pointermove", e => { if (!TRD) return; if (!TRD.g) { if (Math.abs(e.clientX - TRD.x) + Math.abs(e.clientY - TRD.y) < 4) return; TRD.g = document.createElement("div"); TRD.g.className = "dghost"; TRD.g.textContent = (byId(TRD.id) || {}).code || ""; document.body.appendChild(TRD.g); }
@@ -2300,7 +2354,7 @@ $("#mapTray").addEventListener("pointerup", async e => { const d = TRD; TRD = nu
     undoable("placed " + (byId(d.id) || {}).code, async () => { S.TR = await update("tracker.json", o => { if (o.nodePos) delete o.nodePos[d.id]; }); index(); });
     MP.pick = d.id; renderMap(); if (tn) linkMenu(tn.dataset.id, d.id, e.clientX, e.clientY); else toast((byId(d.id) || {}).code + " is on the map. Drag from its right dot to link it"); } catch (er) { toast(er.message); } });
 /* the picked task: details and its links, each with Disconnect */
-function mapSide() { const t = MP.pick && byId(MP.pick), box = $("#mapSide");
+function mapSide() { const t = MP.pick && byId(MP.pick), box = $("#mapSide"); $(".mapw").classList.toggle("picked", !!t);
   if (!t) { box.innerHTML = '<div class="empty small">Click a task on the map to see its links here.</div>'; return; }
   const L = []; if (t.from && byId(t.from)) L.push({ a: t.from, b: t.id, k: "from", txt: "Came up while doing " + byId(t.from).code }); if (t.cont && byId(t.cont)) L.push({ a: t.cont, b: t.id, k: "cont", txt: "Continues " + byId(t.cont).code });
   (t.after || []).forEach(a => byId(a) && L.push({ a, b: t.id, k: "after", txt: "Waits for " + byId(a).code + (isDone(byId(a)) ? " (done)" : "") }));
@@ -2338,7 +2392,7 @@ function renderDele() {
   const sel = (f, v, L) => '<select class="cin" data-e="' + f + '">' + L.map(x => "<option" + (x === v ? " selected" : "") + ">" + x + "</option>").join("") + "</select>";
   $("#dgBody").innerHTML = DGL.list.map((t, i) => { const hrs = (t.subs || []).filter(s => s.status !== "Done" && !s.listGone).reduce((a, s) => a + hoursOf(t, s), 0);
     return '<tr data-i="' + i + '" data-id="' + esc(t.id) + '" class="' + (DGL.pick[t.id] ? "pick" : "") + '"><td class="hd" title="Drag to set the order">&#8942;&#8942;</td><td class="tt"><span class="mono muted">' + esc(t.code) + "</span> " + esc(t.title) + (t.from && byId(t.from) ? ' <span class="chip">&#8627; ' + esc(byId(t.from).code) + "</span>" : "") +
-      '</td><td class="r">' + (count(t) || "") + '</td><td class="r">' + (hrs ? fmtH(hrs) : "") + '</td><td><input class="cin" type="date" data-e="due" value="' + esc(t.due || "") + '"></td><td><input class="cin" data-e="who" list="dgPeople" placeholder="me" value="' + esc(t.who || "") + '"></td><td>' + sel("priority", PRIOS.includes(t.priority) ? t.priority : "Normal", PRIOS) + "</td><td>" + sel("status", t.status, STATUSES) +
+      '</td><td class="r">' + (count(t) || "") + '</td><td class="r">' + (hrs ? fmtH(hrs) : "") + '</td><td><input class="cin' + (t.due ? "" : " nod") + '" type="date" data-e="due" value="' + esc(t.due || "") + '"></td><td><input class="cin" data-e="who" list="dgPeople" placeholder="me" value="' + esc(t.who || "") + '"></td><td>' + sel("priority", PRIOS.includes(t.priority) ? t.priority : "Normal", PRIOS) + "</td><td>" + sel("status", t.status, STATUSES) +
       '</td><td class="small">' + (t.delegated ? '<span class="mono">' + esc(t.delegated.code || "") + "</span> " + esc(withWho(t)) + (t.dprog ? ' <span class="muted">' + esc(t.dprog) + "</span>" : "") : withWho(t) ? '<span class="muted">' + esc(withWho(t)) + "</span>" : "") + "</td></tr>"; }).join("") ||
     '<tr><td colspan="9" class="empty">' + (DGL.f === "free" ? "Every open task is with someone." : DGL.f === "with" ? "No open task is with anyone yet." : "No open tasks.") + "</td></tr>";
   dgPickUI(); $("#dgPeople").innerHTML = optList(peopleAll());
@@ -2371,7 +2425,7 @@ $("#dgBody").addEventListener("pointermove", e => { if (!DGD) return; const tr =
 $("#dgBody").addEventListener("pointerup", async () => { const g = DGD; DGD = null; $$("#dgBody .moving,#dgBody .drop-a,#dgBody .drop-b").forEach(x => x.classList.remove("moving", "drop-a", "drop-b")); if (!g || !g.over) return;
   const shown = DGL.list.map(t => t.id).filter(id => !g.ids.includes(id)); let at = shown.indexOf(g.over) + (g.below ? 1 : 0); shown.splice(at, 0, ...g.ids.filter(id => DGL.list.some(t => t.id === id)));
   const prev = S.TR.dgOrder ? S.TR.dgOrder.slice() : null, rest = dgOrder(projTasks()).map(t => t.id).filter(id => !shown.includes(id)), next = [...new Set(shown.concat(prev || [], rest))];
-  try { S.TR = await update("tracker.json", d => { d.dgOrder = next.filter(id => (d.tasks || []).some(t => t.id === id)); }); index(); undoable("hand-out order", async () => { S.TR = await update("tracker.json", d => { if (prev) d.dgOrder = prev; else delete d.dgOrder; }); index(); });
+  try { S.TR = await update("tracker.json", d => { d.dgOrder = next.filter(id => (d.tasks || []).some(t => t.id === id)); }); index(); undoable("hand-out order", async () => { S.TR = await update("tracker.json", d => { if (prev) { const ids = new Set((d.tasks || []).map(t => t.id)); d.dgOrder = [...new Set(prev.filter(id => ids.has(id)).concat((d.dgOrder || []).filter(id => !prev.includes(id))))]; } else delete d.dgOrder; }); index(); });
     renderDele(); toast("Order saved. Ctrl+Z puts it back"); } catch (e) { toast(e.message); } });
 $("#dgGo").onclick = async () => { const ids = dgPicked(), who = $("#dgWho").value.trim(), due = $("#dgDue").value; if (!ids.length) { toast("Pick one or more tasks first."); return; } if (!who) { toast("Type who it goes to."); $("#dgWho").focus(); return; } await handOut(ids, who, due); };
 $("#dgDone").onclick = async () => { const ids = dgPicked(); if (!ids.length) return; try { const r = await tkEdit(ids.length + " done", ids, (d, T, made) => { Object.values(T).forEach(t => statusIn(d, t, "Done", made)); }); DGL.pick = {}; renderTask(); toast(ids.length + " task" + (ids.length > 1 ? "s" : "") + " done. Ctrl+Z puts it back" + (r && r.length ? ". " + r.length + " repeat" + (r.length > 1 ? "s" : "") + " made" : "")); } catch (e) { toast(e.message); } };
@@ -2433,6 +2487,7 @@ async function takeBack(ids) {
 const TK_TABS = ["list", "board", "cal", "ck", "plan", "map", "dele"];
 function tkTab(k) { if (!TK_TABS.includes(k)) k = "list"; kvSet("tk", k); $$("#tkTabs button").forEach(b => b.setAttribute("aria-pressed", b.dataset.k === k)); TK_TABS.forEach(x => { $("#tk-" + x).hidden = x !== k; }); renderTask(); }
 function renderTask() {
+  coSync();
   const k = ($$("#tkTabs button").find(b => b.getAttribute("aria-pressed") === "true") || {}).dataset?.k || "list", other = tasks().length - projTasks(false).length;
   $$("#tkScope button").forEach(b => b.setAttribute("aria-pressed", (b.dataset.a === "1") === TK_ALL)); $$(".tlm").forEach(x => x.classList.toggle("one", !TK_ALL)); $("#tkScopeN").textContent = !TK_ALL && other ? other + " in other projects" : "";
   $("#nTask").textContent = projTasks().filter(t => t.status !== "Done").length || "";
@@ -2471,11 +2526,13 @@ const CLOSE_B = [["done", "Done"], ["tr", "Issued"], ["print", "Printed"], ["mai
 const closeText = t => { const c = t.close; if (!c || !CLOSE_T[c.how]) return ""; return CLOSE_T[c.how] + (c.tr ? " " + c.tr : "") + (c.note ? " · " + c.note : ""); };
 const hasDwg = t => (t.subs || []).some(s => subKey(s)) || (t.refs || []).some(r => r.kind === "drawing");
 const CO = { pend: new Set(), ids: [], t: null, w: null };
+/* R16: after an undo (or any change) the strip only keeps tasks that are still Done; none left = it goes */
+function coSync() { const b = $("#coBox"); if (!b || b.hidden) return; CO.ids = CO.ids.filter(id => { const t = byId(id); return t && isDone(t); }); if (!CO.ids.length) { b.hidden = true; clearTimeout(CO.t); } }
 function closeAskLater(id) { CO.pend.add(id); clearTimeout(CO.w); CO.w = setTimeout(closeAskShow, 250); }
 async function closeAskShow() { await lock; const a = S.TR.closeAsk || "always", ids = [...CO.pend].filter(id => byId(id)); CO.pend.clear(); if (a === "never") return;
   const L = ids.filter(id => a === "always" || hasDwg(byId(id))); if (L.length) coDraw(L); }
 function coDraw(ids) { CO.ids = ids; const a = S.TR.closeAsk || "always", n = ids.length, t = byId(ids[0]);
-  $("#coBox").innerHTML = '<span class="coh"><b>' + (n === 1 ? esc(t.code) + " done" : n + " tasks done") + "</b>. How " + (n === 1 ? "was it" : "were they") + " closed?</span>" + CLOSE_B.map(([k, l]) => '<button class="btn sm" data-co="' + k + '">' + l + "</button>").join("") +
+  $("#coBox").innerHTML = '<span class="coh"><b>' + (n === 1 ? '<span class="mono">' + esc(t.code) + "</span> done" : n + " tasks done") + "</b>. How " + (n === 1 ? "was it" : "were they") + " closed?</span>" + CLOSE_B.map(([k, l]) => '<button class="btn sm" data-co="' + k + '">' + l + "</button>").join("") +
     '<span class="sp"></span><select class="ctl sm" id="coAsk" title="When to ask this">' + [["always", "Ask every time"], ["dwg", "Ask for tasks with drawings"], ["never", "Never ask"]].map(([k, l]) => '<option value="' + k + '"' + (a === k ? " selected" : "") + ">" + l + "</option>").join("") + '</select><button class="x" data-co="x" title="Skip">&times;</button>';
   $("#coBox").hidden = false; clearTimeout(CO.t); CO.t = setTimeout(() => { $("#coBox").hidden = true; }, 20000); }
 $("#coBox").onchange = async e => { if (e.target.id !== "coAsk") return; const v = e.target.value; clearTimeout(CO.t); try { S.TR = await update("tracker.json", d => { d.closeAsk = v; }, { tasks: [] }); index(); toast(v === "never" ? "It won't ask again. Right-click a done task, How was it closed, to set it" : v === "dwg" ? "It asks only for tasks with drawings" : "It asks every time"); } catch (er) { toast(er.message); } };
@@ -2492,15 +2549,17 @@ async function saveTpl(id) { const t = byId(id); if (!t) return; let n = "";
   if (!(await dialog("Save as template", '<div class="field"><span>Template name, like Coordination round</span><input id="tpN" value="' + esc(t.title) + '"></div><p class="muted small">Keeps the title, priority, who, notes, repeat, references and the items (not their dates or status).</p>', "Save", "Cancel", () => { n = $("#tpN").value.trim(); return n ? "" : "Type a name"; }))) return;
   if ((S.TR.templates || []).some(x => String(x.name).toLowerCase() === n.toLowerCase()) && !(await dialog("Replace the template?", "<p>There is a template called <b>" + esc(n) + "</b> already.</p>", "Replace", "Cancel"))) return;
   const tp = { name: n, title: t.title, project: t.project || "", priority: t.priority || "Normal", who: t.who || "", notes: t.notes || "", repeat: t.repeat || "", refs: clone(t.refs || []), subs: (t.subs || []).filter(s => !s.listGone).map(s => ({ title: s.title, who: s.who || "", refs: clone(s.refs || []), dwg: s.dwg || "" })), midp: t.midp ? clone(t.midp) : null, route: clone(t.route || []), days: t.due && t.created ? Math.max(0, Math.round((D8(t.due) - D8(String(t.created).slice(0, 10))) / 864e5)) : 0 };
-  let was; try { S.TR = await update("tracker.json", d => { d.templates = d.templates || []; was = clone(d.templates); const i = d.templates.findIndex(x => String(x.name).toLowerCase() === n.toLowerCase()); if (i >= 0) d.templates[i] = tp; else d.templates.push(tp); d.templates.sort((a, b) => String(a.name).toLowerCase() < String(b.name).toLowerCase() ? -1 : 1); }, { tasks: [] }); index();
-    undoable("template " + n, async () => { S.TR = await update("tracker.json", d => { d.templates = was; }); index(); }); toast("Template saved: " + n + ". New tasks can start from it (From template)"); } catch (e) { toast(e.message); } }
+  let was = null; try { S.TR = await update("tracker.json", d => { d.templates = d.templates || []; const i = d.templates.findIndex(x => String(x.name).toLowerCase() === n.toLowerCase()); was = i >= 0 ? clone(d.templates[i]) : null; if (i >= 0) d.templates[i] = tp; else d.templates.push(tp); d.templates.sort((a, b) => String(a.name).toLowerCase() < String(b.name).toLowerCase() ? -1 : 1); }, { tasks: [] }); index();
+    undoable("template " + n, async () => { S.TR = await update("tracker.json", d => { d.templates = d.templates || []; const i = d.templates.findIndex(x => String(x.name).toLowerCase() === n.toLowerCase()); if (was) { if (i >= 0) d.templates[i] = was; else d.templates.push(was); } else if (i >= 0) d.templates.splice(i, 1); }); index(); }); toast("Template saved: " + n + ". New tasks can start from it (From template)"); } catch (e) { toast(e.message); } }
 function fromTpl(tp) { const t = { title: tp.title || "", priority: tp.priority || "Normal", who: tp.who || "", notes: tp.notes || "", repeat: tp.repeat || "", refs: clone(tp.refs || []), fromTpl: tp.name,
     subs: (tp.subs || []).map(s => ({ code: "", title: s.title || "", who: s.who || "", due: "", status: "To do", refs: clone(s.refs || []), dwg: s.dwg || "" })) };
   if (tp.project) t.project = tp.project; if (tp.days) t.due = addD(today(), +tp.days); if (tp.midp) t.midp = clone(tp.midp); if (tp.route && tp.route.length) t.route = tp.route.slice(); openTask(null, t); }
 $("#tlTpl").onclick = e => { const r = e.currentTarget.getBoundingClientRect(), T = S.TR.templates || [];
-  const m = T.map(tp => ({ label: "<b>" + esc(tp.name) + '</b> <span class="muted">' + ((tp.subs || []).length ? tp.subs.length + " items" : "") + (tp.days ? " · " + tp.days + " days" : "") + "</span>", fn: () => fromTpl(tp) }));
+  const m = T.map(tp => ({ label: "<b>" + esc(tp.name) + '</b> <span class="muted">' + ((tp.subs || []).length ? plural(tp.subs.length, "item") : "") + (tp.days ? " · " + tp.days + " days" : "") + "</span>", fn: () => fromTpl(tp) }));
   if (!m.length) m.push({ label: '<span class="muted">No templates yet. Right-click a task, Save as template</span>', fn: () => { } });
-  else { m.push("-"); T.forEach(tp => m.push({ label: "Delete " + esc(tp.name), fn: async () => { if (!(await dialog("Delete the template?", "<p>" + esc(tp.name) + "</p>", "Delete", "Keep it"))) return; let was; S.TR = await update("tracker.json", d => { was = clone(d.templates || []); d.templates = (d.templates || []).filter(x => x.name !== tp.name); }); index(); undoable("delete template", async () => { S.TR = await update("tracker.json", d => { d.templates = was; }); index(); }); toast("Template deleted. Ctrl+Z puts it back"); } })); }
+  else { m.push("-"); T.forEach(tp => m.push({ label: "Delete " + esc(tp.name), fn: async () => { if (!(await dialog("Delete the template?", "<p>" + esc(tp.name) + "</p>", "Delete", "Keep it"))) return; let gone = null, at = 0;
+    try { S.TR = await update("tracker.json", d => { const L = d.templates || []; at = L.findIndex(x => x.name === tp.name); if (at < 0) return false; gone = L.splice(at, 1)[0]; }); index(); } catch (er) { toast(er.message); return; } if (!gone) return;
+    undoable("delete template " + gone.name, async () => { S.TR = await update("tracker.json", d => { d.templates = d.templates || []; if (d.templates.some(x => x.name === gone.name)) return false; d.templates.splice(Math.min(at, d.templates.length), 0, gone); }); index(); }); toast("Template deleted. Ctrl+Z puts it back"); } })); }
   popMenu(r.left, r.bottom + 4, m); };
 
 /* ---------- copy as email, this week's summary ---------- */
@@ -2530,7 +2589,7 @@ function taskMenu(id) { const t = byId(id); if (!t) return [];
   STATUSES.forEach(s => m.push({ label: esc(s), on: t.status === s, fn: () => setStatus(id, s) }));
   m.push("-", { label: "Due today", fn: () => tkDue(id, today()) }, { label: "Due tomorrow", fn: () => tkDue(id, addD(today(), 1)) }, { label: "Due next Monday", fn: () => tkDue(id, addD(wkStart(today()), 7)) }, { label: "No due date", fn: () => tkDue(id, "") }, "-",
     t.timer ? { label: "Stop timer", fn: () => timerStop(id) } : { label: "Start timer", fn: () => timerStart(id) }, { label: "Add time…", fn: () => addTime(id) }, "-",
-    { label: "Found while doing this, new task…", fn: () => followUp(id, "from") }, { label: "New task that continues this one…", fn: () => followUp(id, "cont") },
+    { label: "New task that came up…", fn: () => followUp(id, "from") }, { label: "New task that continues this one…", fn: () => followUp(id, "cont") },
     { label: "Feeds a milestone…" + (t.ms && msById(t.ms) ? ' <span class="muted">' + esc(msById(t.ms).name) + "</span>" : ""), fn: () => { const r = $("#pmenu").getBoundingClientRect(); msMenu(id, r.left, r.top); }, keep: false }, "-",
     { label: "Save as template…", fn: () => saveTpl(id) });
   if (isDone(t)) m.push({ label: "How was it closed?" + (t.close ? ' <span class="muted">' + esc(closeText(t)) + "</span>" : ""), fn: () => coDraw([id]) });
@@ -2540,7 +2599,7 @@ async function followUp(id, kind) { const t = byId(id); if (!t) return; let titl
   const ok = await dialog(kind === "from" ? "Came up while doing " + t.code : "New task that continues " + t.code, '<div class="field"><span>' + (kind === "from" ? "What is the new task?" : "Its title") + '</span><input id="fuT" value="' + (kind === "cont" ? esc(t.title + " (continued)") : "") + '"></div>' + (kind === "from" && !isDone(t) ? '<label class="small"><input type="checkbox" id="fuW"> ' + esc(t.code) + " waits for it (on hold until it is done)</label>" : ""), "Add task", "Cancel", () => { title = $("#fuT").value.trim(); return title ? "" : "Type what the task is"; });
   if (!ok) return; const wait = !!($("#fuW") && $("#fuW").checked); let made, before;
   try { S.TR = await update("tracker.json", d => { const x = blankTask(); x.code = nextCode(d); x.title = title; x.project = t.project || ""; x.refs = clone(t.refs || []); x.groups = (t.groups || []).slice(); x[kind] = t.id; if (kind === "cont") x.who = t.who || "";
-      taskEvent(x, (kind === "from" ? "Found while doing " : "Continues ") + t.code + " (" + t.title + ")"); d.tasks.push(x); made = x; const p = d.tasks.find(y => y.id === t.id); if (p) { before = clone(p); if (kind === "from") taskEvent(p, "Follow-up: " + x.code + " " + x.title); if (wait) { p.after = p.after || []; p.after.push(x.id); p.holdWhy = title; } } }, { tasks: [] }); index();
+      taskEvent(x, (kind === "from" ? "Came up while doing " : "Continues ") + t.code + " (" + t.title + ")"); d.tasks.push(x); made = x; const p = d.tasks.find(y => y.id === t.id); if (p) { before = clone(p); if (kind === "from") taskEvent(p, "Follow-up: " + x.code + " " + x.title); if (wait) { p.after = p.after || []; p.after.push(x.id); p.holdWhy = title; } } }, { tasks: [] }); index();
     undoable("new task " + made.code, async () => { S.TR = await update("tracker.json", d => { d.tasks = d.tasks.filter(y => y.id !== made.id).map(y => before && y.id === before.id ? before : y); }); index(); });
     diary("task", "New task " + made.code + " " + title + (kind === "from" ? " came up while doing " : " continues ") + t.code); TL.cur = made.id; renderTask(); toast(made.code + (kind === "from" ? " came up while doing " : " continues ") + t.code + ". Ctrl+Z takes it away"); openTask(made.id); } catch (e) { toast(e.message); } }
 async function dupTask(id) { let made; try { S.TR = await update("tracker.json", d => { const t = d.tasks.find(x => x.id === id); if (!t) return false; const c = clone(t); Object.assign(c, { id: blankTask().id, code: nextCode(d), status: "To do", doneOn: "", log: [], timer: 0, created: today(), delegated: null, dprog: "", dwho: "", folder: "", fnotes: [], events: [], close: null });
@@ -2580,24 +2639,24 @@ async function msNew(id) { let n = "", dt = "";
 async function msEdit(msid) { const M = msById(msid); if (!M) return; const ts = msTasks(M), r = msRisk(M);
   const ok = await dialog("Milestone", '<div class="field"><span>Name</span><input id="msN" value="' + esc(M.name) + '"></div><div class="field"><span>Date</span><input type="date" id="msD" value="' + esc(M.date || "") + '"></div><p class="small ' + (r.c === "ok" ? "ok-t" : r.c === "warn" ? "warn-t" : "bad-t") + '">' + esc(r.txt) + '</p><p class="muted small">' + (ts.length ? "Fed by " + ts.map(t => esc(t.code)).join(", ") : "No task feeds it yet. Right-click a task, Feeds a milestone") + '</p><label class="small"><input type="checkbox" id="msX"> Delete this milestone</label>', "Save", "Cancel"); if (!ok) return;
   const del = $("#msX").checked, n = $("#msN").value.trim() || M.name, dt = $("#msD").value; let was;
-  try { await tkEdit((del ? "delete " : "change ") + "milestone " + M.name, ts.map(t => t.id), (d, T) => { was = clone(d.miles || []); const x = (d.miles || []).find(y => y.id === msid); if (!x) return false; if (del) { d.miles = d.miles.filter(y => y.id !== msid); Object.values(T).forEach(t => { t.ms = ""; taskEvent(t, "Milestone " + M.name + " deleted"); }); } else { x.name = n; x.date = dt; } },
-      async () => { S.TR = await update("tracker.json", d => { d.miles = was; }); index(); }); renderTask(); toast("Milestone " + (del ? "deleted" : "saved") + ". Ctrl+Z puts it back"); } catch (e) { toast(e.message); } }
+  try { await tkEdit((del ? "delete " : "change ") + "milestone " + M.name, ts.map(t => t.id), (d, T) => { const at = (d.miles || []).findIndex(y => y.id === msid), x = d.miles && d.miles[at]; if (!x) return false; was = { m: clone(x), at }; if (del) { d.miles = d.miles.filter(y => y.id !== msid); Object.values(T).forEach(t => { t.ms = ""; taskEvent(t, "Milestone " + M.name + " deleted"); }); } else { x.name = n; x.date = dt; } },
+      async () => { S.TR = await update("tracker.json", d => { d.miles = d.miles || []; const i = d.miles.findIndex(y => y.id === was.m.id); if (i >= 0) d.miles[i] = was.m; else d.miles.splice(Math.min(was.at, d.miles.length), 0, was.m); }); index(); }); renderTask(); toast("Milestone " + (del ? "deleted" : "saved") + ". Ctrl+Z puts it back"); } catch (e) { toast(e.message); } }
 $("#mapMs").onclick = e => { const r = e.currentTarget.getBoundingClientRect(); msMenu(MP.pick || "", r.left, r.bottom + 4); };
 
 /* progress ring for a map card */
-function ring(d, n, c) { const C = 2 * Math.PI * 13, v = n ? d / n : 0; return '<svg class="ring" width="34" height="34" viewBox="0 0 34 34"><circle cx="17" cy="17" r="13" class="rb"/><circle cx="17" cy="17" r="13" class="rf h-' + c + '" stroke-dasharray="' + (C * v).toFixed(1) + " " + C.toFixed(1) + '" transform="rotate(-90 17 17)"/><text x="17" y="21" text-anchor="middle">' + (n ? d + "/" + n : "–") + "</text></svg>"; }
+function ring(d, n, c) { const C = 2 * Math.PI * 6, v = n ? d / n : 0; return '<svg class="ring" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" class="rb"/><circle cx="8" cy="8" r="6" class="rf h-' + c + '" stroke-dasharray="' + (C * v).toFixed(1) + " " + C.toFixed(1) + '" transform="rotate(-90 8 8)"/></svg>'; }
 
 /* ---------- calendar: tasks on their due day. Drag = move (undo), Ctrl + drag = a copy on that day ---------- */
 const CAL = { m: null, open: "", drag: null };
 function renderCal() { const L = projTasks(); if (!CAL.m) { const d = new Date(); CAL.m = new Date(d.getFullYear(), d.getMonth(), 1); }
-  const y = CAL.m.getFullYear(), mo = CAL.m.getMonth(), first = new Date(y, mo, 1), start = new Date(y, mo, 1 - (first.getDay() + 6) % 7), td = today(), days = {};
+  const y = CAL.m.getFullYear(), mo = CAL.m.getMonth(), first = new Date(y, mo, 1), on = defDays(), wk = weekOrder(on).k, start = new Date(y, mo, 1 - (first.getDay() - wk + 7) % 7), td = today(), days = {};
   L.forEach(t => { if (t.due) (days[t.due] = days[t.due] || []).push(t); });
   $("#calT").textContent = first.toLocaleDateString("en-GB", { month: "long", year: "numeric" });
   const ev = (t, short) => '<span class="ev' + (isDone(t) ? " done" : isLate(t) ? " late" : t.status === "Doing" ? " doing" : "") + '" data-id="' + esc(t.id) + '" title="' + esc(t.code + " " + t.title + " · " + statusText(t)) + '"><span class="mono">' + esc(t.code) + "</span>" + (short ? "" : " " + esc(t.title)) + "</span>";
   const nd = L.filter(t => !t.due && !isDone(t)); $("#calNd").innerHTML = nd.length ? '<span class="muted small">No due date. Drag onto a day</span>' + nd.slice(0, 40).map(t => ev(t)).join("") : "";
-  let h = '<div class="calg">' + DAY3.slice(1).concat(DAY3[0]).map(d => '<div class="calh">' + d + "</div>").join("");
+  let h = '<div class="calg">' + [0, 1, 2, 3, 4, 5, 6].map(j => '<div class="calh' + (on[(wk + j) % 7] ? "" : " we") + '">' + DAY3[(wk + j) % 7] + "</div>").join("");
   for (let i = 0; i < 42; i++) { const d = new Date(start.getFullYear(), start.getMonth(), start.getDate() + i), s = iso(d), its = (days[s] || []).sort((a, b) => isDone(a) - isDone(b) || String(a.code).localeCompare(String(b.code))), open = CAL.open === s, busy = its.length > 3 && !open;
-    h += '<div class="cday' + (d.getMonth() !== mo ? " oth" : "") + (s === td ? " tdy" : "") + (i % 7 > 4 ? " we" : "") + '" data-day="' + s + '"><div class="cn"><span class="num">' + d.getDate() + "</span>" + (s === td ? '<span class="small">Today</span>' : "") + '<span class="sp"></span>' + (its.length > 3 ? '<button class="lk" data-open="' + s + '">' + (open ? "Less" : "All " + its.length) + "</button>" : "") + '</div><div class="cevs' + (busy ? " busy" : "") + '">' + its.map(t => ev(t, busy)).join("") + "</div></div>"; }
+    h += '<div class="cday' + (d.getMonth() !== mo ? " oth" : "") + (s === td ? " tdy" : "") + (on[d.getDay()] ? "" : " we") + '" data-day="' + s + '"><div class="cn"><span class="num">' + d.getDate() + "</span>" + (s === td ? '<span class="small">Today</span>' : "") + '<span class="sp"></span>' + (its.length > 3 ? '<button class="lk" data-open="' + s + '">' + (open ? "Less" : "All " + its.length) + "</button>" : "") + '</div><div class="cevs' + (busy ? " busy" : "") + '">' + its.map(t => ev(t, busy)).join("") + "</div></div>"; }
   $("#cal").innerHTML = h + "</div>"; }
 $("#tk-cal").addEventListener("click", e => { const b = e.target.closest("[data-mon]"); if (b) { const k = +b.dataset.mon, d = new Date(); CAL.m = k ? new Date(CAL.m.getFullYear(), CAL.m.getMonth() + k, 1) : new Date(d.getFullYear(), d.getMonth(), 1); renderCal(); return; } const o = e.target.closest("[data-open]"); if (o) { CAL.open = CAL.open === o.dataset.open ? "" : o.dataset.open; renderCal(); } });
 $("#tk-cal").addEventListener("dblclick", e => { const v = e.target.closest(".ev"); if (v) openTask(v.dataset.id); });
@@ -2605,6 +2664,8 @@ $("#tk-cal").addEventListener("contextmenu", e => { const v = e.target.closest("
 $("#tk-cal").addEventListener("pointerdown", e => { const v = e.target.closest(".ev"); if (!v || e.button !== 0) return; CAL.drag = { id: v.dataset.id, x: e.clientX, y: e.clientY, g: null, el: v }; });
 addEventListener("pointermove", e => { const g = CAL.drag; if (!g) return; if (e.buttons === 0) { calEnd(); return; }
   if (!g.g) { if (Math.abs(e.clientX - g.x) + Math.abs(e.clientY - g.y) < 5) return; g.g = g.el.cloneNode(true); g.g.className += " calghost"; document.body.appendChild(g.g); g.el.classList.add("ghost"); }
+  // near the top or bottom edge the page scrolls, so a day below the fold can be reached while dragging
+  { const dy = e.clientY > innerHeight - 40 ? 24 : e.clientY < 64 ? -24 : 0; if (dy) { let sc = $("#cal").parentElement; while (sc && sc !== document.body && !(sc.scrollHeight > sc.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(sc).overflowY))) sc = sc.parentElement; (sc && sc !== document.body ? sc : document.scrollingElement).scrollBy(0, dy); } }
   g.g.style.left = e.clientX + 8 + "px"; g.g.style.top = e.clientY + 8 + "px"; const day = document.elementsFromPoint(e.clientX, e.clientY).map(x => x.closest && x.closest(".cday")).find(Boolean);
   $$("#cal .cday.over").forEach(x => { if (x !== day) x.classList.remove("over"); }); if (day) day.classList.add("over"); g.g.classList.toggle("copy", e.ctrlKey); });
 function calEnd() { const g = CAL.drag; CAL.drag = null; if (!g) return null; if (g.g) g.g.remove(); g.el.classList.remove("ghost"); $$("#cal .cday.over").forEach(x => x.classList.remove("over")); return g; }
@@ -2632,7 +2693,7 @@ function renderCk() { const T = projTasks().filter(t => !isDone(t) && count(t)).
   for (const t of CKV.task ? T.filter(t => t.id === CKV.task) : T) { const R = (t.subs || []).map((s, i) => ({ s, i })).filter(o => pass(t, o.s)); if (!R.length) continue; const n = count(t), dn = done(t);
     h += '<tr class="sec"><td colspan="8"><span class="tlg"><b>' + esc(t.code) + " " + esc(t.title) + '</b><span class="pbar"><i style="width:' + Math.round(dn / n * 100) + '%"></i></span><span class="num">' + dn + "/" + n + "</span>" + (t.due ? '<span class="muted">due ' + esc(fmtD(t.due)) + "</span>" : "") + "</span></td></tr>";
     for (const { s, i } of R) { const k = CKV.rows.length; CKV.rows.push({ id: t.id, i }); const late = s.status !== "Done" && (s.plan || s.due) && (s.plan || s.due) < td;
-      h += '<tr data-k="' + k + '" class="' + (s.status === "Done" ? "is-done" : "") + '"><td class="mono muted">' + esc(t.code) + '</td><td class="mono">' + esc(s.code || "") + '</td><td title="' + esc(s.title || "") + '"><input class="cin" data-f="title" value="' + esc(s.title || "") + '"></td><td class="muted small">' + esc(subInfo(s)) + '</td><td><input class="cin" data-f="who" list="ckPpl" placeholder="who" value="' + esc(s.who || "") + '"></td><td><input class="cin" type="date" data-f="due" value="' + esc(s.due || "") + '"></td><td class="' + (late ? "bad-t" : "muted") + '">' + esc(s.plan ? fmtD(s.plan) : "") + '</td><td><select class="cin" data-f="status">' + ["To do", "Doing", "Done"].map(v => "<option" + ((s.status || "To do") === v ? " selected" : "") + ">" + v + "</option>").join("") + "</select></td></tr>"; } }
+      h += '<tr data-k="' + k + '" class="' + (s.status === "Done" ? "is-done" : "") + '"><td class="mono muted">' + esc(t.code) + '</td><td class="mono">' + esc(s.code || "") + '</td><td title="' + esc(s.title || "") + '"><input class="cin" data-f="title" value="' + esc(s.title || "") + '"></td><td class="muted small">' + esc(subInfo(s)) + '</td><td><input class="cin" data-f="who" list="ckPpl" placeholder="who" value="' + esc(s.who || "") + '"></td><td><input class="cin' + (s.due ? "" : " nod") + '" type="date" data-f="due" value="' + esc(s.due || "") + '"></td><td class="' + (late ? "bad-t" : "muted") + '">' + esc(s.plan ? fmtD(s.plan) : "") + '</td><td><select class="cin" data-f="status">' + ["To do", "Doing", "Done"].map(v => "<option" + ((s.status || "To do") === v ? " selected" : "") + ">" + v + "</option>").join("") + "</select></td></tr>"; } }
   $("#ckBody").innerHTML = h || '<tr><td colspan="8" class="empty">' + (T.length ? "No item fits these filters" : "No open task has items yet. Add items in a task") + "</td></tr>";
   $("#ckN").textContent = CKV.rows.length + " item" + (CKV.rows.length === 1 ? "" : "s"); }
 $("#ckT").onchange = () => { CKV.task = $("#ckT").value; renderCk(); }; $("#ckW").onchange = () => { CKV.who = $("#ckW").value; renderCk(); }; $("#ckP").onchange = () => { CKV.plan = $("#ckP").value; renderCk(); };
@@ -2661,6 +2722,11 @@ function route(a, b, ia, ib) { const dx = Math.max(40, Math.abs(b.x - a.x) / 2),
   const y = b.y > a.y ? hit.y + NH + 24 : hit.y - 24;
   return "M" + a.x + " " + a.y + " C" + (a.x + dx) + " " + y + " " + (b.x - dx) + " " + y + " " + b.x + " " + b.y; }
 const msW = () => (S.TR.miles || []).some(m => msTasks(m).some(t => NP[t.id])) ? 232 : 0;
+
+$("#mapTrayB").onclick = () => { const on = !$(".mapw").classList.contains("tray-on"); $(".mapw").classList.toggle("tray-on", on); $("#mapTrayB").setAttribute("aria-pressed", on); };
+
+/* R17: an empty date box shows nothing (not mm/dd/yyyy) until it is clicked */
+document.addEventListener("input", e => { const x = e.target; if (x && x.type === "date" && x.classList.contains("cin")) x.classList.toggle("nod", !x.value); }, true);
 /* ---------- files on disk: read a folder, and safe copy / move / rename ----------
    Rules (same as the toolbox): check first, then Run. Never overwrite: a file that is already
    there is skipped, and no "(2)" copies are made. Every run is written down, so Undo can put it back.
@@ -2669,14 +2735,18 @@ async function canUse(h, mode) { const o = { mode }; if (await h.queryPermission
 async function pickDir(id, mode) { try { return await showDirectoryPicker({ id, mode }); } catch { return null; } }
 const SKIP_FILE = /^~\$|^thumbs\.db$|^desktop\.ini$|\.tmp$|\.bak$|\.\d{4}\.rvt$|\.dwl2?$/i;
 const SUP_DIR = /^(_?superseded|ss|archive|old|_replaced|backups?|_core)$/i;
+/* what the toolbox's own scans leave out (LT.skipDir): _Superseded, Superseded, _Replaced, the Superseded tool's folder name, and the names in skipfolders.json */
+const HTA_SKIP = { names: ["_superseded", "superseded", "_replaced"] }, HTA_FILE = /^~\$|^thumbs\.db$|^desktop\.ini$|^_review/i;
+async function htaSkipLoad() { const n = ["_superseded", "superseded", "_replaced"]; try { const sp = await readJson("superseded.json", {}); if (sp.subName) n.push(String(sp.subName).toLowerCase()); } catch { }
+  try { const o = await readJson("skipfolders.json", {}); for (const x of o.list || []) { const v = String(x).trim().replace(/\\+$/, ""); if (v && !v.includes("\\")) n.push(v.toLowerCase()); } } catch { } HTA_SKIP.names = n; }
 /* every file under a folder: { name, path, h (file), dir (its folder), dirPath, depth } */
 async function walk(root, opt = {}) {
   const out = [], sub = opt.sub !== false, max = opt.max || 60000, skipSup = opt.skipSup !== false;
   async function go(dir, path, depth) {
     for await (const [name, h] of dir.entries()) {
       if (work.stop || out.length >= max) return;
-      if (h.kind === "file") { if (!SKIP_FILE.test(name)) { out.push({ name, path: path + name, h, dir, dirPath: path.replace(/\\$/, ""), depth, sup: /(^|\\)_?superseded\\/i.test(path) }); if (out.length % 250 === 0) workStep(0, 0, out.length + " files read"); } }
-      else if (sub && depth < 12 && !(skipSup && SUP_DIR.test(name))) await go(h, path + name + "\\", depth + 1);
+      if (h.kind === "file") { if (!(opt.hta ? HTA_FILE : SKIP_FILE).test(name)) { out.push({ name, path: path + name, h, dir, dirPath: path.replace(/\\$/, ""), depth, sup: /(^|\\)_?superseded\\/i.test(path) }); if (out.length % 250 === 0) workStep(0, 0, out.length + " files read"); } }
+      else if (sub && depth < 12 && !(opt.hta ? HTA_SKIP.names.includes(name.toLowerCase()) || /^_core$/i.test(name) : skipSup && SUP_DIR.test(name))) await go(h, path + name + "\\", depth + 1);
     }
   }
   await go(root, "", 0); return out;
@@ -2752,6 +2822,8 @@ async function runSteps(tag, title, steps, note) {
     }
   } finally { workEnd(); }
   RUN.last[tag] = { title, done, at: stamp() };
+  /* kept in the browser's own store too (folder handles can be kept there), so Undo last run still works after a restart */
+  try { await kvSet("run_" + tag, { title, at: RUN.last[tag].at, done: done.map(d => ({ op: d.op, to: d.to, name: d.name, size: d.size, mod: d.mod, from: d.from, fromName: d.fromName })) }); } catch { }
   if (errs.length) await dialog("Some files were not done", '<ul class="small">' + errs.slice(0, 30).map(x => "<li>" + esc(x) + "</li>").join("") + "</ul>", "OK", "");
   return done;
 }
@@ -2759,15 +2831,16 @@ async function runSteps(tag, title, steps, note) {
 async function undoRun(tag) {
   const L = RUN.last[tag]; if (!L || !L.done.length) { toast("Nothing to undo"); return false; }
   if (!(await dialog("Undo the last run?", "<p>" + esc(L.title) + ", " + L.done.length + " file" + (L.done.length === 1 ? "" : "s") + " at " + esc(L.at) + ".</p><p class=\"muted small\">Moved and renamed files go back. Copies made by that run are removed, but only if they have not changed since.</p>", "Undo", "Cancel"))) return false;
-  let back = 0, kept = 0;
+  let back = 0, kept = 0; const asked = new Set();
   for (const d of [...L.done].reverse()) {
+    for (const h of [d.to, d.from]) if (h && !asked.has(h)) { asked.add(h); try { await canUse(h, "readwrite"); } catch { } }
     try {
       const h = await d.to.getFileHandle(d.name);
       if (d.op === "copy") { const f = await h.getFile(); if (f.size === d.size && f.lastModified === d.mod) { await d.to.removeEntry(d.name); back++; } else kept++; }
       else { if (await exists(d.from, d.fromName)) { kept++; continue; } await moveInto(h, d.to, d.from, d.fromName); back++; }
     } catch { kept++; }
   }
-  RUN.last[tag] = null; toast(back + " put back" + (kept ? ", " + kept + " left as they are (changed or missing)" : ""));
+  RUN.last[tag] = null; kvSet("run_" + tag, null); toast(back + " put back" + (kept ? ", " + kept + " left as they are (changed or missing)" : ""));
   return true;
 }
 /* a text file for the user, through the browser's normal download (goes to Downloads) */
@@ -2788,6 +2861,9 @@ function rowPicker(tbody, onChange) {
 }
 const rv = (r, cls) => r ? '<span class="rv' + (cls ? " " + cls : "") + '"><b>' + esc(r) + "</b></span>" : '<span class="rv none"><b>—</b></span>';
 const fmtMod = t => { const d = new Date(t); return d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "2-digit" }) + " " + pad(d.getHours()) + ":" + pad(d.getMinutes()); };
+
+/* after a restart: the last run of each tool, from the browser's store */
+async function runLoad() { for (const tag of ["fc", "qc", "inbox"]) { try { const L = await kvGet("run_" + tag); if (L && L.done && L.done.length && !RUN.last[tag]) RUN.last[tag] = L; } catch { } } }
 /* ---------- tables you can copy from, like the toolbox's Quick check ----------
    Drag over cells (any direction) = a block; click a heading = the whole column; Shift extends;
    Ctrl + click or drag adds another block; Ctrl+A = everything; Esc = nothing; Ctrl+C copies (tabs, for Excel).
@@ -3196,7 +3272,7 @@ const TOOLS_RUN = {
     for (const k of Object.keys(bk).sort()) {
       const L = bk[k], r = reg(k), revs = revsOf(L), top = revs[revs.length - 1], dirs = [...new Set(L.map(f => f.dirPath || "(top)"))];
       const lack = needTypes().filter(t => !typesOf(L).includes(t));
-      rows.push({ key: "n|" + k, cls: r ? (lack.length ? "bad" : "ok") : "warn", files: L, sec: r ? (lack.length ? "Lacking a type" : r.cat || "On the register") : "Not on the register", cells: ['<span class="mono">' + esc(r ? r.num : L[0].clean) + "</span>", esc(r ? r.title : ""), revs.map(x => rv(x, x === top ? "" : "old")).join(" "), '<span class="num">' + L.length + "</span>", typesOf(L).map(t => '<span class="chip">' + t + "</span>").join(" ") + lack.map(t => ' <span class="st bad">no ' + t + "</span>").join(""), '<span class="mono muted">' + esc(dirs.slice(0, 2).join(", ")) + (dirs.length > 2 ? " +" + (dirs.length - 2) : "") + "</span>"] });
+      rows.push({ key: "n|" + k, cls: r ? (lack.length ? "bad" : "ok") : "warn", files: L, sec: r ? (lack.length ? "Lacking a type" : r.cat || "On the register") : "Not on the register", cells: ['<span class="mono">' + esc(r ? r.num : L[0].clean) + "</span>", esc(r ? r.title : ""), revs.map(x => rv(x, x === top ? "" : "old")).join(" "), '<span class="num">' + L.length + "</span>", typesOf(L).map(t => '<span class="chip">' + t + "</span>").join(" ") + lack.map(t => ' <span class="st bad">No ' + t + "</span>").join(""), '<span class="mono muted">' + esc(dirs.slice(0, 2).join(", ")) + (dirs.length > 2 ? " +" + (dirs.length - 2) : "") + "</span>"] });
     }
     for (const f of none) rows.push({ key: "o|" + f.path, cls: "extra", files: [f], sec: "No drawing number", cells: ['<span class="muted">—</span>', '<span class="mono">' + esc(f.name) + "</span>", "", "1", '<span class="chip">' + esc(f.ext.toUpperCase()) + "</span>", '<span class="mono muted">' + esc(f.dirPath || "(top)") + "</span>"] });
     return rows;
@@ -3210,7 +3286,7 @@ const TOOLS_RUN = {
       const a = A[k] || [], b = B[k] || [], ra = revsOf(a).pop() || "", rb = revsOf(b).pop() || "", r = reg(k);
       let res, cls, chg = false; if (!a.length) { res = "Only in the second"; cls = "warn"; } else if (!b.length) { res = "Only in the first"; cls = "warn"; } else if (ra !== rb) { res = revCmpO(ra, rb) < 0 ? "Second is newer" : "First is newer"; cls = "bad"; }
       else { res = "Same revision"; cls = "ok"; for (const fa of a) { const fb = b.find(x => x.ext === fa.ext && x.rev === fa.rev); if (!fb) continue; try { if ((await fa.h.getFile()).size !== (await fb.h.getFile()).size) { chg = true; break; } } catch { } } if (chg) { res = "Same revision, file changed"; cls = "warn"; } }
-      rows.push({ key: "m|" + k + "|" + res, cls, chg, files: [...a, ...b], sec: res, cells: ['<span class="mono">' + esc(r ? r.num : (a[0] || b[0]).clean) + "</span>", esc(r ? r.title : ""), a.length ? rv(ra) + ' <span class="muted small">' + typesOf(a).join(" ") + "</span>" : '<span class="muted">—</span>', b.length ? rv(rb) + ' <span class="muted small">' + typesOf(b).join(" ") + "</span>" : '<span class="muted">—</span>', '<span class="st ' + cls + '">' + res + "</span>"] });
+      rows.push({ key: "m|" + k + "|" + res, cls, chg, files: [...a, ...b], sec: res, cells: ['<span class="mono">' + esc(r ? r.num : (a[0] || b[0]).clean) + "</span>", esc(r ? r.title : ""), a.length ? rv(ra) + ' <span class="muted small">' + typesOf(a).join(" ") + "</span>" : '<span class="muted">—</span>', b.length ? rv(rb) + ' <span class="muted small">' + typesOf(b).join(" ") + "</span>" : '<span class="muted">—</span>', '<span class="st ' + (cls === "bad" ? "warn" : cls) + '">' + res + "</span>"] });
     }
     return rows;
   },
@@ -3227,13 +3303,19 @@ const TOOLS_RUN = {
     return rows.sort((a, b) => (b.ren.length > 0) - (a.ren.length > 0));
   },
   async super(files) {
-    const rows = [], groups = {};
-    for (const f of files) if (f.key && f.rev && !f.sup) (groups[f.key + "|" + f.dirPath] = groups[f.key + "|" + f.dirPath] || []).push(f);
+    /* as the toolbox (parts/superseded.html): one group per folder + drawing + file type; the kept file is your ★ choice (superseded.json keep),
+       else the MIDP revision when keepBy is "midp", else the latest. Every other revision of that group moves */
+    const rows = [], groups = {}, sn = SUPC.subName.toLowerCase();
+    for (const f of files) { if (!f.key || !f.rev || f.sup || f.dirPath.toLowerCase().split("\\").includes(sn)) continue; const b = supBase(f);
+      (groups[f.dirPath + "|" + b + "|" + f.ext] = groups[f.dirPath + "|" + b + "|" + f.ext] || []).push(f); }
     for (const g of Object.keys(groups).sort()) {
-      const L = groups[g], revs = revsOf(L).sort(revCmpO); if (revs.length < 2) continue;
-      const k = L[0].key, r = reg(k), keep = revs[revs.length - 1], old = L.filter(f => revCmpO(f.rev, keep) < 0), newer = r && r.rev && revCmpO(keep, r.rev) > 0;
-      if (!old.length) continue;
-      rows.push({ key: "s|" + g, cls: newer ? "bad" : "warn", files: old, keep, sec: r ? r.cat || "On the register" : "Not on the register", cells: ['<span class="mono">' + esc(r ? r.num : L[0].clean) + "</span>", esc(r ? r.title : ""), rv(keep) + ' <span class="muted small">latest</span>' + (newer ? ' <span class="st warn">register still says ' + esc(r.rev) + "</span>" : ""), [...new Set(old.map(f => f.rev))].map(x => rv(x, "old")).join(" ") + ' <span class="muted small">' + old.length + " file" + (old.length > 1 ? "s" : "") + "</span>", '<span class="mono muted">' + esc(L[0].dirPath || "(top)") + "</span>"] });
+      const L = groups[g].sort((a, b) => revCmpO(b.rev, a.rev)); if (L.length < 2) continue;
+      const k = L[0].key, r = reg(k), base = supBase(L[0]); let ix = -1, why = "latest", midp = "";
+      const want = supWant(L[0].dirPath, base, L[0].ext); if (want) { ix = L.findIndex(f => f.rev.toUpperCase() === want.toUpperCase()); if (ix >= 0) why = "mine"; }
+      if (ix < 0 && SUPC.keepBy === "midp") { const mr = r && r.rev ? String(r.rev).toUpperCase() : ""; if (mr) { ix = L.findIndex(f => f.rev.toUpperCase() === mr); if (ix >= 0) why = "midp"; else { why = "nomidp"; midp = mr; } } }
+      if (ix < 0) ix = 0; const keepF = L[ix], keep = keepF.rev, old = L.filter(f => f !== keepF), newerKept = old.some(f => revCmpO(f.rev, keep) > 0), regNewer = r && r.rev && revCmpO(keep, r.rev) > 0;
+      const kTxt = why === "mine" ? ' <span class="small">&#9733; kept, your choice in the toolbox</span>' : why === "midp" ? ' <span class="small">&#9733; kept, as the MIDP</span>' : why === "nomidp" ? ' <span class="muted small">latest</span> <span class="st warn">MIDP ' + esc(midp) + " not here</span>" : ' <span class="muted small">latest</span>';
+      rows.push({ key: "s|" + g, cls: regNewer || newerKept ? "warn" : "warn", files: old, keep, why, sec: r ? r.cat || "On the register" : "Not on the register", cells: ['<span class="mono">' + esc(r ? r.num : L[0].clean) + "</span>", esc(r ? r.title : ""), rv(keep) + kTxt + (regNewer && why === "latest" ? ' <span class="st warn">register still says ' + esc(r.rev) + "</span>" : ""), [...new Set(old.map(f => f.rev))].map(x => rv(x, "old")).join(" ") + ' <span class="muted small">' + plural(old.length, "file") + (newerKept ? ", newer than the kept one" : "") + "</span>", '<span class="mono muted">' + esc(L[0].dirPath || "(top)") + "</span>"] });
     }
     return rows;
   },
@@ -3259,8 +3341,8 @@ const TOOLS_RUN = {
         QC.FL = L; qcAnalyse(); const o = QC.M, nd = Object.keys(o.byK).length, more = o.pair.length + o.empty.length + o.name.length + o.notDwg.length + o.loose.length;
         const bad = o.miss.length + o.dup.length + o.empty.length, warn = o.rev.length + o.notList.length + more, cls = !L.length ? "extra" : bad ? "bad" : warn ? "warn" : "ok";
         const n = (v, c) => v ? '<span class="num ' + c + '">' + v + "</span>" : '<span class="muted">0</span>';
-        const also = [o.pair.length && o.pair.length + " missing a type", o.empty.length && o.empty.length + " empty", o.name.length && o.name.length + " names", o.notDwg.length && o.notDwg.length + " not drawings", o.loose.length && o.loose.length + " named differently"].filter(Boolean).join(", ");
-        rows.push({ key: "e|" + d.name, cls, files: [], dirH: d, nf: L.length, sec: "Folders in " + CK.dir.name, sum: o, cells: ['<span class="mono evf">' + esc(d.name) + "</span>", '<span class="num">' + L.length + "</span>", '<span class="num">' + nd + "</span>", '<span class="num">' + o.ok.length + "/" + o.order.length + "</span>", n(o.miss.length, "bad-t"), n(o.notList.length, "warn-t"), QC.cfg.ignoreRev ? '<span class="muted">ignored</span>' : n(o.rev.length, "warn-t"), n(o.dup.length, "bad-t"), also ? '<span class="small warn-t">' + esc(also) + "</span>" : '<span class="muted small">' + (L.length ? "nothing" : "empty folder") + "</span>"] });
+        const also = [o.pair.length && o.pair.length + " missing a type", o.empty.length && o.empty.length + " empty", o.name.length && plural(o.name.length, "name not as the register", "names not as the register"), o.notDwg.length && plural(o.notDwg.length, "not a drawing", "not drawings"), o.loose.length && o.loose.length + " named differently"].filter(Boolean).join(", ");
+        rows.push({ key: "e|" + d.name, cls, files: [], dirH: d, nf: L.length, sec: "Folders in " + CK.dir.name, sum: o, cells: ['<span class="mono evf">' + esc(d.name) + "</span>", '<span class="num">' + L.length + "</span>", '<span class="num">' + nd + "</span>", '<span class="num">' + o.ok.length + "/" + o.order.length + "</span>", n(o.miss.length, "bad-t"), n(o.notList.length, "warn-t"), QC.cfg.ignoreRev ? '<span class="muted">ignored</span>' : n(o.rev.length, "warn-t"), n(o.dup.length, "bad-t"), also ? '<span class="small warn-t">' + esc(also) + "</span>" : (L.length ? "" : '<span class="muted small">empty folder</span>')] });
       }
     } finally { workEnd(); QC.FL = keep.FL; QC.M = keep.M; QC.SEL = keep.SEL; QC.cfg.against = keep.ag; }
     if (work.stop) toast("Stopped. " + rows.length + " of " + subs.length + " folders checked");
@@ -3297,7 +3379,9 @@ function fcTool(t) {
   $("#fcPane").dataset.t = t; $("#qcPane").hidden = t !== "quick"; $("#rvPane").hidden = t !== "review"; $("#fcPane").hidden = t === "quick" || t === "review";
   if (!CK.dir && !["quick", "review", "accepted"].includes(t) && QC.cfg && QC.cfg.dirs.length) { CK.dir = QC.cfg.dirs[0]; $("#fcPath").textContent = CK.dir.name; }
   $("#fcBW").hidden = t !== "compare"; $("#fcSortW").hidden = t !== "sort"; $("#fcSwapW").hidden = t !== "swap"; $("#fcEvW").hidden = t !== "every"; $("#fcRevW").hidden = t !== "super"; $("#fcNeedW").hidden = t !== "contents";
-  $("#fcRun").textContent = FC_TOOLS[t].run; $("#fcFilt").hidden = t === "accepted" || t === "swap";
+  $("#fcRun").textContent = FC_TOOLS[t].run; $("#fcFilt").hidden = t === "accepted" || t === "swap"; $("#toast").classList.remove("on");
+  { const xb = $('#fcF [data-f="extra"]'); xb.hidden = t === "compare"; xb.textContent = t === "contents" ? "Not on the register" : "Not on the list"; if (xb.hidden && CK.f === "extra") { CK.f = "all"; $$("#fcF button").forEach(x => x.setAttribute("aria-pressed", x.dataset.f === "all")); }
+    $("#fcHint").textContent = t === "contents" || t === "compare" ? "Drag over cells or pick rows. Ctrl+C copies" : "Drag over cells or pick rows, then choose a fix. Ctrl+C copies"; }
   const show = { rename: t === "names", super: t === "super", swap: t === "swap", openq: t === "every", copy: !["accepted", "every", "swap"].includes(t), move: !["accepted", "compare", "every", "swap"].includes(t), accept: t === "names" || t === "accepted" };
   $$("#fcAct [data-a]").forEach(b => b.hidden = !show[b.dataset.a]);
   $('#fcAct [data-a="accept"]').textContent = t === "accepted" ? "Forget" : "Accept";
@@ -3312,6 +3396,8 @@ async function fcRun() {
   try {
     if (CK.tool === "quick") { qcRun(); return; }
     if (CK.tool === "review") { await rvRead(); return; }
+    if (CK.tool === "super") { try { const o = await readJson("superseded.json", {}); if (o.order) REV_ORD = String(o.order); supLoad(o); } catch { } }
+    if (CK.tool === "compare" && (!CK.dir || !CK.dirB)) { CK.rows = []; renderCheck(); return; }
     if (CK.tool !== "accepted") { if (!CK.dir) { toast("Pick the folder first"); return; } if (CK.tool !== "every") await readFolder(CK.dir, true); else if (!(await canUse(CK.dir, "read"))) throw new Error("Not allowed to read " + CK.dir.name); }
     CK.rows = await TOOLS_RUN[CK.tool](CK.files || []);
     for (const r of CK.rows) if (CK.acc[r.key] && CK.tool !== "accepted") { r.accepted = true; r.cls = "ok"; }
@@ -3328,8 +3414,8 @@ function renderCheck() {
   const c = counts(), t = CK.tool, n = CK.files ? CK.files.length : 0;
   const nChg = CK.rows.filter(r => r.chg).length;
   const S4 = t === "contents" ? [["Drawings", c.all - c.extra], ["On the register", c.ok + c.bad, "ok"], ["Not on the register", c.warn, "warn"]].concat(CK.need ? [["Lacking a type", c.bad, "bad"]] : []).concat([["No number", c.extra], ["Files read", n]])
-    : t === "compare" && nChg ? [["Drawings", c.all], ["Same", c.ok, "ok"], ["Only in one", c.warn - nChg, "warn"], ["Same revision, file changed", nChg, "warn"], ["Different revision", c.bad, "bad"]]
-    : t === "compare" ? [["Drawings", c.all], ["Same", c.ok, "ok"], ["Only in one", c.warn, "warn"], ["Different revision", c.bad, "bad"]]
+    : t === "compare" && nChg ? [["Drawings", c.all], ["Same", c.ok, "ok"], ["Only in one", c.warn - nChg, "warn"], ["Same revision, file changed", nChg, "warn"], ["Different revision", c.bad, "warn"]]
+    : t === "compare" ? [["Drawings", c.all], ["Same", c.ok, "ok"], ["Only in one", c.warn, "warn"], ["Different revision", c.bad, "warn"]]
     : t === "names" ? [["Names to fix", c.warn, "warn"], ["To look at", c.extra], ["Files read", n]]
     : t === "super" ? [["Drawings with old revisions", c.all, "warn"], ["Old files", CK.rows.reduce((a, r) => a + r.files.length, 0)], ["Newer than the register", c.bad, "warn"]]
     : t === "sort" ? [["Files", c.all], ["Folders", new Set(CK.rows.map(r => r.sub)).size]]
@@ -3343,12 +3429,12 @@ function renderCheck() {
     const cells = r.accepted ? r.cells.map((x, j) => j === 2 && t === "names" ? '<span class="st ok">Accepted</span>' : x) : r.cells;
     h += '<tr data-i="' + i + '">' + cells.map(x => "<td>" + x + "</td>").join("") + "</tr>";
   }
-  $("#fcBody").innerHTML = h || '<tr><td colspan="' + cols + '" class="empty">' + (CK.rows.length ? "Nothing in this filter" : t === "accepted" ? "Nothing accepted yet. Accept a row in Names when it is right as it is. Quick check keeps its own accepted list, under Against" : CK.dir ? "Click " + FC_TOOLS[t].run : "Pick the folder to check. Checking only reads it") + "</td></tr>";
+  $("#fcBody").innerHTML = h || '<tr><td colspan="' + cols + '" class="empty">' + (CK.rows.length ? "Nothing in this filter" : t === "accepted" ? "Nothing accepted yet. Accept a row in Names when it is right as it is. Quick check keeps its own accepted list, under Against" : t === "compare" && CK.dir && !CK.dirB ? "Pick the second folder to compare with" : CK.dir ? "Click " + FC_TOOLS[t].run : "Pick the folder to check. Checking only reads it") + "</td></tr>";
   fcP.reset();
 }
-function fcPickUI() { const n = fcP.picked().length; $("#fcN").textContent = n ? n + " picked" : "None picked = every row"; $("#fcUndo").disabled = !(RUN.last.fc && RUN.last.fc.done.length); }
+function fcPickUI() { const n = fcP.picked().length; $("#fcN").textContent = n ? n + " picked" : CK.tool === "swap" ? "None picked = every ready row" : "None picked = every row"; $("#fcUndo").disabled = !(RUN.last.fc && RUN.last.fc.done.length); }
 const fcP = gridPicker($("#fcTab"), { id: "fcTab", onChange: () => fcPickUI() });
-const inF = r => CK.f === "all" || (CK.f === "fix" && (r.cls === "warn" || r.cls === "bad")) || (CK.f === "ok" && r.cls === "ok") || (CK.f === "extra" && r.cls === "extra");
+const inF = r => CK.f === "all" || (CK.f === "fix" && (r.cls === "warn" || r.cls === "bad")) || (CK.f === "ok" && r.cls === "ok") || (CK.f === "extra" && (CK.tool === "contents" ? r.cls === "warn" : r.cls === "extra"));
 function fcTargets() { const p = fcP.picked(); if (p.length) return p.map(i => CK.rows[i]); return CK.rows.filter(r => inF(r) && !r.accepted); }
 async function needWrite() { if (!CK.dir) throw new Error("Pick the folder first"); if (!(await canUse(CK.dir, "readwrite"))) throw new Error("Not allowed to change " + CK.dir.name); }
 async function fcAction(a) {
@@ -3375,8 +3461,10 @@ async function fcAction(a) {
     }
     if (a === "rename") { for (const r of R) for (const x of r.ren || []) steps.push({ op: "move", f: x.f, to: x.f.dir, toRel: x.f.dirPath, toSame: true, name: x.name }); title = "Rename in " + name; note = "Each file keeps its folder and gets the register's number and its revision."; }
     if (a === "super") {
-      for (const r of R) { const old = r.files; for (const f of old) steps.push({ op: "move", f, toMake: [f.dir, "_Superseded"], toRel: (f.dirPath ? f.dirPath + "\\" : "") + "_Superseded", name: f.name }); }
-      title = "Old revisions to _Superseded"; note = "Each old revision moves into a _Superseded folder next to it. The latest stays.";
+      let cen = null; if (SUPC.where === "central") { cen = await kvGet("supCentral"); const msg = "<p>The toolbox moves old revisions to one central folder" + (SUPC.central ? ": <b>" + esc(SUPC.central) + "</b>" : "") + ".</p><p>" + (cen ? "This browser uses <b>" + esc(cen.name) + "</b>." : "Pick that folder once, so the moves go there too.") + "</p>";
+        const use = await dialog("Central folder", msg, cen ? "Use " + cen.name : "Pick it", cen ? "Pick another" : "Cancel"); if (!cen && !use) return; if (!cen || !use) { const d = await pickDir("ltcentral", "readwrite"); if (!d) return; cen = d; kvSet("supCentral", d); } if (!(await canUse(cen, "readwrite"))) return; }
+      for (const r of R) { const old = r.files; for (const f of old) steps.push(cen ? { op: "move", f, to: cen, toRel: SUPC.central || cen.name, name: f.name } : { op: "move", f, toMake: [f.dir, SUPC.subName], toRel: (f.dirPath ? f.dirPath + "\\" : "") + SUPC.subName, name: f.name }); }
+      title = "Old revisions to " + (cen ? cen.name : SUPC.subName); note = (cen ? "Each old revision moves to the central folder " + (SUPC.central || cen.name) + "." : "Each old revision moves into a " + SUPC.subName + " folder next to it.") + " The kept revision stays (&#9733; = your choice in the toolbox, or the MIDP).";
     }
     if (a === "copy" || a === "move") {
       const files = [...new Set(R.flatMap(r => r.files))]; if (!files.length) { toast("No files in these rows"); return; }
@@ -3384,8 +3472,9 @@ async function fcAction(a) {
       for (const f of files) { const sub = CK.tool === "sort" ? sortSub(f, f.key && reg(f.key), $("#fcSortBy").value) : ""; steps.push({ op: a, f, to: sub ? null : dest, toMake: sub ? [dest, sub] : null, toRel: dest.name + (sub ? "\\" + sub : ""), name: f.name }); }
       title = (a === "copy" ? "Copy " : "Move ") + files.length + " file" + (files.length > 1 ? "s" : "") + " to " + dest.name; note = a === "copy" ? "The originals stay." : "The files leave " + name + ".";
     }
-    if (!steps.length) { toast("Nothing to " + (a === "swap" ? "replace" : a === "rename" ? "rename" : a === "super" ? "move to _Superseded" : "do") + " in these rows"); return; }
+    if (!steps.length) { toast("Nothing to " + (a === "swap" ? "replace" : a === "rename" ? "rename" : a === "super" ? "move to " + SUPC.subName : "do") + " in these rows"); return; }
     const done = await runSteps("fc", title, steps, note);
+    if (a === "swap" && done && done.length) { try { await update("swap.json", d => { d.coreLast = { at: stamp(), folder: CK.dir.name, items: done.map(x => ({ name: x.name, from: (x.from && x.from.name) || "", to: x.to.name, op: x.op })) }; }, {}); } catch { } }
     if (done && done.length) { diary("file", "Folder Check: " + title + ", " + done.length + " file" + (done.length > 1 ? "s" : "") + " (" + done.slice(0, 5).map(d => d.name).join(", ") + (done.length > 5 ? ", …" : "") + ")"); toast(done.length + " done. Undo last run puts them back"); await fcRun(); }
     fcPickUI();
   } catch (e) { toast(e.message || String(e)); }
@@ -3396,17 +3485,17 @@ $("#fcTools").onclick = e => { const b = e.target.closest("button"); if (b) fcTo
 $("#fcPick").onclick = async () => { const d = await pickDir("ltout", "read"); if (!d) return; CK.dir = d; CK.files = null; $("#fcPath").textContent = d.name; kvSet("fcDir", d); fcRun(); };
 $("#fcPickB").onclick = async () => { const d = await pickDir("ltout2", "read"); if (!d) return; CK.dirB = d; $("#fcPathB").textContent = d.name; };
 $("#fcSortBy").onchange = () => { if (CK.tool === "sort" && CK.files) fcRun(); };
-$("#fcRun").onclick = fcRun;
+$("#fcRun").onclick = () => { if (CK.tool === "compare" && CK.dir && !CK.dirB) toast("Pick the second folder first"); fcRun(); };
 $("#fcF").onclick = e => { const b = e.target.closest("button"); if (!b) return; CK.f = b.dataset.f; $$("#fcF button").forEach(x => x.setAttribute("aria-pressed", x === b)); renderCheck(); };
 $$("#fcAct [data-a]").forEach(b => b.onclick = () => fcAction(b.dataset.a));
 $("#fcUndo").onclick = async () => { if (await undoRun("fc")) { diary("file", "Folder Check: undid the last run"); fcRun(); } fcPickUI(); };
-async function initCheck() { CK.acc = (await kvGet("fcAcc")) || {}; await initFc2(); const d = await kvGet("fcDir"); if (d) { CK.dir = d; $("#fcPath").textContent = d.name; } fcTool((await kvGet("fcTool")) || "quick"); }
+async function initCheck() { await runLoad(); CK.acc = (await kvGet("fcAcc")) || {}; await initFc2(); const d = await kvGet("fcDir"); if (d) { CK.dir = d; $("#fcPath").textContent = d.name; } fcTool((await kvGet("fcTool")) || "quick"); }
 
 /* ---------- the toolbox's revision order (Superseded): letter group T, P, C (changeable), then the number. superseded.json "order" ---------- */
 let REV_ORD = "T, P, C";
 function revKey(r) { const m = /^([A-Z]{1,2})?(\d{1,3})$/i.exec(String(r || "")); if (!m) return -1; const ord = REV_ORD.toUpperCase().split(/[\s,>]+/).filter(Boolean), g = m[1] ? ord.indexOf(m[1].toUpperCase()) : -1; return (g < 0 ? (m[1] ? 50 : 0) : g + 1) * 10000 + parseInt(m[2], 10); }
 function revCmpO(a, b) { const x = revKey(a), y = revKey(b); return x < 0 || y < 0 ? revCmp(a, b) : x - y; }
-const needTypes = () => CK.need.toLowerCase().split(/[\s,;.]+/).filter(Boolean);
+const needTypes = () => CK.need.toUpperCase().split(/[\s,;.]+/).filter(Boolean);
 /* replace by file type: settings shared with the toolbox (swap.json from / to / keep) */
 const SW = { from: "nwd", to: "nwc", keep: false };
 const cleanExt = v => String(v || "").trim().replace(/^\.+/, "").toLowerCase();
@@ -3422,7 +3511,7 @@ $("#fcBody").addEventListener("click", e => { if (CK.tool !== "every" || e.ctrlK
 async function initFc2() {
   try { const o = await readJson("swap.json", {}); SW.from = cleanExt(o.from) || "nwd"; SW.to = cleanExt(o.to) || "nwc"; SW.keep = !!o.keep; } catch { }
   $("#swFrom").value = SW.from; $("#swTo").value = SW.to; $("#swKeep").checked = SW.keep;
-  try { const o = await readJson("superseded.json", {}); if (o.order) REV_ORD = String(o.order); } catch { } $("#revOrd").value = REV_ORD;
+  try { const o = await readJson("superseded.json", {}); if (o.order) REV_ORD = String(o.order); supLoad(o); } catch { } $("#revOrd").value = REV_ORD;
   CK.need = (await kvGet("needT")) || ""; $("#needT").value = CK.need;
   CK.evAg = (await kvGet("evAg")) || "folder"; $$("#evAg button").forEach(x => x.setAttribute("aria-pressed", x.dataset.a === CK.evAg));
   RV.me = (await kvGet("rvMe")) || ""; $("#rvMe").value = RV.me; const l = await kvGet("rvLast"); if (l && l.h) { RV.dir = l.h; RV.full = l.full || ""; }
@@ -3461,7 +3550,7 @@ async function rvRead() {
   const R0 = (RV.store && RV.store.reviews || {})[RV.key]; if (R0) { $("#rvSubs").checked = R0.subs !== false; $("#rvByDwg").checked = R0.by !== "file"; }
   const deep = $("#rvSubs").checked, perDwg = $("#rvByDwg").checked; let files;
   if (!(await canUse(RV.dir, "read"))) { toast("Not allowed to read " + RV.dir.name); return; }
-  workStart("Reading " + RV.dir.name); try { files = await walk(RV.dir, { sub: deep, skipSup: true }); } finally { workEnd(); }
+  workStart("Reading " + RV.dir.name); try { await htaSkipLoad(); files = await walk(RV.dir, { sub: deep, hta: true }); } finally { workEnd(); }
   const by = {}, lines = [];
   for (const f of files) { if (/^_review/i.test(f.name)) continue; const dot = f.name.lastIndexOf("."), base = !perDwg || dot <= 0 ? f.name : f.name.slice(0, dot), ext = dot > 0 ? f.name.slice(dot + 1).toLowerCase() : "", key = ((f.dirPath ? f.dirPath + "\\" : "") + base).toLowerCase();
     let L = by[key]; if (!L) { L = by[key] = { key, name: base, rel: f.dirPath, files: [], types: [] }; lines.push(L); } L.files.push(f); if (ext && !L.types.includes(ext)) L.types.push(ext); }
@@ -3516,9 +3605,9 @@ function rvSide() {
   $("#rvPk").innerHTML = h.join(""); rvBars();
 }
 function rvBars() { const g = rvGrp(), G = {}, ord = []; let D = 0, T = 0;
-  const key = L => { if (!g) return ""; const f = rvInfo(L); if (!f) return "(not on the register)"; return f[g] || "(not set)"; };
+  const key = L => { if (!g) return ""; const f = rvInfo(L); if (!f) return "Not on the register"; return f[g] || ({ tower: "No tower", typo: "No typology", model: "No model" })[g] || "Not set"; };
   for (const L of RV.lines) { if (L.gone) continue; const k = key(L); if (!G[k]) { G[k] = { d: 0, t: 0 }; ord.push(k); } G[k].t++; T++; if (rvIt(L).st) { G[k].d++; D++; } }
-  ord.sort((p, q) => /^\(/.test(p) ? 1 : /^\(/.test(q) ? -1 : p.localeCompare(q, undefined, { numeric: true }));
+  const odd = k => /^(No |Not on the register|Not set)/.test(k); ord.sort((p, q) => odd(p) !== odd(q) ? (odd(p) ? 1 : -1) : p.localeCompare(q, undefined, { numeric: true }));
   const h = ['<div class="pgbig">' + pbar(D, T) + "<span><b>All</b></span>" + '<span class="num"><b>' + D + "/" + T + "</b> " + (T ? Math.round(D / T * 100) : 0) + "%</span></div>"];
   if (g) for (const k of ord) h.push('<div class="pgh rvg" data-g="' + esc(k) + '" title="Search for it"><span class="tw"></span><b>' + esc(k) + "</b>" + pbar(G[k].d, G[k].t) + '<span class="num">' + G[k].d + "/" + G[k].t + "</span><span></span></div>");
   $("#rvBars").innerHTML = h.join(""); $("#rvBarsF").innerHTML = "<b>" + D + "/" + T + "</b> reviewed" + (T - D ? ", <b>" + (T - D) + "</b> still to check" : ", all done"); }
@@ -3559,7 +3648,7 @@ $("#rvRep").onclick = e => { if (!RV.R) { toast("Pick the folder first"); return
     { label: "Save as an HTML report", fn: () => saveFile("Review " + nm + " " + today() + ".html", rvHtml(), "text/html") }, "-",
     { label: "Mark everything shown as checked", fn: async () => { const L = RV.shown.filter(x => !x.gone && !rvIt(x).st); if (!L.length) { toast("Nothing shown is still to check"); return; } if (!(await dialog("Mark " + L.length + " as checked?", "<p>Every line shown that is still to check becomes Checked. Ctrl+Z puts it back.</p>", "Mark checked", "Cancel"))) return; rvGrid.pickRows(L.map(x => RV.shown.indexOf(x))); await rvMark("ok"); } },
     { label: "Start this review again (clear every mark)", fn: async () => { if (!(await dialog("Clear every mark?", "<p>Every mark and note of this review goes. Ctrl+Z puts them back.</p>", "Clear", "Cancel"))) return; const key = RV.key, was = clone(RV.R);
-      await rvSave(key, r => { r.items = {}; r.seen = {}; r.started = 0; }); undoable("cleared review", async () => { await rvSave(key, r => { Object.assign(r, was); }); await rvRead(); }); await rvRead(); } }]); };
+      await rvSave(key, r => { r.items = {}; r.seen = {}; r.started = 0; }); undoable("cleared review", async () => { await rvSave(key, r => { r.items = r.items || {}; r.seen = r.seen || {}; for (const k in was.items || {}) if (!r.items[k]) r.items[k] = was.items[k]; for (const k in was.seen || {}) if (!(k in r.seen)) r.seen[k] = was.seen[k]; if (was.started && !r.started) r.started = was.started; }); await rvRead(); }); await rvRead(); } }]); };
 $("#rvRecent").onclick = async e => { const r = e.currentTarget.getBoundingClientRect(), st = await readJson("review.json", {}), H = ((await kvGet("rvRecent")) || []).filter(x => x && x.h), revs = st.reviews || {};
   const A = Object.keys(revs).map(k => ({ k, r: revs[k] })).sort((a, b) => String(b.r.made || "").localeCompare(String(a.r.made || ""))).slice(0, 20);
   popMenu(r.left, r.bottom + 4, A.length ? A.map(({ k, r: rv0 }) => { const n = Object.keys(rv0.seen || {}).length, d = Object.values(rv0.items || {}).filter(x => x.st).length, hit = H.find(x => x.key === k);
@@ -3598,6 +3687,16 @@ addEventListener("keydown", e => {
   else if (k === "n") { e.preventDefault(); const n = $("#rvNote"); if (n) n.focus(); }
   else if (k === "enter") { e.preventDefault(); rvOpenLine(rvPicked()[0]); }
 }, true);
+
+/* the toolbox's Superseded settings (superseded.json): keepBy latest | midp, keep { "full folder|base|ext": rev } (your ★ choices), subName, where next | central, central */
+const SUPC = { keepBy: "latest", keep: {}, subName: "Superseded", where: "next", central: "" };
+function supLoad(o) { SUPC.keepBy = o.keepBy === "midp" ? "midp" : "latest"; SUPC.keep = o.keep && typeof o.keep === "object" ? o.keep : {}; SUPC.subName = String(o.subName || "Superseded"); SUPC.where = o.where === "central" ? "central" : "next"; SUPC.central = String(o.central || ""); }
+const supBase = f => { const st = f.stem, i = Math.max(st.lastIndexOf("-"), st.lastIndexOf("_")); return i > 0 && st.slice(i + 1).toUpperCase() === String(f.rev).toUpperCase() ? st.slice(0, i) : f.clean.replace(new RegExp("[-_ ]" + f.rev + "$", "i"), ""); };
+/* the browser can't see full paths: a ★ choice matches when its folder ends with the picked folder's name (+ subfolder), and base and type match */
+function supWant(dirPath, base, ext) { const tail = ("\\" + (CK.dir ? CK.dir.name : "") + (dirPath ? "\\" + dirPath : "")).toLowerCase(), end = ("|" + base + "|" + ext).toLowerCase(); let hit = "", n = 0;
+  for (const k of Object.keys(SUPC.keep)) { const kl = k.toLowerCase(); if (!kl.endsWith(end)) continue; const dir = kl.slice(0, kl.length - end.length); if (dir.endsWith(tail) || dir === tail.slice(1)) { hit = SUPC.keep[k]; n++; } }
+  return n === 1 ? hit : ""; }
+const plural = (n, one, many) => n + " " + (n === 1 ? one : many || one + "s");
 /* ---------- Find: drawings in many folders at once. READ ONLY ----------
    The folders are opened for reading only. Nothing here can rename, move, copy into or delete
    anything in them. The only outputs are the clipboard, a CSV in Downloads, and a PDF preview tab. */
@@ -3862,6 +3961,12 @@ $("#proj").onclick = projPicker;
 
 /* ---------- logs: the shared diary + what's new ---------- */
 const WHATS_NEW = [
+  ["2026.12.15", "Folder Check, Superseded follows the toolbox's own settings: keep by MIDP, your Keep choices and the folder name you set (or one central folder)."],
+  ["2026.12.15", "Folder Check, Review lists the same lines as the toolbox, and Replace's Undo still works after you close and reopen the page."],
+  ["2026.12.15", "Undo of a deleted template or milestone puts back only that one, so anything the toolbox added meanwhile stays."],
+  ["2026.12.15", "Task map at 1366: the map gets the width. Not connected tasks sit behind a button, the side panel shows only while a task is picked."],
+  ["2026.12.15", "Calendar weeks start on your first working day and shade your days off. Undo of Done takes the How was it closed strip away."],
+  ["2026.12.15", "Compare waits for both folders. Contents says which type each drawing lacks, PDF and DWG alike. Planner fills the last planned day before the next."],
   ["2026.12.8", "Folder Check, Review: mark each drawing To check, Checked, Comments or Not OK with a note (Space, C, X, N). Saved in the toolbox's review.json, so the toolbox shows the same marks. New and gone files are flagged. Copy or save the review as text, CSV or a page."],
   ["2026.12.8", "Folder Check, Replace by file type: puts the clean file (like .nwc) in place of the old one (like .nwd). The old one goes to _Replaced with the date. Check first, then Run, Ctrl+Z puts both back."],
   ["2026.12.8", "Folder Check, Every folder: runs Quick check on each subfolder, one row per folder. Click a row to open it in Quick check. Contents can say which types each drawing needs; Superseded uses the toolbox's revision order."],
@@ -3962,7 +4067,7 @@ async function start(h) {
   colours(); requestAnimationFrame(frame); connect(false);
 })();
 /* for the automatic tests only: read-only look at the state */
-window.LTcore = { S, CK, RV, SW, TL, MP, DGL, get NP() { return NP; }, openTask, tlPick, update, index, renderTask, weekly, emailText, parseQuick, daysOn, weekOrder, FD, IB, RUN, QC, THEMES, setTheme, get hubs() { return hubs; }, get items() { return items; }, get links() { return LINKS.length; }, get still() { return still; }, get dirty() { return dirty; }, myList, showList, showHistory };
+window.LTcore = { S, CK, RV, SW, TL, MP, DGL, get NP() { return NP; }, openTask, msEdit, tlPick, update, index, renderTask, weekly, emailText, parseQuick, daysOn, weekOrder, FD, IB, RUN, QC, THEMES, setTheme, get hubs() { return hubs; }, get items() { return items; }, get links() { return LINKS.length; }, get still() { return still; }, get dirty() { return dirty; }, myList, showList, showHistory };
 </script>
 </body>
 </html>

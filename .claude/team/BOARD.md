@@ -2,6 +2,245 @@
 
 Each entry: round, who, what was done, files, result (pass / fail with output), what is open.
 
+## Round 5 — technical
+Main tree, not committed. Web core only (no HTA files changed). Files: `tools/core-web/` check.js, fs.js, task.js, midp.js, io.js, main.js, body.html, extra.css, test-core.js; `LewsToolbox-Core.html` rebuilt.
+
+**A. QA bugs (each has a test-core step)**
+- 1 Contents: types compared in one case; a drawing with PDF + DWG is fine, "No PDF" / "No DWG" only when really missing.
+- 2 Superseded follows superseded.json like the HTA: keepBy "midp" (keeps the MIDP revision, "MIDP x not here" if absent), the ★ Keep picks (matched by folder name + drawing + type, as the browser has no full path), subName (default "Superseded"), where "central" (one central folder, picked once and remembered). Re-read on each run; other fields kept.
+- 3/4 Undo of delete template / delete milestone re-reads the file and puts back only that one entry. Same fix for: save-as-template, cleared review, hand-out order (keeps ids added meanwhile), Load MIDP (puts back only the drawings and fields the load changed, so a tower or My set set meanwhile stays). Per-task undo (tkEdit) restores whole task objects only for the tasks it changed: left as is.
+- 5 Review uses the HTA's skip list: only _Superseded / Superseded / _Replaced / the superseded subName / skipfolders.json names, and ~$, thumbs.db, desktop.ini, _review files. Old, Archive, Backup and .bak are listed.
+- 6 Replace: bar says "None picked = every ready row"; Undo survives a restart (kept in the browser's store), and each run is written to swap.json `coreLast` (the HTA's `last` needs full paths, so it is left alone).
+
+**B. Design**
+- Done: R1, R2 (Review bar in 3 rows, Report top right), R3, R4 (close strip: 1px border, mono code), R4b, R5 + R6 (map at ≤1500: "Not connected N" button opens the tray over the map, side panel only while a task is picked, ring 16px no text, "1/7 · 4 days left" in the health line, zoom floor 85%, click on empty map clears the pick), R7, R8, R9, R10, R11 (all toasts lose a final full stop in toast() itself; "3 days late"; "No tower / No typology / No model"; "Own days for this task"), R11b, R12 (estimate fills the last planned day first; "needs Xh a day" gone), R13, R14, R15 (calendar starts on the first working day, days off shaded from planDays), R16 (strip drops tasks no longer Done; gone after Ctrl+Z), R17 (empty item/checklist dates blank until clicked), R19 (Compare waits for both folders; empty table says "Pick the second folder"; Run without it gives a toast; toast cleared on tool change). M3: weights chip reads "No typology" but the saved weight key stays "(no typology)", as the HTA's tmTypo uses it.
+- Task list: Task column kept ≥150px (Due 136 needed Status 136 at ≤1500).
+- Not done: "1 comments" not found in the core (only "Comments 1" in the legend); nice-to-haves skipped.
+
+**Tests**
+- test-core.js: 152 PASS, 0 FAIL, no page errors, exit 0 (new steps: contents PDF+DWG, superseded keepBy/★/subName + undo, Review lines, Replace wording + undo after reload, template/milestone undo keep HTA additions, map at 1366, calendar Sun–Thu, close strip on undo, toast full stop, Compare first folder only).
+- QA probe.js: 67 pass, 0 fail. t138: 6 pass, t139: 8 pass. No "powershell" in core-web.
+- QA r3/r3b (copy, port 8791): 218 pass, 2 fail, both from intended changes: "this task only" is now "Own days for this task" (R11); the map step drags from the tray at 1366, which is now behind the "Not connected" button (R5). The probe needs updating for both.
+- QA r5/r5b (copy, port 8793): 236 pass, 4 fail.
+  - "a file already in _Superseded is skipped": the probe's superseded.json says subName "Superseded", so, as in the HTA, old files now go to "Superseded". The old file in "_Superseded" is not in the way. Probe needs updating.
+  - "right-click: the toolbox entries": looks for "Found while doing", which is now "New task that came up" (R9). Probe needs updating.
+  - Calendar "Ctrl+drag" and "drag: due moved": the target day (29 Dec) is below the bottom of the 1366×657 window after the 50 bulk tasks, so the probe drops it off screen. Passes when run alone (ONLY=r5calendar: 14/0). Added: the page now scrolls while you drag near the top or bottom edge, so a user can reach those days.
+  - "compare with no second folder" now passes (Run gives a toast; just picking the first folder does not).
+- Screens 1366×657 and 1920×1080, Slate and Paper: `/tmp/claude-0/s/993412231382/scratchpad/tech4/shots/`. Map at 1366 now ~1050px wide with the side panel over it.
+
+## Round 5 — qa-qc
+Tested the frozen copy `scratchpad/review4` (commit fc1cf4a). No program code changed. Scripts and logs: `/tmp/claude-0/s/993412231382/scratchpad/qa/` (`tc4.js`, `probe4.js`, `r4.js` + `r3b.js` = Task tab, `r5.js` + `r5b.js` = round-4 features, `hta4/` = HTA suite logs). Ports 8780–8783.
+
+**Results**
+- Built file = fresh build: byte for byte the same (`cmp` IDENTICAL, md5 82cccc11…).
+- test-core.js (copy on port 8780): 132 PASS, 0 FAIL, "PASS no page errors", "PASS all checks", exit 0.
+- QA probe: SUMMARY 67 pass 0 fail, no page errors.
+- Task tab probe r3/r3b, NO workaround: 223 pass, 0 fail (last run, `r4full3.log`).
+  - The 3 map failures were the probe's fault, not the app's. Fixed in the probe:
+    - "after Ctrl+wheel + scrolled": earlier drags had put TL-007 under TL-009. The probe pressed on TL-009's card, and the app correctly moved TL-009. The probe now presses on a visible part of the right card.
+    - "tray dropped on a task": the probe dropped 40px below the card top, but the card is 38px tall at that zoom. It now drops on the card.
+    - "STEP CRASHED: map" only followed from the one above.
+  - Two more probe fixes: "remove a line" clicked the first "came up" line, which by then was a different link. "zoom stops at 200%" never reached 200%; it now clicks + 14 times and checks exactly 2.
+  - "dropping on itself" failed once in the 2nd full run and passed in the 3rd. Could not reproduce it; the probe now prints details if it happens again.
+- Round-4 probe r5/r5b: 144 pass, **5 fail**. All 9 new views checked in all 6 themes with no page errors (54 checks).
+- HTA suite, one test at a time: 135 tests, 1983 PASS, **0 FAIL**, no script errors (the "PAGE ERRORS" blocks are only dialog text).
+  - t3 (16 PASS) and t6 (13 PASS) ran with the normal runner.
+  - t32 skipped: needs a real MIDP CSV.
+- Safety scan of `LewsToolbox-Core.html` and `tools/core-web/*`: no eval, new Function, fetch(, XMLHttpRequest, WebSocket, sendBeacon, ActiveX, WScript, importScripts, document.write or "powershell".
+  - The only "http" is an XML namespace name in xlsx.js, not a request.
+- ES5 check (acorn 5): 32 HTA html files + core/*.js, 0 errors. No HTA files changed this round.
+- "powershell" is also in the repo-root `QuickLaunch.hta` and `src/QuickLaunch.template.hta`, which are old and outside the zip. The README already says to delete them. Not new.
+
+**Proven by test (pass)**
+- QA bugs stay fixed:
+  - 30 quick adds + 10 Space + 40 Ctrl+Z (80 saves/undos): tasks back exactly, no "Invalid string length", no `__j` in tracker.json or delegate.json.
+  - Editor keeps a note and an item the toolbox added meanwhile.
+  - Group undo takes the new group away.
+  - A new Waiting task gets waitSince.
+  - Who-undo puts delegate.json back exactly.
+  - Custom days Sun/Tue/Thu show in that order.
+- Review:
+  - Finds the toolbox review by folder name.
+  - Subfolder key `sub\name` is the same as the toolbox's.
+  - The toolbox's mark and note show. Gone lines are shown and keep their mark.
+  - Nothing picked + Space changes nothing.
+  - Click, Shift, Ctrl, Ctrl+A and Esc work. Space toggles.
+  - Items have exactly st/note/by/at/name/rel.
+  - review.json keeps UTF-16 + BOM and unknown fields at every level.
+  - 25 marks + 25 Ctrl+Z = exactly as before.
+  - A mark the toolbox wrote meanwhile is kept.
+- Replace by file type:
+  - Never overwrites: with `_Replaced\<time>\M1.nwc` already there, M1 is skipped and its clean file waits.
+  - No "(2)" names.
+  - Subfolders work. "To look at" rows are left out when nothing is picked.
+  - Undo puts both files back. Undo does not overwrite a file made since.
+  - Keep mode, and undo of keep mode, work.
+  - swap.json keeps folder/subs/old/recent/last.
+- Superseded: skips a file already in _Superseded, no "(2)", Undo puts files back, superseded.json keeps its fields.
+- Compare: finds same, same rev but file changed, newer, and only in one. Changes nothing on disk.
+- Every folder: _Superseded is not read. Nothing picked asks you to pick a row. Changes nothing on disk.
+- Timer:
+  - One at a time.
+  - 90 min logs `{date, hours: 1.5}` as the toolbox does.
+  - Done stops the timer and logs the time.
+- Close-how:
+  - Printed + note gives `{how, at, note}`. Done gives no close note.
+  - "Never ask" works. Also on the right-click menu. Undo works.
+- Templates: exactly the toolbox fields.
+- Calendar Ctrl+drag copy: as the toolbox (new id/code, To do, empty log, one event, new item codes). Original unchanged, codes unique. Move and copy both undo.
+- Checklist: edits in place without redrawing the row, keeps unknown fields, exact undo.
+- Milestones: `{id, name, date}` + `t.ms`.
+- Right-click menu works on list, board, calendar and map.
+- Copy as email, week summary (time by project), group by Group and duplicate all work.
+
+**Failures (exact output)**
+1. **Contents "Each drawing needs" flags every drawing.**
+   - Output: `FAIL contents: only 00002 lacks a dwg`. Rows: `00001 … | DWG PDF no pdf no dwg` (it has both), `00002 … | PDF no pdf no dwg`.
+   - Cause: check.js:34 `needTypes().filter(t => !typesOf(L).includes(t))`. needTypes() is lower case ("pdf"), typesOf() is upper case ("PDF"), so nothing ever matches.
+   - Fix: compare in one case, e.g. `typesOf(L).map(x=>x.toLowerCase())`.
+   - test-core missed it because it only checks that "no dwg" appears somewhere.
+2. **Superseded ignores the toolbox's own choices in superseded.json.**
+   - Output: `FAIL superseded: follows the toolbox option keepBy "midp" (keeps the MIDP revision T0) | {"keep":"T1","old":["…00001-T0.pdf"]}`.
+   - The core always keeps the latest. The toolbox keeps, in order: Lew's ★ Keep choice (`keep[gk]`), then the MIDP revision (`keepBy:"midp"`), then the latest.
+   - So the core would move the revision Lew chose to keep. The check list does show "register still says T0", but Run moves it.
+   - The toolbox's `subName` (default "Superseded") and `where`/`central` are also not used; the core always uses `_Superseded`.
+   - Fix: honour keepBy "midp" (the register revision is known). Read `keep`: its key is "full path|base|ext", so match on base|ext when the path is unknown, or ask.
+3. **Undo of "delete template" loses a template the toolbox added meanwhile.**
+   - Output: `FAIL undo delete template: back, and a template the toolbox added meanwhile is kept | ["QA tpl","Made in HTA"]` ("Added by HTA after" is gone).
+   - Cause: undo writes back the whole old list (`d.templates = was`). Same in saveTpl undo.
+   - Fix: on undo, put back or remove only that one template, by name.
+4. **Undo of "delete milestone" loses a milestone the toolbox added meanwhile.**
+   - Output: `FAIL undo delete keeps a milestone the toolbox added meanwhile | ["mmxo9gef9nf0","mH"]` (mH2 is gone).
+   - Cause: msEdit undo writes `d.miles = was`.
+   - Fix: as 3. Only that one milestone goes back.
+5. **(low) Review lists fewer lines than the toolbox's Review of the same folder.**
+   - Output: `FAIL review: same lines as the toolbox review of that folder | … "missing":["old\\5013-keo-xx-zz-drg-int-00003-t0","x"]`.
+   - The core walk skips folders named Old / Archive / SS / Backup and .bak/.tmp/.dwl files. The toolbox Review only skips Superseded, _Superseded, _Replaced and skipfolders.json.
+   - So counts and "x of y" differ between the two. No marks are lost.
+   - Fix: give Review (and other scans that share review.json) the toolbox's skip list (LT.skipDir plus skipfolders.json).
+
+**Seen, not failures**
+- Replace: the bar says "None picked = every row", but nothing picked = only the ready rows. Should say "None picked = every ready row".
+- Replace Undo lives only in memory. The toolbox keeps `last` in swap.json, so its Undo still works after a restart. The core's does not.
+- Review C (Comments) moves the cursor into the note, as the toolbox does. Keys pressed after that are typed into the note until Esc. That is by design, but it is easy to miss.
+- Tasks that came from Delegate (fromDelegate) are not on the core calendar at all. The toolbox shows them but will not let you move them. Nothing is lost.
+- Map cards can sit on top of each other after a drag. Pressing there moves the top card. Possible improvement: the card being dragged comes to the front.
+
+**Not tested and why**
+- Real Windows folders, Edge and full paths: OPFS and Chromium stand in.
+- Opening the PDF from Review: it opens a new tab, which was not checked in the probe.
+- Review HTML/CSV report download: not checked here; test-core checks the text copy.
+- Visual design: only screenshots (`qa/r5-kw4511/r5-*-<theme>.png`), no design review.
+- t32: needs a real MIDP CSV.
+
+**Fix list (priority order)**
+1. Contents "needs" case mix-up (check.js:34). The feature always flags everything. Make the test-core check stricter: one drawing has both types, one lacks one.
+2. Superseded: honour superseded.json keepBy "midp" and the ★ Keep choices, so the core never moves a revision Lew chose to keep. Then subName/central.
+3. Template and milestone undo: put back only that one item, not the whole list.
+4. (low) Review skip list = the toolbox's (no Old/Archive/.bak skipping).
+5. (nice) Replace: "None picked = every ready row"; keep the last run in swap.json `last` so Undo survives a restart, as in the toolbox.
+
+## Round 5 — design-analyst (unslop)
+Read only, no program code changed. Frozen copy `review4` (fc1cf4a). Seed = round-3 data + milestones, a running timer, logged hours, a closed task, 2 templates, folders for Review / Replace / Every folder / Contents / Compare. 28 screens × 6 themes at 1366×657, Slate + Paper at 1920×1080, one Still pass. Script `/tmp/claude-0/s/993412231382/scratchpad/design/shoot5.js` (probe `probe5.js`), shots `/tmp/claude-0/s/993412231382/scratchpad/design/r5/` (`sheet4-*` / `sheetDS-*` = theme sheets). No page errors. Clean shots for Lew (1366×768, Slate, 2×): `/home/user/core-shots/`.
+
+### Round-3 must-fix check
+- M1 sphere: HELD — groups now spread round their label (`r5/1366x657-slate-01-sphere.png`)
+- M2 list bar + rows: HELD — rows 36/36/36, bar 44 + border, hint hidden at 1366
+- M3 planner items: HELD — no break, no chip in list or day cards (`…-29-plan.png`). Left: the weight chip still says "(no typology)"
+- M4 map side links: NOT HELD — "Disconnect" is drawn over the next link in all 6 themes at 1366 (`…-31-map.png`). See R1
+- M5 Paper / Drafting colours: HELD — all measured text ≥ 4.5:1 in every theme (map health 5.8, ring 16, calendar codes 5.1 on Paper)
+- M6 board columns: HELD (Doing / Waiting)
+- M7 one name for "came up": PARTLY — board, map button and dialog say "came up"; the right-click menu says "Found while doing this, new task…" and history says "Found while doing". See R9
+- M8 "waits for": HELD (side panel "Waits for TL-001")
+- M9 history time on its own line: HELD (`…-22-task-open.png`)
+- M10 planner estimate: HELD as written, but see R12 (it ignores free hours on the last planned day)
+- M11 sentence-case tags: HELD (Done / Doing / To do / Late)
+- M12 Due column: PARTLY — 1366 fine, 1920 still cuts "Mon 4 Jan 2…" (`1920x1080-slate-20-task-list.png`). See R13
+- M13 Delegate 1366: PARTLY — titles longer, but Priority shows "Norm", Status "Waiting" cut, With "D-014 S…" (`…-34-delegate.png`). See R14
+- M14 map opens at Fit, not below 70%: HELD — but 70% makes card text 9px and milestones still off the right edge. See R5
+- M15 lines bend round cards, arrow 6×6: HELD
+
+### Unslop audit (new screens)
+Still light slop, polish mode. No glow, no hue gradient, no emoji, no uppercase tracked labels, no looping motion. Hovers are colour only; Still stops everything (0 running animations measured). The timer clock ticks once a second as text only, which is fine (it shows something live).
+- Spacing: Review top bar wraps "Report" onto its own line at 1366; planner toolbar wraps "Clear days / Undo" onto a 2nd line; 5 bars of chrome above the task list at 657 high (tabs, scope, views, quick add, search).
+- Colour: close strip has a 3px green left bar (the only stripe in the app); "Second is newer" in red (it isn't an error).
+- Copy: "1 comments", "1 items", "1 names", "1 not drawings", "nothing" in a number column, toast ending in "." on Done ("…puts it back."), "Found while doing" vs "came up", "Late · 3 days late", "(no typology)", "(not set)", "this task only".
+- Type: map cards at 70% = 9px titles, 8px health line, 6px ring numbers; Review drawing numbers cut at 1366 (the main column); Contents drawing numbers wrap mid-number.
+- Layout: Task map at 1366 gets 630px between a 168px tray and a 232px side panel; Compare and Contents show "Not on the list" filter and "then choose a fix" hint where they make no sense.
+- Details: date inputs show "mm/dd/yyyy" on every empty row (checklist, open task items), date formats mixed (Saturday / Sat 19 Dec / 12/21/2026 / 15 Dec 26 04:57 / 2026-12-03).
+- Behaviour seen in shots (for technical): close strip stays after Ctrl+Z; Contents says "no pdf" next to a PDF chip; picking the 1st folder in Compare gives an error toast; calendar weeks start Monday and shade Sat/Sun though Lew's week is Sun–Thu.
+
+### Must fix (by pass)
+**1 Spacing**
+- R1 (was M4) Map side panel: the panel is a flex column with `overflow:auto`, so link rows shrink to 30px and "Disconnect" overflows onto the next row. extra.css: `.mside > * { flex-shrink: 0; }` and `.mlk { min-height: 0; }`.
+- R2 Review top bar at 1366 (`…-11-review.png`): make it a 3-row grid so nothing wraps alone. `.rvpane .qbar { display: grid; grid-template-columns: auto 1fr auto; row-gap: 8px; }` Row 1: Folder, Pick folder, Recent, Read again … Report (right). Row 2: Subfolders, One line per drawing, From (200px), About (`flex: 1`). Row 3: Full path (`flex: 1`), Your name (160px), hint. Inputs `.rvin { width: 200px; }`.
+- R3 Planner toolbar wraps at 1366 (`…-29-plan.png`): number fields to `width: 96px` (`#plHpd, #plBase { width: 96px; }`), then the row fits; if still tight, put "Share out by weight / Clear days / Undo" right-aligned in the same row as the fields, not under the day toggles.
+**2 Colour**
+- R4 Close strip: remove `border-left: 3px solid var(--ok)` from `.cobox`; use the plain card with `border: 1px solid var(--line2)` and the task code in mono. A coloured side stripe is the template tell; the strip is already the only thing at the top.
+- R4b Compare: "Second is newer" / "First is newer" `cls = "warn"`, not "bad" (red only for things that are wrong).
+**4 Copy**
+- R9 One name (finishes M7): right-click menu "Found while doing this, new task…" → "New task that came up…"; history "Found while doing TL-001" → "Came up while doing TL-001" (task.js 764, 774).
+- R10 Plurals: "1 comments" → "1 comment"; template menu "1 items" → "1 item"; Every folder "1 names" → "1 name not as the register", "1 not drawings" → "1 not a drawing"; Also flagged "nothing" → empty cell. Use one helper `n + " " + (n === 1 ? one : many)`.
+- R11 Toast on Done: "TL-007 moved to Done. Ctrl+Z puts it back." → drop the last period (every other toast has none). Map health "Late · 3 days late" → "3 days late". "(no typology)" → "No typology"; Review side "(not set)" → "No tower" / "No typology" / "No model"; planner "this task only" → "Own days for this task".
+- R11b Contents and Compare: hide the "Not on the list" filter and change the hint to "Drag over cells or pick rows. Ctrl+C copies" (no fix exists there). Contents summary "Not on the register" vs filter "Not on the list": use "Not on the register" in both.
+**5 Type**
+- R5 Task map at 1366 (`…-30-map-open.png`, measured: zoom 0.7 → title 9.1px, health 8.4px, ring numbers 6.3px). Give the map the room instead of shrinking it: at `max-width:1500px` hide the tray behind a "Not connected 3" button in the map bar (tray opens as a 240px overlay at the map's left), and show the side panel as a 280px overlay on the map's right edge only while a task is picked (`position:absolute; right:12px; top:12px; bottom:12px`). Then open at 100% (the map gets ~1050px, 3 columns + milestones fit). Floor for any auto zoom: 85%.
+- R6 Ring number: 9px inside a 22px ring is unreadable at any zoom below 100%. Take the text out of the ring: ring 16px, no text, and show "1/7" in the health line ("1/7 · 4 days left") in mono 12px.
+- R7 Review table at 1366: the drawing number is cut ("5013-KEO-T1-T1-DRG-INT-0…"). In the ≤1500 media: hide Note and Folder (`#rvTab tr > :nth-child(5), #rvTab tr > :nth-child(7) { display: none; }` — the note shows in the side panel), `#rvTab th:nth-child(1) { width: 256px; }`. Side panel seg "None" cut: `.rvside .ch { flex-wrap: wrap; row-gap: 8px; } .rvside .ch .seg { order: 2; }` (seg goes under "Picked").
+- R8 Contents: drawing numbers wrap mid-number → `#fcTab td:first-child .mono { white-space: nowrap; }`; "Each drawing needs" box shows "pdf dw" → `#needT { width: 96px; }`.
+**6 Layout**
+- R12 Planner estimate (my M10 was too strict): fill free hours on the last planned day first, then the days after it. Seed: Fri 18 Dec has 1h of 6h, 2h unplaced → "Finishes Fri 18 Dec", not "Mon 21 Dec · 2 days after the due date". Drop "needs 1½h a day" (reads as a contradiction next to 6h a day).
+- R13 Task list Due at 1920: `#tlTab th:nth-child(5) { width: 136px; }` outside the media query, or show other-year dates as "4 Jan 2027" (no weekday).
+- R14 Delegate ≤1500: Who 88, Priority 92, Status 108, With 72 (`#dgTab th:nth-child(6..9)`), and `#dgTab select { padding-right: 20px; }` so "Normal" and "Waiting" are whole.
+- R15 Calendar follows the working week: start the grid on the first working day (same `wkStart` the planner uses, Sun for Sun–Thu) instead of `(getDay()+6)%7`, and give `.cday.we` to the days off from `defDays()` (Fri, Sat for Lew), not Sat/Sun.
+**7 Details**
+- R16 Close strip stays after Ctrl+Z (`…-26-board.png`, `…-80…83-still-*.png`): TL-007 is back to To do but the strip still asks "TL-007 done. How was it closed?". On undo (and on any render) drop ids from `CO.ids` whose task is not Done; hide the strip when none are left.
+- R17 Empty date inputs: hide the "mm/dd/yyyy" mask until focus on rows with no date (checklist Due, open-task item Due): add class `nod` when empty, `input.nod:not(:focus)::-webkit-datetime-edit { color: transparent; }`. Open-task item Due column cut at 1366: `#edItems th:nth-child(5) { width: 136px; }`.
+- R18 Contents "no pdf" next to a PDF chip (`…-12-contents.png`): `needTypes()` lower-cases, `typesOf()` upper-cases, so every drawing lacks every type. check.js 245: `.toUpperCase()`, and show it as "No PDF".
+- R19 Compare: picking the first folder runs and shows "Pick the second folder" as an error (and it lingers onto the next tool). Don't auto-run Compare until both folders are picked; show "Pick the second folder" as the empty-table text, not a toast.
+
+### Nice to have
+- Right-click menu is 25 rows and scrolls at 657 high. Put Status on one row of 4 small buttons (To do · Doing · Waiting · Done, current one pressed) and Due on one row (Today · Tomorrow · Mon · None): −6 rows. Mark the current status.
+- Milestone dialog: "Delete this milestone" checkbox → a ghost "Delete milestone" button bottom-left (as "Delete task" in the editor). Dialog width 480 (two fields); Add time dialog 400 with a 120px input.
+- Task list Task column is 156px at 1366 (titles cut at ~15 chars). Hide Priority when no task in view has High/Low, or show priority as a 6px dot before the title (saves 56px).
+- Checklist: the Task column repeats "TL-001" on every row and the No. already says "TL-001.2" — drop the Task column (+72px for Item).
+- Board meta: "· waits for 1" wraps with a leading dot. Two lines: "me · due 12 Dec, late · 0/2", then links ("waits for 1 · ↳ TL-001 · timer on") with separators only between items.
+- Every folder: numbers right-aligned in one style (`td.num` mono, `text-align: right`) — Files/Drawings/Fine are mono white, the rest sans muted.
+- Replace by file type dates "15 Dec 26 04:57" → "15 Dec 04:57" (+ year only if not this year), as Review uses.
+- Paper board cards sit on `--panel2` (look sunken, `sheet4-26-board.png`): cards on `--panel` with `box-shadow: 0 1px 2px rgba(0,0,0,.05)` as done for the map.
+- Still open from round 3: planner day toggles "Su Mo Tu We Th Fr Sa"; one date style on all Task screens; 6-dot grip SVG in Delegate; one sub-tab entrance (opacity + 6px rise, 240ms, off under Still).
+
+### Unslop checklist
+- PASS direction written and followed (title-block rev boxes now also in Contents, Compare, Superseded with the struck-out old rev — good)
+- FAIL 4px scale / equal sizes — map side link rows overlap (R1); Review and planner bars wrap (R2, R3)
+- FAIL icons, labels, numbers in one column — Every folder numbers mixed (nice-to-have), Review numbers cut (R7)
+- PASS one neutral ramp, three text roles, one accent per theme, contrast ≥ 4.5 everywhere measured · FAIL red for a non-error (R4b)
+- PASS no hue gradients, gradient text, glows, coloured shadows, blobs (drafting grid and dot grid are line patterns)
+- PASS no emoji
+- PASS one icon set, one size and stroke
+- PASS type weights 400–600, no uppercase tracked labels, no italic · FAIL readable size on the map at 1366 (R5, R6)
+- n/a RTL, CJK
+- FAIL short strings — plurals, trailing period, "Found while doing", "Late · 3 days late" (R9–R11)
+- FAIL numbers in one format — five date styles (R17, nice-to-have)
+- PASS nested radii
+- PASS table row states (header, hover, picked bar, focus ring; Review keys Space/C/X shown as keycaps)
+- PASS buttons share the control radius
+- PASS the moment — the sphere now reads as groups round labels
+- PASS first screen composed at 1920 · FAIL at 1366×657 the map and task list lose most of the height to chrome (R5)
+- PASS no looping or bouncy motion, one curve, Still stops all (0 running animations); nav fold still animates `width` (acceptable)
+- PASS template check: MIDP, transmittals, rev boxes, _Superseded, nwd → nwc — only this product
+
+### Verdict per screen
+- Memory sphere: keep (M1 fixed). Memory list + My list: keep
+- Folder Check Quick check: keep. Every folder: keep (plurals, number column). Review: adjust (R2, R7). Contents: adjust (R8, R18, R11b). Compare: adjust (R4b, R19, R11b). Replace by file type: keep. Superseded: keep
+- Task list: keep (R13 at 1920). Right-click menu: keep (shorten later). Open task: adjust (R17). Add time / templates: keep (plurals)
+- Close-how strip: adjust (R4, R16)
+- Board: keep (meta wrap nice-to-have). Calendar: adjust (R15). Checklist: adjust (R17)
+- Planner: adjust (R3, R12)
+- Task map + milestones + ring/health: adjust (R1, R5, R6, R11) — most important for Lew at 1366
+- Delegate: adjust (R14)
+- Themes: all 6 keep. Still: PASS
+
 ## Round 4 — technical
 PLAN point 14/16 ("build all"), QA's round-3 fix list (first), then the design must-fix list M1–M15. Not committed. No HTA files changed (core only), so no ES5 change; no "powershell", eval, new Function or internet in the core.
 

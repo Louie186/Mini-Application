@@ -6,14 +6,18 @@ async function canUse(h, mode) { const o = { mode }; if (await h.queryPermission
 async function pickDir(id, mode) { try { return await showDirectoryPicker({ id, mode }); } catch { return null; } }
 const SKIP_FILE = /^~\$|^thumbs\.db$|^desktop\.ini$|\.tmp$|\.bak$|\.\d{4}\.rvt$|\.dwl2?$/i;
 const SUP_DIR = /^(_?superseded|ss|archive|old|_replaced|backups?|_core)$/i;
+/* what the toolbox's own scans leave out (LT.skipDir): _Superseded, Superseded, _Replaced, the Superseded tool's folder name, and the names in skipfolders.json */
+const HTA_SKIP = { names: ["_superseded", "superseded", "_replaced"] }, HTA_FILE = /^~\$|^thumbs\.db$|^desktop\.ini$|^_review/i;
+async function htaSkipLoad() { const n = ["_superseded", "superseded", "_replaced"]; try { const sp = await readJson("superseded.json", {}); if (sp.subName) n.push(String(sp.subName).toLowerCase()); } catch { }
+  try { const o = await readJson("skipfolders.json", {}); for (const x of o.list || []) { const v = String(x).trim().replace(/\\+$/, ""); if (v && !v.includes("\\")) n.push(v.toLowerCase()); } } catch { } HTA_SKIP.names = n; }
 /* every file under a folder: { name, path, h (file), dir (its folder), dirPath, depth } */
 async function walk(root, opt = {}) {
   const out = [], sub = opt.sub !== false, max = opt.max || 60000, skipSup = opt.skipSup !== false;
   async function go(dir, path, depth) {
     for await (const [name, h] of dir.entries()) {
       if (work.stop || out.length >= max) return;
-      if (h.kind === "file") { if (!SKIP_FILE.test(name)) { out.push({ name, path: path + name, h, dir, dirPath: path.replace(/\\$/, ""), depth, sup: /(^|\\)_?superseded\\/i.test(path) }); if (out.length % 250 === 0) workStep(0, 0, out.length + " files read"); } }
-      else if (sub && depth < 12 && !(skipSup && SUP_DIR.test(name))) await go(h, path + name + "\\", depth + 1);
+      if (h.kind === "file") { if (!(opt.hta ? HTA_FILE : SKIP_FILE).test(name)) { out.push({ name, path: path + name, h, dir, dirPath: path.replace(/\\$/, ""), depth, sup: /(^|\\)_?superseded\\/i.test(path) }); if (out.length % 250 === 0) workStep(0, 0, out.length + " files read"); } }
+      else if (sub && depth < 12 && !(opt.hta ? HTA_SKIP.names.includes(name.toLowerCase()) || /^_core$/i.test(name) : skipSup && SUP_DIR.test(name))) await go(h, path + name + "\\", depth + 1);
     }
   }
   await go(root, "", 0); return out;
@@ -89,6 +93,8 @@ async function runSteps(tag, title, steps, note) {
     }
   } finally { workEnd(); }
   RUN.last[tag] = { title, done, at: stamp() };
+  /* kept in the browser's own store too (folder handles can be kept there), so Undo last run still works after a restart */
+  try { await kvSet("run_" + tag, { title, at: RUN.last[tag].at, done: done.map(d => ({ op: d.op, to: d.to, name: d.name, size: d.size, mod: d.mod, from: d.from, fromName: d.fromName })) }); } catch { }
   if (errs.length) await dialog("Some files were not done", '<ul class="small">' + errs.slice(0, 30).map(x => "<li>" + esc(x) + "</li>").join("") + "</ul>", "OK", "");
   return done;
 }
@@ -96,15 +102,16 @@ async function runSteps(tag, title, steps, note) {
 async function undoRun(tag) {
   const L = RUN.last[tag]; if (!L || !L.done.length) { toast("Nothing to undo"); return false; }
   if (!(await dialog("Undo the last run?", "<p>" + esc(L.title) + ", " + L.done.length + " file" + (L.done.length === 1 ? "" : "s") + " at " + esc(L.at) + ".</p><p class=\"muted small\">Moved and renamed files go back. Copies made by that run are removed, but only if they have not changed since.</p>", "Undo", "Cancel"))) return false;
-  let back = 0, kept = 0;
+  let back = 0, kept = 0; const asked = new Set();
   for (const d of [...L.done].reverse()) {
+    for (const h of [d.to, d.from]) if (h && !asked.has(h)) { asked.add(h); try { await canUse(h, "readwrite"); } catch { } }
     try {
       const h = await d.to.getFileHandle(d.name);
       if (d.op === "copy") { const f = await h.getFile(); if (f.size === d.size && f.lastModified === d.mod) { await d.to.removeEntry(d.name); back++; } else kept++; }
       else { if (await exists(d.from, d.fromName)) { kept++; continue; } await moveInto(h, d.to, d.from, d.fromName); back++; }
     } catch { kept++; }
   }
-  RUN.last[tag] = null; toast(back + " put back" + (kept ? ", " + kept + " left as they are (changed or missing)" : ""));
+  RUN.last[tag] = null; kvSet("run_" + tag, null); toast(back + " put back" + (kept ? ", " + kept + " left as they are (changed or missing)" : ""));
   return true;
 }
 /* a text file for the user, through the browser's normal download (goes to Downloads) */
@@ -125,3 +132,6 @@ function rowPicker(tbody, onChange) {
 }
 const rv = (r, cls) => r ? '<span class="rv' + (cls ? " " + cls : "") + '"><b>' + esc(r) + "</b></span>" : '<span class="rv none"><b>—</b></span>';
 const fmtMod = t => { const d = new Date(t); return d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "2-digit" }) + " " + pad(d.getHours()) + ":" + pad(d.getMinutes()); };
+
+/* after a restart: the last run of each tool, from the browser's store */
+async function runLoad() { for (const tag of ["fc", "qc", "inbox"]) { try { const L = await kvGet("run_" + tag); if (L && L.done && L.done.length && !RUN.last[tag]) RUN.last[tag] = L; } catch { } } }

@@ -911,8 +911,12 @@ var LT = (function () {
     return o; };
 
   /* ---------- version + "What's new" (shown once after an update; newest first) ---------- */
-  L.VERSION = "2026.12.79";
+  L.VERSION = "2026.12.80";
   L.WHATS_NEW = [
+    { v: "2026.12.80", items: [
+      "\ud83c\udf10 Web core 2026.12.8 (LewsToolbox-Core.html): Memory comes first with a sphere and a list, My list, a Still switch and link lines; Folder Check gets the toolbox's Quick check (rename, superseded, copy cells, rows and columns), Review, Replace by file type and Every folder; Task gets a list and open task, a map with in and out dots, a planner with your own working days, a calendar, a checklist, a timer, templates and a Delegate that writes the toolbox's records; 6 themes and a project picker.",
+      "\ud83d\udcc5 Tasks planner: when this PC has no working days saved, it uses the days saved by the web core."
+    ] },
     { v: "2026.12.79", items: [
       "\ud83c\udf10 Web core 2026.12.7 (LewsToolbox-Core.html): a calmer new look, and three new tabs - Folder Check (against a list, contents, compare, names, superseded, sort & copy, review), Find (many folders at once, read only) and Smart Inbox (uses the same rules as the toolbox's Smart Inbox). Every file fix shows a check list first, never overwrites, and has Undo."
     ] },

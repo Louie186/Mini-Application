@@ -391,7 +391,7 @@ input.ctl.rvin { width: 160px; height: 28px; font-size: 12px; }
 .tktimer[hidden] { display: none; }
 .tktimer .tt { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text2); }
 .tktimer .num { font-variant-numeric: tabular-nums; font-weight: 600; min-width: 56px; text-align: right; }
-.cobox { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 8px 12px; margin: 0 0 12px; border-left: 3px solid var(--ok); }
+.cobox { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 8px 12px; margin: 0 0 12px; border: 1px solid var(--line2); }
 .cobox[hidden] { display: none; }
 .cobox .coh { margin-right: 4px; }
 .cobox .x { border: 0; background: none; color: var(--muted); font-size: 18px; width: 28px; height: 28px; border-radius: var(--r); cursor: pointer; }
@@ -499,3 +499,53 @@ input.ctl.rvin { width: 160px; height: 28px; font-size: 12px; }
 #coAsk { height: 28px; width: auto; }
 #ckTab th:nth-child(2) { width: 100px; }
 @media (max-width: 1500px) { #rvTab th:nth-child(1) { width: 27%; } #rvTab th:nth-child(6) { width: 116px; } #rvTab th:nth-child(3) { width: 96px; } .rvside .seg button { padding: 0 5px; } }
+
+/* ---------- Round 5: design fixes ---------- */
+/* R1 map side panel rows keep their height */
+.mside > * { flex-shrink: 0; }
+.mlk { min-height: 0; }
+/* R5 Task map at 1366: tray and side panel are overlays, the map gets the width */
+.trayb { display: none; }
+@media (max-width: 1500px) {
+  .trayb { display: inline-flex; gap: 6px; align-items: center; }
+  .mapw { grid-template-columns: minmax(0, 1fr); position: relative; }
+  .mapw .mtray { position: absolute; left: 12px; top: 12px; bottom: 12px; width: 240px; z-index: 6; display: none; box-shadow: var(--shadow); }
+  .mapw.tray-on .mtray { display: flex; }
+  .mapw .mside { position: absolute; right: 12px; top: 12px; bottom: 12px; width: 280px; z-index: 6; box-shadow: var(--shadow); }
+  .mapw:not(.picked) .mside { display: none; }
+}
+/* R6 ring without text; the count is in the health line */
+.node .ring { top: 10px; right: 10px; }
+.node b { padding-right: 24px; }
+.node .hl .mono { font-size: 12px; }
+
+/* R17 empty date boxes */
+input.nod:not(:focus)::-webkit-datetime-edit { color: transparent; }
+#edItems th:nth-child(5) { width: 136px; }
+/* R13 */
+#tlTab th:nth-child(5) { width: 136px; }
+/* the Task column keeps at least 160px: the list scrolls sideways before it squeezes the title away */
+.tlm #tlTab { min-width: 960px; } .tlm.one #tlTab { min-width: 848px; }
+@media (max-width: 1500px) { .tlm #tlTab { min-width: 840px; } .tlm.one #tlTab { min-width: 0; } #tlTab th:nth-child(9) { width: 136px; } }
+/* R8 Contents numbers on one line */
+#fcTab td:first-child .mono { white-space: nowrap; }
+#needT { width: 96px; }
+/* R3 planner fields */
+#plHpd, #plBase { width: 96px; }
+@media (max-width: 1500px) {
+  /* R7 Review at 1366 */
+  #rvTab tr > :nth-child(5), #rvTab tr > :nth-child(7) { display: none; }
+  #rvTab th:nth-child(1) { width: 256px; }
+  .rvside .ch { flex-wrap: wrap; row-gap: 8px; }
+  .rvside .ch .seg { order: 2; }
+  /* R14 Delegate */
+  #dgTab th:nth-child(6) { width: 88px; } #dgTab th:nth-child(7) { width: 92px; } #dgTab th:nth-child(8) { width: 108px; } #dgTab th:nth-child(9) { width: 72px; }
+  #dgTab select { padding-right: 20px; }
+}
+/* R2 Review top bar: three rows, Report stays top right */
+.rvpane .qbar.rvq { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; row-gap: 8px; column-gap: 16px; }
+.rvq .rvrep { justify-self: end; }
+.rvq .rvrow { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px 12px; min-width: 0; }
+.rvq input.ctl.rvin { width: 200px; }
+.rvq input.ctl.rvme { width: 160px; }
+.rvq .rvrow input.ctl.rvgrow { flex: 1 1 auto; width: auto; min-width: 160px; }

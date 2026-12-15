@@ -110,10 +110,13 @@ async function showMidp(R, file) {
   if (R.dup.length) h += '<p class="warn small">' + R.dup.length + " number(s) are in the MIDP twice; the first is used: " + esc(R.dup.slice(0, 5).join(", ")) + "</p>";
   h += '<p class="muted small">Saved in the toolbox\'s Drawing Register, so both see it. New drawings need a Tower / Typology there, as usual. Undo puts the register back.</p>';
   if (!(await dialog("Load new MIDP", h, "update the register"))) return;
-  let before = null;
+  let before = null, chK = [], chD = [];
   try {
-    S.P = await update(regPath(S.pid), p => { before = structuredClone(p); delete before._core; for (const k of ["drawings", "history", "changes", "models"]) p[k] = p[k] || (k === "drawings" || k === "changes" ? {} : []); midpApply(p, R.list, file); }, blankProject(S.P.name));
-    undoable("MIDP " + file, async () => { S.P = await update(regPath(S.pid), p => { for (const k in p) delete p[k]; Object.assign(p, before); }); });
+    S.P = await update(regPath(S.pid), p => { before = structuredClone(p); delete before._core; for (const k of ["drawings", "history", "changes", "models"]) p[k] = p[k] || (k === "drawings" || k === "changes" ? {} : []); midpApply(p, R.list, file);
+      // remember only what the load changed, so Undo leaves alone what the toolbox changes meanwhile (a tower, a My set)
+      const J = x => JSON.stringify(x); chK = [...new Set(Object.keys(p).concat(Object.keys(before)))].filter(k => k !== "drawings" && k !== "_core" && J(p[k]) !== J(before[k]));
+      const bd = before.drawings || {}; chD = [...new Set(Object.keys(p.drawings).concat(Object.keys(bd)))].filter(k => J(p.drawings[k]) !== J(bd[k])); }, blankProject(S.P.name));
+    undoable("MIDP " + file, async () => { S.P = await update(regPath(S.pid), p => { for (const k of chK) { if (k in before) p[k] = before[k]; else delete p[k]; } p.drawings = p.drawings || {}; const bd = before.drawings || {}; for (const k of chD) { if (k in bd) p.drawings[k] = bd[k]; else delete p.drawings[k]; } }); index(); });
     index(); diary("register", "MIDP loaded: " + file + " (" + R.list.length + " drawings, " + d.nw.length + " new, " + d.gone.length + " removed, " + d.chg.length + " title changes, " + mv + " moved rows)");
     toast("Register updated. Ctrl+Z puts it back."); refreshAll();
   } catch (e) { toast(e.message); }

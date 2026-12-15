@@ -45,6 +45,12 @@ $("#proj").onclick = projPicker;
 
 /* ---------- logs: the shared diary + what's new ---------- */
 const WHATS_NEW = [
+  ["2026.12.15", "Folder Check, Superseded follows the toolbox's own settings: keep by MIDP, your Keep choices and the folder name you set (or one central folder)."],
+  ["2026.12.15", "Folder Check, Review lists the same lines as the toolbox, and Replace's Undo still works after you close and reopen the page."],
+  ["2026.12.15", "Undo of a deleted template or milestone puts back only that one, so anything the toolbox added meanwhile stays."],
+  ["2026.12.15", "Task map at 1366: the map gets the width. Not connected tasks sit behind a button, the side panel shows only while a task is picked."],
+  ["2026.12.15", "Calendar weeks start on your first working day and shade your days off. Undo of Done takes the How was it closed strip away."],
+  ["2026.12.15", "Compare waits for both folders. Contents says which type each drawing lacks, PDF and DWG alike. Planner fills the last planned day before the next."],
   ["2026.12.8", "Folder Check, Review: mark each drawing To check, Checked, Comments or Not OK with a note (Space, C, X, N). Saved in the toolbox's review.json, so the toolbox shows the same marks. New and gone files are flagged. Copy or save the review as text, CSV or a page."],
   ["2026.12.8", "Folder Check, Replace by file type: puts the clean file (like .nwc) in place of the old one (like .nwd). The old one goes to _Replaced with the date. Check first, then Run, Ctrl+Z puts both back."],
   ["2026.12.8", "Folder Check, Every folder: runs Quick check on each subfolder, one row per folder. Click a row to open it in Quick check. Contents can say which types each drawing needs; Superseded uses the toolbox's revision order."],
@@ -145,4 +151,4 @@ async function start(h) {
   colours(); requestAnimationFrame(frame); connect(false);
 })();
 /* for the automatic tests only: read-only look at the state */
-window.LTcore = { S, CK, RV, SW, TL, MP, DGL, get NP() { return NP; }, openTask, tlPick, update, index, renderTask, weekly, emailText, parseQuick, daysOn, weekOrder, FD, IB, RUN, QC, THEMES, setTheme, get hubs() { return hubs; }, get items() { return items; }, get links() { return LINKS.length; }, get still() { return still; }, get dirty() { return dirty; }, myList, showList, showHistory };
+window.LTcore = { S, CK, RV, SW, TL, MP, DGL, get NP() { return NP; }, openTask, msEdit, tlPick, update, index, renderTask, weekly, emailText, parseQuick, daysOn, weekOrder, FD, IB, RUN, QC, THEMES, setTheme, get hubs() { return hubs; }, get items() { return items; }, get links() { return LINKS.length; }, get still() { return still; }, get dirty() { return dirty; }, myList, showList, showHistory };

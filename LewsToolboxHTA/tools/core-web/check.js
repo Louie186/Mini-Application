@@ -32,7 +32,7 @@ const TOOLS_RUN = {
     for (const k of Object.keys(bk).sort()) {
       const L = bk[k], r = reg(k), revs = revsOf(L), top = revs[revs.length - 1], dirs = [...new Set(L.map(f => f.dirPath || "(top)"))];
       const lack = needTypes().filter(t => !typesOf(L).includes(t));
-      rows.push({ key: "n|" + k, cls: r ? (lack.length ? "bad" : "ok") : "warn", files: L, sec: r ? (lack.length ? "Lacking a type" : r.cat || "On the register") : "Not on the register", cells: ['<span class="mono">' + esc(r ? r.num : L[0].clean) + "</span>", esc(r ? r.title : ""), revs.map(x => rv(x, x === top ? "" : "old")).join(" "), '<span class="num">' + L.length + "</span>", typesOf(L).map(t => '<span class="chip">' + t + "</span>").join(" ") + lack.map(t => ' <span class="st bad">no ' + t + "</span>").join(""), '<span class="mono muted">' + esc(dirs.slice(0, 2).join(", ")) + (dirs.length > 2 ? " +" + (dirs.length - 2) : "") + "</span>"] });
+      rows.push({ key: "n|" + k, cls: r ? (lack.length ? "bad" : "ok") : "warn", files: L, sec: r ? (lack.length ? "Lacking a type" : r.cat || "On the register") : "Not on the register", cells: ['<span class="mono">' + esc(r ? r.num : L[0].clean) + "</span>", esc(r ? r.title : ""), revs.map(x => rv(x, x === top ? "" : "old")).join(" "), '<span class="num">' + L.length + "</span>", typesOf(L).map(t => '<span class="chip">' + t + "</span>").join(" ") + lack.map(t => ' <span class="st bad">No ' + t + "</span>").join(""), '<span class="mono muted">' + esc(dirs.slice(0, 2).join(", ")) + (dirs.length > 2 ? " +" + (dirs.length - 2) : "") + "</span>"] });
     }
     for (const f of none) rows.push({ key: "o|" + f.path, cls: "extra", files: [f], sec: "No drawing number", cells: ['<span class="muted">—</span>', '<span class="mono">' + esc(f.name) + "</span>", "", "1", '<span class="chip">' + esc(f.ext.toUpperCase()) + "</span>", '<span class="mono muted">' + esc(f.dirPath || "(top)") + "</span>"] });
     return rows;
@@ -46,7 +46,7 @@ const TOOLS_RUN = {
       const a = A[k] || [], b = B[k] || [], ra = revsOf(a).pop() || "", rb = revsOf(b).pop() || "", r = reg(k);
       let res, cls, chg = false; if (!a.length) { res = "Only in the second"; cls = "warn"; } else if (!b.length) { res = "Only in the first"; cls = "warn"; } else if (ra !== rb) { res = revCmpO(ra, rb) < 0 ? "Second is newer" : "First is newer"; cls = "bad"; }
       else { res = "Same revision"; cls = "ok"; for (const fa of a) { const fb = b.find(x => x.ext === fa.ext && x.rev === fa.rev); if (!fb) continue; try { if ((await fa.h.getFile()).size !== (await fb.h.getFile()).size) { chg = true; break; } } catch { } } if (chg) { res = "Same revision, file changed"; cls = "warn"; } }
-      rows.push({ key: "m|" + k + "|" + res, cls, chg, files: [...a, ...b], sec: res, cells: ['<span class="mono">' + esc(r ? r.num : (a[0] || b[0]).clean) + "</span>", esc(r ? r.title : ""), a.length ? rv(ra) + ' <span class="muted small">' + typesOf(a).join(" ") + "</span>" : '<span class="muted">—</span>', b.length ? rv(rb) + ' <span class="muted small">' + typesOf(b).join(" ") + "</span>" : '<span class="muted">—</span>', '<span class="st ' + cls + '">' + res + "</span>"] });
+      rows.push({ key: "m|" + k + "|" + res, cls, chg, files: [...a, ...b], sec: res, cells: ['<span class="mono">' + esc(r ? r.num : (a[0] || b[0]).clean) + "</span>", esc(r ? r.title : ""), a.length ? rv(ra) + ' <span class="muted small">' + typesOf(a).join(" ") + "</span>" : '<span class="muted">—</span>', b.length ? rv(rb) + ' <span class="muted small">' + typesOf(b).join(" ") + "</span>" : '<span class="muted">—</span>', '<span class="st ' + (cls === "bad" ? "warn" : cls) + '">' + res + "</span>"] });
     }
     return rows;
   },
@@ -63,13 +63,19 @@ const TOOLS_RUN = {
     return rows.sort((a, b) => (b.ren.length > 0) - (a.ren.length > 0));
   },
   async super(files) {
-    const rows = [], groups = {};
-    for (const f of files) if (f.key && f.rev && !f.sup) (groups[f.key + "|" + f.dirPath] = groups[f.key + "|" + f.dirPath] || []).push(f);
+    /* as the toolbox (parts/superseded.html): one group per folder + drawing + file type; the kept file is your ★ choice (superseded.json keep),
+       else the MIDP revision when keepBy is "midp", else the latest. Every other revision of that group moves */
+    const rows = [], groups = {}, sn = SUPC.subName.toLowerCase();
+    for (const f of files) { if (!f.key || !f.rev || f.sup || f.dirPath.toLowerCase().split("\\").includes(sn)) continue; const b = supBase(f);
+      (groups[f.dirPath + "|" + b + "|" + f.ext] = groups[f.dirPath + "|" + b + "|" + f.ext] || []).push(f); }
     for (const g of Object.keys(groups).sort()) {
-      const L = groups[g], revs = revsOf(L).sort(revCmpO); if (revs.length < 2) continue;
-      const k = L[0].key, r = reg(k), keep = revs[revs.length - 1], old = L.filter(f => revCmpO(f.rev, keep) < 0), newer = r && r.rev && revCmpO(keep, r.rev) > 0;
-      if (!old.length) continue;
-      rows.push({ key: "s|" + g, cls: newer ? "bad" : "warn", files: old, keep, sec: r ? r.cat || "On the register" : "Not on the register", cells: ['<span class="mono">' + esc(r ? r.num : L[0].clean) + "</span>", esc(r ? r.title : ""), rv(keep) + ' <span class="muted small">latest</span>' + (newer ? ' <span class="st warn">register still says ' + esc(r.rev) + "</span>" : ""), [...new Set(old.map(f => f.rev))].map(x => rv(x, "old")).join(" ") + ' <span class="muted small">' + old.length + " file" + (old.length > 1 ? "s" : "") + "</span>", '<span class="mono muted">' + esc(L[0].dirPath || "(top)") + "</span>"] });
+      const L = groups[g].sort((a, b) => revCmpO(b.rev, a.rev)); if (L.length < 2) continue;
+      const k = L[0].key, r = reg(k), base = supBase(L[0]); let ix = -1, why = "latest", midp = "";
+      const want = supWant(L[0].dirPath, base, L[0].ext); if (want) { ix = L.findIndex(f => f.rev.toUpperCase() === want.toUpperCase()); if (ix >= 0) why = "mine"; }
+      if (ix < 0 && SUPC.keepBy === "midp") { const mr = r && r.rev ? String(r.rev).toUpperCase() : ""; if (mr) { ix = L.findIndex(f => f.rev.toUpperCase() === mr); if (ix >= 0) why = "midp"; else { why = "nomidp"; midp = mr; } } }
+      if (ix < 0) ix = 0; const keepF = L[ix], keep = keepF.rev, old = L.filter(f => f !== keepF), newerKept = old.some(f => revCmpO(f.rev, keep) > 0), regNewer = r && r.rev && revCmpO(keep, r.rev) > 0;
+      const kTxt = why === "mine" ? ' <span class="small">&#9733; kept, your choice in the toolbox</span>' : why === "midp" ? ' <span class="small">&#9733; kept, as the MIDP</span>' : why === "nomidp" ? ' <span class="muted small">latest</span> <span class="st warn">MIDP ' + esc(midp) + " not here</span>" : ' <span class="muted small">latest</span>';
+      rows.push({ key: "s|" + g, cls: regNewer || newerKept ? "warn" : "warn", files: old, keep, why, sec: r ? r.cat || "On the register" : "Not on the register", cells: ['<span class="mono">' + esc(r ? r.num : L[0].clean) + "</span>", esc(r ? r.title : ""), rv(keep) + kTxt + (regNewer && why === "latest" ? ' <span class="st warn">register still says ' + esc(r.rev) + "</span>" : ""), [...new Set(old.map(f => f.rev))].map(x => rv(x, "old")).join(" ") + ' <span class="muted small">' + plural(old.length, "file") + (newerKept ? ", newer than the kept one" : "") + "</span>", '<span class="mono muted">' + esc(L[0].dirPath || "(top)") + "</span>"] });
     }
     return rows;
   },
@@ -95,8 +101,8 @@ const TOOLS_RUN = {
         QC.FL = L; qcAnalyse(); const o = QC.M, nd = Object.keys(o.byK).length, more = o.pair.length + o.empty.length + o.name.length + o.notDwg.length + o.loose.length;
         const bad = o.miss.length + o.dup.length + o.empty.length, warn = o.rev.length + o.notList.length + more, cls = !L.length ? "extra" : bad ? "bad" : warn ? "warn" : "ok";
         const n = (v, c) => v ? '<span class="num ' + c + '">' + v + "</span>" : '<span class="muted">0</span>';
-        const also = [o.pair.length && o.pair.length + " missing a type", o.empty.length && o.empty.length + " empty", o.name.length && o.name.length + " names", o.notDwg.length && o.notDwg.length + " not drawings", o.loose.length && o.loose.length + " named differently"].filter(Boolean).join(", ");
-        rows.push({ key: "e|" + d.name, cls, files: [], dirH: d, nf: L.length, sec: "Folders in " + CK.dir.name, sum: o, cells: ['<span class="mono evf">' + esc(d.name) + "</span>", '<span class="num">' + L.length + "</span>", '<span class="num">' + nd + "</span>", '<span class="num">' + o.ok.length + "/" + o.order.length + "</span>", n(o.miss.length, "bad-t"), n(o.notList.length, "warn-t"), QC.cfg.ignoreRev ? '<span class="muted">ignored</span>' : n(o.rev.length, "warn-t"), n(o.dup.length, "bad-t"), also ? '<span class="small warn-t">' + esc(also) + "</span>" : '<span class="muted small">' + (L.length ? "nothing" : "empty folder") + "</span>"] });
+        const also = [o.pair.length && o.pair.length + " missing a type", o.empty.length && o.empty.length + " empty", o.name.length && plural(o.name.length, "name not as the register", "names not as the register"), o.notDwg.length && plural(o.notDwg.length, "not a drawing", "not drawings"), o.loose.length && o.loose.length + " named differently"].filter(Boolean).join(", ");
+        rows.push({ key: "e|" + d.name, cls, files: [], dirH: d, nf: L.length, sec: "Folders in " + CK.dir.name, sum: o, cells: ['<span class="mono evf">' + esc(d.name) + "</span>", '<span class="num">' + L.length + "</span>", '<span class="num">' + nd + "</span>", '<span class="num">' + o.ok.length + "/" + o.order.length + "</span>", n(o.miss.length, "bad-t"), n(o.notList.length, "warn-t"), QC.cfg.ignoreRev ? '<span class="muted">ignored</span>' : n(o.rev.length, "warn-t"), n(o.dup.length, "bad-t"), also ? '<span class="small warn-t">' + esc(also) + "</span>" : (L.length ? "" : '<span class="muted small">empty folder</span>')] });
       }
     } finally { workEnd(); QC.FL = keep.FL; QC.M = keep.M; QC.SEL = keep.SEL; QC.cfg.against = keep.ag; }
     if (work.stop) toast("Stopped. " + rows.length + " of " + subs.length + " folders checked");
@@ -133,7 +139,9 @@ function fcTool(t) {
   $("#fcPane").dataset.t = t; $("#qcPane").hidden = t !== "quick"; $("#rvPane").hidden = t !== "review"; $("#fcPane").hidden = t === "quick" || t === "review";
   if (!CK.dir && !["quick", "review", "accepted"].includes(t) && QC.cfg && QC.cfg.dirs.length) { CK.dir = QC.cfg.dirs[0]; $("#fcPath").textContent = CK.dir.name; }
   $("#fcBW").hidden = t !== "compare"; $("#fcSortW").hidden = t !== "sort"; $("#fcSwapW").hidden = t !== "swap"; $("#fcEvW").hidden = t !== "every"; $("#fcRevW").hidden = t !== "super"; $("#fcNeedW").hidden = t !== "contents";
-  $("#fcRun").textContent = FC_TOOLS[t].run; $("#fcFilt").hidden = t === "accepted" || t === "swap";
+  $("#fcRun").textContent = FC_TOOLS[t].run; $("#fcFilt").hidden = t === "accepted" || t === "swap"; $("#toast").classList.remove("on");
+  { const xb = $('#fcF [data-f="extra"]'); xb.hidden = t === "compare"; xb.textContent = t === "contents" ? "Not on the register" : "Not on the list"; if (xb.hidden && CK.f === "extra") { CK.f = "all"; $$("#fcF button").forEach(x => x.setAttribute("aria-pressed", x.dataset.f === "all")); }
+    $("#fcHint").textContent = t === "contents" || t === "compare" ? "Drag over cells or pick rows. Ctrl+C copies" : "Drag over cells or pick rows, then choose a fix. Ctrl+C copies"; }
   const show = { rename: t === "names", super: t === "super", swap: t === "swap", openq: t === "every", copy: !["accepted", "every", "swap"].includes(t), move: !["accepted", "compare", "every", "swap"].includes(t), accept: t === "names" || t === "accepted" };
   $$("#fcAct [data-a]").forEach(b => b.hidden = !show[b.dataset.a]);
   $('#fcAct [data-a="accept"]').textContent = t === "accepted" ? "Forget" : "Accept";
@@ -148,6 +156,8 @@ async function fcRun() {
   try {
     if (CK.tool === "quick") { qcRun(); return; }
     if (CK.tool === "review") { await rvRead(); return; }
+    if (CK.tool === "super") { try { const o = await readJson("superseded.json", {}); if (o.order) REV_ORD = String(o.order); supLoad(o); } catch { } }
+    if (CK.tool === "compare" && (!CK.dir || !CK.dirB)) { CK.rows = []; renderCheck(); return; }
     if (CK.tool !== "accepted") { if (!CK.dir) { toast("Pick the folder first"); return; } if (CK.tool !== "every") await readFolder(CK.dir, true); else if (!(await canUse(CK.dir, "read"))) throw new Error("Not allowed to read " + CK.dir.name); }
     CK.rows = await TOOLS_RUN[CK.tool](CK.files || []);
     for (const r of CK.rows) if (CK.acc[r.key] && CK.tool !== "accepted") { r.accepted = true; r.cls = "ok"; }
@@ -164,8 +174,8 @@ function renderCheck() {
   const c = counts(), t = CK.tool, n = CK.files ? CK.files.length : 0;
   const nChg = CK.rows.filter(r => r.chg).length;
   const S4 = t === "contents" ? [["Drawings", c.all - c.extra], ["On the register", c.ok + c.bad, "ok"], ["Not on the register", c.warn, "warn"]].concat(CK.need ? [["Lacking a type", c.bad, "bad"]] : []).concat([["No number", c.extra], ["Files read", n]])
-    : t === "compare" && nChg ? [["Drawings", c.all], ["Same", c.ok, "ok"], ["Only in one", c.warn - nChg, "warn"], ["Same revision, file changed", nChg, "warn"], ["Different revision", c.bad, "bad"]]
-    : t === "compare" ? [["Drawings", c.all], ["Same", c.ok, "ok"], ["Only in one", c.warn, "warn"], ["Different revision", c.bad, "bad"]]
+    : t === "compare" && nChg ? [["Drawings", c.all], ["Same", c.ok, "ok"], ["Only in one", c.warn - nChg, "warn"], ["Same revision, file changed", nChg, "warn"], ["Different revision", c.bad, "warn"]]
+    : t === "compare" ? [["Drawings", c.all], ["Same", c.ok, "ok"], ["Only in one", c.warn, "warn"], ["Different revision", c.bad, "warn"]]
     : t === "names" ? [["Names to fix", c.warn, "warn"], ["To look at", c.extra], ["Files read", n]]
     : t === "super" ? [["Drawings with old revisions", c.all, "warn"], ["Old files", CK.rows.reduce((a, r) => a + r.files.length, 0)], ["Newer than the register", c.bad, "warn"]]
     : t === "sort" ? [["Files", c.all], ["Folders", new Set(CK.rows.map(r => r.sub)).size]]
@@ -179,12 +189,12 @@ function renderCheck() {
     const cells = r.accepted ? r.cells.map((x, j) => j === 2 && t === "names" ? '<span class="st ok">Accepted</span>' : x) : r.cells;
     h += '<tr data-i="' + i + '">' + cells.map(x => "<td>" + x + "</td>").join("") + "</tr>";
   }
-  $("#fcBody").innerHTML = h || '<tr><td colspan="' + cols + '" class="empty">' + (CK.rows.length ? "Nothing in this filter" : t === "accepted" ? "Nothing accepted yet. Accept a row in Names when it is right as it is. Quick check keeps its own accepted list, under Against" : CK.dir ? "Click " + FC_TOOLS[t].run : "Pick the folder to check. Checking only reads it") + "</td></tr>";
+  $("#fcBody").innerHTML = h || '<tr><td colspan="' + cols + '" class="empty">' + (CK.rows.length ? "Nothing in this filter" : t === "accepted" ? "Nothing accepted yet. Accept a row in Names when it is right as it is. Quick check keeps its own accepted list, under Against" : t === "compare" && CK.dir && !CK.dirB ? "Pick the second folder to compare with" : CK.dir ? "Click " + FC_TOOLS[t].run : "Pick the folder to check. Checking only reads it") + "</td></tr>";
   fcP.reset();
 }
-function fcPickUI() { const n = fcP.picked().length; $("#fcN").textContent = n ? n + " picked" : "None picked = every row"; $("#fcUndo").disabled = !(RUN.last.fc && RUN.last.fc.done.length); }
+function fcPickUI() { const n = fcP.picked().length; $("#fcN").textContent = n ? n + " picked" : CK.tool === "swap" ? "None picked = every ready row" : "None picked = every row"; $("#fcUndo").disabled = !(RUN.last.fc && RUN.last.fc.done.length); }
 const fcP = gridPicker($("#fcTab"), { id: "fcTab", onChange: () => fcPickUI() });
-const inF = r => CK.f === "all" || (CK.f === "fix" && (r.cls === "warn" || r.cls === "bad")) || (CK.f === "ok" && r.cls === "ok") || (CK.f === "extra" && r.cls === "extra");
+const inF = r => CK.f === "all" || (CK.f === "fix" && (r.cls === "warn" || r.cls === "bad")) || (CK.f === "ok" && r.cls === "ok") || (CK.f === "extra" && (CK.tool === "contents" ? r.cls === "warn" : r.cls === "extra"));
 function fcTargets() { const p = fcP.picked(); if (p.length) return p.map(i => CK.rows[i]); return CK.rows.filter(r => inF(r) && !r.accepted); }
 async function needWrite() { if (!CK.dir) throw new Error("Pick the folder first"); if (!(await canUse(CK.dir, "readwrite"))) throw new Error("Not allowed to change " + CK.dir.name); }
 async function fcAction(a) {
@@ -211,8 +221,10 @@ async function fcAction(a) {
     }
     if (a === "rename") { for (const r of R) for (const x of r.ren || []) steps.push({ op: "move", f: x.f, to: x.f.dir, toRel: x.f.dirPath, toSame: true, name: x.name }); title = "Rename in " + name; note = "Each file keeps its folder and gets the register's number and its revision."; }
     if (a === "super") {
-      for (const r of R) { const old = r.files; for (const f of old) steps.push({ op: "move", f, toMake: [f.dir, "_Superseded"], toRel: (f.dirPath ? f.dirPath + "\\" : "") + "_Superseded", name: f.name }); }
-      title = "Old revisions to _Superseded"; note = "Each old revision moves into a _Superseded folder next to it. The latest stays.";
+      let cen = null; if (SUPC.where === "central") { cen = await kvGet("supCentral"); const msg = "<p>The toolbox moves old revisions to one central folder" + (SUPC.central ? ": <b>" + esc(SUPC.central) + "</b>" : "") + ".</p><p>" + (cen ? "This browser uses <b>" + esc(cen.name) + "</b>." : "Pick that folder once, so the moves go there too.") + "</p>";
+        const use = await dialog("Central folder", msg, cen ? "Use " + cen.name : "Pick it", cen ? "Pick another" : "Cancel"); if (!cen && !use) return; if (!cen || !use) { const d = await pickDir("ltcentral", "readwrite"); if (!d) return; cen = d; kvSet("supCentral", d); } if (!(await canUse(cen, "readwrite"))) return; }
+      for (const r of R) { const old = r.files; for (const f of old) steps.push(cen ? { op: "move", f, to: cen, toRel: SUPC.central || cen.name, name: f.name } : { op: "move", f, toMake: [f.dir, SUPC.subName], toRel: (f.dirPath ? f.dirPath + "\\" : "") + SUPC.subName, name: f.name }); }
+      title = "Old revisions to " + (cen ? cen.name : SUPC.subName); note = (cen ? "Each old revision moves to the central folder " + (SUPC.central || cen.name) + "." : "Each old revision moves into a " + SUPC.subName + " folder next to it.") + " The kept revision stays (&#9733; = your choice in the toolbox, or the MIDP).";
     }
     if (a === "copy" || a === "move") {
       const files = [...new Set(R.flatMap(r => r.files))]; if (!files.length) { toast("No files in these rows"); return; }
@@ -220,8 +232,9 @@ async function fcAction(a) {
       for (const f of files) { const sub = CK.tool === "sort" ? sortSub(f, f.key && reg(f.key), $("#fcSortBy").value) : ""; steps.push({ op: a, f, to: sub ? null : dest, toMake: sub ? [dest, sub] : null, toRel: dest.name + (sub ? "\\" + sub : ""), name: f.name }); }
       title = (a === "copy" ? "Copy " : "Move ") + files.length + " file" + (files.length > 1 ? "s" : "") + " to " + dest.name; note = a === "copy" ? "The originals stay." : "The files leave " + name + ".";
     }
-    if (!steps.length) { toast("Nothing to " + (a === "swap" ? "replace" : a === "rename" ? "rename" : a === "super" ? "move to _Superseded" : "do") + " in these rows"); return; }
+    if (!steps.length) { toast("Nothing to " + (a === "swap" ? "replace" : a === "rename" ? "rename" : a === "super" ? "move to " + SUPC.subName : "do") + " in these rows"); return; }
     const done = await runSteps("fc", title, steps, note);
+    if (a === "swap" && done && done.length) { try { await update("swap.json", d => { d.coreLast = { at: stamp(), folder: CK.dir.name, items: done.map(x => ({ name: x.name, from: (x.from && x.from.name) || "", to: x.to.name, op: x.op })) }; }, {}); } catch { } }
     if (done && done.length) { diary("file", "Folder Check: " + title + ", " + done.length + " file" + (done.length > 1 ? "s" : "") + " (" + done.slice(0, 5).map(d => d.name).join(", ") + (done.length > 5 ? ", …" : "") + ")"); toast(done.length + " done. Undo last run puts them back"); await fcRun(); }
     fcPickUI();
   } catch (e) { toast(e.message || String(e)); }
@@ -232,17 +245,17 @@ $("#fcTools").onclick = e => { const b = e.target.closest("button"); if (b) fcTo
 $("#fcPick").onclick = async () => { const d = await pickDir("ltout", "read"); if (!d) return; CK.dir = d; CK.files = null; $("#fcPath").textContent = d.name; kvSet("fcDir", d); fcRun(); };
 $("#fcPickB").onclick = async () => { const d = await pickDir("ltout2", "read"); if (!d) return; CK.dirB = d; $("#fcPathB").textContent = d.name; };
 $("#fcSortBy").onchange = () => { if (CK.tool === "sort" && CK.files) fcRun(); };
-$("#fcRun").onclick = fcRun;
+$("#fcRun").onclick = () => { if (CK.tool === "compare" && CK.dir && !CK.dirB) toast("Pick the second folder first"); fcRun(); };
 $("#fcF").onclick = e => { const b = e.target.closest("button"); if (!b) return; CK.f = b.dataset.f; $$("#fcF button").forEach(x => x.setAttribute("aria-pressed", x === b)); renderCheck(); };
 $$("#fcAct [data-a]").forEach(b => b.onclick = () => fcAction(b.dataset.a));
 $("#fcUndo").onclick = async () => { if (await undoRun("fc")) { diary("file", "Folder Check: undid the last run"); fcRun(); } fcPickUI(); };
-async function initCheck() { CK.acc = (await kvGet("fcAcc")) || {}; await initFc2(); const d = await kvGet("fcDir"); if (d) { CK.dir = d; $("#fcPath").textContent = d.name; } fcTool((await kvGet("fcTool")) || "quick"); }
+async function initCheck() { await runLoad(); CK.acc = (await kvGet("fcAcc")) || {}; await initFc2(); const d = await kvGet("fcDir"); if (d) { CK.dir = d; $("#fcPath").textContent = d.name; } fcTool((await kvGet("fcTool")) || "quick"); }
 
 /* ---------- the toolbox's revision order (Superseded): letter group T, P, C (changeable), then the number. superseded.json "order" ---------- */
 let REV_ORD = "T, P, C";
 function revKey(r) { const m = /^([A-Z]{1,2})?(\d{1,3})$/i.exec(String(r || "")); if (!m) return -1; const ord = REV_ORD.toUpperCase().split(/[\s,>]+/).filter(Boolean), g = m[1] ? ord.indexOf(m[1].toUpperCase()) : -1; return (g < 0 ? (m[1] ? 50 : 0) : g + 1) * 10000 + parseInt(m[2], 10); }
 function revCmpO(a, b) { const x = revKey(a), y = revKey(b); return x < 0 || y < 0 ? revCmp(a, b) : x - y; }
-const needTypes = () => CK.need.toLowerCase().split(/[\s,;.]+/).filter(Boolean);
+const needTypes = () => CK.need.toUpperCase().split(/[\s,;.]+/).filter(Boolean);
 /* replace by file type: settings shared with the toolbox (swap.json from / to / keep) */
 const SW = { from: "nwd", to: "nwc", keep: false };
 const cleanExt = v => String(v || "").trim().replace(/^\.+/, "").toLowerCase();
@@ -258,7 +271,7 @@ $("#fcBody").addEventListener("click", e => { if (CK.tool !== "every" || e.ctrlK
 async function initFc2() {
   try { const o = await readJson("swap.json", {}); SW.from = cleanExt(o.from) || "nwd"; SW.to = cleanExt(o.to) || "nwc"; SW.keep = !!o.keep; } catch { }
   $("#swFrom").value = SW.from; $("#swTo").value = SW.to; $("#swKeep").checked = SW.keep;
-  try { const o = await readJson("superseded.json", {}); if (o.order) REV_ORD = String(o.order); } catch { } $("#revOrd").value = REV_ORD;
+  try { const o = await readJson("superseded.json", {}); if (o.order) REV_ORD = String(o.order); supLoad(o); } catch { } $("#revOrd").value = REV_ORD;
   CK.need = (await kvGet("needT")) || ""; $("#needT").value = CK.need;
   CK.evAg = (await kvGet("evAg")) || "folder"; $$("#evAg button").forEach(x => x.setAttribute("aria-pressed", x.dataset.a === CK.evAg));
   RV.me = (await kvGet("rvMe")) || ""; $("#rvMe").value = RV.me; const l = await kvGet("rvLast"); if (l && l.h) { RV.dir = l.h; RV.full = l.full || ""; }
@@ -297,7 +310,7 @@ async function rvRead() {
   const R0 = (RV.store && RV.store.reviews || {})[RV.key]; if (R0) { $("#rvSubs").checked = R0.subs !== false; $("#rvByDwg").checked = R0.by !== "file"; }
   const deep = $("#rvSubs").checked, perDwg = $("#rvByDwg").checked; let files;
   if (!(await canUse(RV.dir, "read"))) { toast("Not allowed to read " + RV.dir.name); return; }
-  workStart("Reading " + RV.dir.name); try { files = await walk(RV.dir, { sub: deep, skipSup: true }); } finally { workEnd(); }
+  workStart("Reading " + RV.dir.name); try { await htaSkipLoad(); files = await walk(RV.dir, { sub: deep, hta: true }); } finally { workEnd(); }
   const by = {}, lines = [];
   for (const f of files) { if (/^_review/i.test(f.name)) continue; const dot = f.name.lastIndexOf("."), base = !perDwg || dot <= 0 ? f.name : f.name.slice(0, dot), ext = dot > 0 ? f.name.slice(dot + 1).toLowerCase() : "", key = ((f.dirPath ? f.dirPath + "\\" : "") + base).toLowerCase();
     let L = by[key]; if (!L) { L = by[key] = { key, name: base, rel: f.dirPath, files: [], types: [] }; lines.push(L); } L.files.push(f); if (ext && !L.types.includes(ext)) L.types.push(ext); }
@@ -352,9 +365,9 @@ function rvSide() {
   $("#rvPk").innerHTML = h.join(""); rvBars();
 }
 function rvBars() { const g = rvGrp(), G = {}, ord = []; let D = 0, T = 0;
-  const key = L => { if (!g) return ""; const f = rvInfo(L); if (!f) return "(not on the register)"; return f[g] || "(not set)"; };
+  const key = L => { if (!g) return ""; const f = rvInfo(L); if (!f) return "Not on the register"; return f[g] || ({ tower: "No tower", typo: "No typology", model: "No model" })[g] || "Not set"; };
   for (const L of RV.lines) { if (L.gone) continue; const k = key(L); if (!G[k]) { G[k] = { d: 0, t: 0 }; ord.push(k); } G[k].t++; T++; if (rvIt(L).st) { G[k].d++; D++; } }
-  ord.sort((p, q) => /^\(/.test(p) ? 1 : /^\(/.test(q) ? -1 : p.localeCompare(q, undefined, { numeric: true }));
+  const odd = k => /^(No |Not on the register|Not set)/.test(k); ord.sort((p, q) => odd(p) !== odd(q) ? (odd(p) ? 1 : -1) : p.localeCompare(q, undefined, { numeric: true }));
   const h = ['<div class="pgbig">' + pbar(D, T) + "<span><b>All</b></span>" + '<span class="num"><b>' + D + "/" + T + "</b> " + (T ? Math.round(D / T * 100) : 0) + "%</span></div>"];
   if (g) for (const k of ord) h.push('<div class="pgh rvg" data-g="' + esc(k) + '" title="Search for it"><span class="tw"></span><b>' + esc(k) + "</b>" + pbar(G[k].d, G[k].t) + '<span class="num">' + G[k].d + "/" + G[k].t + "</span><span></span></div>");
   $("#rvBars").innerHTML = h.join(""); $("#rvBarsF").innerHTML = "<b>" + D + "/" + T + "</b> reviewed" + (T - D ? ", <b>" + (T - D) + "</b> still to check" : ", all done"); }
@@ -395,7 +408,7 @@ $("#rvRep").onclick = e => { if (!RV.R) { toast("Pick the folder first"); return
     { label: "Save as an HTML report", fn: () => saveFile("Review " + nm + " " + today() + ".html", rvHtml(), "text/html") }, "-",
     { label: "Mark everything shown as checked", fn: async () => { const L = RV.shown.filter(x => !x.gone && !rvIt(x).st); if (!L.length) { toast("Nothing shown is still to check"); return; } if (!(await dialog("Mark " + L.length + " as checked?", "<p>Every line shown that is still to check becomes Checked. Ctrl+Z puts it back.</p>", "Mark checked", "Cancel"))) return; rvGrid.pickRows(L.map(x => RV.shown.indexOf(x))); await rvMark("ok"); } },
     { label: "Start this review again (clear every mark)", fn: async () => { if (!(await dialog("Clear every mark?", "<p>Every mark and note of this review goes. Ctrl+Z puts them back.</p>", "Clear", "Cancel"))) return; const key = RV.key, was = clone(RV.R);
-      await rvSave(key, r => { r.items = {}; r.seen = {}; r.started = 0; }); undoable("cleared review", async () => { await rvSave(key, r => { Object.assign(r, was); }); await rvRead(); }); await rvRead(); } }]); };
+      await rvSave(key, r => { r.items = {}; r.seen = {}; r.started = 0; }); undoable("cleared review", async () => { await rvSave(key, r => { r.items = r.items || {}; r.seen = r.seen || {}; for (const k in was.items || {}) if (!r.items[k]) r.items[k] = was.items[k]; for (const k in was.seen || {}) if (!(k in r.seen)) r.seen[k] = was.seen[k]; if (was.started && !r.started) r.started = was.started; }); await rvRead(); }); await rvRead(); } }]); };
 $("#rvRecent").onclick = async e => { const r = e.currentTarget.getBoundingClientRect(), st = await readJson("review.json", {}), H = ((await kvGet("rvRecent")) || []).filter(x => x && x.h), revs = st.reviews || {};
   const A = Object.keys(revs).map(k => ({ k, r: revs[k] })).sort((a, b) => String(b.r.made || "").localeCompare(String(a.r.made || ""))).slice(0, 20);
   popMenu(r.left, r.bottom + 4, A.length ? A.map(({ k, r: rv0 }) => { const n = Object.keys(rv0.seen || {}).length, d = Object.values(rv0.items || {}).filter(x => x.st).length, hit = H.find(x => x.key === k);
@@ -434,3 +447,13 @@ addEventListener("keydown", e => {
   else if (k === "n") { e.preventDefault(); const n = $("#rvNote"); if (n) n.focus(); }
   else if (k === "enter") { e.preventDefault(); rvOpenLine(rvPicked()[0]); }
 }, true);
+
+/* the toolbox's Superseded settings (superseded.json): keepBy latest | midp, keep { "full folder|base|ext": rev } (your ★ choices), subName, where next | central, central */
+const SUPC = { keepBy: "latest", keep: {}, subName: "Superseded", where: "next", central: "" };
+function supLoad(o) { SUPC.keepBy = o.keepBy === "midp" ? "midp" : "latest"; SUPC.keep = o.keep && typeof o.keep === "object" ? o.keep : {}; SUPC.subName = String(o.subName || "Superseded"); SUPC.where = o.where === "central" ? "central" : "next"; SUPC.central = String(o.central || ""); }
+const supBase = f => { const st = f.stem, i = Math.max(st.lastIndexOf("-"), st.lastIndexOf("_")); return i > 0 && st.slice(i + 1).toUpperCase() === String(f.rev).toUpperCase() ? st.slice(0, i) : f.clean.replace(new RegExp("[-_ ]" + f.rev + "$", "i"), ""); };
+/* the browser can't see full paths: a ★ choice matches when its folder ends with the picked folder's name (+ subfolder), and base and type match */
+function supWant(dirPath, base, ext) { const tail = ("\\" + (CK.dir ? CK.dir.name : "") + (dirPath ? "\\" + dirPath : "")).toLowerCase(), end = ("|" + base + "|" + ext).toLowerCase(); let hit = "", n = 0;
+  for (const k of Object.keys(SUPC.keep)) { const kl = k.toLowerCase(); if (!kl.endsWith(end)) continue; const dir = kl.slice(0, kl.length - end.length); if (dir.endsWith(tail) || dir === tail.slice(1)) { hit = SUPC.keep[k]; n++; } }
+  return n === 1 ? hit : ""; }
+const plural = (n, one, many) => n + " " + (n === 1 ? one : many || one + "s");

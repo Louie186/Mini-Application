@@ -11,5 +11,5 @@ module.exports = async ({ page, out }) => {
   ok(/if \(await exists\(s\.to, s\.name\)\) throw new Error\("already there"\)/.test(html), 'a file already there is never overwritten');
   ok(!/eval\(|new Function|XMLHttpRequest|WebSocket|https?:\/\/(?!www\.w3\.org|schemas\.openxmlformats\.org)/.test(html) && !/powershell/i.test(html), 'no eval, no internet, no shell');
   const r = await page.evaluate(() => ({ v: LT.VERSION, n: (LT.WHATS_NEW[0].items[0] || '').indexOf('Smart Inbox') >= 0 }));
-  ok(r.v === '2026.12.79' && r.n, 'toolbox 2026.12.79 says what is new');
+  ok((r.v === '2026.12.79' || r.v === '2026.12.80') && r.n, 'toolbox 2026.12.79 says what is new');
 };

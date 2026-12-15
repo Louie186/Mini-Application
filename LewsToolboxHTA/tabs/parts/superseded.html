@@ -52,7 +52,7 @@ td.nm{font-family:Consolas,monospace}
     <div class="path muted" id="centralLbl"></div>
     <div class="muted" id="pkInfo" style="margin:4px 0 6px;line-height:1.5"></div>
     <button class="btn primary wide" id="bRun" style="margin-top:0">&#9654; Preview and move...</button>
-    <div class="row"><button class="btn small" id="bAll" title="Ctrl+A">Pick all old</button><button class="btn small" id="bNone" title="Esc">Clear the picking</button><button class="btn small" id="bUndo">&#8630; Undo last move</button></div>
+    <div class="row"><button class="btn small" id="bAll" title="Ctrl+A">Pick all old</button><button class="btn small" id="bNone" title="Esc">Clear the picking</button><button class="btn small" id="bUndo">&#8630; Undo last move</button><button class="btn small" id="bUndoM" title="Undo the last move, or an earlier one (the last 5 are kept) - each file is checked first">&#9662;</button></div>
   </div>
  </div>
  <div id="mainp">
@@ -67,7 +67,7 @@ td.nm{font-family:Consolas,monospace}
 var $ = LT.$, esc = LT.esc, fso = LT.fso, cfg, groups = [], busy = false, ALL = null, SEL = {}, lastK = -1, ORD = [];
 var REV = /^([A-Z]{1,2})?(\d{1,3})$/i;
 function FILE() { return LT.dataPath("superseded.json"); }
-function load() { cfg = LT.readJson(FILE(), null) || {}; cfg.folder = cfg.folder || ""; cfg.order = cfg.order || "T, P, C"; cfg.central = cfg.central || ""; cfg.subName = cfg.subName || "Superseded"; cfg.runs = cfg.runs || []; cfg.keep = cfg.keep || {}; $("keepBy").value = cfg.keepBy || "latest"; if (cfg.types) $("types").value = cfg.types; $("subs").checked = !!cfg.subs; $("where").value = cfg.where || "next"; }
+function load() { cfg = LT.readJson(FILE(), null) || {}; cfg.folder = cfg.folder || ""; cfg.order = cfg.order || "T, P, C"; cfg.central = cfg.central || ""; cfg.subName = cfg.subName || "Superseded"; cfg.runs = LT.runsOpen(cfg.runs).slice(-LT.RUNS_MAX); cfg.keep = cfg.keep || {}; $("keepBy").value = cfg.keepBy || "latest"; if (cfg.types) $("types").value = cfg.types; $("subs").checked = !!cfg.subs; $("where").value = cfg.where || "next"; }
 function save() { try { LT.saveJson(FILE(), cfg); } catch (e) { } }
 function splitRev(stem) { var i = Math.max(stem.lastIndexOf("-"), stem.lastIndexOf("_")); if (i > 0 && REV.test(stem.substring(i + 1))) return { base: stem.substring(0, i), rev: stem.substring(i + 1).toUpperCase() }; return null; }
 /* larger = newer: letter group by the order in Options, then the number */
@@ -75,7 +75,7 @@ function revKey(rev) { var m = REV.exec(rev), order = cfg.order.toUpperCase().sp
 function paths() {
   $("folderLbl").innerHTML = cfg.folder ? esc(cfg.folder) : '<span class="muted">not picked</span>';
   $("centralLbl").innerHTML = $("where").value == "central" ? (cfg.central ? esc(cfg.central) : "not picked") : "";
-  $("bUndo").disabled = !lastRun();
+  $("bUndo").disabled = $("bUndoM").disabled = !lastRun();
 }
 function scan(dir, deep, types, out) {
   try { var fo = fso.GetFolder(dir), e = new Enumerator(fo.Files);
@@ -190,22 +190,23 @@ function run() {
   var sample = []; for (var s = 0; s < Math.min(8, todo.length); s++) sample.push("  " + todo[s].name);
   if (!LT.accGuard([todo[0].full, $("where").value == "central" ? cfg.central : ""], "moving old revisions to " + ($("where").value == "central" ? "the central folder" : cfg.subName), todo.length)) return;
   if (!confirm("MOVE " + todo.length + " old revision(s) to " + ($("where").value == "central" ? cfg.central : 'a "' + cfg.subName + '" folder next to them') + ":\n\n" + sample.join("\n") + (todo.length > 8 ? "\n  … and " + (todo.length - 8) + " more" : "") + "\n\nThe kept revision of each drawing stays (\u2605 = your choice / the MIDP). Nothing is overwritten or deleted. You can Undo.\n\nGo ahead?")) return;
-  var run = { when: LT.today() + " " + new Date().toTimeString().substring(0, 5), ops: [] }, errs = [];
+  var run = { when: LT.runNow(), at: LT.runNow(), what: "old revisions moved to " + ($("where").value == "central" ? "the central folder" : cfg.subName), ops: [] }, errs = [];
   for (var k = 0; k < todo.length; k++) { var f = todo[k], d = targetDir(f), to = d + "\\" + f.name;
-    try { LT.mkdirs(d); if (fso.FileExists(to)) throw new Error("already in " + cfg.subName + " - left where it is"); fso.MoveFile(f.full, to); run.ops.push({ from: f.full, to: to }); } catch (e) { errs.push(f.name + ": " + (e.message || e)); } }
-  if (run.ops.length) { cfg.runs.push(run); while (cfg.runs.length > 20) cfg.runs.shift(); save();
+    try { LT.mkdirs(d); if (fso.FileExists(to)) throw new Error("already in " + cfg.subName + " - left where it is"); fso.MoveFile(f.full, to); run.ops.push({ from: f.full, to: to, st: LT.fileStamp(to) }); } catch (e) { errs.push(f.name + ": " + (e.message || e)); } }
+  if (run.ops.length) { run.n = run.ops.length; cfg.runs = LT.runsAdd(cfg.runs, run); save();
     try { var t = [["Time", "From", "To"]]; for (var o = 0; o < run.ops.length; o++) t.push([run.when, run.ops[o].from, run.ops[o].to]); LT.writeCsv(LT.exportsDir() + "\\Superseded_" + LT.stamp() + ".csv", t); } catch (e) { } }
   alert("Moved: " + run.ops.length + (errs.length ? "\n\nNot moved (" + errs.length + "):\n" + errs.slice(0, 12).join("\n") : "") + "\n\nUse  Undo last move  to put them back.");
   find(); paths();
 }
 function lastRun() { for (var i = cfg.runs.length - 1; i >= 0; i--) if (!cfg.runs[i].undone) return cfg.runs[i]; return null; }
-function undo() {
-  var r = lastRun(); if (!r) { alert("Nothing to undo."); return; }
+/* Undo (.83): the last move, or an earlier one from the ▾ - each file is checked first (still where that run left it), never overwritten */
+function undo() { var r = lastRun(); if (!r) { alert("Nothing to undo."); return; } undoRun(r, false); }
+function undoRun(r, older) {
   if (!LT.accGuard([r.ops[0].from, r.ops[0].to], "putting the moved sheets back", r.ops.length)) return;
-  if (!confirm("Put back the " + r.ops.length + " sheet(s) moved on " + r.when + "?")) return;
+  if (!confirm("Put back the " + r.ops.length + " sheet(s) moved on " + r.when + "?" + (older ? "\n\nEach file is checked first: anything changed since that run is left as it is (listed after)." : ""))) return;
   var done = 0, skip = [];
   for (var i = r.ops.length - 1; i >= 0; i--) { var o = r.ops[i];
-    try { if (!fso.FileExists(o.to)) { skip.push(fso.GetFileName(o.to) + ": not there any more"); continue; } if (fso.FileExists(o.from)) { skip.push(fso.GetFileName(o.from) + ": a file with that name is back - kept"); continue; } fso.MoveFile(o.to, o.from); done++; } catch (e) { skip.push(fso.GetFileName(o.to) + ": " + (e.message || e)); } }
+    try { if (!fso.FileExists(o.to)) { skip.push(fso.GetFileName(o.to) + ": not there any more"); continue; } if (fso.FileExists(o.from)) { skip.push(fso.GetFileName(o.from) + ": a file with that name is back - kept"); continue; } if (!LT.fileSame(o.to, o.st)) { skip.push(fso.GetFileName(o.to) + ": changed since that run"); continue; } fso.MoveFile(o.to, o.from); done++; } catch (e) { skip.push(fso.GetFileName(o.to) + ": " + (e.message || e)); } }
   r.undone = true; save();
   alert("Put back: " + done + (skip.length ? "\n\nLeft as they are (" + skip.length + "):\n" + skip.slice(0, 12).join("\n") : "")); find(); paths();
 }
@@ -218,7 +219,7 @@ function optMenu(x, y) {
 $("bFolder").onclick = function () { var f = LT.pickFolder("Pick the folder with your printed sheets"); if (f) { cfg.folder = f; save(); paths(); find(); } };
 $("bLook").onclick = find;
 $("keepBy").onchange = function () { cfg.keepBy = this.value; save(); if (ALL) find(); };
-$("keepInfo").onclick = function (e) { e = e || window.event; var t = e.target || e.srcElement; if (t.id == "kForget" && confirm("Forget your own choices for " + nKeep() + " drawing(s)? The " + (cfg.keepBy == "midp" ? "MIDP revision / latest" : "latest") + " is kept again.")) { cfg.keep = {}; save(); keepInfo(); if (ALL) find(); } return false; }; $("bRun").onclick = run; $("bUndo").onclick = undo;
+$("keepInfo").onclick = function (e) { e = e || window.event; var t = e.target || e.srcElement; if (t.id == "kForget" && confirm("Forget your own choices for " + nKeep() + " drawing(s)? The " + (cfg.keepBy == "midp" ? "MIDP revision / latest" : "latest") + " is kept again.")) { cfg.keep = {}; save(); keepInfo(); if (ALL) find(); } return false; }; $("bRun").onclick = run; $("bUndo").onclick = undo; $("bUndoM").onclick = function () { LT.undoMenu(this, cfg.runs, undoRun); };
 $("bOpt").onclick = function (e) { var r = this.getBoundingClientRect(); optMenu(r.left, r.bottom + 2); (e || window.event).cancelBubble = true; };
 $("where").onchange = function () { cfg.where = this.value; save(); if (this.value == "central" && !cfg.central) { var f = LT.pickFolder("Pick the central folder for old revisions"); if (f) { cfg.central = f; save(); } else { this.value = "next"; } } paths(); render(); };
 function look() { LT.applyLook(LT.VIEW_LOOK.concat([".num{background:{accent};color:{accText};border-radius:{rc}px}", "tr.grp td{border-top:{bw}px solid {line};color:{ok}}", "#res tr.rsel td{background-color:{accSoft}!important}#res tr.off td{opacity:.55}#res .kb{padding:0 6px;height:20px;margin-left:6px;font-size:11px}#res td[data-w]{white-space:normal;min-width:150px;line-height:1.5}"])); }

@@ -67,6 +67,7 @@
     <button class="btn primary wide" id="bRun">&#9654; Check</button>
     <div class="row"><span class="pl" id="pSaved">&#9733; Saved &#9662;</span><span class="pl" id="pExp">Export &#9662;</span></div>
     <div class="muted small" id="when"></div>
+    <button class="btn wide" id="bMiss" style="display:none;margin-top:6px" title="The drawings still missing (red) become one of My sets in the Drawing Register - Undo in the message removes it"></button>
   </div>
   <div class="sc">
     <div class="sh"><span class="num">4</span>Tidy up <span class="muted small" style="font-weight:normal;margin-left:6px">(optional)</span></div>
@@ -218,7 +219,10 @@ function accOf(k) { var r = []; if (!M || !M.accd) return r; for (var i = 0; i <
 
 /* ---------- draw: four cards + the list ---------- */
 function L1(q, cls, html, n) { return '<div class="ql' + (SEL == q ? " sel" : "") + '" data-q="' + q + '"><span class="' + cls + '">' + html + "</span></div>"; }
-function draw() { bar(); segOn(); if (!M) { $("cards").innerHTML = ""; $("lH").innerHTML = ""; $("lF").innerHTML = ""; $("pgL").innerHTML = ""; $("pgF").innerHTML = ""; $("rT").innerHTML = "Against"; $("tidy").innerHTML = "Check first."; $("lst").innerHTML = '<div class="muted emp"><b>Quick check</b> &ndash; pick the folder(s), what they should hold and the file types, then <b>&#9654; Check</b> (steps 1 to 3 on the left).<br>You get: drawing numbers vs the MIDP &middot; quantity per file type &middot; duplicates &middot; and the rest (missing pairs, empty files, files that aren&rsquo;t drawings, names not as the rule).</div>'; return; }
+/* Missing → My set (.83): the red ones (still missing) become a My set */
+function missNums() { var o = [], L = M ? M.miss : []; for (var i = 0; i < L.length; i++) o.push(L[i].e.num); return o; }
+$("bMiss").onclick = function () { LT.missingSet(missNums(), cfg.folders); };
+function draw() { bar(); segOn(); if (!M) { $("bMiss").style.display = "none"; $("cards").innerHTML = ""; $("lH").innerHTML = ""; $("lF").innerHTML = ""; $("pgL").innerHTML = ""; $("pgF").innerHTML = ""; $("rT").innerHTML = "Against"; $("tidy").innerHTML = "Check first."; $("lst").innerHTML = '<div class="muted emp"><b>Quick check</b> &ndash; pick the folder(s), what they should hold and the file types, then <b>&#9654; Check</b> (steps 1 to 3 on the left).<br>You get: drawing numbers vs the MIDP &middot; quantity per file type &middot; duplicates &middot; and the rest (missing pairs, empty files, files that aren&rsquo;t drawings, names not as the rule).</div>'; return; }
   var o = M, n = o.order.length, h = [];
   h.push('<div class="qc"><h4>1 &middot; Drawing numbers' + (cfg.against.kind == "folder" ? "" : " vs " + (cfg.against.kind == "set" ? "the set" : "the MIDP")) + '</h4><div class="bg ' + (o.ok.length == n && !o.notList.length ? "ok" : "") + '" data-q="num" style="cursor:pointer">' + o.ok.length + ' <span class="muted" style="font-size:.55em">of ' + n + " OK</span></div>" + L1("all", "", "&#128194; all " + nDw() + " drawing(s) in the folder") +
     (o.miss.length ? L1("miss", "bad", "&#10006; " + o.miss.length + " missing") : "") + (o.notList.length ? L1("notlist", "bad", "&#10006; " + o.notList.length + " not on the list / not in the MIDP") : "") +
@@ -236,6 +240,7 @@ function draw() { bar(); segOn(); if (!M) { $("cards").innerHTML = ""; $("lH").i
   var a4 = (o.pair.length ? L1("pair", "warn", "&#9888; " + o.pair.length + " missing one of its types (e.g. PDF without DWG)") : "") + (o.empty.length ? L1("empty", "bad", "&#10006; " + o.empty.length + " empty / 0 KB file(s)") : "") +
     (o.loose.length ? L1("loose", "warn", "&#9888; " + o.loose.length + " named differently (e.g. MARKUP ...)") : "") + (o.notDwg.length ? L1("notdwg", "warn", "&#9888; " + o.notDwg.length + " not a drawing") : "") + (o.name.length ? L1("name", "warn", "&#9888; " + o.name.length + " name not as the naming rule") : "");
   h.push('<div class="qc"><h4>4 &middot; Also checked</h4>' + (a4 || '<div class="ok">&#10004; nothing else to flag</div>') + "</div>");
+  $("bMiss").style.display = o.miss.length ? "" : "none"; $("bMiss").innerHTML = "&#128193; Missing &rarr; My set (" + o.miss.length + ")";
   $("cards").innerHTML = h.join(""); $("when").innerHTML = o.files + " file(s) read &middot; " + LT.pad(new Date(o.at).getHours()) + ":" + LT.pad(new Date(o.at).getMinutes());
   drawList(); drawPg(); }
 function fcell(fs) { var h = []; for (var i = 0; i < fs.length; i++) h.push('<div class="qf">' + esc(fs[i].name) + (fs[i].rel ? ' <span class="d muted">' + esc(fs[i].rel) + "</span>" : "") + "</div>"); return h.join(""); }

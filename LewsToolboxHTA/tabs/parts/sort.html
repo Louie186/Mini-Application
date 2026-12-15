@@ -13,7 +13,7 @@
   New ways are added in one place (GROUPINGS); your own rule groupings (My groupings) and any column of the Drawing Register need no code.
   Safe: Copy is the default, nothing is ever overwritten, Undo moves files back / removes the copies it made.
   Settings: sort.json { folder, subs, levels: [{ id, opt }], names: { "id:value": "folder name" }, custom: [{ id, name, rules: [{ to, has, how }], other }],
-            presets: [{ name, levels, types, latest }], types, latest, dest, move, last, made, lastMove }
+            presets: [{ name, levels, types, latest, pins, extra, target }], types, latest, dest, move, runs: [{ id, at, what, n, move, dest, items, made }] (last 5; the old last / made / lastMove becomes run 1) }
 -->
 <style>
 #app{display:flex;height:100%;overflow:hidden}
@@ -128,7 +128,8 @@
     <div class="row seg"><label id="lCopy"><input type="radio" name="mv" id="mCopy" checked> Copy <span class="muted small">(safe)</span></label><label id="lMove"><input type="radio" name="mv" id="mMove"> Move</label></div>
     <button class="btn primary wide" id="bGo">&#9654; Check, then copy</button>
     <button class="btn wide" id="bGoList" style="display:none;margin-top:6px" title="Only the files of the file types in step 1 (Which files) whose drawing is in your list (Progress against) - nothing else is copied"></button>
-    <button class="btn wide" id="bUndo" style="display:none;margin-top:6px">&#8630; Undo last run</button>
+    <div class="row" id="undoRow" style="display:none;margin-top:6px;flex-wrap:nowrap"><button class="btn" id="bUndo" style="display:none;flex:1 1 0px;width:0;overflow:hidden;white-space:nowrap">&#8630; Undo last run</button><button class="btn" id="bUndoM" title="Undo last run, or an earlier one (the last 5 runs are kept) - each file is checked first">&#9662;</button><button class="btn" id="bToTr" title="Open the Transmittal with the files of the last run (where they are now)" style="margin-left:6px">&#128232; Transmittal</button></div>
+    <div id="doneBox" class="dnb" style="display:none"></div>
   </div>
  </div>
  <div id="mainp">
@@ -166,11 +167,16 @@
   <div class="bar2" style="padding:8px 0 0"><span class="lbl">Files on no list go into:</span><input type="text" id="clOther" style="width:180px;margin:0 8px 6px 0" value="Not on a list"></div>
   <div class="acts"><button class="btn" id="clDel" style="display:none">Delete this grouping</button><span class="sp"></span><button class="btn" id="clNo">Cancel</button><button class="btn primary" id="clOk">Save</button></div>
 </div></div>
+<style>.dnb{margin-top:8px;padding:8px 10px;border-radius:6px;line-height:1.5}.dnb .row{margin-top:6px}</style>
 <script>
 var $ = LT.$, esc = LT.esc, fso = LT.fso, cfg, FILES = [], OPEN = {}, scanning = false, stopNow = false, busy = { t0: 0, on: false, k: 0 };
 var BADC = /[\\\/:*?"<>|\u0000-\u001f]/g;
 function FILE() { return LT.dataPath("sort.json"); }
-function load() { cfg = LT.readJson(FILE(), null) || {}; if (cfg.subs == null) cfg.subs = true; cfg.levels = cfg.levels || [{ id: "tower" }, { id: "typo" }]; cfg.names = cfg.names || {}; cfg.custom = cfg.custom || []; cfg.presets = cfg.presets || []; }
+function load() { cfg = LT.readJson(FILE(), null) || {}; if (cfg.subs == null) cfg.subs = true; cfg.levels = cfg.levels || [{ id: "tower" }, { id: "typo" }]; cfg.names = cfg.names || {}; cfg.custom = cfg.custom || []; cfg.presets = cfg.presets || [];
+  /* Undo more than the last run (.83): cfg.runs = the last 5 runs; an old single undo (cfg.last / made / lastMove) becomes run 1 */
+  if (!cfg.runs) { cfg.runs = []; if ((cfg.last || []).length) cfg.runs.push({ id: "r1", at: "", what: cfg.lastMove ? "moved" : "copied", n: cfg.last.length, move: !!cfg.lastMove, items: cfg.last, made: cfg.made || [], dest: cfg.dest || "" }); }
+  delete cfg.last; delete cfg.made; delete cfg.lastMove; }
+function lastRun() { var o = LT.runsOpen(cfg.runs); return o.length ? o[o.length - 1] : null; }
 function save() { try { LT.saveJson(FILE(), cfg); } catch (e) { } }
 function U(x) { return LT.trim("" + (x || "")).toUpperCase(); }
 function clean(n) { n = LT.trim(("" + n).replace(BADC, "_")).replace(/[. ]+$/, ""); return n || "_"; }
@@ -285,7 +291,7 @@ function draw() { var A = allGroupings(), on = {}, i, h = []; DIRC = {};
   $("destLbl").innerHTML = cfg.dest ? (cfg.folder && cfg.dest.toLowerCase() == cfg.folder.toLowerCase() ? "&#8627; here: " : "") + esc(cfg.dest) : '<span class="muted" style="font-weight:normal">pick where the folders go</span>';
   $("lCopy").className = cfg.move ? "" : "on"; $("lMove").className = cfg.move ? "on" : "";
   $("mMove").checked = !!cfg.move; $("mCopy").checked = !cfg.move;
-  $("bUndo").style.display = (cfg.last || []).length ? "" : "none";
+  undoPaint();
   drawTree(); }
 var NF = 0;
 function drawSorted() { NF = 0; var PG = progress();
@@ -578,24 +584,45 @@ function run() { if (!PLAN || WORK) return; var mv = PLAN.op == "move", done = [
   for (var dk in dirs) if (dirs.hasOwnProperty(dk)) { var T = listDir(dirs[dk]); for (var k = 0; k < T.length; k++) { var g = T[k], kk = dk + "|" + g.key; if (!put[g.path.toLowerCase()] && keys.hasOwnProperty(kk) && LT.revCmp(g.rv, keys[kk]) < 0) left.push({ dir: dirs[dk], f: g }); } }
   if (left.length && confirm(left.length + " older revision(s) are still next to the new ones:\n\n" + left.slice(0, 8).map(function (x) { return x.f.name; }).join("\n") + (left.length > 8 ? "\n..." : "") + "\n\nMove them to _Superseded too? (Undo moves them back)")) {
     var ex = { op: "none", sups: [] }; for (var m = 0; m < left.length; m++) try { ex.sups.push(supersede(left[m].dir, left[m].f)); nSup++; } catch (e3) { skip.push(left[m].f.name + " (couldn't move to _Superseded)"); } if (ex.sups.length) Ux.push(ex); }
-  if (Ux.length) { cfg.last = Ux; cfg.made = made; cfg.lastMove = mv; } save();
+  var RUN = null; if (Ux.length) { for (var st = 0; st < Ux.length; st++) if (Ux[st].op != "none" && Ux[st].to) Ux[st].st = LT.fileStamp(Ux[st].to);
+    RUN = { what: (mv ? "moved" : "copied") + " into " + (fso.GetFileName(root) || root), n: done.length, move: mv, dest: root, items: Ux, made: made }; cfg.runs = LT.runsAdd(cfg.runs, RUN); } save();
   try { var log = [["Done", "From", "To"]]; for (var z = 0; z < Ux.length; z++) { if (Ux[z].op != "none") log.push([Ux[z].op + (Ux[z].old ? " (replaced)" : ""), Ux[z].from, Ux[z].to]); var S = Ux[z].sups || []; for (var y = 0; y < S.length; y++) log.push(["old revision to _Superseded", S[y][0], S[y][1]]); } for (var s2 = 0; s2 < skip.length; s2++) log.push(["skipped", skip[s2], ""]); LT.mkdirs(LT.exportsDir()); LT.writeCsv(LT.exportsDir() + "\\Sorted_" + LT.stamp() + ".csv", log); } catch (e2) { }
   PLAN = null; drawPlan(); SEL = {}; SELR = {};
   if (mv || isHere()) read(); else draw();
-  var msg = done.length + " file(s) " + (mv ? "moved" : "copied") + " into " + (fso.GetFileName(root) || root) + (nSup ? ", " + nSup + " old revision(s) to _Superseded" : "") + (skip.length ? ", " + skip.length + " skipped" : ""); LT.toast(msg);
+  var msg = done.length + " file(s) " + (mv ? "moved" : "copied") + " into " + (fso.GetFileName(root) || root) + (nSup ? ", " + nSup + " old revision(s) to _Superseded" : "") + (skip.length ? ", " + skip.length + " skipped" : ""); LT.toast(msg); doneShow(msg, RUN);
   if (skip.length) alert(msg + "\n\nSkipped:\n" + skip.slice(0, 15).join("\n") + (skip.length > 15 ? "\n..." : ""));
   if (acc && done.length) alert("\u2601 " + done.length + " file(s) went into ACC.\n\nDesktop Connector now uploads them. Wait for the green ticks before you move, rename or open them - and before you shut the PC down."); };
   step(); }
-function undo() { if (WORK) return; var Ux = cfg.last || [], n = 0; if (!Ux.length) return; var inAcc = false, nc = 0; for (var a = 0; a < Ux.length; a++) { var ua = Ux[a] instanceof Array ? { to: Ux[a][1] } : Ux[a]; if (ua.to && LT.isAcc(ua.to)) { inAcc = true; if (ua.op == "copy" && !ua.ver) nc++; } }
-  if (inAcc) { if (!LT.accGuard([cfg.dest], "UNDO the last run", Ux.length, (nc ? "\u26A0 The " + nc + " copied file(s) are DELETED from ACC (they go to ACC's Deleted items). " : "") + "Files that got a new version get the old one copied back (one more version).")) return; }
-  else if (!confirm("Undo the last run (" + Ux.length + " file(s))?\n\nMoved files go back, copies are removed, replaced files and old revisions come back.")) return;
-  for (var i = Ux.length - 1; i >= 0; i--) { var u = Ux[i]; if (u instanceof Array) u = { op: cfg.lastMove ? "move" : "copy", from: u[0], to: u[1] };   /* (a run from before) */
+/* Undo (.83): the last run, or an earlier one from the ▾ (the last 5 runs are kept). Each file is checked first:
+   only what is still where that run left it goes back - anything changed since is skipped and listed, never overwritten */
+function undo() { var r = lastRun(); if (r) undoRun(r, false); }
+function uOf(u, R) { return u instanceof Array ? { op: R.move ? "move" : "copy", from: u[0], to: u[1] } : u; }   /* (a run from before .60) */
+function stillWhy(u) { var S = u.sups || [], k;
+  if (u.op != "none") { if (!fso.FileExists(u.to)) return "not there any more"; if (!LT.fileSame(u.to, u.st)) return "changed since that run";
+    if (u.op == "move" && !u.ver && fso.FileExists(u.from)) return "a file of that name is back where it came from";
+    if (u.old && !fso.FileExists(u.old)) return "the file it replaced isn't in the undo store any more"; }
+  for (k = 0; k < S.length; k++) { if (!fso.FileExists(S[k][1])) return "its old revision isn't in _Superseded any more"; if (fso.FileExists(S[k][0])) return "a file of that name is back where its old revision was"; }
+  return ""; }
+function undoRun(R, older) { if (WORK || !R) return; var Ux = R.items || [], n = 0, skipped = []; if (!Ux.length) return; var inAcc = false, nc = 0;
+  for (var a = 0; a < Ux.length; a++) { var ua = uOf(Ux[a], R); if (ua.to && LT.isAcc(ua.to)) { inAcc = true; if (ua.op == "copy" && !ua.ver) nc++; } }
+  var what = older ? "the run from " + LT.runLabel(R) : "the last run (" + Ux.length + " file(s))";
+  if (inAcc) { if (!LT.accGuard([R.dest || cfg.dest], "UNDO " + what, Ux.length, (nc ? "\u26A0 The " + nc + " copied file(s) are DELETED from ACC (they go to ACC's Deleted items). " : "") + "Files that got a new version get the old one copied back (one more version).")) return; }
+  else if (!confirm("Undo " + what + "?\n\nMoved files go back, copies are removed, replaced files and old revisions come back." + (older ? "\n\nEach file is checked first: anything changed since that run is left as it is (listed after)." : ""))) return;
+  for (var i = Ux.length - 1; i >= 0; i--) { var u = uOf(Ux[i], R), why = stillWhy(u);
+    if (why) { skipped.push(fso.GetFileName(u.to || (u.sups && u.sups[0] ? u.sups[0][1] : "")) + ": " + why); continue; }
     try { if (u.ver) { if (u.op == "move" && !fso.FileExists(u.from) && fso.FileExists(u.to)) fso.CopyFile(u.to, u.from, false); if (fso.FileExists(u.ver)) fso.CopyFile(u.ver, u.to, true); }
       else if (u.op == "move") { if (fso.FileExists(u.to) && !fso.FileExists(u.from)) fso.MoveFile(u.to, u.from); } else if (u.op == "copy" && fso.FileExists(u.to)) fso.DeleteFile(u.to, true);
       if (u.old && fso.FileExists(u.old) && !fso.FileExists(u.to)) fso.MoveFile(u.old, u.to);
-      var S = u.sups || []; for (var k = 0; k < S.length; k++) if (fso.FileExists(S[k][1]) && !fso.FileExists(S[k][0])) fso.MoveFile(S[k][1], S[k][0]); n++; } catch (e) { } }
-  var M = (cfg.made || []).slice(0).sort(function (a, b) { return b.length - a.length; }); for (var j = 0; j < M.length; j++) try { var fo = fso.GetFolder(M[j]); if (!fo.Files.Count && !fo.SubFolders.Count) fso.DeleteFolder(M[j], true); } catch (e2) { }
-  cfg.last = []; cfg.made = []; save(); SEL = {}; SELR = {}; LT.toast("Undone: " + n + " file(s)"); read(); }
+      var S = u.sups || []; for (var k = 0; k < S.length; k++) if (fso.FileExists(S[k][1]) && !fso.FileExists(S[k][0])) fso.MoveFile(S[k][1], S[k][0]); n++; } catch (e) { skipped.push(fso.GetFileName(u.to || "") + ": " + (e.message || "couldn't")); } }
+  var M = (R.made || []).slice(0).sort(function (a, b) { return b.length - a.length; }); for (var j = 0; j < M.length; j++) try { var fo = fso.GetFolder(M[j]); if (!fo.Files.Count && !fo.SubFolders.Count) fso.DeleteFolder(M[j], true); } catch (e2) { }
+  R.undone = true; save(); SEL = {}; SELR = {}; $("doneBox").style.display = "none"; LT.toast("Undone: " + n + " file(s)" + (skipped.length ? ", " + skipped.length + " left as they are" : "")); LT.undoReport(n, skipped); read(); }
+function undoPaint() { var r = lastRun(); $("bUndo").style.display = r ? "" : "none"; $("undoRow").style.display = r ? "" : "none"; $("bToTr").disabled = !r || !trFiles(r).length; }
+/* Copied → Transmittal (.83): the files a run put in Into (their new paths) go to a new transmittal */
+function trFiles(R) { var p = [], I = (R && R.items) || []; for (var i = 0; i < I.length; i++) { var u = uOf(I[i], R); if (u.op != "none" && u.to && fso.FileExists(u.to)) p.push(u.to); } return p; }
+function toTrans(R) { var p = trFiles(R); if (!p.length) { alert("None of the files of that run are in Into any more."); return; } var m = LT.main(); if (!m) return; m.send("transmittal", "view", "new"); m.send("transmittal", "add-files", JSON.stringify(p)); LT.toast(p.length + " file(s) sent to the Transmittal"); }
+function doneShow(msg, R) { var b = $("doneBox"); if (!R) { b.style.display = "none"; return; } b.style.display = "";
+  b.innerHTML = "<b>&#10004; " + esc(msg) + '</b><div class="row"><button class="btn small primary" id="dnTr" title="Opens the Transmittal with these files as documents (where they are now)">&#128232; Add them to a transmittal</button><span class="sp" style="flex:1 1 auto"></span><button class="btn small" id="dnX" title="Hide">&#10005;</button></div>'; undoPaint(); try { b.scrollIntoView(false); } catch (e) { } }
+$("doneBox").onclick = function (e) { e = e || window.event; var t = e.target || e.srcElement; if (t.id == "dnTr") toTrans(lastRun()); else if (t.id == "dnX") this.style.display = "none"; };
 
 /* ---------- My grouping (rules) ---------- */
 var cgEd = null;
@@ -713,7 +740,7 @@ $("cards").oncontextmenu = function (e) { e = e || window.event; var t = e.targe
   LT.menu(e.clientX, e.clientY, [{ label: "<b>Open</b>", fn: function () { try { LT.open(p); } catch (x) { alert("Couldn't open:\n" + p); } } }, { label: "Show in its folder", fn: function () { try { LT.showInFolder(p); } catch (x) { } } }]);
   if (e.preventDefault) e.preventDefault(); e.returnValue = false; return false; };
 $("mCopy").onclick = $("mMove").onclick = function () { cfg.move = $("mMove").checked; save(); draw(); };
-$("bUndo").onclick = undo;
+$("bUndo").onclick = undo; $("bUndoM").onclick = function () { LT.undoMenu(this, cfg.runs, undoRun); }; $("bToTr").onclick = function () { toTrans(lastRun()); };
 $("types").onkeyup = function () { cfg.types = this.value; save(); drawTree(); }; $("latest").onclick = function () { cfg.latest = this.checked; save(); drawTree(); };
 $("chips").onclick = function (e) { e = e || window.event; var t = e.target || e.srcElement, g = t.getAttribute && t.getAttribute("data-g"); if (g == null) return;
   if (t.checked) cfg.levels.push({ id: g }); else for (var i = cfg.levels.length - 1; i >= 0; i--) if (cfg.levels[i].id == g) cfg.levels.splice(i, 1);
@@ -763,14 +790,14 @@ $("cgOk").onclick = function () { cgRead(); cgEd.name = LT.trim($("cgName").valu
   var found = false; for (var j = 0; j < cfg.custom.length; j++) if (cfg.custom[j].id == cgEd.id) { cfg.custom[j] = cgEd; found = true; }
   if (!found) { cfg.custom.push(cgEd); cfg.levels.push({ id: cgEd.id }); } save(); $("cg").style.display = "none"; draw(); };
 $("bPre").onclick = function (e) { var r = this.getBoundingClientRect(), m = [];
-  for (var i = 0; i < cfg.presets.length; i++) (function (P) { m.push({ label: "&#9733; " + esc(P.name) + ' <span class="muted">' + esc(P.levels.map(function (l) { var G = gById(l.id); return G ? G.label : l.id; }).join(" › ")) + "</span>", fn: function () { cfg.levels = JSON.parse(JSON.stringify(P.levels)); cfg.pins = JSON.parse(JSON.stringify(P.pins || {})); cfg.extra = (P.extra || []).slice(0); $("types").value = cfg.types = P.types || ""; $("latest").checked = cfg.latest = !!P.latest; save(); draw(); } }); })(cfg.presets[i]);
+  for (var i = 0; i < cfg.presets.length; i++) (function (P) { m.push({ label: "&#9733; " + esc(P.name) + ' <span class="muted">' + esc(P.levels.map(function (l) { var G = gById(l.id); return G ? G.label : l.id; }).join(" › ")) + "</span>", fn: function () { cfg.levels = JSON.parse(JSON.stringify(P.levels)); cfg.pins = JSON.parse(JSON.stringify(P.pins || {})); cfg.extra = (P.extra || []).slice(0); $("types").value = cfg.types = P.types || ""; $("latest").checked = cfg.latest = !!P.latest; if (P.hasOwnProperty("target")) cfg.target = JSON.parse(JSON.stringify(P.target || {})); save(); draw(); } }); })(cfg.presets[i]);
   if (cfg.presets.length) m.push("-");
   m.push({ label: "Save this sorting as...", fn: function () { if (!cfg.levels.length) { alert("Tick how to sort first."); return; } var n = prompt("Name (e.g. Tower > Typology > File type):", cfg.levels.map(function (l) { var G = gById(l.id); return G ? G.label : l.id; }).join(" > ")); if (!n || !LT.trim(n)) return;
     for (var j = cfg.presets.length - 1; j >= 0; j--) if (cfg.presets[j].name.toLowerCase() == LT.trim(n).toLowerCase()) cfg.presets.splice(j, 1);
-    cfg.presets.push({ name: LT.trim(n), levels: JSON.parse(JSON.stringify(cfg.levels)), types: cfg.types || "", latest: !!cfg.latest, pins: JSON.parse(JSON.stringify(cfg.pins || {})), extra: (cfg.extra || []).slice(0) }); save(); LT.toast("Saved: " + LT.trim(n)); } });
+    cfg.presets.push({ name: LT.trim(n), levels: JSON.parse(JSON.stringify(cfg.levels)), types: cfg.types || "", latest: !!cfg.latest, pins: JSON.parse(JSON.stringify(cfg.pins || {})), extra: (cfg.extra || []).slice(0), target: JSON.parse(JSON.stringify(cfg.target || {})) }); save(); LT.toast("Saved: " + LT.trim(n)); } });
   if (cfg.presets.length) m.push({ label: "Delete a saved one &#9656;", fn: function () { var d = []; for (var k = 0; k < cfg.presets.length; k++) (function (k) { d.push({ label: esc(cfg.presets[k].name), fn: function () { cfg.presets.splice(k, 1); save(); } }); })(k); LT.menu(r.left, r.bottom + 2, d); } });
   LT.menu(r.left, r.bottom + 2, m); (e || window.event).cancelBubble = true; };
-function look() { LT.applyLook([".sc{background:{panel};border:1px solid {line};border-radius:{r2}px}.ddm{background:{panel};border:1px solid {line};border-radius:{r}px;box-shadow:0 8px 24px rgba(0,0,0,.16)}.ddm .btn:hover{background:{accSoft};color:{accent}}.seg{border:1px solid {line};border-radius:{r}px;overflow:hidden;margin-top:10px}.seg label+label{border-left:1px solid {line}}.seg label.on{background:{accSoft};color:{accent};font-weight:600}.card2{background:{panel};border:1px solid {line};border-radius:{r2}px}.ch{background:{bg};border-bottom:1px solid {line}}.cf{border-top:1px solid {line}}.card2.dghot{outline-color:{accent}}.ff{border-bottom:1px solid {line}}.ff.sel,.ir.sel{background:{accSoft};color:{accent}}.fi{color:{accent}}.fi .muted{color:{muted}}.cgh{color:{muted}}", "#dgGhost{background:{panel};border:2px solid {accent};border-radius:{r}px;color:{accent};box-shadow:0 6px 18px rgba(0,0,0,.2)}.tfl.sel{background:{accSoft};color:{accent}}.tfl.pin{color:{text}}.tf.dghot{background:{accSoft};outline:2px dashed {accent}}.tfa{color:{muted}}.tfa:hover{color:{accent}}#clRows .clr{border-bottom:1px solid {line}}", ".num{background:{accent};color:{accText};border-radius:{rc}px}", ".gch{border:1px solid {line};border-radius:{rc}px;background:{panel}}.gch.on{background:{accSoft};border-color:{accent};color:{accent}}",
+function look() { LT.applyLook([".dnb{background:{okSoft};border:1px solid {line};color:{text}}", ".sc{background:{panel};border:1px solid {line};border-radius:{r2}px}.ddm{background:{panel};border:1px solid {line};border-radius:{r}px;box-shadow:0 8px 24px rgba(0,0,0,.16)}.ddm .btn:hover{background:{accSoft};color:{accent}}.seg{border:1px solid {line};border-radius:{r}px;overflow:hidden;margin-top:10px}.seg label+label{border-left:1px solid {line}}.seg label.on{background:{accSoft};color:{accent};font-weight:600}.card2{background:{panel};border:1px solid {line};border-radius:{r2}px}.ch{background:{bg};border-bottom:1px solid {line}}.cf{border-top:1px solid {line}}.card2.dghot{outline-color:{accent}}.ff{border-bottom:1px solid {line}}.ff.sel,.ir.sel{background:{accSoft};color:{accent}}.fi{color:{accent}}.fi .muted{color:{muted}}.cgh{color:{muted}}", "#dgGhost{background:{panel};border:2px solid {accent};border-radius:{r}px;color:{accent};box-shadow:0 6px 18px rgba(0,0,0,.2)}.tfl.sel{background:{accSoft};color:{accent}}.tfl.pin{color:{text}}.tf.dghot{background:{accSoft};outline:2px dashed {accent}}.tfa{color:{muted}}.tfa:hover{color:{accent}}#clRows .clr{border-bottom:1px solid {line}}", ".num{background:{accent};color:{accText};border-radius:{rc}px}", ".gch{border:1px solid {line};border-radius:{rc}px;background:{panel}}.gch.on{background:{accSoft};border-color:{accent};color:{accent}}",
   ".pkn{background:{accSoft};border-radius:{r}px}.pkn a{color:{accent}}.lvp{background:{accSoft};color:{accent};border-radius:{rc}px}.lvp .mv:hover{color:{text}}.sep{color:{muted}}.tf .ar{color:{muted}}.tf input.fnm{background:transparent;border:1px solid transparent}.tf input.fnm:hover,.tf input.fnm:focus{border-color:{line};background:{panel}}",
   ".tag,.tg{border-radius:{rc}px}.t-ok{background:{okSoft};color:{ok}}.t-warn{background:{warnSoft};color:{warn}}.t-bad{background:{badSoft};color:{bad}}.t-mu{background:{chip};color:{muted}}.t-acc{background:{accSoft};color:{accent}}#plan{border:1px solid {line};border-radius:{r2}px;background:{panel};overflow:hidden}#planH{background:{bg};border-bottom:1px solid {line}}#planL td{border-bottom:1px solid {line}}#planL tr.pg td{background:{bg};border-top:1px solid {line}}#planL tr.pg:hover td{background:{accSoft}}",
   ".pbg{border-radius:{r}px;background:{panel}}.pbg b{background:{bad};opacity:.16}.pbg i{background:{ok};opacity:.26}.pgn.full{color:{ok}}.tfl.dn,.tcm.dn{color:{ok}}.tfl.td,.tcm.td{color:{bad}}.tfl.sel{color:{accent}}.pch{border:1px solid {line};border-radius:{rc}px}.pch .pbg{border-radius:0}.pch.all{background:{text};color:{panel};border-color:{text}}.pbig{border:1px solid {line};border-radius:{r}px}.pbig .pbg{border-radius:0}.tf.pg>.pbg{border:1px solid {line}}#pgTop .tx{color:{text}}",

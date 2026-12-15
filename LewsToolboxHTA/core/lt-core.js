@@ -755,7 +755,7 @@ var LT = (function () {
       count: function () { var n = 0; for (var k2 in D) if (D.hasOwnProperty(k2)) n++; return n; },
       find: function (s) {
         s = L.trim(s).toUpperCase().replace(/\.[A-Z0-9]{2,4}$/, "").replace(/-+$/, "");
-        var hit = function (k3) { var d = D[k3]; return d ? { number: d.num || k3, title: d.title || "", rev: d.rev || "", inMidp: d.inMidp !== false, cat: d.cat || "", tower: d.tower || "", typo: d.typo || "", ok: !!d.ok, link: d.link || "", model: d.model || (d.typo && d.typo != "-" ? mm[up(d.tower) + "|" + up(d.typo)] || d.impModel || "" : ""), scope: d.scope || "", rec: d } : null; };
+        var hit = function (k3) { var d = D[k3]; return d ? { key: k3, number: d.num || k3, title: d.title || "", rev: d.rev || "", inMidp: d.inMidp !== false, cat: d.cat || "", tower: d.tower || "", typo: d.typo || "", ok: !!d.ok, link: d.link || "", model: d.model || (d.typo && d.typo != "-" ? mm[up(d.tower) + "|" + up(d.typo)] || d.impModel || "" : ""), scope: d.scope || "", rec: d } : null; };
         var FX = P.fix || {};
         if (D[s]) return hit(s); if (FX[s] && D[FX[s]]) return hit(FX[s]);
         var p = s.split(/[-_]/); while (p.length > 2) { p.pop(); var b = p.join("-"); if (D[b]) return hit(b); if (FX[b] && D[FX[b]]) return hit(FX[b]); }
@@ -911,8 +911,14 @@ var LT = (function () {
     return o; };
 
   /* ---------- version + "What's new" (shown once after an update; newest first) ---------- */
-  L.VERSION = "2026.12.82";
+  L.VERSION = "2026.12.83";
   L.WHATS_NEW = [
+    { v: "2026.12.83", items: [
+      "\u21c4 Sort & copy: \u2605 Saved now remembers the list in \u201cProgress against\u201d too - using a saved sorting puts the list back (older saved ones keep the list you have).",
+      "\ud83d\udcc1 Folder Check \u203a Quick check and Check: new button \u201cMissing \u2192 My set\u201d - the drawings still missing become one of My sets in the Drawing Register (you name it; Undo in the message removes it).",
+      "\ud83d\udce8 Sort & copy: after a copy or move, \u201cAdd them to a transmittal\u201d in the done message (and a small \ud83d\udce8 Transmittal button next to Undo) opens the Transmittal with those files, where they are now.",
+      "\u21b6 Undo more than the last run: Sort & copy, Superseded, Names and Replace keep the last 5 runs. The \u25be next to Undo lists them (date, time, what, how many). An older run is checked first - anything changed since is left as it is and listed, nothing is overwritten."
+    ] },
     { v: "2026.12.82", items: [
       "\u21c4 Sort & copy: new button \u201cOnly my list\u201d under Check, then copy - copies only the file types you typed in step 1 (e.g. pdf) whose drawing is in your list in \u201cProgress against\u201d (a My set or a pasted list). Same check list first, Undo as before."
     ] },
@@ -1575,6 +1581,46 @@ var LT = (function () {
   /* Lew's own list of ACC folders + batch size + pause (Settings) */
   L.accEdit = function () { var c = L.accCfg(), t = prompt("ACC folders (Desktop Connector) that the Toolbox can't spot by itself - separate with ;\n(Folders under ...\\ACCDocs\\, ...\\BIM 360\\ and ...\\Autodesk Docs\\ are found anyway.)", c.list.join("; ")); if (t == null) return false;
     c.list = []; var a = t.split(/[;\r\n]+/); for (var i = 0; i < a.length; i++) { var v = L.trim(a[i]); if (v) c.list.push(v); } L.accSave(c); return true; };
+
+  /* ---------- Undo more than the last run (Lew, .83): Sort & copy, Superseded, Names, Replace keep their last 5 runs ----------
+     run = { id, at: "yyyy-mm-dd hh:mm", what, n, ...the tool's own data }, newest last; an undone run is dropped at the next run.
+     Undoing any run first checks each file is still where that run left it - anything changed since is skipped and listed, never overwritten. */
+  L.RUNS_MAX = 5;
+  L.runNow = function () { var d = new Date(); return L.today() + " " + L.pad(d.getHours()) + ":" + L.pad(d.getMinutes()); };
+  L.runsOpen = function (runs) { var o = []; runs = runs || []; for (var i = 0; i < runs.length; i++) if (runs[i] && !runs[i].undone) o.push(runs[i]); return o; };
+  L.runsAdd = function (runs, run) { var o = L.runsOpen(runs); if (!run.id) run.id = L.uid("run"); if (!run.at) run.at = L.runNow(); o.push(run); while (o.length > L.RUNS_MAX) o.shift(); return o; };
+  L.runLabel = function (r) { var at = "" + (r.at || r.when || ""), d = at.substring(0, 10), t = /^(\d\d):?(\d\d)/.test(at.substring(11)) ? at.substring(11).replace(/^(\d\d):?(\d\d).*$/, "$1:$2") : "";
+    return (/^\d{4}-\d\d-\d\d$/.test(d) ? L.fmtDate(d) + (t ? " " + t : "") : "an earlier run") + " · " + (r.what || "run") + " · " + (r.n != null ? r.n : (r.ops || r.items || []).length) + " file(s)"; };
+  /* size + date of a file just made by a run, so an older Undo can tell it wasn't changed since */
+  L.fileStamp = function (p) { try { var f = fso.GetFile(p); return { sz: +f.Size, tm: +new Date(f.DateLastModified) }; } catch (e) { return null; } };
+  L.fileSame = function (p, st) { if (!fso.FileExists(p)) return false; if (!st) return true; var s = L.fileStamp(p); return !!s && s.sz == st.sz && Math.abs(s.tm - st.tm) < 3000; };
+  /* the ▾ next to Undo: Undo last run + the earlier runs (date, time, what, count). fn(run, older) */
+  L.undoMenu = function (btn, runs, fn) { var o = L.runsOpen(runs), r = btn.getBoundingClientRect(), m = [], i;
+    if (!o.length) m.push({ label: '<span class="muted">Nothing to undo</span>', fn: function () { } });
+    else { m.push({ label: "&#8630; Undo last run &nbsp;<span class=\"muted\">" + L.esc(L.runLabel(o[o.length - 1])) + "</span>", fn: function () { fn(o[o.length - 1], false); } });
+      if (o.length > 1) { m.push("-"); for (i = o.length - 2; i >= 0; i--) (function (R) { m.push({ label: "&#8630; " + L.esc(L.runLabel(R)), fn: function () { fn(R, true); } }); })(o[i]); } }
+    L.menu(r.left, r.bottom + 2, m); };
+  /* after an Undo: what was skipped because it changed since that run */
+  L.undoReport = function (n, skipped) { if (skipped && skipped.length) alert("Put back: " + n + "\n\nLeft as they are - changed since that run (" + skipped.length + "):\n" + skipped.slice(0, 15).join("\n") + (skipped.length > 15 ? "\n..." : "")); };
+
+  /* ---------- a new My set (Drawing Register > My sets) from drawing numbers - e.g. Folder Check's "Missing → My set" ----------
+     returns { id, name, n } or null; keys = the register's drawing keys (numbers it doesn't know are kept as typed, upper case) */
+  L.setMake = function (name, nums) { var ix = L.registerIndex(), id = ix.current; if (!id) return null; var f = L.registerFile(id), P = L.readJson(f, null); if (!P || !P.drawings) return null;
+    var R = L.register(id), keys = [], seen = {}; for (var i = 0; i < nums.length; i++) { var h = R ? R.find(nums[i]) : null, k = h && h.key ? h.key : L.trim(nums[i]).toUpperCase(); if (k && !seen[k]) { seen[k] = 1; keys.push(k); } }
+    if (!keys.length) return null; var S = { id: L.uid("s"), name: L.trim(name), keys: keys, made: L.today() }; P.sets = P.sets || []; P.sets.push(S); L.saveJson(f, P); return { id: S.id, name: S.name, n: keys.length, project: id }; };
+  L.setRemove = function (project, setId) { var f = L.registerFile(project), P = L.readJson(f, null); if (!P || !P.sets) return false;
+    for (var i = P.sets.length - 1; i >= 0; i--) if (P.sets[i].id == setId) { P.sets.splice(i, 1); L.saveJson(f, P); return true; } return false; };
+
+  /* Folder Check (Quick check, Check): "Missing \u2192 My set" - the drawings still missing become one of My sets; the toast's Undo removes it */
+  L.missingSet = function (nums, folders) { var i, nm = [];
+    if (!nums || !nums.length) { alert("Nothing is missing - no set to make."); return null; }
+    if (!L.registerIndex().current) { alert("There's no Drawing Register yet - load the MIDP in the Drawing Register tab first (My sets live there)."); return null; }
+    for (i = 0; i < (folders || []).length; i++) if (folders[i]) nm.push(fso.GetFileName(folders[i]) || folders[i]);
+    var n = prompt("Name of the new My set (" + nums.length + " missing drawing(s)):", "Missing " + (nm.length ? nm.join(" + ") + " " : "") + L.today()); if (n == null || !L.trim(n)) return null;
+    var r = null; try { r = L.setMake(n, nums); } catch (e) { } if (!r) { alert("Couldn't make the set - is the Drawing Register open in another window?"); return null; }
+    try { var m = L.main(); if (m && m.post) m.post("register", "reload"); } catch (e2) { }
+    L.toast('My set "' + r.name + '" made - ' + r.n + " missing drawing(s)", function () { if (L.setRemove(r.project, r.id)) { L.toast('Set "' + r.name + '" removed'); try { var m2 = L.main(); if (m2 && m2.post) m2.post("register", "reload"); } catch (e3) { } } });
+    return r; };
 
   /* ---------- naming rule (Folder Check > Names): the rule in use, and the problems of one name ---------- */
   L.nameRule = function () { var s = L.readJson(L.dataPath("naming.json"), null); if (!s || !s.rules || !s.rules.length) return null; return s.rules[Math.min(s.last || 0, s.rules.length - 1)]; };

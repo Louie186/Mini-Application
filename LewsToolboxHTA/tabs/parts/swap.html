@@ -57,7 +57,7 @@ input.ext{width:62px;height:28px;font-family:Consolas,monospace;font-weight:bold
   <div class="sc"><div class="sh"><span class="num">3</span>Replace</div>
     <div class="muted" id="pkInfo" style="margin:0 0 6px;line-height:1.5"></div>
     <button class="btn primary wide" id="bGo" style="margin-top:0">Replace</button>
-    <div class="row"><button class="btn small" id="bAll" title="Ctrl+A">Pick all ready</button><button class="btn small" id="bNone" title="Esc">Clear the picking</button><button class="btn small" id="bUndo" style="display:none">&#8630; Undo last run</button></div>
+    <div class="row"><button class="btn small" id="bAll" title="Ctrl+A">Pick all ready</button><button class="btn small" id="bNone" title="Esc">Clear the picking</button><span id="undoW" style="display:none"><button class="btn small" id="bUndo">&#8630; Undo last run</button><button class="btn small" id="bUndoM" title="Undo the last run, or an earlier one (the last 5 are kept) - each file is checked first">&#9662;</button></span></div>
   </div>
  </div>
  <div id="mainp">
@@ -71,7 +71,10 @@ input.ext{width:62px;height:28px;font-family:Consolas,monospace;font-weight:bold
 <script>
 var $ = LT.$, esc = LT.esc, fso = LT.fso, cfg, ROWS = [], EXTRA = 0, SEL = {}, lastI = -1;
 function FILE() { return LT.dataPath("swap.json"); }
-function load() { cfg = LT.readJson(FILE(), null) || {}; cfg.from = cfg.from || "nwd"; cfg.to = cfg.to || "nwc"; cfg.old = cfg.old || "folder"; cfg.recent = cfg.recent || []; }
+function load() { cfg = LT.readJson(FILE(), null) || {}; cfg.from = cfg.from || "nwd"; cfg.to = cfg.to || "nwc"; cfg.old = cfg.old || "folder"; cfg.recent = cfg.recent || [];
+  /* Undo more than the last run (.83): cfg.runs = the last 5; an old cfg.last becomes run 1 */
+  if (!cfg.runs) { cfg.runs = []; if (cfg.last && cfg.last.items && cfg.last.items.length) { cfg.last.id = "r1"; cfg.last.what = "." + cfg.last.to + " replaced"; cfg.last.n = cfg.last.items.length; cfg.runs.push(cfg.last); } } delete cfg.last; }
+function lastRun() { var o = LT.runsOpen(cfg.runs); return o.length ? o[o.length - 1] : null; }
 function save() { try { LT.saveJson(FILE(), cfg); } catch (e) { } }
 function cleanExt(s) { return LT.trim("" + (s || "")).replace(/^\.+/, "").toLowerCase(); }
 function extOk(s) { return /^[a-z0-9]{1,8}$/.test(s); }
@@ -105,7 +108,7 @@ var ICON = { ok: ['&#10004;', "ok"], only: ['&#10010;', "ok"], look: ['&#9888;',
 function draw() { var F = cfg.from, T = cfg.to, h = [], i;
   $("folderLbl").innerHTML = cfg.folder ? esc(cfg.folder) : '<span class="muted">pick the folder with the models</span>'; $("folderLbl").title = cfg.folder || "";
   var tx = document.querySelectorAll(".tx"), fx = document.querySelectorAll(".fx"); for (i = 0; i < tx.length; i++) tx[i].innerHTML = "." + esc(T); for (i = 0; i < fx.length; i++) fx[i].innerHTML = "." + esc(F);
-  $("bUndo").style.display = cfg.last && cfg.last.items && cfg.last.items.length ? "" : "none";
+  $("bUndo").style.display = $("undoW").style.display = lastRun() ? "" : "none";
   var bad = !extOk(F) || !extOk(T) ? "Type the two file types (letters / numbers, e.g. nwd and nwc)." : F == T ? "The two file types are the same." : "";
   $("resF").innerHTML = ""; side(); if (!cfg.folder || bad) { $("sum").innerHTML = bad ? '<span class="bad">' + esc(bad) + "</span>" : ""; $("res").innerHTML = '<div class="hint muted">' +
     "<b>What it does</b>, for every <b>Model." + esc(F) + "</b> in the folder:<br>&nbsp; 1. the old <b>Model." + esc(T) + "</b> is put aside (a <b>_Replaced</b> folder, dated) &ndash; or deleted, if you pick that<br>&nbsp; 2. <b>Model." + esc(F) + "</b> is renamed to <b>Model." + esc(T) + "</b><br>" +
@@ -131,7 +134,7 @@ function side() { var F = cfg.from, T = cfg.to, L = todo(), n = nSel(), go = L.l
   $("pgL").innerHTML = '<div class="pbig">' + LT.pbar(rd, T0) + '<div class="pt"><b>Ready</b><span class="pgn' + (rd == T0 ? " full" : "") + '">' + rd + "/" + T0 + '</span><span class="pgp">' + LT.pct(rd, T0) + "%</span></div></div>" +
     '<div id="cnt">' + (c.ok ? '<div class="ok">&#10004; <b>' + c.ok + "</b> replace the old ." + esc(T) + "</div>" : "") + (c.only ? '<div class="ok">&#10010; <b>' + c.only + "</b> new ." + esc(T) + " (none there yet)</div>" : "") + (c.look ? '<div class="warn">&#9888; <b>' + c.look + "</b> to look at &ndash; the ." + esc(T) + " is newer</div>" : "") + (c.bad ? '<div class="bad">&#10006; <b>' + c.bad + "</b> open in another program</div>" : "") + "</div>" +
     '<div class="muted" style="margin-top:10px;line-height:1.6">The old .' + esc(T) + ": " + (cfg.old == "delete" ? "<b>deleted</b> (no Undo for them)" : "to <b>_Replaced\\&lt;date&gt;</b> next to it") + (cfg.keep ? "<br>The clean ." + esc(F) + " stays as well." : "") + "</div>" +
-    (cfg.last && cfg.last.items && cfg.last.items.length ? '<div class="muted" style="margin-top:10px">Last run: <b>' + cfg.last.items.length + "</b> file(s) &middot; " + esc(cfg.last.at || "") + "</div>" : "");
+    (lastRun() ? '<div class="muted" style="margin-top:10px">Last run: ' + esc(LT.runLabel(lastRun())) + "</div>" : "");
   $("pgF").innerHTML = "<b>" + go + "</b> will be replaced"; }
 function paintSel() { var trs = $("res").getElementsByTagName("tr"); for (var i = 0; i < trs.length; i++) { var k = trs[i].getAttribute("data-i"); if (k != null) trs[i].className = rowCls(+k); } side(); }
 $("res").onclick = function (e) { e = e || window.event; var tr = LT.up(e.target || e.srcElement, "data-i"); if (!tr) return; var k = +tr.getAttribute("data-i");
@@ -164,20 +167,27 @@ function run() { var L = todo(), i, F = cfg.from, T = cfg.to; if (!L.length) ret
       catch (e1) { if (u.old && fso.FileExists(u.old) && !fso.FileExists(r.dstPath)) fso.MoveFile(u.old, r.dstPath); throw e1; }   /* the old one back where it was */
       U.push(u); log.push([r.rel, r.src.path, r.dstPath, u.old || (u.deleted ? "deleted" : ""), keep ? "copied" : "renamed"]);
     } catch (e) { skip.push(r.rel + " (" + (e.message || "could not be changed") + ")"); log.push([r.rel, r.src.path, "", r.dst ? r.dst.path : "", "skipped - " + (e.message || "error")]); } }
-  cfg.last = { at: LT.stamp(), folder: cfg.folder, from: F, to: T, items: U }; save();
+  for (i = 0; i < U.length; i++) U[i].st = LT.fileStamp(U[i].dst);
+  if (U.length) cfg.runs = LT.runsAdd(cfg.runs, { at: LT.runNow(), what: "." + T + " replaced with the clean ." + F, n: U.length, folder: cfg.folder, from: F, to: T, items: U }); save();
   try { LT.mkdirs(LT.exportsDir()); LT.writeCsv(LT.exportsDir() + "\\Replaced " + T + " " + LT.stamp() + ".csv", log); } catch (e3) { }
   if (skip.length) alert("Not replaced (" + skip.length + "):\n" + skip.slice(0, 15).join("\n") + (skip.length > 15 ? "\n..." : ""));
   LT.toast(U.length + " ." + T + " file(s) replaced with the clean ." + F); read(); }
-function undo() { var L = (cfg.last && cfg.last.items) || [], n = 0, lost = 0, bad = []; if (!L.length) return;
+/* Undo (.83): the last run, or an earlier one from the ▾ - each file is checked first (still where that run left it, unchanged), never overwritten */
+function undo() { var r = lastRun(); if (r) undoRun(r, false); }
+function swWhy(u) { if (!fso.FileExists(u.dst)) return "not there any more"; if (!LT.fileSame(u.dst, u.st)) return "changed since that run";
+  if (!u.copied && fso.FileExists(u.src)) return "a file named like the clean one is back - kept"; if (u.old && !fso.FileExists(u.old)) return "the old file isn't in _Replaced any more"; return ""; }
+function undoRun(R, older) { var L = (R && R.items) || [], n = 0, lost = 0, bad = [], skipped = []; if (!L.length) return;
   for (var k = 0; k < L.length; k++) if (L[k].deleted) lost++; var nv = 0; for (k = 0; k < L.length; k++) if (L[k].accVer) nv++;
-  if (LT.isAcc(cfg.last.folder || cfg.folder)) { if (!LT.accGuard([cfg.last.folder || cfg.folder], "undoing the last replace", L.length, (L.length - nv ? "The " + (L.length - nv) + " new ." + cfg.last.to + " file(s) are DELETED from ACC. " : "") + (nv ? nv + " file(s) became a new version in ACC: to go back, open them in ACC \u203A Versions and make the earlier version current (the Toolbox can't do that)." : ""))) return; }
-  else if (!confirm("Undo the last run (" + L.length + " file(s))?\n\nThe clean ." + cfg.last.from + " files come back" + (lost ? ", but the " + lost + " old ." + cfg.last.to + " file(s) that were deleted can't come back." : " and the old ." + cfg.last.to + " files go back where they were."))) return;
+  var what = older ? "the run from " + LT.runLabel(R) : "the last run";
+  if (LT.isAcc(R.folder || cfg.folder)) { if (!LT.accGuard([R.folder || cfg.folder], "undoing " + what, L.length, (L.length - nv ? "The " + (L.length - nv) + " new ." + R.to + " file(s) are DELETED from ACC. " : "") + (nv ? nv + " file(s) became a new version in ACC: to go back, open them in ACC \u203A Versions and make the earlier version current (the Toolbox can't do that)." : ""))) return; }
+  else if (!confirm("Undo " + what + " (" + L.length + " file(s))?\n\nThe clean ." + R.from + " files come back" + (lost ? ", but the " + lost + " old ." + R.to + " file(s) that were deleted can't come back." : " and the old ." + R.to + " files go back where they were.") + (older ? "\n\nEach file is checked first: anything changed since that run is left as it is (listed after)." : ""))) return;
   for (var i = L.length - 1; i >= 0; i--) { var u = L[i];
     if (u.accVer) continue;
+    var why = swWhy(u); if (why) { skipped.push(fso.GetFileName(u.dst) + ": " + why); continue; }
     try { if (fso.FileExists(u.dst)) { if (u.copied) fso.DeleteFile(u.dst, true); else if (!fso.FileExists(u.src)) fso.MoveFile(u.dst, u.src); }
       if (u.old && fso.FileExists(u.old) && !fso.FileExists(u.dst)) { fso.MoveFile(u.old, u.dst); try { var pd = fso.GetParentFolderName(u.old), fo = fso.GetFolder(pd); if (!fo.Files.Count && !fo.SubFolders.Count) { fso.DeleteFolder(pd, true); var rp = fso.GetParentFolderName(pd), ro = fso.GetFolder(rp); if (!ro.Files.Count && !ro.SubFolders.Count) fso.DeleteFolder(rp, true); } } catch (e2) { } }
       n++; } catch (e) { bad.push(fso.GetFileName(u.dst) + " (" + (e.message || "open in another program?") + ")"); } }
-  cfg.last = null; save(); if (bad.length) alert("Could not undo (" + bad.length + "):\n" + bad.slice(0, 15).join("\n")); LT.toast("Undone: " + n + " file(s)"); read(); }
+  R.undone = true; save(); if (bad.length) alert("Could not undo (" + bad.length + "):\n" + bad.slice(0, 15).join("\n")); LT.toast("Undone: " + n + " file(s)"); LT.undoReport(n, skipped); read(); }
 
 /* ---------- the controls ---------- */
 function setFolder(f) { if (!f) return; cfg.folder = f; for (var i = cfg.recent.length - 1; i >= 0; i--) if (cfg.recent[i].toLowerCase() == f.toLowerCase()) cfg.recent.splice(i, 1); cfg.recent.unshift(f); cfg.recent = cfg.recent.slice(0, 8); save(); read(); }
@@ -189,7 +199,7 @@ $("subs").onclick = function () { cfg.subs = this.checked; save(); read(); };
 $("from").onchange = $("to").onchange = function () { cfg.from = cleanExt($("from").value); cfg.to = cleanExt($("to").value); $("from").value = cfg.from; $("to").value = cfg.to; save(); read(); };
 $("oFolder").onclick = $("oDel").onclick = function () { cfg.old = $("oDel").checked ? "delete" : "folder"; save(); side(); };
 $("keep").onclick = function () { cfg.keep = this.checked; save(); side(); };
-$("bGo").onclick = run; $("bUndo").onclick = undo;
+$("bGo").onclick = run; $("bUndo").onclick = undo; $("bUndoM").onclick = function () { LT.undoMenu(this, cfg.runs, undoRun); };
 $("bAll").onclick = pickReady;
 $("bNone").onclick = function () { SEL = {}; paintSel(); };
 function look() { LT.applyLook(LT.VIEW_LOOK.concat([".num{background:{accent};color:{accText};border-radius:{rc}px}#res th{background:{bg};color:{muted};border-bottom:1px solid {line}}#res td{border-bottom:1px solid {line}}#res tr:hover td{background:{bg}}#res tr.rsel td{background:{accSoft}!important}.hint{color:{muted}}"])); }

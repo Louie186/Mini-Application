@@ -383,7 +383,7 @@ function stTxt(x) { return x.st == "OK" && x.flags.nm ? "OK \u00b7 name to fix" 
 /* the buttons that only make sense after a check: shown when there is something for them to do */
 function acts() {
   if (!R) { $("acts").style.display = "none"; return; }
-  var nFix = 0, nOld = 0, nCan = 0; for (var i = 0; i < R.rows.length; i++) { var r = R.rows[i]; nFix += r.near.length; nOld += r.old.length; if (r.flags.can) nCan++; }
+  var nFix = 0, nOld = 0, nCan = 0, nMiss = 0; for (var i = 0; i < R.rows.length; i++) { var r = R.rows[i]; nFix += r.near.length; nOld += r.old.length; if (r.flags.can) nCan++; if (r.st == "Missing") nMiss++; }
   var o = '<option value="">Actions&hellip;</option>';
   if (nFix) o += '<option value="fix">&#9998; Fix ' + nFix + " name" + (nFix == 1 ? "" : "s") + " (rename to the drawing number)</option>";
   if (R.hasF1 && nCan) o += '<option value="collect">&#128229; Collect ' + nCan + " from Folder 1</option>";
@@ -392,7 +392,8 @@ function acts() {
   $("actSel").innerHTML = o; $("acts").style.display = "flex";
   var b = []; if (nFix) b.push('<button class="btn wide" data-act="fix">&#9998; Fix ' + nFix + " name" + (nFix == 1 ? "" : "s") + "</button>"); if (R.hasF1 && nCan) b.push('<button class="btn wide" data-act="collect">&#128229; Collect ' + nCan + " from Folder 1</button>");
   if (nOld) b.push('<button class="btn wide" data-act="old">&#128465; Move ' + nOld + " old revision" + (nOld == 1 ? "" : "s") + " to _Superseded</button>");
-  $("fixBox").innerHTML = (b.length ? b.join("") : '<div class="ok small">&#10004; nothing to fix here</div>') + '<div class="row"><button class="btn small" data-act="copy">&#128203; Copy the result</button><button class="btn small" data-act="xlsx" style="margin-left:6px">Excel report</button></div>';
+  $("fixBox").innerHTML = (b.length ? b.join("") : '<div class="ok small">&#10004; nothing to fix here</div>') + '<div class="row"><button class="btn small" data-act="copy">&#128203; Copy the result</button><button class="btn small" data-act="xlsx" style="margin-left:6px">Excel report</button></div>' +
+    (nMiss ? '<button class="btn wide" data-act="missset" id="bMiss" style="margin-top:6px" title="The drawings still missing (red) become one of My sets in the Drawing Register - Undo in the message removes it">&#128193; Missing &rarr; My set (' + nMiss + ")</button>" : "");
 }
 /* ---------- the right card: green = in the folder (any revision), red = still to come; 5/8 per Tower / Typology / Model ---------- */
 var OPENG = {};
@@ -504,6 +505,7 @@ function doAction(v) {
   if (v == "fix") fixNames(); else if (v == "collect") collect(); else if (v == "old") moveOld(); else if (v == "save") saveCheck();
   else if (v == "copygrp") { try { window.parent.ltReceive("groups-copy", cfg.f2); } catch (e) { } }
   else if (v == "copy") { if (LT.copyText(reportText())) LT.toast("Copied"); }
+  else if (v == "missset") { var mn = []; for (var q = 0; q < R.rows.length; q++) if (R.rows[q].st == "Missing") mn.push(R.rows[q].it.base || R.rows[q].it.num); LT.missingSet(mn, cfg.folders); }
   else if (v == "xlsx") xlsxReport(); else if (v == "csv") csvReport(); else if (v == "log") logReport(); }
 /* Excel report (from the old Submission check): one sheet, a coloured result column; no Excel = CSV */
 function reportRows() { var t = [["Drawing", "Title", "Tower", "Typology", "Model", "Rev wanted", "Found", "Older revisions", "Types", "Result", "Notes", "Files"]];

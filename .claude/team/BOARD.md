@@ -2,6 +2,89 @@
 
 Each entry: round, who, what was done, files, result (pass / fail with output), what is open.
 
+## HTA-web spike — technical
+Spike: Lew's whole HTA toolbox running in Edge from one HTML file, with a "Windows bridge" in place of ActiveX. Not committed. Only new files in `LewsToolboxHTA/tools/hta-web/` (the other developer's HTA edits were not touched): `build.js`, `bridge.js`, `loader.html`, `test-spike.js`, and the built `LewsToolbox-Web.html` (2.5 MB). Its final home would be `LewsToolboxHTA/LewsToolbox-Web.html`; it is kept in tools\hta-web for now.
+
+**What works (tested)**
+- `node tools/hta-web/build.js` bundles LewsToolbox.hta + core\* + tabs\* (38 files) into one file. The HTA files are not changed. Pages open as iframe `srcdoc`, so they are the same origin, like in the HTA. It runs from file:// in plain Chromium with no extra switches.
+- One rewrite, in the bundled copy only: `location.href` becomes `(window.__ltHref||location.href)` in 3 files, because a srcdoc page's address is "about:srcdoc". The build stops if lt-core.js changes in a way that breaks this.
+- Bridge (`bridge.js`) stands in for:
+  - FileSystemObject: all of it, including wildcards and append.
+  - ADODB.Stream: UTF-8 text and binary.
+  - XMLDOM: base64 only.
+  - Shell.Application and WScript.Shell: the environment only.
+  - Excel.Application: reads .xlsx, writes a plain .xlsx.
+- Granted folders: Lew picks a folder once in Edge's picker and pastes its Windows path once. Handles are kept in IndexedDB. Each session needs one click.
+- Folder data:
+  - The whole folder tree (names, sizes, dates) is held in memory, so the HTA's synchronous calls answer at once.
+  - The data folder's files are read in full at the start. Other files are read only when asked.
+- Saving:
+  - Writes, copies, moves and deletes change the in-memory copy at once, then go to disk in order.
+  - A "Saving N" pill shows while they run.
+  - A failed write shows a red bar that names the file. The queue stops (nothing lost) and "Try again" carries on.
+  - Text is saved as UTF-16 LE + BOM where the HTA uses Unicode, and ANSI where the HTA uses ANSI.
+- Copies keep the source's date inside the toolbox. Edge can't set a file's date, so the bridge remembers it.
+- %APPDATA% (settings-hta.json) is kept in IndexedDB.
+- Test `node tools/hta-web/test-spike.js file`: **29 pass, 0 fail, no page errors**. Steps:
+  - First start; give C:\LT and P:\Jobs.
+  - The shell finds 16 tabs through the bridge; register.json is on disk as FF FE.
+  - Folder Check > Sort & copy:
+    - Pick From in the tree picker. The click is played again and LT.pickFolder answers at once.
+    - Type Into.
+    - My set + pdf gives "Only my list: copy 3". Check list, then Run: 3 pdfs on disk, no dwg. The originals stay and keep their dates. A Sorted_*.csv log is written.
+    - Undo: the 3 copies are gone, other files untouched.
+  - A forced locked-file write: the red bar shows and the queue stops; Try again saves both, in order.
+  - Excel round trip: write .xlsx, then LT.readExcel reads it back.
+  - Smoke: all 16 tabs + 8 Folder Check views open with no page errors (opening only, not every feature).
+- Test `... http` (real OPFS handles in place of Lew's folders; OPFS is blocked on file://): **26 pass, 0 fail**. After a reload, the folders are remembered and the register and files read back from disk.
+- Screenshots: `/home/user/hta-web-spike.png` (after the run), `-plan.png`, `-picker.png`, `-smoke.png`.
+
+**Pickers: recommendation**
+- LT.pickFolder: 52 calls in 26 files (+1 BrowseForFolder in launcher). For the spike the bridge "plays the click again": the first call opens the picker and returns null; on pick it re-clicks the same button and this time answers at once. No HTA change, and it works for buttons. It can't replay menu items (about 7 sites) or a confirm-then-pick; those get a toast: "picked, click again".
+- **Recommended (b):** a one-time change to `LT.pickFolderCb(title, fn)`. In the HTA it calls fn at once (same behaviour, HTA tests unaffected); in Edge it waits for the picker. About 45 sites are the 2 plain patterns (`var f = LT.pickFolder(..); if (f) {..}` / `if (!f) return; ..`). About 7 need care: sort planFwd's `$("bDest").onclick(); if (!cfg.dest) return;`, tracker 1487, find addFolder(LT.pickFolder()), swap setFolder(LT.pickFolder()), fun cpOn (unticks on cancel), 2 settings flows. One round. Keep the replay as a safety net.
+- LT.pickFile: already a callback (25 calls + 3 in launcher): **no change**. The bridge reads the picked file (and parses .xlsx) before calling back, so later sync reads work.
+
+**Excel**
+- Reading, 5 places (lt-core readExcel / readExcelAll, register readBook, launcher, coord readReplies): the core's xlsx.js parses the file when it is picked; Workbooks.Open answers from that copy. Still to add:
+  - Hidden sheets and hyperlinks (readExcelAll: the MIDP model links).
+  - Pictures for coord readReplies: from xl/media.
+  - Old .xls can't be read.
+- Writing, 9 places. The bridge writes values, bold and column widths now. A styled writer is needed for:
+  - transmittal trExcel: borders, fill, number formats, wrap, widths.
+  - check.html: bold, fill, autofilter, widths, number formats.
+  - checkall xlsxReport: bold, fill, autofilter, number formats.
+  - coord exportExcel / exportExcelCons: borders, fills, merges, row heights, freeze panes, autofilter, wrap, **pictures**.
+  - delegate withExcel: fills, merges, formulas, outline/grouping, data validation, conditional formats, tab colour, freeze panes.
+  - register lookExcel / mlExport / exportExcel: fills, borders, hyperlinks, validation, freeze panes, autofilter.
+  - Estimate: about 400 lines; validation, conditional formats and outline last.
+
+**Can't be done in a browser: what happens instead**
+- Outlook draft (LT.mail, 2 callers): returns false, so the HTA's own fallback copies the text. Option: mailto: (short text only).
+- Opening a file in its program (LT.open 75, ShellExecute): PDF, pictures and text open in an Edge tab. dwg, rvt, nwd, xlsx and docx: the path is copied with a toast "paste in Explorer".
+- Open Explorer / show in folder (20 calls): the path is copied with a toast.
+- Recycle Bin (files.html NameSpace(10)): returns null, so the HTA's fallback runs. Better: move to `_Deleted\<date>` with Undo.
+- WIA / MSXML picture save: not needed; the bridge writes bytes directly through ADODB.
+- File dates on copies: on disk a copy gets today's date. The toolbox shows the right date, but Explorer and the HTA see today's date.
+- "Open in another program" check: Edge can't tell. A locked file fails when the queue reaches it (red bar).
+- Free disk space: unknown, so the space check always passes.
+- Pin to taskbar / shortcut: Lew makes a desktop shortcut to the .html. An app install isn't possible from file://.
+- Settings in %APPDATA% are not shared with the HTA, unless Lew also gives that folder.
+
+**Blocks / risks**
+- **IT:** Edge policy can block File System Access (e.g. DefaultFileSystemWriteGuardSetting / FileSystemWriteBlockedForUrls). Check on Lew's PC first.
+- Edge asks again each session (one click; "Allow on every visit" may be offered).
+- Edge refuses some system folders.
+- Big or network folders: the first full read may be slow. Not tested on 10k+ files or on ACC / Desktop Connector placeholder files (reading may download them).
+- A file outside the data folder that was never picked answers "still reading, try again" the first time (e.g. a list path saved last session). Fix: after loading, tell the tab to refresh (`ltShown`).
+- Folders changed outside the toolbox show up at the next look (one folder level is read again at most every 15 s). Not tested.
+
+**Estimate to port all tabs: about 5 rounds + QA**
+1. pickFolderCb change + "still reading" auto-refresh + start screen polish + IT check.
+2. Folder Check (all views), Find, Bulk Files, Smart Inbox, Project Folders (big and network folders).
+3. Styled .xlsx writer + MIDP reading (hyperlinks, hidden sheets) + Register, Transmittal, Delegate exports.
+4. Coordination (paste pictures, pictures in Excel, read replies), Present, Tasks task folders.
+5. Launcher, Settings (backups, safe update, data folder), Home, Diary, Fun. Then run the existing 140-test HTA suite through the bridge: point run.js at the bridge with the pretend disk instead of mock-windows.js.
+
 ## Round 7 — technical (animations and effects)
 Main tree, not committed. Core VERSION "2026.12.9", 7 new WHATS_NEW lines in main.js. New module `tools/core-web/fx.js` (after io.js in build.sh). Changed: body.html, build.sh, check.js, extra.css, fs.js, io.js, main.js, memory.js, midp.js, task.js, test-core.js; `LewsToolbox-Core.html` rebuilt (module script passes `node --check`).
 
@@ -848,3 +931,9 @@ Folder Check tools
 Other
 21. Calendar view of tasks (drag = move due, Ctrl = copy) and Checklist view (all items editable) — next round.
 22. Shared data: web must not break HTA fields (events, delegated, plan, flPos, close).
+
+## Technical – HTA 2026.12.83: four small upgrades (15 Dec)
+- Done: 1 Sort & copy ★ Saved keeps Progress against (`target`; old presets keep the current list) · 2 Missing → My set in Quick check + Check (name asked "Missing <folder> <date>", saved like the Drawing Register, toast count, toast Undo removes the set) · 3 Sort & copy → Transmittal after a copy / move run (button in the done message + small button next to Undo; new paths) · 4 Undo the last 5 runs in Sort & copy, Superseded, Names, Replace (Undo = last run, ▾ = earlier runs with date / time / what / count; each file checked first, changed = skipped + listed, never overwritten; old single undo read as run 1; CSV logs unchanged)
+- Files: core/lt-core.js (version .83, WHATS_NEW, `LT.runs*`, `LT.undoMenu`, `LT.fileStamp/fileSame`, `LT.setMake/setRemove/missingSet`, register `find()` returns `key`), tabs/parts/sort.html, quick.html, checkall.html, superseded.html, naming.html, swap.html, tabs/register.html (`ltReceive("reload")`), README.md, CLAUDE.md
+- Tests: new t141–t144; related tests alone all pass (t2, t6, t36, t38, t55, t62, t67, t71, t85, t100, t101, t103, t106, t111, t112, t113, t116, t118, t119, t120, t121, t130, t140); ES5 + powershell scan clean
+- Left out: Quick check's own "Keep the latest" undo stays single (not in the brief)

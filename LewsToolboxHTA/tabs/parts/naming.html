@@ -61,7 +61,7 @@
       <button class="btn small" id="bkAll" title="Ctrl+A">Pick all shown</button><button class="btn small" id="bkNone" title="Esc">Clear the picking</button>
     </div>
     <button class="btn primary wide" id="bRen" style="display:none" title="Renames to the new names - in the same folder">Rename</button>
-    <div class="row"><button class="btn small" id="bUndo" style="display:none">&#8630; Undo last rename</button><button class="btn small" id="bCsv">Export (CSV)</button><button class="btn small" id="bFix">Fix in Bulk Files</button></div>
+    <div class="row"><span id="undoW" style="display:none"><button class="btn small" id="bUndo">&#8630; Undo last rename</button><button class="btn small" id="bUndoM" title="Undo the last rename, or an earlier one (the last 5 are kept) - each file is checked first">&#9662;</button></span><button class="btn small" id="bCsv">Export (CSV)</button><button class="btn small" id="bFix">Fix in Bulk Files</button></div>
   </div>
  </div>
  <div id="mainp">
@@ -87,7 +87,10 @@ var STARTER = { name: "ISO 19650 (starter)", sep: "-", revOptional: true, parts:
   { name: "Project", kind: "any", val: "" }, { name: "Originator", kind: "any", val: "" }, { name: "Volume / zone", kind: "any", val: "" }, { name: "Level", kind: "any", val: "" },
   { name: "Type", kind: "list", val: TYPES }, { name: "Role", kind: "list", val: ROLES }, { name: "Number", kind: "digits", val: "5" }, { name: "Revision", kind: "rev", val: "" }] };
 function FILE() { return LT.dataPath("naming.json"); }
-function load() { store = LT.readJson(FILE(), null) || {}; if (!store.rules || !store.rules.length) store.rules = [JSON.parse(JSON.stringify(STARTER))]; store.last = store.last || 0; folder = store.folder || ""; }
+function load() { store = LT.readJson(FILE(), null) || {}; if (!store.rules || !store.rules.length) store.rules = [JSON.parse(JSON.stringify(STARTER))]; store.last = store.last || 0; folder = store.folder || "";
+  /* Undo more than the last rename (.83): store.runs = the last 5; an old store.undo becomes run 1 */
+  if (!store.runs) { store.runs = []; if ((store.undo || []).length) store.runs.push({ id: "r1", at: "", what: "renamed", n: store.undo.length, ops: store.undo }); } delete store.undo; }
+function lastRun() { var o = LT.runsOpen(store.runs); return o.length ? o[o.length - 1] : null; }
 function save() { try { LT.saveJson(FILE(), store); } catch (e) { alert("Couldn't save the naming rule."); } }
 function rule() { return store.rules[Math.min(store.last, store.rules.length - 1)]; }
 function exampleOf(r) { var ex = { any: "XXX", letters: "ABC", digits: "00001", list: "", rev: "P01" }, out = [];
@@ -234,7 +237,7 @@ function render() {
   $("res").innerHTML = n ? h.join("") : '<div class="ok big" style="padding:24px">&#10004; Nothing wrong.</div>';
   $("bulk").style.display = n ? "" : "none"; counts();
   var ws = $("res").getElementsByTagName("span"); for (var w = 0; w < ws.length; w++) if (ws[w].getAttribute("data-w") != null) wnSet(ws[w], results[+ws[w].getAttribute("data-w")]);
-  $("bUndo").style.display = store.undo && store.undo.length ? "" : "none";
+  $("bUndo").style.display = $("undoW").style.display = lastRun() ? "" : "none";
   drawPg();
 }
 /* ---------- bars: names right per Tower / Typology / Model (from the MIDP) ---------- */
@@ -271,18 +274,23 @@ function renameAll() {
   var undo = [], skip = [];
   for (var k = 0; k < todo.length; k++) { var f = todo[k], to = fso.GetParentFolderName(f.full) + "\\" + target(f), caseOnly = to.toLowerCase() == f.full.toLowerCase();
     if (fso.FileExists(to) && !caseOnly) { skip.push(f.name + " (" + fso.GetFileName(to) + " is already there)"); continue; }
-    try { if (caseOnly) { var tmp = f.full + ".ltren"; fso.MoveFile(f.full, tmp); fso.MoveFile(tmp, to); } else fso.MoveFile(f.full, to); undo.push([to, f.full]); } catch (e) { skip.push(f.name + " (open in another program?)"); } }
-  store.undo = undo; save(); run();
+    try { if (caseOnly) { var tmp = f.full + ".ltren"; fso.MoveFile(f.full, tmp); fso.MoveFile(tmp, to); } else fso.MoveFile(f.full, to); undo.push([to, f.full, LT.fileStamp(to)]); } catch (e) { skip.push(f.name + " (open in another program?)"); } }
+  if (undo.length) store.runs = LT.runsAdd(store.runs, { what: "renamed in " + (fso.GetFileName(folder) || folder), n: undo.length, ops: undo }); save(); run();
   LT.toast(undo.length + " file(s) renamed"); if (skip.length) alert("Not renamed (" + skip.length + "):\n" + skip.slice(0, 12).join("\n"));
 }
-function undoRename() {
-  var u = store.undo || [], back = 0; if (!u.length) return;
+/* Undo (.83): the last rename, or an earlier one from the ▾ - each file is checked first (still the name that run gave it, unchanged), never overwritten */
+function undoRename() { var r = lastRun(); if (r) undoRun(r, false); }
+function undoRun(R, older) {
+  var u = R.ops || [], back = 0, skipped = []; if (!u.length) return;
   if (!LT.accGuard([u[0][0]], "renaming files back", u.length)) return;
-  if (!confirm("Put the last " + u.length + " renamed file(s) back to their old names?")) return;
-  for (var i = 0; i < u.length; i++) try { if (fso.FileExists(u[i][0]) && !fso.FileExists(u[i][1])) { fso.MoveFile(u[i][0], u[i][1]); back++; } } catch (e) { }
-  store.undo = []; save(); if (results) run(); else render(); LT.toast(back + " name(s) put back");
+  if (!confirm(older ? "Put back the " + u.length + " file(s) renamed on " + LT.runLabel(R) + "?\n\nEach file is checked first: anything changed since that run is left as it is (listed after)." : "Put the last " + u.length + " renamed file(s) back to their old names?")) return;
+  for (var i = 0; i < u.length; i++) { var nm = fso.GetFileName(u[i][0]);
+    if (!fso.FileExists(u[i][0])) { skipped.push(nm + ": not there any more"); continue; } if (fso.FileExists(u[i][1]) && u[i][1].toLowerCase() != u[i][0].toLowerCase()) { skipped.push(nm + ": " + fso.GetFileName(u[i][1]) + " is there again - kept"); continue; }
+    if (!LT.fileSame(u[i][0], u[i][2])) { skipped.push(nm + ": changed since that run"); continue; }
+    try { if (u[i][1].toLowerCase() == u[i][0].toLowerCase()) { var tmp = u[i][0] + ".ltren"; fso.MoveFile(u[i][0], tmp); fso.MoveFile(tmp, u[i][1]); } else fso.MoveFile(u[i][0], u[i][1]); back++; } catch (e) { skipped.push(nm + ": " + (e.message || "open in another program?")); } }
+  R.undone = true; save(); if (results) run(); else render(); LT.toast(back + " name(s) put back"); LT.undoReport(back, skipped);
 }
-$("bRen").onclick = renameAll; $("bUndo").onclick = undoRename;
+$("bRen").onclick = renameAll; $("bUndo").onclick = undoRename; $("bUndoM").onclick = function () { LT.undoMenu(this, store.runs, undoRun); };
 /* picking rows like My sets (click / Ctrl+click / Shift+click, Ctrl+A, Esc) + edits change only the row (no redraw) */
 var lastT = -1, SEL = {};
 function shown(f) { return $("show").value == "all" || f.probs.length; }

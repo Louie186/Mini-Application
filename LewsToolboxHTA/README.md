@@ -529,6 +529,12 @@ One list of every drawing in a project, kept up to date from the MIDP. One regis
 - No finish date yet? It still draws your actual progress and asks for the date
 - **Export (CSV)** – week by week, planned and issued, to make your own chart in Excel
 
+## Four small upgrades (2026.12.83)
+- **Sort & copy – ★ Saved remembers the list:** presets also keep `target` (*Progress against*); using one puts it back; an old preset without `target` keeps the current one. Test t141
+- **Missing → My set** (Quick check `#bMiss` in step 3, Check `#bMiss` in the fix box): the red / Missing drawings become a My set via `LT.missingSet(nums, folders)` → `LT.setMake(name, nums)` (register `sets` [{id, name, keys, made}], keys = register keys from `R.find(num).key`, unknown numbers kept as typed). Name asked ("Missing <folder> <date>"), toast with the count, the toast's Undo = `LT.setRemove(project, id)`. The register tab reloads (`ltReceive("reload")`). Test t142
+- **Copied → Transmittal** (Sort & copy): after a run, `#doneBox` with *Add them to a transmittal* (`#dnTr`) + `#bToTr` next to Undo → `toTrans(run)` = `LT.main().send("transmittal", "view", "new")` + `"add-files"` with the files' new paths. Test t143
+- **Undo more than the last run** (Sort & copy, Superseded, Names, Replace): `runs` = the last 5 (`LT.runsAdd`, `LT.runsOpen`, `LT.RUNS_MAX`); `#bUndo` = last run (as before), `#bUndoM` ▾ = `LT.undoMenu` (Undo last run + earlier runs, `LT.runLabel` = date, time, what, count). Each file is checked first (`LT.fileStamp` at run time, `LT.fileSame` at undo, still where the run left it): changed = skipped and listed (`LT.undoReport`), never overwritten. Old data is read as run 1 (sort `last/made/lastMove`, naming `undo`, swap `last`; superseded `runs` already). CSV logs unchanged. Test t144
+
 ## Sort & copy – Only my list (2026.12.82)
 - **Lew (15 Dec):** a second button `#bGoList` under *Check, then copy*: copies only the files that pass *Which files* (types + latest revision) **and** whose drawing is in the list picked in *Progress against* (My set, pasted list, list groupings). `listKeys()` (from `tgtNums()`, keys `dkey(nk(num))`) + `scopeList()` (= `scope()` filtered by `fileDk`). Hidden when no list is picked; same `planFwd` check list → Run → Undo. Test t140
 

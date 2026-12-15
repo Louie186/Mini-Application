@@ -529,6 +529,14 @@ One list of every drawing in a project, kept up to date from the MIDP. One regis
 - No finish date yet? It still draws your actual progress and asks for the date
 - **Export (CSV)** – week by week, planned and issued, to make your own chart in Excel
 
+## Toolbox in Edge – preview (2026.12.84)
+- `LewsToolbox-Web.html` = this same toolbox running in **Microsoft Edge** (no mshta). Right-click → Open with → Microsoft Edge
+- First time: pick your toolbox data folder once. Later: one **Allow and open** click
+- Works on disk in Edge: Folder Check (all views), Find (read only), Bulk Files, Smart Inbox, Project Folders – same check first → Run → Undo
+- Edge can't drive Outlook / Excel / Explorer: mail text is copied and the mail program opens; dwg, rvt, Office files and folders = path copied; PDFs and pictures open in a tab; "delete" moves to `_Deleted\<date>` with Undo
+- Still to come in Edge: formatted Excel exports (Register, Transmittal, Delegate), Coordination, Present, task folders, Launcher/Settings extras
+- Folder Check now also skips `_Deleted` folders
+
 ## Four small upgrades (2026.12.83)
 - **Sort & copy – ★ Saved remembers the list:** presets also keep `target` (*Progress against*); using one puts it back; an old preset without `target` keeps the current one. Test t141
 - **Missing → My set** (Quick check `#bMiss` in step 3, Check `#bMiss` in the fix box): the red / Missing drawings become a My set via `LT.missingSet(nums, folders)` → `LT.setMake(name, nums)` (register `sets` [{id, name, keys, made}], keys = register keys from `R.find(num).key`, unknown numbers kept as typed). Name asked ("Missing <folder> <date>"), toast with the count, the toast's Undo = `LT.setRemove(project, id)`. The register tab reloads (`ltReceive("reload")`). Test t142

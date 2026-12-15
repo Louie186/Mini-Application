@@ -914,8 +914,14 @@ var LT = (function () {
     return o; };
 
   /* ---------- version + "What's new" (shown once after an update; newest first) ---------- */
-  L.VERSION = "2026.12.83";
+  L.VERSION = "2026.12.84";
   L.WHATS_NEW = [
+    { v: "2026.12.84", items: [
+      "\ud83c\udf10 Toolbox in Edge (preview): LewsToolbox-Web.html runs this same toolbox in Microsoft Edge - same tabs and buttons. Pick your data folder once; later opens need one click to allow it again.",
+      "\ud83d\udcc1 In Edge, every Files tool works on disk with the same check first \u2192 Run \u2192 Undo: Folder Check (all views), Find (read only), Bulk Files, Smart Inbox, Project Folders.",
+      "\ud83d\udd12 What Edge can't do is swapped safely: Outlook = text copied + mail opens, dwg/rvt/Office/Explorer = path copied, PDF/pictures open in a tab, delete = moved to a _Deleted folder (Undo).",
+      "\ud83d\udcc1 Folder Check never reads _Deleted folders (same as _Superseded)."
+    ] },
     { v: "2026.12.83", items: [
       "\u21c4 Sort & copy: \u2605 Saved now remembers the list in \u201cProgress against\u201d too - using a saved sorting puts the list back (older saved ones keep the list you have).",
       "\ud83d\udcc1 Folder Check \u203a Quick check and Check: new button \u201cMissing \u2192 My set\u201d - the drawings still missing become one of My sets in the Drawing Register (you name it; Undo in the message removes it).",
@@ -1514,7 +1520,7 @@ var LT = (function () {
   var SKIP = null;
   var skipV = function () { try { return top.__ltSkipV || 0; } catch (e) { return 0; } };
   L.skipInfo = function () { var now = L.now(), v = skipV(); if (SKIP && SKIP.v == v && now - SKIP.at < 3000) return SKIP; var fresh = SKIP && SKIP.v != v;
-    var own = (L.readJson(L.dataPath("skipfolders.json"), null) || {}).list || [], sup = L.readJson(L.dataPath("superseded.json"), null) || {}, names = ["_Superseded", "Superseded", "_Replaced"], paths = [], i;
+    var own = (L.readJson(L.dataPath("skipfolders.json"), null) || {}).list || [], sup = L.readJson(L.dataPath("superseded.json"), null) || {}, names = ["_Superseded", "Superseded", "_Replaced", "_Deleted"], paths = [], i;
     if (sup.subName && names.indexOf(sup.subName) < 0) names.push(sup.subName); if (sup.central) paths.push(sup.central);
     for (i = 0; i < own.length; i++) { var o = L.trim("" + own[i]).replace(/\\+$/, ""); if (!o) continue; if (o.indexOf("\\") >= 0) paths.push(o); else names.push(o); }
     SKIP = { at: now, v: v, names: names, paths: paths, own: own }; if (fresh) L.skipRefresh(true); return SKIP; };
@@ -1527,7 +1533,7 @@ var LT = (function () {
     el.innerHTML = '&#8856; Not read: ' + t.join(", ") + ' &middot; <a href="#" onclick="return LT.skipEdit()" title="Add or remove folders that are never read (e.g. your central Superseded folder, an Archive)">change</a>'; };
   L.skipRefresh = function (keep) { if (!keep) SKIP = null; var els = document.getElementsByTagName("div"); for (var j = 0; j < els.length; j++) if (/\bskl\b/.test(els[j].className)) L.skipPaint(els[j]); };
   L.skipEdit = function () { var I = L.skipInfo();
-    var v = prompt("Folders NOT to read in Folder Check (separate with commas).\n\n- A name (e.g. Archive) skips every folder with that name.\n- A full path (e.g. C:\\BIM\\Old revisions) skips just that folder and what's inside it.\n\nAlways skipped: _Superseded, Superseded, _Replaced and the central folder set in Superseded.", I.own.join(", "));
+    var v = prompt("Folders NOT to read in Folder Check (separate with commas).\n\n- A name (e.g. Archive) skips every folder with that name.\n- A full path (e.g. C:\\BIM\\Old revisions) skips just that folder and what's inside it.\n\nAlways skipped: _Superseded, Superseded, _Replaced, _Deleted and the central folder set in Superseded.", I.own.join(", "));
     if (v === null) return false; var l = v.split(/\s*[,;\n]\s*/), o = []; for (var i = 0; i < l.length; i++) if (L.trim(l[i])) o.push(L.trim(l[i]));
     L.saveJson(L.dataPath("skipfolders.json"), { list: o }); try { top.__ltSkipV = (top.__ltSkipV || 0) + 1; } catch (e0) { }
     var each = function (w) { try { if (w.LT && w.LT.skipRefresh) w.LT.skipRefresh(); } catch (e) { } try { for (var f = 0; f < w.frames.length; f++) each(w.frames[f]); } catch (e2) { } }; each(top); L.skipRefresh();

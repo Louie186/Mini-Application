@@ -11,7 +11,7 @@ module.exports = async ({ page, out }) => {
     add('C:\\Iss\\PDF\\Temp\\' + N + '30120-D0.pdf');            // Lew's own list (a full path)
     LT.saveJson(LT.dataPath('superseded.json'), { central: 'C:\\Iss\\OldRevs' });
   });
-  ok(await page.evaluate(() => LT.skipDir('C:\\Iss\\Superseded') && LT.skipDir('C:\\Iss\\_Superseded') && LT.skipDir('C:\\x\\_Replaced') && LT.skipDir('C:\\Iss\\OldRevs') && LT.skipDir('C:\\Iss\\OldRevs\\T1') && !LT.skipDir('C:\\Iss\\PDF') && !LT.skipDir('C:\\Iss\\OldRevs2')), 'always skipped: Superseded, _Superseded, _Replaced, the central folder (and inside it) - not look-alikes');
+  ok(await page.evaluate(() => LT.skipDir('C:\\Iss\\Superseded') && LT.skipDir('C:\\Iss\\_Superseded') && LT.skipDir('C:\\x\\_Replaced') && LT.skipDir('C:\\x\\_Deleted') && LT.skipDir('C:\\Iss\\OldRevs') && LT.skipDir('C:\\Iss\\OldRevs\\T1') && !LT.skipDir('C:\\Iss\\PDF') && !LT.skipDir('C:\\Iss\\OldRevs2')), 'always skipped: Superseded, _Superseded, _Replaced, _Deleted, the central folder (and inside it) - not look-alikes');
   await page.evaluate(() => LTMain.show('check')); await page.waitForTimeout(800);
   const c = page.frame({ url: /check\.html/ }); await c.evaluate(() => setView('contents')); await page.waitForTimeout(700);
   const k = page.frame({ url: /contents\.html/ });

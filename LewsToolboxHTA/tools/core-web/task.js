@@ -175,7 +175,7 @@ async function quickAdd() {
 async function tlBulk(k, x, y) {
   const ids = TL.ids.slice(); if (!ids.length) return; const L = ids.map(byId).filter(Boolean), n = L.length, w = n + " task" + (n > 1 ? "s" : "");
   const run = async (label, fn, msg, back2) => { try { const r = await tkEdit(label, ids, fn, back2); if (r) { renderTask(); toast(msg + ". Ctrl+Z puts it back" + (r.length ? ". " + r.length + " repeat" + (r.length > 1 ? "s" : "") + " made" : "")); } } catch (e) { toast(e.message); } };
-  if (k === "done") { const all = L.every(isDone), to = all ? "To do" : "Done"; return run(w + " " + to.toLowerCase(), (d, T, made) => { Object.values(T).forEach(t => statusIn(d, t, to, made)); }, w + (all ? " back to To do" : " done")); }
+  if (k === "done") { const all = L.every(isDone), to = all ? "To do" : "Done"; await run(w + " " + to.toLowerCase(), (d, T, made) => { Object.values(T).forEach(t => statusIn(d, t, to, made)); }, w + (all ? " back to To do" : " done")); if (!all) ids.slice(0, 8).forEach((id, i) => setTimeout(() => stampTask(id, "DONE", "ok"), i * 90)); return; }
   if (k === "status") return popMenu(x, y, STATUSES.map(s => ({ label: esc(s), fn: () => run(w + " to " + s, (d, T, made) => { Object.values(T).forEach(t => statusIn(d, t, s, made)); }, w + ": " + s) })));
   if (k === "prio") return popMenu(x, y, PRIOS.map(p => ({ label: esc(p), fn: () => run(w + " priority " + p, (d, T) => { Object.values(T).forEach(t => { if (t.priority !== p) { t.priority = p; taskEvent(t, "Priority: " + p); } }); }, w + ": priority " + p.toLowerCase()) })));
   if (k === "due") { let v = ""; const ok = await dialog("Due date for " + w, '<div class="grid2"><div class="field"><span>Pick a date</span><input type="date" id="bdD"></div><div class="field"><span>Or type</span><input id="bdT" placeholder="fri, tomorrow, 18/12"></div></div><p class="muted small">Leave both empty for no date.</p>', "Set", "Cancel",
@@ -282,8 +282,9 @@ $("#edDel").onclick = async () => { const id = ED.id, t = byId(id); if (!t) retu
 
 /* ---------- board ---------- */
 function renderBoard() {
-  const L = projTasks();
-  $("#board").innerHTML = COLS.map(([k, name]) => {
+  const L = projTasks(), B = $("#board"), snap = flipSnap(B, ".tcard", "data-id"), was = {};
+  B.querySelectorAll(".bcol").forEach(c => { const ch = c.querySelector("h2 .chip"); if (ch) was[c.dataset.col] = ch._to || ch.textContent; });
+  B.innerHTML = COLS.map(([k, name]) => {
     let list = L.filter(t => t.status === k);
     if (k === "Done") list = list.sort((a, b) => String(b.doneOn).localeCompare(String(a.doneOn))).slice(0, 30);
     return '<div class="bcol" data-col="' + k + '"><h2>' + name + '<span class="chip">' + L.filter(t => t.status === k).length + "</span></h2>" + list.map((t, i) => {
@@ -292,7 +293,17 @@ function renderBoard() {
       return '<div class="tcard" draggable="true" data-id="' + esc(t.id) + '"><b><span class="mono muted">' + esc(t.code) + "</span> " + esc(t.title) + '</b><div class="meta">' + bits.join(" · ") + "</div>" + (n ? '<div class="bar"><i style="width:' + Math.round(dn / n * 100) + '%"></i></div>' : "") + "</div>";
     }).join("") + '<div class="drop-hint">Drop here</div></div>';
   }).join("");
+  /* a real change: cards glide to their new column, counts roll, bars fill from where they were */
+  flipPlay(B, ".tcard", "data-id", snap);
+  B.querySelectorAll(".bcol").forEach(c => { const ch = c.querySelector("h2 .chip"), w = was[c.dataset.col]; if (ch && w != null && w !== ch.textContent) { const to = ch.textContent; ch.textContent = w; fxRoll(ch, to); } });
+  fxFill(B, ".tcard .bar i", el => "bd" + el.closest(".tcard").dataset.id);
 }
+/* the stamp on a task wherever it shows now: board card, list row, delegate row or map box */
+function stampTask(id, word, tone) { const q = '[data-id="' + CSS.escape(id) + '"]'; const el = [".tcard" + q, "#tlBody tr" + q, "#dgBody tr" + q, "#mapIn .node" + q].map(x => $(x)).find(fxSeen); if (el) fxStamp(el, word, tone); }
+/* cards tilt a little under the mouse (Full only, at most 3 degrees); only the card's own transform changes */
+$("#board").addEventListener("pointermove", e => { if (!fxFull() || dragId) return; const c = e.target.closest(".tcard"); if (!c) return; const r = c.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - .5, y = (e.clientY - r.top) / r.height - .5;
+  c.style.transform = "perspective(600px) rotateX(" + (-y * 6).toFixed(2) + "deg) rotateY(" + (x * 6).toFixed(2) + "deg)"; });
+$("#board").addEventListener("pointerout", e => { const c = e.target.closest(".tcard"); if (c && !c.contains(e.relatedTarget)) c.style.transform = ""; });
 let dragId = null;
 $("#tkScope").onclick = e => { const b = e.target.closest("button"); if (!b) return; TK_ALL = b.dataset.a === "1"; kvSet("tkAll", TK_ALL); renderTask(); };
 $("#board").addEventListener("dragstart", e => { const c = e.target.closest(".tcard"); if (!c) return; dragId = c.dataset.id; c.classList.add("ghost"); e.dataTransfer.setData("text/plain", dragId); e.dataTransfer.effectAllowed = "move"; });
@@ -302,7 +313,7 @@ $("#board").addEventListener("drop", async e => { const col = e.target.closest("
 $("#board").addEventListener("dblclick", e => { const c = e.target.closest(".tcard"); if (c) openTask(c.dataset.id); });
 async function setStatus(id, to) {
   const t0 = byId(id); if (!t0 || t0.status === to) return;
-  try { const r = await tkEdit(t0.code + " to " + to, [id], (d, T, made) => statusIn(d, T[id], to, made)); renderTask(); const c = $('.tcard[data-id="' + id + '"]'); if (c) c.classList.add("landed");
+  try { const r = await tkEdit(t0.code + " to " + to, [id], (d, T, made) => statusIn(d, T[id], to, made)); renderTask(); const c = $('.tcard[data-id="' + id + '"]'); if (c) c.classList.add("landed"); if (to === "Done") stampTask(id, "DONE", "ok");
     toast(t0.code + " moved to " + COLS.find(c => c[0] === to)[1] + ". Ctrl+Z puts it back." + (r && r.length ? " It repeats: " + r[0].code + " is due " + fmtD(r[0].due) + "." : "")); diary("task", t0.code + " " + t0.title + ": " + to); } catch (e) { toast(e.message); }
 }
 
@@ -350,6 +361,8 @@ function renderPlan() {
   const L = planTasks(); if (!L.length) { $("#plTask").innerHTML = "<option>No open task with items</option>"; $("#plList").innerHTML = ""; $("#plDays").innerHTML = '<p class="muted">Make a task from drawings in Memory first, or add items to a task.</p>'; $("#plFinish").innerHTML = ""; $("#wts").innerHTML = ""; plWdUI(null); return; }
   if (!L.some(t => t.id === PL.id)) PL.id = (L.find(t => t.plan) || L[0]).id;
   const t = byId(PL.id), subs = t.subs || [], start = (t.plan && t.plan.start) || today(), hpd = (t.plan && +t.plan.hpd) || 6, W = wtOf(t), on = daysOn(t);
+  /* items slide to their new day after Share out, a drag or a move (same task only) */
+  const psnap = PL.fid === t.id ? flipSnap($("#tk-plan"), ".pit[data-i],.pc[data-i]", "data-i") : null; PL.fid = t.id;
   $("#plTask").innerHTML = L.map(x => '<option value="' + esc(x.id) + '"' + (x.id === t.id ? " selected" : "") + ">" + esc(x.code + "  " + x.title) + "</option>").join("");
   $("#plStart").value = start; $("#plHpd").value = hpd; $("#plBase").value = W.base; $("#plDue").value = t.due || ""; plWdUI(t);
   const used = [...new Set(subs.map(typoOf))];
@@ -377,6 +390,7 @@ function renderPlan() {
         '<div class="hb"><i style="width:' + Math.min(100, hh / hpd * 100) + "%;background:var(" + (over ? "--bad" : "--accent2") + ')"></i></div><div class="its">' +
         its.map(x => '<div class="pc' + (PL.pick[x.i] ? " pick" : "") + (x.s.status === "Done" ? " is-done" : "") + '" draggable="' + (x.s.status !== "Done") + '" data-i="' + x.i + '" title="' + esc(x.s.title || "") + '"><span class="mono">' + esc(shortNo(x.s.dwg || x.s.code)) + '</span>' + (typoOf(x.s) === "(no typology)" ? "" : '<span class="ty">' + typoOf(x.s) + "</span>") + "<b>" + (x.s.status === "Done" ? "&#10003;" : fmtH(hoursOf(t, x.s))) + "</b></div>").join("") + "</div></div>"; }); }
   $("#plDays").innerHTML = '<div class="pweek" style="--n:' + o.length + '">' + h + "</div>";
+  flipPlay($("#tk-plan"), ".pit[data-i],.pc[data-i]", "data-i", psnap, 480); fxFill($("#plDays"), ".hb i", el => "hb" + t.id + el.closest(".pday").dataset.day);
   if (!open.length) { $("#plFinish").innerHTML = '<b class="ok">All items done</b>'; return; }
   const late = due && end > due, gap = due ? Math.round((D8(due) - D8(end)) / 864e5) : 0;
   $("#plFinish").innerHTML = '<span class="muted small">' + (noDay.length ? "Estimate" : "Planned") + " · " + fmtH(total) + ' left</span><b class="' + (late ? "bad" : "ok") + '">Finishes ' + niceDs(D8(end)) + '</b><span class="small ' + (late ? "bad" : "muted") + '">' + (!due ? "no due date" : late ? -gap + " day" + (gap < -1 ? "s" : "") + " after the due date" : gap ? gap + " day" + (gap > 1 ? "s" : "") + " before the due date" : "on the due date") + "</span>";
@@ -445,7 +459,7 @@ function renderMap() {
     el.className = "node st-" + ({ "To do": "todo", Doing: "doing", Waiting: "doing", Done: "done" }[t.status] || "todo") + (MP.pick === t.id ? " pick" : "") + (late ? " late" : ""); el.dataset.id = t.id; el.style.left = NP[t.id].x + "px"; el.style.top = NP[t.id].y + "px";
     el.innerHTML = '<span class="port in" data-l="receive" title="Receive: drop a link here"></span><span class="port out" data-l="send" title="Send: drag from here onto another task"></span><span class="mono muted">' + esc(t.code) + '</span><b title="' + esc(t.title) + '">' + esc(t.title) + '</b><div class="meta"><span>' + esc(t.who || t.waitingOn || "me") + "</span><span>" + esc(statusText(t)) + '</span></div><div class="hl h-' + hl.c + '">' + (n ? '<span class="mono">' + done(t) + "/" + n + "</span> · " : "") + (hl.label && hl.label !== "Late" ? '<span class="hk">' + hl.label + "</span> · " : "") + esc(hl.txt) + "</div>" + (n ? ring(done(t), n, hl.c === "none" ? "ok" : hl.c) : "");
     inn.appendChild(el); });
-  mapSize(); drawLinks(); mapTray(); mapSide();
+  mapSize(); drawLinks(); mapTray(); mapSide(); fxFill(inn, ".node .ring .rf", el => "mr" + el.closest(".node").dataset.id);
   if (!MP.zSet && !MP.fitted && L.length) { MP.fitted = true; const m = $("#map"); let x0 = 1e9, y0 = 1e9, x1 = 0, y1 = 0; for (const id in NP) { x0 = Math.min(x0, NP[id].x); y0 = Math.min(y0, NP[id].y); x1 = Math.max(x1, NP[id].x + NW); y1 = Math.max(y1, NP[id].y + NH); } x1 += msW();
     if (m.clientWidth && x1 + 40 > m.clientWidth) { MP.z = Math.max(.85, Math.min(1, Math.floor(Math.min((m.clientWidth - 40) / (x1 - x0), (m.clientHeight - 40) / (y1 - y0)) * 100) / 100)); mapSize(); drawLinks(); m.scrollLeft = x0 * MP.z - 20; m.scrollTop = y0 * MP.z - 20; } }
 }
@@ -458,9 +472,14 @@ const curve = (a, b) => { const dx = Math.max(40, Math.abs(b.x - a.x) / 2); retu
 function drawLinks() {
   let h = '<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--accent2)"/></marker></defs>';
   links().forEach(l => { const a = outPt(l.a), b = inPt(l.b), d = route(a, { x: b.x - 7, y: b.y }, l.a, l.b), on = MP.pick && (l.a === MP.pick || l.b === MP.pick);
-    h += '<g class="lkg' + (on ? " on" : "") + '"><path class="lk lk-' + l.k + '" d="' + d + '" marker-end="url(#ar)"/><path class="lk-hit" data-a="' + esc(l.a) + '" data-b="' + esc(l.b) + '" data-k="' + l.k + '" d="' + d + '"><title>' + esc(byId(l.b).code + " " + LK_T[l.k] + " " + byId(l.a).code) + "</title></path></g>"; });
+    const wait = l.k === "after" && !isDone(byId(l.b)) && !isDone(byId(l.a));
+    h += '<g class="lkg' + (on ? " on" : "") + '"><path class="lk lk-' + l.k + '" data-lk="' + esc(l.a + "|" + l.b + "|" + l.k) + '" d="' + d + '" marker-end="url(#ar)"/>' + (wait ? '<path class="lkp" pathLength="100" d="' + d + '"/>' : "") + '<path class="lk-hit" data-a="' + esc(l.a) + '" data-b="' + esc(l.b) + '" data-k="' + l.k + '" d="' + d + '"><title>' + esc(byId(l.b).code + " " + LK_T[l.k] + " " + byId(l.a).code) + "</title></path></g>"; });
   h += msLay(); h += '<path id="mapTmp" class="lk lk-tmp" d=""/>'; $("#mapSvg").innerHTML = h;
+  if (MP.newLk) { const p = $('#mapSvg [data-lk="' + CSS.escape(MP.newLk) + '"]'); MP.newLk = ""; if (p) lkDraw(p, false); }
 }
+/* a link line drawing itself from the send dot to the receive dot (back = it retracts) */
+function lkDraw(p, back) { const n = p.getTotalLength ? p.getTotalLength() : 0; if (!n) return null; const da = n.toFixed(1) + " " + n.toFixed(1);
+  return fxAnim(p, [{ strokeDasharray: da, strokeDashoffset: back ? 0 : n }, { strokeDasharray: da, strokeDashoffset: back ? n : 0 }], { duration: back ? 320 : 620, fill: back ? "forwards" : "none" }, true); }
 /* where the pointer is on the map, in map units (works when scrolled and zoomed) */
 function mapXY(e) { const r = $("#mapIn").getBoundingClientRect(); return { x: (e.clientX - r.left) / MP.z, y: (e.clientY - r.top) / MP.z }; }
 function mapPickUI() { $(".mapw").classList.toggle("picked", !!MP.pick); $$("#mapIn .node").forEach(x => x.classList.toggle("pick", x.dataset.id === MP.pick)); $$("#mapSvg .lk-hit").forEach(p => p.parentNode.classList.toggle("on", !!MP.pick && (p.dataset.a === MP.pick || p.dataset.b === MP.pick))); mapSide(); }
@@ -504,16 +523,17 @@ async function linkTasks(a, b, k, why) {
   try { await tkEdit(B.code + " " + LK_T[k] + " " + A.code, [a, b], (d, T) => { const t = T[b], f = T[a]; if (!t) throw new Error("That task is no longer in the toolbox's task list.");
       if (k === "after") { t.after = t.after || []; t.after.push(a); if (why) t.holdWhy = why; delete t.released; taskEvent(t, "On hold until " + A.code + " is done" + (why ? " - " + why : "")); if (f) taskEvent(f, B.code + " waits for this"); }
       else if (k === "from") { t.from = a; taskEvent(t, "Came up while doing " + A.code); } else { t.cont = a; taskEvent(t, "Continues " + A.code); } });
-    diary("task", B.code + " " + LK_T[k] + " " + A.code); MP.pick = b; renderMap(); toast(B.code + " " + (k === "after" ? "waits for" : LK_T[k]) + " " + A.code + ". Click the line to change or remove it. Ctrl+Z undoes"); } catch (e) { toast(e.message); }
+    diary("task", B.code + " " + LK_T[k] + " " + A.code); MP.pick = b; MP.newLk = a + "|" + b + "|" + k; renderMap(); toast(B.code + " " + (k === "after" ? "waits for" : LK_T[k]) + " " + A.code + ". Click the line to change or remove it. Ctrl+Z undoes"); } catch (e) { toast(e.message); }
 }
 /* take a link away (or change its kind): one save, one undo */
 async function unlink(a, b, k, to) {
   const A = byId(a), B = byId(b); if (!A || !B) return;
+  if (!to) { const p = $('#mapSvg [data-lk="' + CSS.escape(a + "|" + b + "|" + k) + '"]'), an = p && lkDraw(p, true); if (an) await an.finished.catch(() => { }); }
   try { await tkEdit((to ? "changed" : "removed") + " link " + B.code + " / " + A.code, [b], (d, T) => { const t = T[b]; if (!t) return false;
       if (k === "after") { t.after = (t.after || []).filter(x => x !== a); if (!t.after.length) { delete t.after; delete t.holdWhy; } } else if (k === "from") delete t.from; else delete t.cont;
       if (to === "after") { t.after = t.after || []; if (!t.after.includes(a)) t.after.push(a); } else if (to === "from") t.from = a; else if (to === "cont") t.cont = a;
       taskEvent(t, to ? "Link to " + A.code + ": " + LK_T[to] : "No longer linked to " + A.code + " (" + LK_T[k] + ")"); });
-    renderMap(); toast(to ? B.code + " " + LK_T[to] + " " + A.code : B.code + " and " + A.code + " are no longer linked. Ctrl+Z puts it back"); } catch (e) { toast(e.message); }
+    if (to) MP.newLk = a + "|" + b + "|" + to; renderMap(); toast(to ? B.code + " " + LK_T[to] + " " + A.code : B.code + " and " + A.code + " are no longer linked. Ctrl+Z puts it back"); } catch (e) { toast(e.message); }
 }
 $("#mapSvg").addEventListener("click", e => { const p = e.target.closest(".lk-hit"); if (!p) return; const a = p.dataset.a, b = p.dataset.b, k = p.dataset.k, A = byId(a), B = byId(b); if (!A || !B) return; const c = s => "<b>" + esc(s) + "</b>";
   if (wouldLoop(a, b)) { /* already linked: the loop check sees this link itself */ }
@@ -645,7 +665,7 @@ async function handOut(ids, who, due) {
     const madeIds = recs.filter(r => r.id).map(r => r.id);
     await tkEdit("handed out " + go.length + " to " + who, go.map(t => t.id), (d, T) => { go.forEach(t0 => { const t = T[t0.id], r = recs.find(x => x.log === t0.code); if (!t || !r) return; t.who = who; if (due) t.due = due; t.delegated = { code: r.code, to: r.to, on: today(), tr: "" }; taskEvent(t, "Delegated to " + r.to + " as " + r.code); if (t.status === "To do") t.status = "Waiting"; }); },
       async () => { S.DG = await update("delegate.json", d => { d.tasks = (d.tasks || []).filter(x => !madeIds.includes(x.id)); }, { tasks: [] }); index(); await writeFeed(); });
-    diary("delegate", go.map(t => t.code).join(", ") + " delegated to " + who); DGL.pick = {}; renderTask();
+    diary("delegate", go.map(t => t.code).join(", ") + " delegated to " + who); DGL.pick = {}; renderTask(); go.slice(0, 8).forEach((t, i) => setTimeout(() => stampTask(t.id, "DELEGATED", "acc"), i * 90));
     toast(go.length + " task" + (go.length > 1 ? "s" : "") + " with " + who + " now, in the toolbox's Delegate too" + (skip.length ? ". Already out: " + skip.map(t => t.code).join(", ") : "") + ". Ctrl+Z puts it back");
   } catch (e) { toast(e.message); }
 }
@@ -664,12 +684,12 @@ async function takeBack(ids) {
 
 /* ---------- sub-tabs ---------- */
 const TK_TABS = ["list", "board", "cal", "ck", "plan", "map", "dele"];
-function tkTab(k) { if (!TK_TABS.includes(k)) k = "list"; kvSet("tk", k); $$("#tkTabs button").forEach(b => b.setAttribute("aria-pressed", b.dataset.k === k)); TK_TABS.forEach(x => { $("#tk-" + x).hidden = x !== k; }); renderTask(); }
+function tkTab(k) { if (!TK_TABS.includes(k)) k = "list"; kvSet("tk", k); $$("#tkTabs button").forEach(b => b.setAttribute("aria-pressed", b.dataset.k === k)); const was = TK_TABS.find(x => !$("#tk-" + x).hidden); TK_TABS.forEach(x => { $("#tk-" + x).hidden = x !== k; }); renderTask(); if (was && was !== k) fxEnter($("#tk-" + k)); }
 function renderTask() {
   coSync();
   const k = ($$("#tkTabs button").find(b => b.getAttribute("aria-pressed") === "true") || {}).dataset?.k || "list", other = tasks().length - projTasks(false).length;
   $$("#tkScope button").forEach(b => b.setAttribute("aria-pressed", (b.dataset.a === "1") === TK_ALL)); $$(".tlm").forEach(x => x.classList.toggle("one", !TK_ALL)); $("#tkScopeN").textContent = !TK_ALL && other ? other + " in other projects" : "";
-  $("#nTask").textContent = projTasks().filter(t => t.status !== "Done").length || "";
+  fxRoll($("#nTask"), projTasks().filter(t => t.status !== "Done").length || "");
   timerUI(); if (k === "list") renderList(); if (k === "board") renderBoard(); if (k === "cal") renderCal(); if (k === "ck") renderCk(); if (k === "plan") renderPlan(); if (k === "map") renderMap(); if (k === "dele") renderDele();
 }
 $("#tkTabs").onclick = e => { const b = e.target.closest("button"); if (b) tkTab(b.dataset.k); };
@@ -721,7 +741,7 @@ async function setClose(ids, how) { let tr = "", note = ""; const t0 = byId(ids[
   if (how === "tr") { if (!(await dialog("Issued", '<div class="field"><span>Transmittal number, like TR-014</span><input id="coTr" value="' + esc((t0.close && t0.close.tr) || (t0.delegated && t0.delegated.tr) || "") + '"></div>', "Save", "Cancel"))) return; tr = $("#coTr").value.trim(); }
   else if (how !== "done") { if (!(await dialog(CLOSE_T[how], '<div class="field"><span>' + (how === "print" ? "To whom, how many sets? (optional)" : how === "mail" ? "Shared with whom? (optional)" : how === "cancel" ? "Why is it not needed? (optional)" : "A note (optional)") + '</span><input id="coN"></div>', "Save", "Cancel"))) return; note = $("#coN").value.trim(); }
   try { await tkEdit("how " + (ids.length === 1 ? t0.code : ids.length + " tasks") + " closed", ids, (d, T) => { Object.values(T).forEach(t => { const c = { how, at: today() }; if (tr) c.tr = tr; if (note) c.note = note; t.close = how === "done" ? null : c; if (how !== "done") taskEvent(t, how === "cancel" ? "Closed: not needed" + (note ? " - " + note : "") : "Closed: " + closeText(t)); }); });
-    renderTask(); toast((ids.length === 1 ? t0.code : ids.length + " tasks") + ": " + (how === "done" ? "done" : CLOSE_T[how].toLowerCase() + (tr ? " " + tr : "")) + ". Ctrl+Z puts it back"); } catch (e) { toast(e.message); } }
+    renderTask(); if (how === "tr") ids.slice(0, 8).forEach((id, i) => setTimeout(() => stampTask(id, "ISSUED", "bad"), i * 90)); toast((ids.length === 1 ? t0.code : ids.length + " tasks") + ": " + (how === "done" ? "done" : CLOSE_T[how].toLowerCase() + (tr ? " " + tr : "")) + ". Ctrl+Z puts it back"); } catch (e) { toast(e.message); } }
 
 /* ---------- templates: tracker.json templates = [{ name, title, project, priority, who, notes, repeat, refs, subs, midp, route, days }], as the toolbox ---------- */
 async function saveTpl(id) { const t = byId(id); if (!t) return; let n = "";
@@ -823,7 +843,7 @@ async function msEdit(msid) { const M = msById(msid); if (!M) return; const ts =
 $("#mapMs").onclick = e => { const r = e.currentTarget.getBoundingClientRect(); msMenu(MP.pick || "", r.left, r.bottom + 4); };
 
 /* progress ring for a map card */
-function ring(d, n, c) { const C = 2 * Math.PI * 6, v = n ? d / n : 0; return '<svg class="ring" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" class="rb"/><circle cx="8" cy="8" r="6" class="rf h-' + c + '" stroke-dasharray="' + (C * v).toFixed(1) + " " + C.toFixed(1) + '" transform="rotate(-90 8 8)"/></svg>'; }
+function ring(d, n, c) { const C = 2 * Math.PI * 6, v = n ? d / n : 0; return '<svg class="ring" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" class="rb"/><circle cx="8" cy="8" r="6" class="rf h-' + c + '" data-v="' + v.toFixed(3) + '" data-c="' + C.toFixed(2) + '" stroke-dasharray="' + C.toFixed(2) + " " + C.toFixed(2) + '" stroke-dashoffset="' + (C * (1 - v)).toFixed(2) + '" transform="rotate(-90 8 8)"/></svg>'; }
 
 /* ---------- calendar: tasks on their due day. Drag = move (undo), Ctrl + drag = a copy on that day ---------- */
 const CAL = { m: null, open: "", drag: null };
@@ -890,7 +910,7 @@ function msLay() { const inn = $("#mapIn"), seen = new Set(), ids = Object.keys(
     let y = Math.max(0, Math.round(ts.reduce((a, t) => a + NP[t.id].y, 0) / ts.length) + NH / 2 - 24); while (used.some(u => Math.abs(u - y) < 60)) y += 60; used.push(y); const r = msRisk(m);
     let el = inn.querySelector('.msnode[data-ms="' + m.id + '"]'); if (!el) { el = document.createElement("div"); el.className = "msnode"; el.dataset.ms = m.id; inn.appendChild(el); }
     el.className = "msnode r-" + r.c; el.style.left = x + "px"; el.style.top = y + "px"; el.title = m.name + (m.date ? ", " + fmtD(m.date) : "") + ": " + r.txt + ". Click to change";
-    const html = '<i class="dia"></i><span><b>' + esc(m.name) + '</b><span class="small">' + esc(r.txt) + "</span></span>"; if (el.innerHTML !== html) el.innerHTML = html;
+    const html = (r.c === "warn" || r.c === "bad" ? '<i class="ping"></i>' : "") + '<i class="dia"></i><span><b>' + esc(m.name) + '</b><span class="small">' + esc(r.txt) + "</span></span>"; if (el.innerHTML !== html) el.innerHTML = html;
     ts.forEach(t => { const a = outPt(t.id), b = { x, y: y + 24 }; h += '<path class="lk lk-ms r-' + r.c + '" d="' + route(a, b, t.id, "") + '"/>'; }); });
   inn.querySelectorAll(".msnode").forEach(el => { if (!seen.has(el.dataset.ms)) el.remove(); }); return h; }
 

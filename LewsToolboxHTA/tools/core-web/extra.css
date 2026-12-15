@@ -560,3 +560,54 @@ input.nod:not(:focus)::-webkit-datetime-edit { color: transparent; }
 .mapleg .chip { border: 0; padding: 0 4px; background: none; }
 @media (max-width: 1500px) { .mapleg { left: 12px; } .mapw.tray-on .mapleg { left: 264px; } }
 #rvTab th { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* ---------- motion and effects (fx.js). Full: every effect; Calm: only glides; Still: nothing (html.still, page.css) ---------- */
+:root { --ease: cubic-bezier(.22,1,.36,1); }
+.stage { background-image: none; }                 /* the blueprint grid is drawn on the canvas, with parallax */
+.odo { display: inline-block; height: 1.25em; line-height: 1.25em; overflow: hidden; vertical-align: top; }
+.odos { display: block; white-space: pre; line-height: 1.25em; }
+/* the rubber stamp: double border, worn ink made with masks, slight rotation (set by fx.js) */
+.fxstamp { position: fixed; z-index: 70; pointer-events: none; left: 0; top: 0; transform: translate(-50%,-50%); will-change: transform, opacity; }
+.fxstamp span { display: block; padding: .12em .5em .08em; border: .14em double currentColor; border-radius: .22em; font: 700 1em/1.1 var(--mono); letter-spacing: .14em; color: var(--ok); background: color-mix(in srgb, currentColor 7%, transparent);
+  -webkit-mask-image: radial-gradient(circle at 18% 30%, transparent 0 .08em, #000 .1em), radial-gradient(circle at 63% 72%, transparent 0 .06em, #000 .08em), repeating-linear-gradient(97deg, #000 0 2px, rgba(0,0,0,.72) 2px 3px, #000 3px 6px), radial-gradient(ellipse at 80% 20%, rgba(0,0,0,.55), #000 60%);
+  -webkit-mask-composite: source-in; mask-composite: intersect; box-shadow: inset 0 0 0 .05em color-mix(in srgb, currentColor 40%, transparent); }
+.fxstamp.ok span { color: var(--ok); } .fxstamp.acc span { color: var(--accent2); } .fxstamp.bad span { color: var(--bad); }
+.fx-shining { position: relative; overflow: hidden; }
+.fxshine { position: absolute; top: -2px; bottom: -2px; left: 0; width: 40%; pointer-events: none; background: linear-gradient(90deg, transparent, rgba(255,255,255,.38), transparent); }
+.fx-scanning { position: relative; }
+.fxscan { position: absolute; left: 0; right: 0; top: 0; height: 2px; z-index: 3; pointer-events: none; background: var(--accent2); box-shadow: 0 0 10px 1px var(--glow), 0 -14px 18px -6px var(--glow); }
+.fxfly { position: fixed; left: 0; top: 0; z-index: 72; pointer-events: none; max-width: 220px; padding: 2px 8px; border: 1px solid var(--accent2); border-radius: 4px; background: var(--panel2); color: var(--text); font: 11px/16px var(--mono); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; box-shadow: var(--shadow); }
+.fx-pl { position: relative; }
+.fxpline { position: absolute; left: 0; right: 0; bottom: 0; height: 1px; background: var(--accent2); transform-origin: 0 50%; pointer-events: none; }
+html.m-full .toast.on { animation: fxToast .52s var(--ease); }
+@keyframes fxToast { 0% { transform: translate(-50%, 18px) scale(.94); opacity: 0; } 55% { transform: translate(-50%, -4px) scale(1.02); opacity: 1; } 78% { transform: translate(-50%, 1px) scale(.995); } 100% { transform: translate(-50%, 0) scale(1); } }
+html.m-full .tcard { transition: border-color .15s, transform .18s var(--ease); }
+/* the run list: rows tick green one by one */
+.runv .rbar { display: flex; align-items: center; gap: 12px; margin: 4px 0 12px; }
+.runv .rbar .bar { flex: 1 1 0px; width: 0; }
+.runv .rbar b { font-family: var(--mono); font-size: 12px; font-variant-numeric: tabular-nums; min-width: 72px; }
+.runv .stk { display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 8px; border: 1px solid var(--line2); border-radius: 4px; font-size: 12px; color: var(--muted); box-shadow: 2px 2px 0 -1px var(--panel), 2px 2px 0 0 var(--line2), 4px 4px 0 -1px var(--panel), 4px 4px 0 0 var(--line2); }
+.runv .stk b { color: var(--text); min-width: 0; }
+.runv tr .st.wait { color: var(--muted); background: none; }
+.runv tr.tk td { background: color-mix(in srgb, var(--ok) 9%, transparent); }
+.runv tr.tk .st { color: var(--ok); }
+.runv tr.er td { background: color-mix(in srgb, var(--bad) 10%, transparent); }
+.runv tr.fold td { opacity: .42; }
+.runv .chg { color: var(--accent2); font-weight: 600; }
+.runv .two { display: grid; grid-template-columns: minmax(0,1fr) 200px; gap: 12px; }
+.runv .rfold { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; align-content: start; }
+.runv .rfold li { display: flex; gap: 8px; align-items: center; padding: 6px 8px; border: 1px solid var(--line2); border-radius: 6px; font-size: 12px; min-width: 0; }
+.runv .rfold li span:first-child { flex: 1 1 0px; width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--mono); }
+.bar i { transform-origin: 0 50%; }
+.runv .rbar .bar { margin-top: 0; height: 4px; }
+/* task map: a pulse travels along "finish first" lines into a waiting task; at-risk milestones ping slowly (Full only) */
+.lkp { fill: none; stroke: var(--accent2); stroke-width: 3.2; stroke-linecap: round; stroke-dasharray: 2.5 97.5; stroke-dashoffset: 100; opacity: 0; pointer-events: none; }
+html.m-full .lkp { opacity: .9; animation: fxPulse 2.8s linear infinite; }
+@keyframes fxPulse { to { stroke-dashoffset: 0; } }
+.msnode { position: absolute; }
+.msnode .ping { position: absolute; left: 12px; top: 18px; width: 12px; height: 12px; border-radius: 50%; border: 1.5px solid var(--warn); opacity: 0; pointer-events: none; }
+.msnode.r-bad .ping { border-color: var(--bad); }
+html.m-full .msnode .ping { animation: fxPing 3.2s var(--ease) infinite; }
+@keyframes fxPing { 0% { transform: scale(.8); opacity: .8; } 70% { transform: scale(3.4); opacity: 0; } 100% { transform: scale(3.4); opacity: 0; } }
+.dlg:has(.runv) { width: min(1120px, 94vw); }
+.runv .tbl td.mono { overflow-wrap: anywhere; }

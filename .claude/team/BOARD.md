@@ -2,6 +2,30 @@
 
 Each entry: round, who, what was done, files, result (pass / fail with output), what is open.
 
+## Round 7 — technical (animations and effects)
+Main tree, not committed. Core VERSION "2026.12.9", 7 new WHATS_NEW lines in main.js. New module `tools/core-web/fx.js` (after io.js in build.sh). Changed: body.html, build.sh, check.js, extra.css, fs.js, io.js, main.js, memory.js, midp.js, task.js, test-core.js; `LewsToolbox-Core.html` rebuilt (module script passes `node --check`).
+
+**Motion: Full | Calm | Still** (side menu; kv "motion" = on / calm / still, Full default). Still or Windows "reduce motion": no animations, no canvas loop, no animation frame asked for unless something changed. Calm: only glides (FLIP, view fades, bar fills, camera glide, sphere re-form). Switching down finishes or cancels running effects. One easing curve `--ease`. Only transform, opacity, filter, stroke-dashoffset and canvas are animated.
+
+**Done**
+- A Sphere: big bang (1.2 s, staggered, from the centre), depth (back dots smaller, dimmer, soft sprites), halo on picked / late / overdue, particles on links (faster on hot links = late task or one a late task waits for), blueprint grid drawn on the canvas with parallax, cursor spotlight, group-by re-form (every dot tweens), click a dot = camera glide then links draw in, project switch = implode then bang. The animation frame loop only runs while the sphere shows and the page is visible.
+- B Task: board FLIP, DONE / DELEGATED / ISSUED rubber stamps (CSS ink mask, 600 ms + shake; lands after the card's glide), board counts and nav counts roll, board bars and map rings fill (rings now use stroke-dashoffset), planner items slide after Share out / drag / move, 3° card tilt (Full only), sub-tab cross-fade.
+- C Map: new link draws itself, removed link retracts before it goes, pulse along finish-first lines into a waiting task, slow radar ping on at-risk milestones.
+- D Files: the run now shows the check list live (Full and Calm): rows tick green with "N of M" bar and scan line, renames morph with changed letters lit, Superseded / _Replaced moves fold into a stack badge, Smart Inbox files fly on an arc to a folder list; Undo plays the same in reverse. Still = the old "still working" box. Stop / Esc stops after the file in hand; a click outside no longer stops a run. Scan line on the table during long reads. Load MIDP: new / removed / changed rows print in with a line drawn under.
+- E: views and sub-tools cross-fade + slide 12 px, toasts spring in (Full), one shine on the button a job came from when it finishes.
+
+**Tests**
+- test-core.js: 184 PASS, 0 FAIL, "PASS no page errors", "PASS all checks", exit 0. New steps: three buttons, Full sphere loop runs and pauses when hidden, DONE stamp appears and clears, picking task rows and Memory list rows starts no animations, Still = 0 animations and 0 animation frames after 10 actions (sphere, group by, pick, board, drop in Done, planner, map, Folder Check, Inbox), Full and Still end in the same data and board DOM, Calm does not turn the sphere, Motion saved across a reload.
+- QA probes against this tree (APP env added to probe.js / r3.js / r5.js, no other change, no waits needed): probe.js 67 pass 0 fail; r3+r3b 223 pass 0 fail; r5+r5b 245 pass 0 fail.
+- Safety scan of the built core: no eval, new Function, fetch(, XHR, WebSocket, sendBeacon, "powershell".
+- Screens 1366×657 in Slate, Paper, Graphite (memory, board, map, planner, inbox) and mid-animation shots (bang-1/2, reform-mid, glide-links, stamp-1/2, inbox-arcs-1/2, inbox-undo, midp-printin, implode): `/tmp/claude-0/s/993412231382/scratchpad/fx/` (script `shots.js`). No page errors.
+
+**Left out / open**
+- The "health line" text on map cards does not animate (bars and rings do).
+- Rolling numbers only on board column counts, side-menu counts and the run badges.
+- Effects in Folder Check play in the run list, not in the result tables behind it.
+- HTA side untouched (no toolbox version bump, README, CLAUDE.md or zip): manager's call.
+
 ## Round 6 — qa-qc (final)
 Tested the frozen copy `scratchpad/review5` (commit b32c7b3, toolbox 2026.12.80, core 2026.12.8). No program code changed. Ports 8780–8785. Scripts and logs are in `/tmp/claude-0/s/993412231382/scratchpad/qa/`: `tc5.js`, `probe5.js`, `r6.js` + `r3b.js`, `r6b.js` + `r5b.js`, and `hta5/`.
 

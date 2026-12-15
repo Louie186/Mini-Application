@@ -137,7 +137,8 @@ function sortSub(f, r, by) { if (by === "type") return (f.ext || "other").toUppe
 
 function fcTool(t) {
   if (!FC_TOOLS[t]) t = "quick";
-  CK.tool = t; CK.rows = []; $$("#fcTools button").forEach(b => b.setAttribute("aria-selected", b.dataset.t === t));
+  const was = CK.tool; CK.tool = t; CK.rows = []; $$("#fcTools button").forEach(b => b.setAttribute("aria-selected", b.dataset.t === t));
+  if (was && was !== t) setTimeout(() => fxEnter([$("#qcPane"), $("#rvPane"), $("#fcPane")].find(x => x && !x.hidden)), 0);
   $("#fcPane").dataset.t = t; $("#qcPane").hidden = t !== "quick"; $("#rvPane").hidden = t !== "review"; $("#fcPane").hidden = t === "quick" || t === "review";
   if (!CK.dir && !["quick", "review", "accepted"].includes(t) && QC.cfg && QC.cfg.dirs.length) { CK.dir = QC.cfg.dirs[0]; $("#fcPath").textContent = CK.dir.name; }
   $("#fcBW").hidden = t !== "compare"; $("#fcSortW").hidden = t !== "sort"; $("#fcSwapW").hidden = t !== "swap"; $("#fcEvW").hidden = t !== "every"; $("#fcRevW").hidden = t !== "super"; $("#fcNeedW").hidden = t !== "contents";

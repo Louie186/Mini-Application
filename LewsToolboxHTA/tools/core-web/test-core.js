@@ -549,4 +549,66 @@ console.log('motion on: html.still',await p.evaluate(()=>document.documentElemen
 await p.click('#proj');await p.waitForTimeout(300);await p.click('#dYes');await p.waitForTimeout(300);await p.fill('#npName','5013 akala hotels and residences');await p.click('#dYes');await p.waitForTimeout(400);
 console.log('new project with an existing name refused:',await p.isVisible('#scrim.on'),'|',await p.textContent('#dErr'));await p.fill('#npName','');await p.click('#dYes');await p.waitForTimeout(200);console.log('empty name refused:',await p.textContent('#dErr'));await p.click('#dNo');
 for(const th of themes){await p.click('#themeBtn');await p.click(`#pmenu [data-t=${th}]`);await p.click('.tab[data-v=memory]');await p.waitForTimeout(500);await p.screenshot({path:SHOT+`c2-memory-${th}.png`});await p.click('.tab[data-v=check]');await p.click('#fcTools [data-t=quick]');await p.waitForTimeout(300);await p.screenshot({path:SHOT+`c2-check-${th}.png`});console.log('theme',th,await p.evaluate(()=>document.documentElement.dataset.theme));}
+// ---------- motion and effects (core 2026.12.9): Full | Calm | Still ----------
+{
+const anims=()=>p.evaluate(()=>document.getAnimations().length);
+await p.evaluate(()=>{if(window.__rafW)return;window.__rafW=1;window.__raf=0;const r=window.requestAnimationFrame.bind(window);window.requestAnimationFrame=f=>{window.__raf++;return r(f);};});
+const rafRun=async ms=>{const a=await p.evaluate(()=>window.__raf);await p.waitForTimeout(ms);return (await p.evaluate(()=>window.__raf))-a;};
+await p.click('#themeBtn');await p.click('#pmenu [data-t=slate]');
+ok(await p.evaluate(()=>LTcore.motion)==='on','Motion is Full by default (data-m=on)',await p.evaluate(()=>LTcore.motion));
+{const t=(await p.$$eval('#motion button',L=>L.map(b=>b.textContent))).join(' ');ok(t==='Full Calm Still','three Motion buttons: Full, Calm, Still',t);}
+// Full: the sphere loop runs while Memory shows, and stops when another tab shows
+await p.click('.tab[data-v=memory]');await p.waitForTimeout(400);
+ok(await rafRun(500)>10,'Full: the sphere animates while it shows');
+await p.click('.tab[data-v=task]');await p.waitForTimeout(400);
+ok(await rafRun(500)===0,'Full: no animation frames while the sphere is hidden (loop paused)');
+// Full: the board stamp on Done, then the final state
+await p.click('#tkTabs [data-k=board]');await p.waitForTimeout(300);
+const card=await p.evaluate(()=>{const ids=[...document.querySelectorAll('.bcol:not([data-col=Done]) .tcard')].map(c=>c.dataset.id);const t=ids.map(id=>LTcore.S.TR.tasks.find(x=>x.id===id)).find(t=>t&&!t.repeat);return t?t.id:null;});ok(!!card,'a task with no repeat to drop in Done',card);
+let full1=null;
+if(card){
+  await p.locator(`.tcard[data-id="${card}"]`).dragTo(p.locator('.bcol[data-col=Done]'));await p.waitForTimeout(450);
+  await p.screenshot({path:'/tmp/claude-0/s/993412231382/scratchpad/fx/stamp-done.png'});
+  ok(await p.locator('.fxstamp').count()===1&&/DONE/.test(await p.textContent('.fxstamp')),'Full: Done slams a DONE stamp onto the card');
+  ok(await anims()>0,'Full: the stamp and the card glide are animations');
+  await p.waitForTimeout(2200);ok(await p.locator('.fxstamp').count()===0&&await anims()===0,'Full: the stamp goes away, nothing left running',await anims());
+  full1={st:(await TR()).tasks.find(t=>t.id===card).status,dom:await p.evaluate(()=>{const c=document.querySelector('#board').cloneNode(true);c.querySelectorAll('[style]').forEach(x=>{x.style.transform='';if(!x.getAttribute('style'))x.removeAttribute('style');});return c.innerHTML;})};
+  await blur();await p.keyboard.press('Control+z');await p.waitForTimeout(1200);
+}
+// picking rows starts no new animations (Full)
+await p.click('#tkTabs [data-k=list]');await p.waitForTimeout(800);await p.click('#tlViews [data-v=all]');await p.waitForTimeout(800);
+{const a0=await anims();await p.click('#tlBody tr[data-i] >> nth=0');await p.click('#tlBody tr[data-i] >> nth=1',{modifiers:['Shift']});await p.click('#tlBody tr[data-i] >> nth=0',{modifiers:['Control']});await p.waitForTimeout(80);
+ ok(await anims()<=a0,'picking task rows starts no animations',a0+' -> '+await anims());await p.keyboard.press('Escape');}
+await p.click('.tab[data-v=memory]');await p.click('#mSeg [data-m=list]');await p.waitForTimeout(500);
+{const a0=await anims();await p.click('#mlBody tr[data-i] >> nth=0');await p.click('#mlBody tr[data-i] >> nth=3',{modifiers:['Shift']});await p.waitForTimeout(80);
+ ok(await anims()<=a0,'picking Memory list rows starts no animations',a0+' -> '+await anims());await p.keyboard.press('Escape');}
+await p.click('#mSeg [data-m=sphere]');await p.waitForTimeout(300);
+// Still: nothing runs, no animation frame is asked for, after each action
+await p.click('#motion [data-m=still]');await p.waitForTimeout(150);
+ok(await p.evaluate(()=>LTcore.motion)==='still'&&await p.evaluate(()=>document.documentElement.classList.contains('still')),'Still: html.still and the sphere still');
+const quiet=async w=>{await p.waitForTimeout(250);const n=await anims(),r=await rafRun(400);ok(n===0&&r===0,'Still, '+w+': no animations, no animation frames',n+' animations, '+r+' frames');};
+await quiet('Memory sphere');
+await p.selectOption('#gby','tower');await quiet('group by changed');await p.selectOption('#gby','cat');
+await p.evaluate(()=>LTcore.showHistory(LTcore.items.find(i=>!i.isModel)));await quiet('a drawing picked');
+await p.click('.tab[data-v=task]');await quiet('Task tab');
+await p.click('#tkTabs [data-k=board]');await quiet('board');
+if(card){await p.locator(`.tcard[data-id="${card}"]`).dragTo(p.locator('.bcol[data-col=Done]'));await p.waitForTimeout(500);
+  ok(await p.locator('.fxstamp').count()===0,'Still: no stamp');await quiet('card dropped in Done');
+  const still1={st:(await TR()).tasks.find(t=>t.id===card).status,dom:await p.evaluate(()=>{const c=document.querySelector('#board').cloneNode(true);c.querySelectorAll('[style]').forEach(x=>{x.style.transform='';if(!x.getAttribute('style'))x.removeAttribute('style');});return c.innerHTML;})};
+  ok(full1&&full1.st===still1.st&&full1.dom===still1.dom,'Done on the board ends in the same data and the same board in Full and Still',full1&&full1.st+' / '+still1.st+(full1&&full1.dom!==still1.dom?' (board differs at '+[...full1.dom].findIndex((c,i)=>c!==still1.dom[i])+': '+full1.dom.slice([...full1.dom].findIndex((c,i)=>c!==still1.dom[i])-60).slice(0,160)+' || '+still1.dom.slice([...full1.dom].findIndex((c,i)=>c!==still1.dom[i])-60).slice(0,160)+')':''));
+  await blur();await p.keyboard.press('Control+z');await p.waitForTimeout(500);}
+await p.click('#tkTabs [data-k=plan]');await quiet('planner');
+await p.click('#tkTabs [data-k=map]');await quiet('task map');
+await p.click('.tab[data-v=check]');await quiet('Folder Check');
+await p.click('.tab[data-v=inbox]');await quiet('Smart Inbox');
+await p.click('.tab[data-v=memory]');await quiet('back to Memory');
+// Calm: glides only, no sphere loop
+await p.click('#motion [data-m=calm]');await p.waitForTimeout(200);
+ok(await rafRun(500)===0,'Calm: the sphere does not turn on its own');
+ok(await p.evaluate(()=>document.documentElement.classList.contains('m-calm')),'Calm: html.m-calm');
+// the Motion setting is saved
+await p.reload();await p.waitForTimeout(1500);if(await p.isVisible('#cGo'))await p.click('#cGo');await p.waitForTimeout(1200);
+ok(await p.evaluate(()=>LTcore.motion)==='calm'&&await p.getAttribute('#motion [data-m=calm]','aria-pressed')==='true','the Motion setting is saved (Calm after a reload)',await p.evaluate(()=>LTcore.motion));
+await p.click('#motion [data-m=on]');await p.waitForTimeout(200);ok(await p.evaluate(()=>LTcore.motion)==='on','back to Full');
+}
 console.log(errs.length?'FAIL page errors '+errs.join(' | '):'PASS no page errors');console.log(FAILS?'FAIL '+FAILS+' check(s) failed':'PASS all checks');if(errs.length||FAILS)process.exitCode=1;console.log('screenshots in',SP);await b.close();srv.close();})();

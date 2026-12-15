@@ -70,8 +70,50 @@ async function preflight(steps) {
   }
   return steps;
 }
+/* ---------- the run, shown live (Full and Calm) ----------
+   The same list as the check: each row ticks green as it is done, with an "N of M" bar and a scan line.
+   Full also: renamed names morph to the new name with the changed letters lit, files going to Superseded or _Replaced
+   fold into a stack badge, Smart Inbox files fly along an arc to their folder. Undo plays the same in reverse.
+   Still: the plain "still working" box, as before. Stop (or Esc) stops after the file in hand. */
+const STACK_RX = /(^|\\)(_?superseded|_replaced)(\\|$)/i;
+function rvDiff(a, b) { let i = 0; while (i < a.length && i < b.length && a[i] === b[i]) i++; let j = 0; while (j < a.length - i && j < b.length - i && a[a.length - 1 - j] === b[b.length - 1 - j]) j++;
+  return esc(b.slice(0, i)) + '<span class="chg">' + esc(b.slice(i, b.length - j)) + "</span>" + esc(b.slice(b.length - j)); }
+const stackOf = s => s.stack || (STACK_RX.test(s.toRel || "") ? (/_replaced/i.test(s.toRel) ? "_Replaced" : "Superseded") : "");
+function runView(tag, title, list, back) {
+  const M = list.length, nStack = list.filter(stackOf).length, sName = nStack ? stackOf(list.find(stackOf)) : "";
+  const folders = tag === "inbox" ? [...new Set(list.filter(s => !stackOf(s)).map(s => s.toRel || ""))] : [], fIx = new Map(folders.map((f, i) => [f, i]));
+  const fTot = folders.map(f => list.filter(s => !stackOf(s) && (s.toRel || "") === f).length);
+  const verb = s => back ? (s.op === "copy" ? "remove the copy" : s.toSame ? "name back to" : "back to") : s.op === "copy" ? "copy to" : s.toSame ? "rename to" : "move to";
+  const to = s => s.toSame ? s.f.name : (back ? "" : (s.toRel ? s.toRel + "\\" : "")) + s.name;
+  const html = '<div class="runv"><div class="rbar"><b id="runN">0 of ' + M + '</b><div class="bar"><i id="runBar" style="width:0%"></i></div>' +
+    (nStack ? '<span class="stk" id="runStk" title="Old revisions put aside">' + esc(sName) + ' <b class="num" id="runStkN">' + (back ? nStack : 0) + "</b></span>" : "") + "</div>" + (folders.length ? '<div class="two">' : "") +
+    '<div class="tbl" id="runTbl" style="max-height:46vh"><table><thead><tr><th>File</th><th></th><th>To</th><th>Done</th></tr></thead><tbody>' +
+    list.slice(0, 400).map((s, i) => '<tr data-k="' + i + '"><td class="mono">' + esc(s.f.path || s.f.name) + '</td><td class="muted">' + verb(s) + '</td><td class="mono rto">' + esc(to(s)) + '</td><td><span class="st wait">' + (back ? "to put back" : "waiting") + "</span></td></tr>").join("") + "</tbody></table></div>" +
+    (folders.length ? '<ul class="rfold">' + folders.map((f, i) => '<li data-fo="' + i + '"><span title="' + esc(f) + '">' + esc(f || "filing folder") + '</span><b class="num">' + (back ? fTot[i] : 0) + "</b></li>").join("") + "</ul></div>" : "") +
+    (M > 400 ? '<p class="muted small">and ' + (M - 400) + " more</p>" : "") + "</div>";
+  let stopped = false, nStk = back ? nStack : 0; const fCnt = back ? fTot.slice() : folders.map(() => 0);
+  $("#scrim").classList.add("busy"); work.stop = false;
+  dialog(back ? "Undo: " + title : title, html, "", "Stop").then(v => { stopped = true; if (!v) work.stop = true; });
+  const stopScan = fxScan($("#runTbl")), full = fxFull(), pace = full ? Math.min(90, 1800 / Math.max(1, M)) : fxGlide() ? Math.min(30, 600 / Math.max(1, M)) : 0;
+  return {
+    async tick(i, ok, err) {
+      if (stopped) return;
+      const s = list[i], r = $('#runTbl tr[data-k="' + i + '"]'); $("#runN").textContent = (i + 1) + " of " + M; $("#runBar").style.width = ((i + 1) / M * 100).toFixed(1) + "%";
+      if (r) { r.classList.add(ok ? "tk" : "er"); const st = r.querySelector(".st"); st.className = "st " + (ok ? "ok" : "bad"); st.textContent = ok ? (back ? "put back" : "done") : String(err || "not done").slice(0, 40);
+        r.scrollIntoView({ block: "nearest" });
+        if (ok && s.toSame) { const c = r.querySelector(".rto"); c.innerHTML = rvDiff(s.f.name, s.name); fxAnim(c.querySelector(".chg"), [{ opacity: 0, filter: "blur(3px)", transform: "translateY(-3px)" }, { opacity: 1, filter: "blur(0)", transform: "none" }], { duration: 420 }, true); }
+        const sk = ok && stackOf(s);
+        if (sk && $("#runStk")) { if (back) { nStk--; fxFly(s.name, $("#runStk"), r.cells[2]); } else { r.classList.add("fold"); fxFly(s.name, r.cells[0], $("#runStk")); nStk++; } fxRoll($("#runStkN"), nStk); }
+        else if (ok && folders.length) { const k = fIx.get(s.toRel || ""), li = k != null && $('.rfold li[data-fo="' + k + '"]'); if (li) { fCnt[k] += back ? -1 : 1; back ? fxFly(s.name, li, r.cells[0]) : fxFly(s.name, r.cells[0], li); fxRoll(li.querySelector("b"), fCnt[k]); } }
+      }
+      if (pace) await fxWait(pace);
+    },
+    async close() { stopScan(); $("#scrim").classList.remove("busy"); if (stopped) return; if (fxGlide()) await fxWait(full ? 700 : 250); if (!stopped && $("#runTbl")) closeDlg(true); }
+  };
+}
 /* show the list, run it if OK, remember it for Undo. tag = "fc" or "inbox" */
 async function runSteps(tag, title, steps, note) {
+  const starter = document.activeElement && document.activeElement.closest ? document.activeElement.closest(".btn") : null;
   await preflight(steps);
   const go = steps.filter(s => !s.skip);
   if (!steps.length) { toast("Nothing to do"); return null; }
@@ -79,10 +121,10 @@ async function runSteps(tag, title, steps, note) {
     '<div class="tbl" style="max-height:50vh"><table><thead><tr><th>File</th><th></th><th>To</th><th>Check</th></tr></thead><tbody>' + steps.slice(0, 400).map(stepRow).join("") + "</tbody></table></div>" +
     (steps.length > 400 ? '<p class="muted small">and ' + (steps.length - 400) + " more</p>" : ""), go.length ? "Run " + go.length : "", go.length ? "Cancel" : "Close");
   if (!ok || !go.length) return null;
-  workStart(title); const done = [], errs = [];
+  const done = [], errs = [], live = fxGlide() ? runView(tag, title, go, false) : null; if (!live) workStart(title);
   try {
     for (let i = 0; i < go.length; i++) {
-      if (work.stop) break; const s = go[i]; workStep(i, go.length, s.name);
+      if (work.stop) break; const s = go[i]; if (!live) workStep(i, go.length, s.name); const e0 = errs.length;
       try {
         if (!s.to && s.toMake) s.to = await subDir(s.toMake[0], s.toMake[1], true);
         if (!s.to) throw new Error("couldn't make the folder");
@@ -90,9 +132,11 @@ async function runSteps(tag, title, steps, note) {
         if (s.op === "copy") { const c = await copyInto(s.f.h, s.to, s.name); done.push({ op: "copy", to: s.to, name: s.name, size: c.size, mod: c.mod, s }); }
         else { const fromName = s.f.h.name; await moveInto(s.f.h, s.f.dir, s.to, s.name); done.push({ op: "move", to: s.to, name: s.name, from: s.f.dir, fromName, s }); }
       } catch (e) { errs.push(s.f.name + ": " + (e.message || e)); }
+      if (live) await live.tick(i, errs.length === e0, errs.length > e0 ? errs[errs.length - 1].split(": ").pop() : "");
     }
-  } finally { workEnd(); }
-  RUN.last[tag] = { title, done, at: stamp() };
+  } finally { if (live) await live.close(); else workEnd(); }
+  if (done.length) fxShine(starter && fxSeen(starter) ? starter : $(".view.on .btn.pri"));
+  RUN.last[tag] = { title, done, at: stamp(), tag };
   /* kept in the browser's own store too (folder handles can be kept there), so Undo last run still works after a restart */
   try { await kvSet("run_" + tag, { title, at: RUN.last[tag].at, done: done.map(d => ({ op: d.op, to: d.to, name: d.name, size: d.size, mod: d.mod, from: d.from, fromName: d.fromName })) }); } catch { }
   if (errs.length) await dialog("Some files were not done", '<ul class="small">' + errs.slice(0, 30).map(x => "<li>" + esc(x) + "</li>").join("") + "</ul>", "OK", "");
@@ -102,15 +146,22 @@ async function runSteps(tag, title, steps, note) {
 async function undoRun(tag) {
   const L = RUN.last[tag]; if (!L || !L.done.length) { toast("Nothing to undo"); return false; }
   if (!(await dialog("Undo the last run?", "<p>" + esc(L.title) + ", " + L.done.length + " file" + (L.done.length === 1 ? "" : "s") + " at " + esc(L.at) + ".</p><p class=\"muted small\">Moved and renamed files go back. Copies made by that run are removed, but only if they have not changed since.</p>", "Undo", "Cancel"))) return false;
-  let back = 0, kept = 0; const asked = new Set();
-  for (const d of [...L.done].reverse()) {
-    for (const h of [d.to, d.from]) if (h && !asked.has(h)) { asked.add(h); try { await canUse(h, "readwrite"); } catch { } }
-    try {
-      const h = await d.to.getFileHandle(d.name);
-      if (d.op === "copy") { const f = await h.getFile(); if (f.size === d.size && f.lastModified === d.mod) { await d.to.removeEntry(d.name); back++; } else kept++; }
-      else { if (await exists(d.from, d.fromName)) { kept++; continue; } await moveInto(h, d.to, d.from, d.fromName); back++; }
-    } catch { kept++; }
-  }
+  let back = 0, kept = 0; const asked = new Set(), R = [...L.done].reverse();
+  /* the same steps in reverse: shown live (Full and Calm) */
+  const rows = R.map(d => ({ op: d.op, f: { name: d.name, path: d.name }, toRel: d.s ? d.s.toRel : "", toSame: !!(d.s && d.s.toSame) || (d.op === "move" && d.from === d.to), name: d.op === "copy" ? d.name : d.fromName, stack: d.s ? d.s.stack : "" })),
+    live = fxGlide() ? runView(L.tag || "", L.title, rows, true) : null;
+  try {
+    for (let i = 0; i < R.length; i++) { const d = R[i], b0 = back;
+      if (live && work.stop) break;
+      for (const h of [d.to, d.from]) if (h && !asked.has(h)) { asked.add(h); try { await canUse(h, "readwrite"); } catch { } }
+      try {
+        const h = await d.to.getFileHandle(d.name);
+        if (d.op === "copy") { const f = await h.getFile(); if (f.size === d.size && f.lastModified === d.mod) { await d.to.removeEntry(d.name); back++; } else kept++; }
+        else if (await exists(d.from, d.fromName)) kept++; else { await moveInto(h, d.to, d.from, d.fromName); back++; }
+      } catch { kept++; }
+      if (live) await live.tick(i, back > b0, back > b0 ? "" : "left as it is");
+    }
+  } finally { if (live) await live.close(); }
   RUN.last[tag] = null; kvSet("run_" + tag, null); toast(back + " put back" + (kept ? ", " + kept + " left as they are (changed or missing)" : ""));
   return true;
 }

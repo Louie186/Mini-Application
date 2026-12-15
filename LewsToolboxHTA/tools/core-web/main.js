@@ -1,9 +1,11 @@
 /* ---------- tabs, project, data folder, logs, start ---------- */
 const TITLES = { task: ["Task", "Plan, link and hand out work. The same tasks as the toolbox"], memory: ["Memory", "Every deliverable in the Drawing Register, with its history"], check: ["Folder Check", "Quick check output folders against the MIDP, a list or a task, then fix them"], find: ["Find", "Drawings across many folders at once. Read only"], inbox: ["Smart Inbox", "Loose files into the right folder, with the right name"], logs: ["Logs", "The project diary, shared with the toolbox, and what is new"] };
 function go(v) {
+  const was = ($(".view.on") || {}).id;
   $$(".tab").forEach(b => b.setAttribute("aria-selected", b.dataset.v === v)); $$(".view").forEach(s => s.classList.toggle("on", s.id === "v-" + v));
   $("#vTitle").textContent = TITLES[v][0]; $("#vSub").textContent = TITLES[v][1]; kvSet("view", v);
   if (v === "task") renderTask(); if (v === "check") renderCheck(); if (v === "find") renderFind(); if (v === "inbox") ibRender(); if (v === "logs") renderLogs(); if (v === "memory") { setTimeout(() => { size(); colours(); }, 30); mlRender(); }
+  if (was && was !== "v-" + v) fxEnter($("#v-" + v));
 }
 $$(".tab").forEach(b => b.onclick = () => go(b.dataset.v));
 /* themes: one menu, grouped Dark / Light. A saved theme that is gone (Carbon) falls back to Slate */
@@ -15,9 +17,16 @@ function setTheme(t) { if (!THEMES.includes(t)) t = "slate"; document.documentEl
 $("#themeBtn").onclick = e => { const r = e.currentTarget.getBoundingClientRect(), cur = document.documentElement.dataset.theme, m = [];
   THEME_GROUPS.forEach(([g, L], i) => { if (i) m.push("-"); m.push({ head: g }); L.forEach(t => m.push({ label: swatch(t) + THEME_INFO[t][0] + '<span class="muted">' + THEME_INFO[t][3] + "</span>", on: t === cur, attr: 'data-t="' + t + '"', fn: () => setTheme(t) })); });
   popMenu(r.left, r.top, m, true); };
-/* motion: On, or Still (no transitions, no animations, no turning sphere). One switch for the whole app */
-function setMotion(v, save) { setStill(v); document.documentElement.classList.toggle("still", still); $$("#motion button").forEach(b => b.setAttribute("aria-pressed", (b.dataset.m === "still") === still)); if (save) kvSet("motion", still ? "still" : "on"); }
-$("#motion").onclick = e => { const b = e.target.closest("button"); if (b) setMotion(b.dataset.m === "still", true); };
+/* motion: Full (every effect), Calm (only the short glides) or Still (nothing moves on its own). One switch for the whole app.
+   "Reduce motion" in Windows counts as Still. Saved as kv "motion": "on" (Full), "calm" or "still" */
+function setMotion(v, save) {
+  if (v === true) v = "still"; else if (v === false || !["on", "calm", "still"].includes(v)) v = "on";
+  MOTION = v; motionClass(); setStill(v === "still" || RMQ.matches);
+  if (v !== "on") fxStopAll(v === "still");
+  $$("#motion button").forEach(b => b.setAttribute("aria-pressed", b.dataset.m === v)); if (save) kvSet("motion", v);
+}
+RMQ.addEventListener("change", () => setMotion(MOTION, false));
+$("#motion").onclick = e => { const b = e.target.closest("button"); if (b) setMotion(b.dataset.m, true); };
 function setFold(on) { document.body.classList.toggle("fold", on); $("#fold").innerHTML = on ? "&#8250;" : "&#8249;"; $("#fold").title = on ? "Open the menu (Ctrl+[)" : "Fold the menu (Ctrl+[)"; }
 $("#fold").onclick = () => setFold(!document.body.classList.contains("fold"));
 $("#hLoad").onclick = () => loadMidp();
@@ -26,7 +35,7 @@ $("#fresh").onclick = () => reread(true);
 $("#hData").onclick = async () => { const ok = await dialog("Toolbox data folder", '<p>Now: <b class="mono">' + esc(DIR ? DIR.name : "none") + '</b></p><p class="muted small">This is the folder the core and the toolbox share. Pick another only if the toolbox\'s Settings use another data folder.</p>', "Pick another", "Close"); if (ok) connect(true); };
 /* ---------- projects: every project with its drawings and open tasks; click one to switch ---------- */
 async function openProject(id) {
-  if (id === S.pid) return; S.pid = id; await kvSet("pid", id); hideList(); sel = null;
+  if (id === S.pid) return; await implode(); S.pid = id; await kvSet("pid", id); hideList(); sel = null; if (fxFull()) bangDue = true;
   $("#side").innerHTML = '<div class="empty">Pick a drawing on the sphere, or a group name for its list.</div>'; await reread(); toast("Project: " + (S.P ? S.P.name : ""));
 }
 async function projPicker() {
@@ -45,6 +54,13 @@ $("#proj").onclick = projPicker;
 
 /* ---------- logs: the shared diary + what's new ---------- */
 const WHATS_NEW = [
+  ["2026.12.9", "Motion has three settings at the bottom of the side menu: Full (every effect, the default), Calm (only short glides) and Still (nothing moves). Still, or reduce motion in Windows, turns every effect off."],
+  ["2026.12.9", "Memory sphere: the drawings burst out of the centre when it opens and settle into their groups. Back dots are smaller and softer, picked, late and overdue dots glow, and small dots travel along the connections (faster where late work waits)."],
+  ["2026.12.9", "Memory sphere: a faint blueprint grid moves a little as you turn it, the dots near the mouse light up, a new grouping glides every dot to its new place, and clicking a drawing glides to it before its connections draw in. Switching project folds the old sphere away first."],
+  ["2026.12.9", "Task: board cards glide to their new column. Done gets a rubber DONE stamp, a hand-out gets DELEGATED and an issued task gets ISSUED. Counts roll, bars and rings fill, planner items slide to their new days, and cards tilt a little under the mouse."],
+  ["2026.12.9", "Task map: a new link draws itself from the send dot to the receive dot, a removed one pulls back, a pulse runs along finish-first lines into a waiting task, and milestones at risk ping slowly."],
+  ["2026.12.9", "File jobs: the run shows the check list live. Rows tick green one by one with an N of M bar and a scan line, new names grow out of the old ones with the changed letters lit, old revisions fold into a Superseded or _Replaced stack, and Smart Inbox files fly to their folder. Undo plays it backwards."],
+  ["2026.12.9", "Load new MIDP: the new, changed and removed rows print in, each with a line drawn under it. Views cross-fade, messages spring in, and the button you ran a job from shines once when it is done."],
   ["2026.12.15", "Folder Check, Superseded follows the toolbox's own settings: keep by MIDP, your Keep choices and the folder name you set (or one central folder)."],
   ["2026.12.15", "Folder Check, Review lists the same lines as the toolbox, and Replace's Undo still works after you close and reopen the page."],
   ["2026.12.15", "Undo of a deleted template or milestone puts back only that one, so anything the toolbox added meanwhile stays."],
@@ -146,9 +162,9 @@ async function start(h) {
 }
 (async () => {
   setTheme((await kvGet("theme")) || "slate");
-  const mo = await kvGet("motion"); setMotion(mo ? mo === "still" : calm, false);
+  const mo = await kvGet("motion"); setMotion(mo || (calm ? "still" : "on"), false);
   if (!window.showDirectoryPicker) { $("#connect").hidden = false; $("#cGo").hidden = true; $("#cMsg").textContent = "This browser can't open folders. Open this file in Microsoft Edge or Google Chrome."; return; }
-  colours(); requestAnimationFrame(frame); connect(false);
+  colours(); redraw(); connect(false);
 })();
 /* for the automatic tests only: read-only look at the state */
-window.LTcore = { S, CK, RV, SW, TL, MP, DGL, get NP() { return NP; }, openTask, msEdit, tlPick, update, index, renderTask, weekly, emailText, parseQuick, daysOn, weekOrder, FD, IB, RUN, QC, THEMES, setTheme, get hubs() { return hubs; }, get items() { return items; }, get links() { return LINKS.length; }, get still() { return still; }, get dirty() { return dirty; }, myList, showList, showHistory };
+window.LTcore = { S, CK, RV, SW, TL, MP, DGL, get NP() { return NP; }, openTask, msEdit, tlPick, update, index, renderTask, weekly, emailText, parseQuick, daysOn, weekOrder, FD, IB, RUN, QC, THEMES, setTheme, get hubs() { return hubs; }, get items() { return items; }, get links() { return LINKS.length; }, get still() { return still; }, get dirty() { return dirty; }, get raf() { return raf; }, get motion() { return MOTION; }, get fx() { return FXS.kind; }, stampTask, bang() { bangDue = true; redraw(); }, myList, showList, showHistory };

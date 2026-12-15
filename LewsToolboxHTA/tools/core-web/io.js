@@ -3,7 +3,7 @@
    (and only reads an output folder you pick for checking). Files are saved the toolbox's way:
    UTF-16 with a BOM, the previous copy kept as .backup. Every save reads the file fresh first,
    so a change the toolbox made a moment ago is never lost. */
-const VERSION = "2026.12.8";
+const VERSION = "2026.12.9";
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const pad = n => String(n).padStart(2, "0");
@@ -68,9 +68,12 @@ function update(path, fn, dflt) {
 
 /* ---------- a "still working" box with stop, for long jobs ---------- */
 const work = { stop: false };
-function workStart(t) { work.stop = false; $("#workText").textContent = t; $("#workSub").textContent = ""; $("#workBar").style.width = "0%"; $("#working").hidden = false; }
+function workStart(t) { work.stop = false; $("#workText").textContent = t; $("#workSub").textContent = ""; $("#workBar").style.width = "0%"; $("#working").hidden = false;
+  /* Full: a plotter-style scan line sweeps down the table being checked */
+  const ae = document.activeElement; work.btn = ae && ae.closest ? ae.closest(".btn") : null;
+  if (work.scan) work.scan(); const box = $$(".view.on .tbl").find(x => x.offsetParent !== null && x.clientHeight > 40); work.scan = box && typeof fxScan === "function" ? fxScan(box) : null; }
 function workStep(i, n, s) { $("#workBar").style.width = (n ? i / n * 100 : 0) + "%"; if (s) $("#workSub").textContent = s; }
-function workEnd() { $("#working").hidden = true; }
+function workEnd() { $("#working").hidden = true; if (work.scan) { work.scan(); work.scan = null; } if (!work.stop && work.btn && typeof fxShine === "function") fxShine(work.btn); work.btn = null; }   // the button the job came from shines once
 $("#workStop").onclick = () => { work.stop = true; $("#workSub").textContent = "Stopping"; };
 
 /* ---------- dialog ---------- */
@@ -85,5 +88,5 @@ function dialog(title, html, yes = "ok", no = "cancel", check = null) {
 function dlgYes() { if (dlgCheck) { const m = dlgCheck(); if (m) { let e = $("#dErr"); if (!e) { e = document.createElement("p"); e.id = "dErr"; e.className = "small bad-t"; $("#dBody").appendChild(e); } e.textContent = m; const f = $("#dBody input"); if (f) f.focus(); return; } } closeDlg(true); }
 function closeDlg(v) { dlgCheck = null; $("#scrim").classList.remove("on"); if (dlgDone) { const d = dlgDone; dlgDone = null; d(v); } }
 $("#dYes").onclick = dlgYes; $("#dNo").onclick = () => closeDlg(false);
-$("#scrim").addEventListener("pointerdown", e => { if (e.target.id === "scrim") closeDlg(false); });
+$("#scrim").addEventListener("pointerdown", e => { if (e.target.id === "scrim" && !e.target.classList.contains("busy")) closeDlg(false); });
 $("#dBody").addEventListener("keydown", e => { if (e.key === "Enter" && e.target.tagName === "INPUT") dlgYes(); });

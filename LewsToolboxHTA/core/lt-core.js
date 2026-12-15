@@ -911,8 +911,11 @@ var LT = (function () {
     return o; };
 
   /* ---------- version + "What's new" (shown once after an update; newest first) ---------- */
-  L.VERSION = "2026.12.80";
+  L.VERSION = "2026.12.81";
   L.WHATS_NEW = [
+    { v: "2026.12.81", items: [
+      "\ud83c\udf10 Web core 2026.12.9 (LewsToolbox-Core.html): showpiece effects - the Memory sphere bursts open with depth, glow and moving links; DONE / DELEGATED / ISSUED stamps on task cards; links draw themselves on the Task map; file jobs tick row by row with a scan line, names morph and Smart Inbox files fly to their folder. New Motion switch: Full, Calm or Still (Still turns every effect off)."
+    ] },
     { v: "2026.12.80", items: [
       "\ud83c\udf10 Web core 2026.12.8 (LewsToolbox-Core.html): Memory comes first with a sphere and a list, My list, a Still switch and link lines; Folder Check gets the toolbox's Quick check (rename, superseded, copy cells, rows and columns), Review, Replace by file type and Every folder; Task gets a list and open task, a map with in and out dots, a planner with your own working days, a calendar, a checklist, a timer, templates and a Delegate that writes the toolbox's records; 6 themes and a project picker.",
       "\ud83d\udcc5 Tasks planner: when this PC has no working days saved, it uses the days saved by the web core."

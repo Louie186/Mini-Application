@@ -109,7 +109,8 @@ async function showMidp(R, file) {
   }
   if (R.dup.length) h += '<p class="warn small">' + R.dup.length + " number(s) are in the MIDP twice; the first is used: " + esc(R.dup.slice(0, 5).join(", ")) + "</p>";
   h += '<p class="muted small">Saved in the toolbox\'s Drawing Register, so both see it. New drawings need a Tower / Typology there, as usual. Undo puts the register back.</p>';
-  if (!(await dialog("Load new MIDP", h, "update the register"))) return;
+  const ask = dialog("Load new MIDP", h, "update the register"); fxPrint($$("#dBody details[open] li"));   // Full: new, changed and removed rows print in
+  if (!(await ask)) return;
   let before = null, chK = [], chD = [];
   try {
     S.P = await update(regPath(S.pid), p => { before = structuredClone(p); delete before._core; for (const k of ["drawings", "history", "changes", "models"]) p[k] = p[k] || (k === "drawings" || k === "changes" ? {} : []); midpApply(p, R.list, file);

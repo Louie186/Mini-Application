@@ -1,5 +1,5 @@
 /* ---------- Task: list, board, planner, task map, delegate. All in the toolbox's tracker.json (and delegate.json for hand-outs) ---------- */
-const COLS = [["To do", "To do"], ["Doing", "Ongoing"], ["Waiting", "Waiting on someone"], ["Done", "Done"]];
+const COLS = [["To do", "To do"], ["Doing", "Doing"], ["Waiting", "Waiting"], ["Done", "Done"]];
 const PRIOS = ["High", "Normal", "Low"];
 const done = t => (t.subs || []).filter(s => s.status === "Done" && !s.listGone).length, count = t => (t.subs || []).filter(s => !s.listGone).length;
 const isDone = t => t.status === "Done";
@@ -61,7 +61,7 @@ function nextRepeat(t) {
 }
 /* change a task's status inside an update of tracker.json: done date, waiting since, and the next repeat */
 function statusIn(d, t, to, made) {
-  if (!to || t.status === to) return; const was = t.status === "Done"; t.status = to; taskEvent(t, to === "Done" ? "Done" : "Status: " + to); delete t.released;
+  if (!to || t.status === to) return; const was = t.status === "Done"; if (to === "Done" && t.timer) stopIn(t); if (to === "Done" && !was) closeAskLater(t.id); t.status = to; taskEvent(t, to === "Done" ? "Done" : "Status: " + to); delete t.released;
   if (to === "Done" && !was) { t.doneOn = today(); const n = nextRepeat(t); if (n) { n.code = nextCode(d); (n.subs || []).forEach((s, i) => s.code = n.code + "." + (i + 1)); taskEvent(n, "Created: repeats " + t.code); d.tasks.push(n); if (made) made.push(n); } }
   if (to !== "Done") { t.doneOn = ""; t.close = null; }
   if (to === "Waiting" && !t.waitSince) t.waitSince = today(); if (to !== "Waiting") delete t.waitSince;
@@ -87,7 +87,7 @@ function peopleAll() {
 const people = peopleAll;
 function projNames() { const s = new Set(); (S.ix ? S.ix.projects : []).forEach(p => p.name && s.add(p.name)); tasks().forEach(t => t.project && s.add(t.project)); return [...s].sort(); }
 const optList = L => L.map(v => '<option value="' + esc(v) + '">').join("");
-const tkPill = t => '<span class="tag ' + (t.status === "Done" ? "ok-t" : isLate(t) ? "bad-t" : "") + '">' + (t.status === "Done" ? "done" : isLate(t) ? "late" : esc(String(t.status || "").toLowerCase())) + "</span>";
+const tkPill = t => '<span class="tag ' + (t.status === "Done" ? "ok-t" : isLate(t) ? "bad-t" : "") + '">' + (t.status === "Done" ? "Done" : isLate(t) ? "Late" : esc(String(t.status || "To do"))) + "</span>";
 
 /* ---------- list: views with counts, search, group by, picking like My sets, bulk bar, details of the clicked task ---------- */
 const TL = { view: "today", find: "", grp: "", shown: [], cur: "", grid: null, ids: [] };
@@ -104,6 +104,7 @@ function tlPick(v) {
   return out.sort((a, b) => (v === "all" && isDone(a) !== isDone(b) ? (isDone(a) ? 1 : -1) : 0) || (a.due || "9999").localeCompare(b.due || "9999") || pr(a) - pr(b) || String(a.title).toLowerCase().localeCompare(String(b.title).toLowerCase()));
 }
 function tlKey(t, by) {
+  if (by === "grp") { const g = (t.groups || []).map(id => (S.TR.groups || []).find(x => x.id === id)).find(Boolean); return g ? "0|" + g.name : "9|No group"; }
   if (by === "who") return t.who || t.waitingOn || "(nobody)"; if (by === "proj") return t.project || "(no project)"; if (by === "st") return STATUSES.indexOf(t.status) + "|" + t.status;
   if (by === "due") { if (!t.due) return "9|No date"; if (isLate(t)) return "0|Overdue"; const we = addD(wkStart(today()), 6); return t.due === today() ? "1|Today" : t.due <= we ? "2|This week" : t.due <= addD(we, 7) ? "3|Next week" : "4|Later"; }
   return "";
@@ -112,7 +113,7 @@ function tlRow(t, i) {
   const n = count(t), dn = done(t), late = isLate(t), pc = n ? Math.round(dn / n * 100) : 0;
   return '<tr data-i="' + i + '" data-id="' + esc(t.id) + '" class="' + (isDone(t) ? "is-done" : "") + '"><td class="mono">' + esc(t.code) + '</td><td class="tt" title="' + esc(t.title) + '">' + esc(t.title) + (t.repeat ? ' <span class="muted" title="Repeats ' + esc(t.repeat.toLowerCase()) + '">&#8635;</span>' : "") + "</td><td>" + esc(t.project || "") + "</td><td>" + esc(t.who || t.waitingOn || "") +
     '</td><td class="' + (late ? "bad-t" : t.due === today() && !isDone(t) ? "warn-t" : "") + '" title="' + esc(fmtD(t.due)) + '">' + (isDone(t) ? '<span class="muted">done ' + esc(nice(t.doneOn)) + "</span>" : esc(nice(t.due))) + '</td><td class="' + (t.priority === "High" ? "bad-t" : "muted") + '">' + (t.priority === "Normal" ? "" : esc(t.priority || "")) +
-    "</td><td>" + (n ? '<span class="its"><span class="num">' + dn + "/" + n + '</span><span class="pbar"><i style="width:' + pc + '%"></i></span></span>' : "") + '</td><td class="' + (t.status === "Doing" ? "ok-t" : t.status === "Waiting" || t.delegated ? "warn-t" : "") + '">' + esc(statusText(t)) + "</td></tr>";
+    "</td><td>" + (n ? '<span class="its"><span class="num">' + dn + "/" + n + '</span><span class="pbar"><i style="width:' + pc + '%"></i></span></span>' : "") + '</td><td class="num">' + (loggedH(t) ? fmtHM(loggedH(t)) : "") + (t.timer ? ' <i class="dot ok" title="Timer running"></i>' : "") + '</td><td class="' + (t.status === "Doing" ? "ok-t" : t.status === "Waiting" || t.delegated ? "warn-t" : "") + '">' + esc(statusText(t)) + "</td></tr>";
 }
 function renderList() {
   const cnt = {}; TL_VIEWS.forEach(([k]) => cnt[k] = tlPick(k).length);
@@ -121,8 +122,8 @@ function renderList() {
   let L = tlPick(TL.view); const by = TL.grp, G = {};
   if (by) { L = L.map((t, i) => ({ t, i, k: tlKey(t, by) })).sort((a, b) => a.k.localeCompare(b.k) || a.i - b.i).map(o => o.t); L.forEach(t => { const k = tlKey(t, by), g = G[k] || (G[k] = { n: 0, d: 0, late: 0 }); g.n++; if (isDone(t)) g.d++; else if (isLate(t)) g.late++; }); }
   TL.shown = L; let h = "", last = null;
-  L.forEach((t, i) => { if (by) { const k = tlKey(t, by); if (k !== last) { last = k; const g = G[k]; h += '<tr class="sec"><td colspan="8"><span class="tlg"><b>' + esc(k.replace(/^\d\|/, "")) + '</b><span class="muted">' + g.n + " task" + (g.n > 1 ? "s" : "") + (g.late ? ' · <span class="bad-t">' + g.late + " late</span>" : "") + '</span><span class="pbar"><i style="width:' + Math.round(g.d / g.n * 100) + '%"></i></span><span class="num">' + g.d + "/" + g.n + "</span></span></td></tr>"; } } h += tlRow(t, i); });
-  $("#tlBody").innerHTML = h || '<tr><td colspan="8" class="empty">' + (TL.view === "today" ? "Nothing due today. Type a task above and press Enter." : TL.find ? "No task has those words." : "Nothing here.") + "</td></tr>";
+  L.forEach((t, i) => { if (by) { const k = tlKey(t, by); if (k !== last) { last = k; const g = G[k]; h += '<tr class="sec"><td colspan="9"><span class="tlg"><b>' + esc(k.replace(/^\d\|/, "")) + '</b><span class="muted">' + g.n + " task" + (g.n > 1 ? "s" : "") + (g.late ? ' · <span class="bad-t">' + g.late + " late</span>" : "") + '</span><span class="pbar"><i style="width:' + Math.round(g.d / g.n * 100) + '%"></i></span><span class="num">' + g.d + "/" + g.n + "</span></span></td></tr>"; } } h += tlRow(t, i); });
+  $("#tlBody").innerHTML = h || '<tr><td colspan="9" class="empty">' + (TL.view === "today" ? "Nothing due today. Type a task above and press Enter." : TL.find ? "No task has those words." : "Nothing here.") + "</td></tr>";
   $("#tlCount").textContent = L.length + " task" + (L.length === 1 ? "" : "s");
   if (TL.grid) { const want = new Set(TL.ids); TL.grid.reset(); const idx = L.map((t, i) => want.has(t.id) ? i : -1).filter(i => i >= 0); if (idx.length) TL.grid.pickRows(idx); else tlPicked(); }
   tlDet();
@@ -136,18 +137,19 @@ function tlDet() {
   const kv = (k, v) => v ? '<div class="dkv"><span>' + k + "</span><span>" + v + "</span></div>" : "", n = count(t), dn = done(t), H = holdOf(t);
   const left = (t.subs || []).filter(s => s.status !== "Done" && !s.listGone).reduce((a, s) => a + hoursOf(t, s), 0), hpd = t.plan && +t.plan.hpd;
   const items = (t.subs || []).filter(s => !s.listGone).slice(0, 10).map(s => { const late = s.status !== "Done" && (s.plan || s.due) && (s.plan || s.due) < today();
-    return '<div class="dit"><span class="tag ' + (s.status === "Done" ? "ok-t" : late ? "bad-t" : "") + '">' + (s.status === "Done" ? "done" : late ? "late" : esc((s.status || "To do").toLowerCase())) + '</span><span class="t" title="' + esc(s.title || "") + '">' + esc(s.title || "") + "</span></div>"; }).join("");
+    return '<div class="dit"><span class="tag ' + (s.status === "Done" ? "ok-t" : late ? "bad-t" : "") + '">' + (s.status === "Done" ? "Done" : late ? "Late" : esc(s.status || "To do")) + '</span><span class="t" title="' + esc(s.title || "") + '">' + esc(s.title || "") + "</span></div>"; }).join("");
   const ev = (t.events || []).slice(-4).reverse().map(e => '<div class="dev"><span class="mono muted">' + esc((e.at || "").slice(0, 10)) + "</span> " + esc(e.text || "") + "</div>").join("");
   const par = t.from && byId(t.from), con = t.cont && byId(t.cont);
   box.innerHTML = '<div class="dth"><b class="mono">' + esc(t.code) + "</b>" + tkPill(t) + '<span class="sp"></span><button class="btn sm" data-tk="open">Open</button></div><h2 class="dtt">' + esc(t.title) + "</h2>" +
     kv("Due", t.due ? esc(fmtD(t.due)) + (isLate(t) ? ' <span class="bad-t">' + esc(nice(t.due)) + "</span>" : "") : '<span class="muted">no date</span>') + kv("Status", esc(statusText(t))) + kv("Who", esc(t.who || "")) + kv("Waiting on", t.status === "Waiting" ? esc(t.waitingOn || "") : "") + kv("Project", esc(t.project || "")) + kv("Priority", t.priority !== "Normal" ? esc(t.priority || "") : "") +
-    kv("Work left", left ? fmtH(left) + (hpd ? " · at " + fmtH(hpd) + " a day" : "") : "") + kv("Waits for", H.map(x => esc(x.code)).join(", ") + (H.length && t.holdWhy ? '<span class="muted"> · ' + esc(t.holdWhy) + "</span>" : "")) + kv("Came up while doing", par ? esc(par.code + " " + par.title) : "") + kv("Continues", con ? esc(con.code + " " + con.title) : "") + kv("Repeats", esc(t.repeat || "")) +
+    kv("Work left", left ? fmtH(left) + (hpd ? " · at " + fmtH(hpd) + " a day" : "") : "") + kv("Waits for", H.map(x => esc(x.code)).join(", ") + (H.length && t.holdWhy ? '<span class="muted"> · ' + esc(t.holdWhy) + "</span>" : "")) + kv("Came up while doing", par ? esc(par.code + " " + par.title) : "") + kv("Continues", con ? esc(con.code + " " + con.title) : "") + kv("Repeats", esc(t.repeat || "")) + kv("Time", loggedH(t) ? fmtHM(loggedH(t)) + " logged" + (t.timer ? ' <span class="ok-t">timer on</span>' : "") : "") + kv("Closed", t.close ? esc(closeText(t)) : "") +
     (n ? '<div class="dsh">Items ' + dn + "/" + n + '<span class="pbar"><i style="width:' + Math.round(dn / n * 100) + '%"></i></span></div>' + items + (n > 10 ? '<div class="muted small">and ' + (n - 10) + " more</div>" : "") : "") +
     (t.notes ? '<div class="dsh">Notes</div><div class="small dnotes">' + esc(t.notes.length > 300 ? t.notes.slice(0, 299) + "…" : t.notes) + "</div>" : "") + (ev ? '<div class="dsh">Last changes</div>' + ev : "") +
-    '<div class="dbtns"><button class="btn sm" data-tk="open">Open</button><button class="btn sm" data-tk="plan"' + (n ? "" : " disabled") + '>Planner</button><button class="btn sm" data-tk="map">Task map</button><button class="btn sm" data-tk="dele"' + (isDone(t) ? " disabled" : "") + ">Delegate</button></div>";
+    '<div class="dbtns"><button class="btn sm" data-tk="open">Open</button><button class="btn sm" data-tk="plan"' + (n ? "" : " disabled") + '>Planner</button><button class="btn sm" data-tk="map">Task map</button><button class="btn sm" data-tk="dele"' + (isDone(t) ? " disabled" : "") + '>Delegate</button><button class="btn sm" data-tk="timer"' + (isDone(t) ? " disabled" : "") + ">" + (t.timer ? "Stop timer" : "Start timer") + '</button><button class="btn sm" data-tk="time">Add time</button></div>';
 }
 $("#tlDet").onclick = e => { const b = e.target.closest("[data-tk]"); if (!b) return; tkGo(b.dataset.tk, TL.cur); };
 function tkGo(k, id) { if (!id || !byId(id)) return;
+  if (k === "timer") { byId(id).timer ? timerStop(id) : timerStart(id); return; } if (k === "time") { addTime(id); return; }
   if (k === "open") openTask(id); else if (k === "plan") { PL.id = id; tkTab("plan"); } else if (k === "map") { MP.pick = id; tkTab("map"); setTimeout(() => mapShow(id), 30); } else if (k === "dele") { DGL.pick = {}; DGL.pick[id] = 1; DGL.f = byId(id).delegated || byId(id).who ? "all" : DGL.f; tkTab("dele"); } }
 $("#tlViews").onclick = e => { const b = e.target.closest("[data-v]"); if (!b) return; TL.view = b.dataset.v; kvSet("tlView", TL.view); renderList(); };
 $("#tlGrp").onclick = e => { const b = e.target.closest("[data-g]"); if (!b) return; TL.grp = b.dataset.g; kvSet("tlGrp", TL.grp); renderList(); };
@@ -172,7 +174,7 @@ async function quickAdd() {
 /* the bar for picked tasks: each action is one save and one undo */
 async function tlBulk(k, x, y) {
   const ids = TL.ids.slice(); if (!ids.length) return; const L = ids.map(byId).filter(Boolean), n = L.length, w = n + " task" + (n > 1 ? "s" : "");
-  const run = async (label, fn, msg) => { try { const r = await tkEdit(label, ids, fn); if (r) { renderTask(); toast(msg + ". Ctrl+Z puts it back" + (r.length ? ". " + r.length + " repeat" + (r.length > 1 ? "s" : "") + " made" : "")); } } catch (e) { toast(e.message); } };
+  const run = async (label, fn, msg, back2) => { try { const r = await tkEdit(label, ids, fn, back2); if (r) { renderTask(); toast(msg + ". Ctrl+Z puts it back" + (r.length ? ". " + r.length + " repeat" + (r.length > 1 ? "s" : "") + " made" : "")); } } catch (e) { toast(e.message); } };
   if (k === "done") { const all = L.every(isDone), to = all ? "To do" : "Done"; return run(w + " " + to.toLowerCase(), (d, T, made) => { Object.values(T).forEach(t => statusIn(d, t, to, made)); }, w + (all ? " back to To do" : " done")); }
   if (k === "status") return popMenu(x, y, STATUSES.map(s => ({ label: esc(s), fn: () => run(w + " to " + s, (d, T, made) => { Object.values(T).forEach(t => statusIn(d, t, s, made)); }, w + ": " + s) })));
   if (k === "prio") return popMenu(x, y, PRIOS.map(p => ({ label: esc(p), fn: () => run(w + " priority " + p, (d, T) => { Object.values(T).forEach(t => { if (t.priority !== p) { t.priority = p; taskEvent(t, "Priority: " + p); } }); }, w + ": priority " + p.toLowerCase()) })));
@@ -184,8 +186,9 @@ async function tlBulk(k, x, y) {
   if (k === "dele") { const ok = await dialog("Delegate " + w, '<div class="field"><span>To</span><input id="bdW" list="bdPpl" placeholder="Name or team"><datalist id="bdPpl">' + optList(peopleAll()) + '</datalist></div><div class="field"><span>Due back</span><input type="date" id="bdD"></div><p class="muted small">They go to the toolbox\'s Delegate tab too, with their items.</p>', "Delegate", "Cancel", () => $("#bdW").value.trim() ? "" : "Type who it goes to");
     if (!ok) return; await handOut(ids, $("#bdW").value.trim(), $("#bdD").value); return; }
   if (k === "grp") { const G = S.TR.groups || []; const ok = await dialog("Put " + w + " in a group", '<div class="field"><span>Group (a new name makes a new group)</span><input id="bdG" list="bdGL"><datalist id="bdGL">' + optList(G.map(g => g.name)) + "</datalist></div>", "Put in group", "Cancel", () => $("#bdG").value.trim() ? "" : "Type a group name"); if (!ok) return; const nm = $("#bdG").value.trim();
-    return run(w + " to group " + nm, (d, T) => { d.groups = d.groups || []; let g = d.groups.find(x => String(x.name).toLowerCase() === nm.toLowerCase()); if (!g) { g = { id: "g" + Date.now().toString(36) + Math.floor(Math.random() * 1e5).toString(36), name: nm }; d.groups.push(g); }
-      Object.values(T).forEach(t => { t.groups = t.groups || []; if (!t.groups.includes(g.id)) { t.groups.push(g.id); taskEvent(t, "Group: " + g.name); } }); }, w + " in " + nm); }
+    let madeG = "";
+    return run(w + " to group " + nm, (d, T) => { d.groups = d.groups || []; let g = d.groups.find(x => String(x.name).toLowerCase() === nm.toLowerCase()); if (!g) { g = { id: "g" + Date.now().toString(36) + Math.floor(Math.random() * 1e5).toString(36), name: nm }; d.groups.push(g); madeG = g.id; }
+      Object.values(T).forEach(t => { t.groups = t.groups || []; if (!t.groups.includes(g.id)) { t.groups.push(g.id); taskEvent(t, "Group: " + g.name); } }); }, w + " in " + nm, async () => { if (!madeG) return; S.TR = await update("tracker.json", d => { if (!(d.groups || []).some(x => x.id === madeG) || (d.tasks || []).some(t => (t.groups || []).includes(madeG))) return false; d.groups = d.groups.filter(x => x.id !== madeG); }); index(); }); }
 }
 $("#tlBar").onclick = e => { const b = e.target.closest("[data-b]"); if (!b) return; const r = b.getBoundingClientRect(); tlBulk(b.dataset.b, r.left, r.top); };
 addEventListener("keydown", e => {
@@ -196,10 +199,10 @@ addEventListener("keydown", e => {
 /* ---------- open a task: every field, the items, the links, the history. Save = one undo ---------- */
 let ED = null;
 const edOn = () => $("#edScrim").classList.contains("on");
-function openTask(id) {
+function openTask(id, preset) {
   const t0 = id ? byId(id) : null; if (id && !t0) { toast("That task is no longer there"); return; }
-  const t = t0 ? clone(t0) : Object.assign(blankTask(), { project: !TK_ALL && S.P ? S.P.name : "" });
-  t.subs = t.subs || []; t.after = t.after || []; ED = { id: id || "", t, start: "" };
+  const t = t0 ? clone(t0) : Object.assign(blankTask(), { project: !TK_ALL && S.P ? S.P.name : "" }, preset || {});
+  t.subs = t.subs || []; t.after = t.after || []; ED = { id: id || "", t, start: "", t0: clone(t) };
   $("#edPL").innerHTML = optList(projNames()); $("#edPeople").innerHTML = optList(peopleAll());
   $("#edCode").textContent = t.code || "New task"; $("#edState").outerHTML = '<span id="edState">' + (t0 ? tkPill(t0) : "") + "</span>";
   $("#edT").value = t.title || ""; $("#edP").value = t.project || ""; $("#edD").value = t.due || ""; $("#edPr").value = PRIOS.includes(t.priority) ? t.priority : "Normal"; $("#edS").value = STATUSES.includes(t.status) ? t.status : "To do";
@@ -217,7 +220,7 @@ const subInfo = s => { const k = subKey(s), d = k && S.P && S.P.drawings[k]; ret
 function edItems() {
   const t = ED.t, L = t.subs, nd = L.filter(s => s.status === "Done" && !s.listGone).length, live = L.filter(s => !s.listGone).length;
   $("#edIN").textContent = "Items " + (live ? nd + "/" + live : "");
-  $("#edIBody").innerHTML = L.map((s, r) => '<tr data-r="' + r + '"' + (s.listGone ? ' class="old" title="Left its My set"' : "") + '><td class="mono">' + esc(s.code || "new") + '</td><td><input class="cin" data-f="title" value="' + esc(s.title || "") + '"></td><td class="muted small">' + esc(subInfo(s)) + '</td><td><input class="cin" data-f="who" list="edPeople" value="' + esc(s.who || "") + '"></td><td><input class="cin" type="date" data-f="due" value="' + esc(s.due || "") + '"></td><td><select class="cin" data-f="status">' + ["To do", "Doing", "Done"].map(v => "<option" + ((s.status || "To do") === v ? " selected" : "") + ">" + v + "</option>").join("") + '</select></td><td><button class="x" data-rm="' + r + '" title="Remove this item">&#10005;</button></td></tr>').join("") ||
+  $("#edIBody").innerHTML = L.map((s, r) => '<tr data-r="' + r + '"' + (s.listGone ? ' class="old" title="Left its My set"' : "") + '><td class="mono">' + esc(s.code || "new") + '</td><td title="' + esc(s.title || "") + '"><input class="cin" data-f="title" value="' + esc(s.title || "") + '"></td><td class="muted small">' + esc(subInfo(s)) + '</td><td><input class="cin" data-f="who" list="edPeople" value="' + esc(s.who || "") + '"></td><td><input class="cin" type="date" data-f="due" value="' + esc(s.due || "") + '"></td><td><select class="cin" data-f="status">' + ["To do", "Doing", "Done"].map(v => "<option" + ((s.status || "To do") === v ? " selected" : "") + ">" + v + "</option>").join("") + '</select></td><td><button class="x" data-rm="' + r + '" title="Remove this item">&#10005;</button></td></tr>').join("") ||
     '<tr><td colspan="7" class="empty small">No items. Add one, or add drawings from My list, a My set or the MIDP.</td></tr>';
 }
 /* read the form into the working copy */
@@ -252,15 +255,21 @@ async function edSave() {
   if (e.from && e.from === e.cont) { toast("A task can't both come up while doing and continue the same task"); return; }
   const isNew = !ED.id; let code = "";
   try {
-    if (isNew) { let made; S.TR = await update("tracker.json", d => { d.tasks = d.tasks || []; const t = clone(e); t.code = nextCode(d); code = t.code; t.subs.forEach((s, i) => s.code = t.code + "." + (i + 1)); ["holdWhy", "from", "cont"].forEach(f => { if (!t[f]) delete t[f]; }); if (!t.after.length) delete t.after; if (t.status === "Done") t.doneOn = today(); taskEvent(t, "Created"); d.tasks.push(t); made = t; }, { tasks: [] }); index();
+    if (isNew) { let made; S.TR = await update("tracker.json", d => { d.tasks = d.tasks || []; const t = clone(e); t.code = nextCode(d); code = t.code; t.subs.forEach((s, i) => s.code = t.code + "." + (i + 1)); ["holdWhy", "from", "cont"].forEach(f => { if (!t[f]) delete t[f]; }); if (!t.after.length) delete t.after; if (t.status === "Done") t.doneOn = today(); if (t.status === "Waiting") t.waitSince = today(); taskEvent(t, "Created"); d.tasks.push(t); made = t; }, { tasks: [] }); index();
       undoable("new task " + made.code, async () => { S.TR = await update("tracker.json", d => { d.tasks = (d.tasks || []).filter(x => x.id !== made.id); }); index(); }); diary("task", "New task " + made.code + " " + made.title); TL.cur = made.id; }
     else { const r = await tkEdit("changes to " + e.code, [ED.id], (d, T, made) => { const t = T[ED.id]; if (!t) throw new Error("That task is no longer in the toolbox's task list."); const ch = [];
-        ED_FIELDS.forEach(f => { const a = JSON.stringify(t[f] ?? (f === "after" ? [] : "")), b = JSON.stringify(e[f] ?? (f === "after" ? [] : "")); if (a === b) return; ch.push(f === "waitingOn" ? "waiting on" : f === "holdWhy" ? "why it waits" : f === "after" ? "waits for" : f === "from" ? "came up while doing" : f === "cont" ? "continues" : f);
+        const o0 = ED.t0 || {}, J = (x, f) => JSON.stringify(x[f] ?? (f === "after" ? [] : ""));
+        ED_FIELDS.forEach(f => { if (J(e, f) === J(o0, f) || J(e, f) === J(t, f)) return; ch.push(f === "waitingOn" ? "waiting on" : f === "holdWhy" ? "why it waits" : f === "after" ? "waits for" : f === "from" ? "came up while doing" : f === "cont" ? "continues" : f);
           if (["holdWhy", "from", "cont"].includes(f) && !e[f]) delete t[f]; else if (f === "after" && !e.after.length) delete t.after; else t[f] = clone(e[f]); });
-        const old = {}; (t.subs || []).forEach(s => { if (s.code) old[s.code] = s; }); let mx = 0; (t.subs || []).concat(e.subs).forEach(s => { const n = +String(s.code || "").split(".").pop(); if (n > mx) mx = n; });
-        const next = e.subs.map(s => { const o = Object.assign({}, s.code && old[s.code] ? old[s.code] : s, { title: s.title, who: s.who, due: s.due, status: s.status }); if (!s.code) o.code = t.code + "." + (++mx); if (o.status === "Done") { if (!o.doneOn) o.doneOn = today(); } else delete o.doneOn; return o; });
+        /* items: merge by code with the file as it is now. Only items the user changed, added or took away here change; items the toolbox added meanwhile stay */
+        const IF = ["title", "who", "due", "status"], sk = s => JSON.stringify(IF.map(f => s[f] || "")), was0 = {}; (o0.subs || []).forEach(s => { if (s.code) was0[s.code] = s; });
+        const mine = {}; e.subs.forEach(s => { if (s.code) mine[s.code] = s; });
+        let mx = 0; (t.subs || []).concat(e.subs).forEach(s => { const n = +String(s.code || "").split(".").pop(); if (n > mx) mx = n; });
+        const next = []; (t.subs || []).forEach(fs => { const c = fs.code; if (c && was0[c] && !mine[c]) return; const m = c && mine[c];
+          if (m && sk(m) !== sk(was0[c] || {})) { const o = Object.assign({}, fs, { title: m.title, who: m.who, due: m.due, status: m.status }); if (o.status === "Done") { if (!o.doneOn) o.doneOn = today(); } else delete o.doneOn; next.push(o); } else next.push(fs); });
+        e.subs.forEach(s => { if (s.code && (t.subs || []).some(x => x.code === s.code)) return; if (s.code && was0[s.code]) return; const o = Object.assign({}, s); o.code = t.code + "." + (++mx); if (o.status === "Done") o.doneOn = o.doneOn || today(); else delete o.doneOn; next.push(o); });
         if (JSON.stringify(next) !== JSON.stringify(t.subs || [])) { ch.push("items"); t.subs = next; }
-        if (t.status !== e.status) { statusIn(d, t, e.status, made); ch.push("status"); }
+        if (e.status !== (o0.status || e.status) && t.status !== e.status) { statusIn(d, t, e.status, made); ch.push("status"); }
         if (!ch.length) return false; taskEvent(t, "Edited: " + [...new Set(ch)].join(", ")); code = t.code; });
       if (!r) { edClose(false); toast("Nothing changed"); return; } if (r.length) toast("Repeats: " + r[0].code + " is due " + fmtD(r[0].due)); }
     edClose(false); renderTask(); toast((code || e.code) + (isNew ? " made" : " saved") + ". It is in the toolbox's Tasks too. Ctrl+Z puts it back");
@@ -279,10 +288,8 @@ function renderBoard() {
     if (k === "Done") list = list.sort((a, b) => String(b.doneOn).localeCompare(String(a.doneOn))).slice(0, 30);
     return '<div class="bcol" data-col="' + k + '"><h2>' + name + '<span class="chip">' + L.filter(t => t.status === k).length + "</span></h2>" + list.map((t, i) => {
       const n = count(t), dn = done(t), kids = L.filter(x => x.from === t.id), par = t.from && byId(t.from), who = t.waitingOn || t.who || "me";
-      return '<div class="tcard" draggable="true" data-id="' + esc(t.id) + '" style="animation-delay:' + Math.min(i, 12) * 40 + 'ms"><b><span class="mono muted">' + esc(t.code) + "</span> " + esc(t.title) + '</b><div class="meta"><span class="chip">' + esc(who) + "</span>" +
-        (t.due ? '<span class="chip' + (isLate(t) ? " bad" : "") + '">due ' + niceD(t.due).slice(0, 6) + (isLate(t) ? ", late" : "") + "</span>" : "") + (n ? '<span class="chip">' + dn + "/" + n + " items</span>" : "") +
-        (par ? '<span class="chip">&#8627; ' + esc(par.code) + "</span>" : "") + (kids.length ? '<span class="chip">' + kids.length + " subtask" + (kids.length > 1 ? "s" : "") + "</span>" : "") + ((t.after || []).length ? '<span class="chip">waits for ' + t.after.length + "</span>" : "") +
-        "</div>" + (n ? '<div class="bar"><i style="width:' + Math.round(dn / n * 100) + '%"></i></div>' : "") + "</div>";
+      const bits = [esc(who), t.due ? '<span class="' + (isLate(t) ? "bad-t" : "") + '">due ' + esc(fmtD(t.due).replace(/^\S+ /, "")) + (isLate(t) ? ", late" : "") + "</span>" : "", n ? '<span class="num">' + dn + "/" + n + "</span>" : "", par ? "&#8627; " + esc(par.code) : "", kids.length ? kids.length + " came up" : "", (t.after || []).length ? "waits for " + t.after.length : "", t.timer ? '<span class="ok-t">timer on</span>' : ""].filter(Boolean);
+      return '<div class="tcard" draggable="true" data-id="' + esc(t.id) + '"><b><span class="mono muted">' + esc(t.code) + "</span> " + esc(t.title) + '</b><div class="meta">' + bits.join(" · ") + "</div>" + (n ? '<div class="bar"><i style="width:' + Math.round(dn / n * 100) + '%"></i></div>' : "") + "</div>";
     }).join("") + '<div class="drop-hint">Drop here</div></div>';
   }).join("");
 }
@@ -334,7 +341,7 @@ const defDays = () => normDays(S.TR.planDays) || [0, 1, 1, 1, 1, 1, 0];
 const daysOn = t => normDays(t && t.plan && t.plan.days) || defDays();
 function workDays(t, from, n) { const out = [], on = daysOn(t), d = D8(from); let k = 0; while (out.length < n && k++ < 800) { if (on[d.getDay()]) out.push(iso(d)); d.setDate(d.getDate() + 1); } return out; }
 /* the week starts at the first working day after the days off (Sun–Thu starts on Sunday, Mon–Fri on Monday) */
-function weekOrder(on) { let k = [1, 2, 3, 4, 5, 6, 0].find(i => on[i] && !on[(i + 6) % 7]); if (k == null) k = 1; const o = []; for (let j = 0; j < 7; j++) { const i = (k + j) % 7; if (on[i]) o.push(i); } return { k, o }; }
+function weekOrder(on) { let k = null, best = -1; [1, 2, 3, 4, 5, 6, 0].forEach(i => { if (!on[i] || on[(i + 6) % 7]) return; let g = 0; while (g < 7 && !on[(i + 6 - g + 7) % 7]) g++; if (g > best) { best = g; k = i; } }); if (k == null) k = 1; const o = []; for (let j = 0; j < 7; j++) { const i = (k + j) % 7; if (on[i]) o.push(i); } return { k, o }; }
 const isoWeek = s => { const d = D8(s); d.setDate(d.getDate() + 3 - (d.getDay() + 6) % 7); const w1 = new Date(d.getFullYear(), 0, 4); return 1 + Math.round(((d - w1) / 864e5 - 3 + (w1.getDay() + 6) % 7) / 7); };
 const shortNo = n => { const p = splitNo(n).base.split("-"); return p.length > 2 ? p[p.length - 1] : String(n || ""); };
 const fmtH = h => (Math.round(h * 4) / 4).toString().replace(/\.25$/, "¼").replace(/\.5$/, "½").replace(/\.75$/, "¾") + "h";
@@ -350,10 +357,12 @@ function renderPlan() {
   const open = subs.map((s, i) => ({ s, i })).filter(o => !o.s.listGone && o.s.status !== "Done");
   const noDay = open.filter(o => !o.s.plan);
   $("#plNo").textContent = noDay.length + " not on a day, " + (subs.length - open.length) + " done";
-  $("#plList").innerHTML = noDay.map(o => '<li class="pit' + (PL.pick[o.i] ? " pick" : "") + '" draggable="true" data-i="' + o.i + '"><span class="mono" title="' + esc(o.s.dwg || "") + '">' + esc(shortNo(o.s.dwg || o.s.code)) + "</span><span>" + esc((o.s.title || "").replace(/^\S+\s+–\s+/, "")) + '</span><span class="chip">' + typoOf(o.s) + "</span><b>" + fmtH(hoursOf(t, o.s)) + "</b></li>").join("") || '<li class="muted small" style="padding:10px">Every open item has a day.</li>';
+  $("#plList").innerHTML = noDay.map(o => '<li class="pit' + (PL.pick[o.i] ? " pick" : "") + '" draggable="true" data-i="' + o.i + '"><span class="mono" title="' + esc(o.s.dwg || "") + '">' + esc(shortNo(o.s.dwg || o.s.code)) + "</span><span>" + esc((o.s.title || "").replace(/^\S+\s+–\s+/, "")) + '</span>' + (typoOf(o.s) === "(no typology)" ? "<span></span>" : '<span class="chip">' + typoOf(o.s) + "</span>") + "<b>" + fmtH(hoursOf(t, o.s)) + "</b></li>").join("") || '<li class="muted small" style="padding:10px">Every open item has a day.</li>';
   // finish date: the last planned day, or an estimate from the hours left (working days only)
   const total = open.reduce((a, o) => a + hoursOf(t, o.s), 0), need = Math.max(1, Math.ceil(total / hpd - 1e-9));
-  const end = !open.length ? start : noDay.length ? workDays(t, start, need)[need - 1] : open.reduce((m, o) => o.s.plan > m ? o.s.plan : m, "");
+  const lastOpen = open.reduce((m, o) => o.s.plan && o.s.plan > m ? o.s.plan : m, ""), noH = noDay.reduce((a, o) => a + hoursOf(t, o.s), 0), needN = Math.max(1, Math.ceil(noH / hpd - 1e-9)),
+    shareOut = noDay.length ? workDays(t, lastOpen && lastOpen >= start ? addD(lastOpen, 1) : start, needN)[needN - 1] : "";
+  const end = !open.length ? start : [lastOpen, shareOut].reduce((m, x) => x > m ? x : m, "") || workDays(t, start, need)[need - 1];
   // the week grid: a row per week, a column per working day, every card the same size
   const { k, o } = weekOrder(on), due = t.due || "", d0 = D8(start); d0.setDate(d0.getDate() - (d0.getDay() - k + 7) % 7); const first = iso(d0);
   const lastPlan = subs.reduce((m, s) => s.plan && !s.listGone && s.plan > m ? s.plan : m, start), until = [lastPlan, end, due && due < addD(start, 180) ? due : ""].reduce((m, x) => x > m ? x : m, start);
@@ -364,11 +373,11 @@ function renderPlan() {
     o.forEach(i => { const day = addD(ws, (i - k + 7) % 7), its = subs.map((s, j) => ({ s, i: j })).filter(x => x.s.plan === day && !x.s.listGone), hh = its.filter(x => x.s.status !== "Done").reduce((a, x) => a + hoursOf(t, x.s), 0), over = hh > hpd, dt = D8(day);
       h += '<div class="pday' + (day < start ? " before" : "") + (day === due ? " due" : "") + (due && day > due ? " past-due" : "") + (day === today() ? " today" : "") + '" data-day="' + day + '"><div class="pd-h"><b>' + dt.getDate() + " " + MON3[dt.getMonth()] + "</b>" + (day === due ? '<span class="chip warn">due</span>' : "") + '<span class="' + (over ? "bad" : "muted") + ' small">' + (hh ? fmtH(hh) + " / " + fmtH(hpd) : "") + "</span></div>" +
         '<div class="hb"><i style="width:' + Math.min(100, hh / hpd * 100) + "%;background:var(" + (over ? "--bad" : "--accent2") + ')"></i></div><div class="its">' +
-        its.map(x => '<div class="pc' + (PL.pick[x.i] ? " pick" : "") + (x.s.status === "Done" ? " is-done" : "") + '" draggable="' + (x.s.status !== "Done") + '" data-i="' + x.i + '" title="' + esc(x.s.title || "") + '"><span class="mono">' + esc(shortNo(x.s.dwg || x.s.code)) + '</span><span class="ty">' + typoOf(x.s) + "</span><b>" + (x.s.status === "Done" ? "&#10003;" : fmtH(hoursOf(t, x.s))) + "</b></div>").join("") + "</div></div>"; }); }
+        its.map(x => '<div class="pc' + (PL.pick[x.i] ? " pick" : "") + (x.s.status === "Done" ? " is-done" : "") + '" draggable="' + (x.s.status !== "Done") + '" data-i="' + x.i + '" title="' + esc(x.s.title || "") + '"><span class="mono">' + esc(shortNo(x.s.dwg || x.s.code)) + '</span>' + (typoOf(x.s) === "(no typology)" ? "" : '<span class="ty">' + typoOf(x.s) + "</span>") + "<b>" + (x.s.status === "Done" ? "&#10003;" : fmtH(hoursOf(t, x.s))) + "</b></div>").join("") + "</div></div>"; }); }
   $("#plDays").innerHTML = '<div class="pweek" style="--n:' + o.length + '">' + h + "</div>";
   if (!open.length) { $("#plFinish").innerHTML = '<b class="ok">All items done</b>'; return; }
   const late = due && end > due, wd = due ? workDays(t, start, 400).filter(x => x <= due).length : 0, gap = due ? Math.round((D8(due) - D8(end)) / 864e5) : 0;
-  $("#plFinish").innerHTML = '<span class="muted small">' + (noDay.length ? "estimate" : "planned") + ", " + fmtH(total) + ' left</span><b class="' + (late ? "bad" : "ok") + '">finishes ' + niceDs(D8(end)) + '</b><span class="small ' + (late ? "bad" : "muted") + '">' + (!due ? "no due date" : late ? -gap + " day" + (gap < -1 ? "s" : "") + " after the due date" + (wd ? ", needs " + fmtH(total / wd) + " a day" : "") : gap ? gap + " day" + (gap > 1 ? "s" : "") + " before the due date" : "on the due date") + "</span>";
+  $("#plFinish").innerHTML = '<span class="muted small">' + (noDay.length ? "Estimate" : "Planned") + " · " + fmtH(total) + ' left</span><b class="' + (late ? "bad" : "ok") + '">Finishes ' + niceDs(D8(end)) + '</b><span class="small ' + (late ? "bad" : "muted") + '">' + (!due ? "no due date" : late ? -gap + " day" + (gap < -1 ? "s" : "") + " after the due date" + (wd ? ", needs " + fmtH(total / wd) + " a day" : "") : gap ? gap + " day" + (gap > 1 ? "s" : "") + " before the due date" : "on the due date") + "</span>";
 }
 /* the working-day picker shows this task's days */
 function plWdUI(t) { const on = t ? daysOn(t) : defDays(), s = daysStr(on), own = !!(t && normDays(t.plan && t.plan.days));
@@ -430,30 +439,32 @@ function layout(L) { const ids = new Set(L.map(t => t.id)), dep = {}, pos = S.TR
 function renderMap() {
   const L = mapTasks(), inn = $("#mapIn"); inn.querySelectorAll(".node").forEach(n => n.remove()); NP = layout(L);
   $("#mapEmpty").hidden = L.length > 0;
-  L.forEach(t => { const n = count(t), pct = n ? Math.round(done(t) / n * 100) : isDone(t) ? 100 : 0, el = document.createElement("div"), late = isLate(t);
+  L.forEach(t => { const n = count(t), hl = health(t), el = document.createElement("div"), late = isLate(t);
     el.className = "node st-" + ({ "To do": "todo", Doing: "doing", Waiting: "doing", Done: "done" }[t.status] || "todo") + (MP.pick === t.id ? " pick" : "") + (late ? " late" : ""); el.dataset.id = t.id; el.style.left = NP[t.id].x + "px"; el.style.top = NP[t.id].y + "px";
-    el.innerHTML = '<span class="port in" data-l="receive" title="Receive: drop a link here"></span><span class="port out" data-l="send" title="Send: drag from here onto another task"></span><span class="mono muted">' + esc(t.code) + '</span><b title="' + esc(t.title) + '">' + esc(t.title) + '</b><div class="meta"><span>' + esc(t.who || t.waitingOn || "me") + '</span><span class="' + (late ? "bad-t" : "") + '">' + esc(t.due && !isDone(t) ? nice(t.due) : t.status) + "</span><span>" + (n ? done(t) + "/" + n : "") + '</span></div><div class="bar"><i style="width:' + pct + '%"></i></div>';
+    el.innerHTML = '<span class="port in" data-l="receive" title="Receive: drop a link here"></span><span class="port out" data-l="send" title="Send: drag from here onto another task"></span><span class="mono muted">' + esc(t.code) + '</span><b title="' + esc(t.title) + '">' + esc(t.title) + '</b><div class="meta"><span>' + esc(t.who || t.waitingOn || "me") + "</span><span>" + esc(statusText(t)) + '</span></div><div class="hl h-' + hl.c + '">' + (hl.label ? '<span class="hk">' + hl.label + "</span> · " : "") + esc(hl.txt) + "</div>" + ring(done(t), n, hl.c === "none" ? "ok" : hl.c);
     inn.appendChild(el); });
   mapSize(); drawLinks(); mapTray(); mapSide();
+  if (!MP.zSet && !MP.fitted && L.length) { MP.fitted = true; const m = $("#map"); let x0 = 1e9, y0 = 1e9, x1 = 0, y1 = 0; for (const id in NP) { x0 = Math.min(x0, NP[id].x); y0 = Math.min(y0, NP[id].y); x1 = Math.max(x1, NP[id].x + NW); y1 = Math.max(y1, NP[id].y + NH); } x1 += msW();
+    if (m.clientWidth && x1 + 40 > m.clientWidth) { MP.z = Math.max(.7, Math.min(1, Math.floor(Math.min((m.clientWidth - 40) / (x1 - x0), (m.clientHeight - 40) / (y1 - y0)) * 100) / 100)); mapSize(); drawLinks(); m.scrollLeft = x0 * MP.z - 20; m.scrollTop = y0 * MP.z - 20; } }
 }
 function mapSize() { let w = 600, h = 400; for (const id in NP) { w = Math.max(w, NP[id].x + NW + 240); h = Math.max(h, NP[id].y + NH + 200); } const m = $("#map"); w = Math.max(w, m.clientWidth / MP.z); h = Math.max(h, m.clientHeight / MP.z);
   const inn = $("#mapIn"); inn.style.width = w + "px"; inn.style.height = h + "px"; inn.style.transform = "scale(" + MP.z + ")"; $("#mapSz").style.width = w * MP.z + "px"; $("#mapSz").style.height = h * MP.z + "px"; $("#mapSvg").setAttribute("width", w); $("#mapSvg").setAttribute("height", h); $("#mapZv").textContent = Math.round(MP.z * 100) + "%"; }
 function links() { const o = []; for (const id in NP) { const t = byId(id); if (!t) continue; if (t.from && NP[t.from]) o.push({ a: t.from, b: id, k: "from" }); if (t.cont && NP[t.cont]) o.push({ a: t.cont, b: id, k: "cont" }); (t.after || []).forEach(a => { if (NP[a]) o.push({ a, b: id, k: "after" }); }); } return o; }
-const LK_T = { after: "finish first", from: "came up while doing", cont: "continues" };
+const LK_T = { after: "waits for", from: "came up while doing", cont: "continues" };
 const outPt = id => ({ x: NP[id].x + NW, y: NP[id].y + NH / 2 }), inPt = id => ({ x: NP[id].x, y: NP[id].y + NH / 2 });
 const curve = (a, b) => { const dx = Math.max(40, Math.abs(b.x - a.x) / 2); return "M" + a.x + " " + a.y + " C" + (a.x + dx) + " " + a.y + " " + (b.x - dx) + " " + b.y + " " + b.x + " " + b.y; };
 function drawLinks() {
-  let h = '<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--accent2)"/></marker></defs>';
-  links().forEach(l => { const a = outPt(l.a), b = inPt(l.b), d = curve(a, b), on = MP.pick && (l.a === MP.pick || l.b === MP.pick);
+  let h = '<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--accent2)"/></marker></defs>';
+  links().forEach(l => { const a = outPt(l.a), b = inPt(l.b), d = route(a, { x: b.x - 7, y: b.y }, l.a, l.b), on = MP.pick && (l.a === MP.pick || l.b === MP.pick);
     h += '<g class="lkg' + (on ? " on" : "") + '"><path class="lk lk-' + l.k + '" d="' + d + '" marker-end="url(#ar)"/><path class="lk-hit" data-a="' + esc(l.a) + '" data-b="' + esc(l.b) + '" data-k="' + l.k + '" d="' + d + '"><title>' + esc(byId(l.b).code + " " + LK_T[l.k] + " " + byId(l.a).code) + "</title></path></g>"; });
-  h += '<path id="mapTmp" class="lk lk-tmp" d=""/>'; $("#mapSvg").innerHTML = h;
+  h += msLay(); h += '<path id="mapTmp" class="lk lk-tmp" d=""/>'; $("#mapSvg").innerHTML = h;
 }
 /* where the pointer is on the map, in map units (works when scrolled and zoomed) */
 function mapXY(e) { const r = $("#mapIn").getBoundingClientRect(); return { x: (e.clientX - r.left) / MP.z, y: (e.clientY - r.top) / MP.z }; }
 function mapPickUI() { $$("#mapIn .node").forEach(x => x.classList.toggle("pick", x.dataset.id === MP.pick)); $$("#mapSvg .lk-hit").forEach(p => p.parentNode.classList.toggle("on", !!MP.pick && (p.dataset.a === MP.pick || p.dataset.b === MP.pick))); mapSide(); }
 function mapShow(id) { const p = NP[id], m = $("#map"); if (!p) return; m.scrollLeft = Math.max(0, p.x * MP.z - m.clientWidth / 2 + NW * MP.z / 2); m.scrollTop = Math.max(0, p.y * MP.z - m.clientHeight / 2 + NH * MP.z / 2); }
 $("#map").addEventListener("pointerdown", e => {
-  if (e.button !== 0) return; const n = e.target.closest(".node"), m = $("#map");
+  if (e.button !== 0) return; const n = e.target.closest(".node"), m = $("#map"); const ms = e.target.closest(".msnode"); if (ms) { msEdit(ms.dataset.ms); return; }
   if (n && e.target.classList.contains("out")) { MP.drag = { link: n.dataset.id }; m.classList.add("linking"); }
   else if (n) { const p = mapXY(e), id = n.dataset.id; MP.drag = { id, dx: p.x - NP[id].x, dy: p.y - NP[id].y, moved: false, from: { x: NP[id].x, y: NP[id].y } }; if (MP.pick !== id) { MP.pick = id; mapPickUI(); } }
   else if (e.target.closest(".lk-hit")) return;
@@ -473,9 +484,9 @@ $("#map").addEventListener("pointerup", async e => { const g = MP.drag; if (MP.p
     try { S.TR = await update("tracker.json", d => { d.nodePos = d.nodePos || {}; d.nodePos[g.id] = [p.x, p.y]; }); index(); mapSize();
       undoable("moved " + (byId(g.id) || {}).code, async () => { S.TR = await update("tracker.json", d => { d.nodePos = d.nodePos || {}; if (was) d.nodePos[g.id] = was; else delete d.nodePos[g.id]; }); index(); }); } catch (er) { toast(er.message); } } });
 $("#map").addEventListener("wheel", e => { if (!e.ctrlKey) return; e.preventDefault(); mapZoom(MP.z * (e.deltaY < 0 ? 1.1 : 1 / 1.1), e); }, { passive: false });
-function mapZoom(z, e) { const m = $("#map"), r = m.getBoundingClientRect(), cx = e ? e.clientX - r.left : m.clientWidth / 2, cy = e ? e.clientY - r.top : m.clientHeight / 2, px = (m.scrollLeft + cx) / MP.z, py = (m.scrollTop + cy) / MP.z;
+function mapZoom(z, e) { MP.zSet = true; const m = $("#map"), r = m.getBoundingClientRect(), cx = e ? e.clientX - r.left : m.clientWidth / 2, cy = e ? e.clientY - r.top : m.clientHeight / 2, px = (m.scrollLeft + cx) / MP.z, py = (m.scrollTop + cy) / MP.z;
   MP.z = Math.max(.4, Math.min(2, Math.round(z * 100) / 100)); kvSet("mapZoom", MP.z); mapSize(); m.scrollLeft = px * MP.z - cx; m.scrollTop = py * MP.z - cy; }
-function mapFit() { const ids = Object.keys(NP); if (!ids.length) return; const m = $("#map"); let x0 = 1e9, y0 = 1e9, x1 = 0, y1 = 0; ids.forEach(id => { x0 = Math.min(x0, NP[id].x); y0 = Math.min(y0, NP[id].y); x1 = Math.max(x1, NP[id].x + NW); y1 = Math.max(y1, NP[id].y + NH); });
+function mapFit() { MP.zSet = true; const ids = Object.keys(NP); if (!ids.length) return; const m = $("#map"); let x0 = 1e9, y0 = 1e9, x1 = 0, y1 = 0; ids.forEach(id => { x0 = Math.min(x0, NP[id].x); y0 = Math.min(y0, NP[id].y); x1 = Math.max(x1, NP[id].x + NW); y1 = Math.max(y1, NP[id].y + NH); }); x1 += msW();
   MP.z = Math.max(.4, Math.min(1.5, Math.floor(Math.min((m.clientWidth - 40) / (x1 - x0), (m.clientHeight - 40) / (y1 - y0)) * 100) / 100)); kvSet("mapZoom", MP.z); mapSize(); m.scrollLeft = x0 * MP.z - 20; m.scrollTop = y0 * MP.z - 20; }
 $("#mapZoom").onclick = e => { const b = e.target.closest("[data-z]"); if (!b) return; const k = b.dataset.z; if (k === "fit") mapFit(); else mapZoom(k === "1" ? 1 : MP.z * (k === "+" ? 1.15 : 1 / 1.15)); };
 /* would linking b to a make a loop? (does a already lead back to b) */
@@ -528,20 +539,20 @@ function mapSide() { const t = MP.pick && byId(MP.pick), box = $("#mapSide");
   const n = count(t), dn = done(t);
   box.innerHTML = '<div class="dth"><b class="mono">' + esc(t.code) + "</b>" + tkPill(t) + '</div><h2 class="dtt">' + esc(t.title) + '</h2><div class="dkv"><span>Status</span><span>' + esc(statusText(t)) + '</span></div><div class="dkv"><span>Due</span><span>' + (t.due ? esc(fmtD(t.due)) : '<span class="muted">no date</span>') + "</span></div>" +
     (t.who ? '<div class="dkv"><span>Who</span><span>' + esc(t.who) + "</span></div>" : "") + (n ? '<div class="dsh">Items ' + dn + "/" + n + '<span class="pbar"><i style="width:' + Math.round(dn / n * 100) + '%"></i></span></div>' : "") + (t.holdWhy && (t.after || []).length ? '<p class="muted small">' + esc(t.holdWhy) + "</p>" : "") +
-    '<div class="dsh">Links</div>' + (L.map(l => '<div class="mlk"><i class="ln ln-' + l.k + '"></i><span>' + esc(l.txt) + '</span><button class="btn sm ghost" data-dis="' + esc(l.a + "|" + l.b + "|" + l.k) + '">Disconnect</button></div>').join("") || '<p class="muted small">Not linked. Drag from its right dot onto another task.</p>') +
+    '<div class="dsh">Links</div>' + (L.map(l => '<div class="mlk"><i class="ln ln-' + l.k + '"></i><span>' + esc(l.txt).replace(/\b([A-Z]{1,5}-\d{2,}(?:\.\d+)?)\b/g, '<span class="mono">$1</span>') + '</span><button class="btn sm ghost" data-dis="' + esc(l.a + "|" + l.b + "|" + l.k) + '">Disconnect</button></div>').join("") || '<p class="muted small">Not linked. Drag from its right dot onto another task.</p>') +
     '<div class="dbtns"><button class="btn sm" data-tk="open">Open</button><button class="btn sm" data-tk="plan"' + (n ? "" : " disabled") + '>Planner</button><button class="btn sm" data-tk="list">In the list</button></div>'; }
 $("#mapSide").onclick = e => { const d = e.target.closest("[data-dis]"); if (d) { const [a, b, k] = d.dataset.dis.split("|"); unlink(a, b, k); return; } const b = e.target.closest("[data-tk]"); if (!b) return; if (b.dataset.tk === "list") { TL.cur = MP.pick; TL.ids = [MP.pick]; TL.view = isDone(byId(MP.pick)) ? "all" : "open"; tkTab("list"); } else tkGo(b.dataset.tk, MP.pick); };
 $("#mapTidy").onclick = async () => { const ids = Object.keys(NP), pos = S.TR.nodePos || {}, was = {}; ids.forEach(id => { if (pos[id]) was[id] = pos[id]; }); if (!Object.keys(was).length) { toast("Already tidy"); return; }
   try { S.TR = await update("tracker.json", d => { d.nodePos = d.nodePos || {}; ids.forEach(id => { if (d.nodePos[id] && linkedIds(projTasks()).has(id)) delete d.nodePos[id]; }); }); index();
     undoable("tidy up", async () => { S.TR = await update("tracker.json", d => { d.nodePos = Object.assign(d.nodePos || {}, was); }); index(); }); renderMap(); toast("Tidied up: linked tasks are in rows by their links. Ctrl+Z puts them back"); } catch (e) { toast(e.message); } };
 $("#mapAdd").onclick = async () => {
-  const P0 = MP.pick && byId(MP.pick); if (!P0) { toast("Click a task in the map first, then add its subtask."); return; }
-  const ok = await dialog("Subtask of " + P0.code, '<div class="field"><span>What came up</span><input id="sbT"></div><div class="field"><span>Due</span><input type="date" id="sbD"></div>', "Add subtask"); if (!ok) return;
+  const P0 = MP.pick && byId(MP.pick); if (!P0) { toast("Click a task in the map first"); return; }
+  const ok = await dialog("Came up while doing " + P0.code, '<div class="field"><span>What came up</span><input id="sbT"></div><div class="field"><span>Due</span><input type="date" id="sbD"></div>', "Add task"); if (!ok) return;
   const title = $("#sbT").value.trim(); if (!title) return; let made;
   try { S.TR = await update("tracker.json", d => { const t = blankTask(); t.code = nextCode(d); t.title = title; t.due = $("#sbD").value; t.from = P0.id; t.project = P0.project || ""; taskEvent(t, "Created: came up while doing " + P0.code); d.tasks.push(t); made = t;
       const p = NP[P0.id] || { x: 40, y: 40 }; let y = p.y; const taken = Object.values(NP); while (taken.some(q => Math.abs(q.x - (p.x + 300)) < NW && Math.abs(q.y - y) < NH + 10)) y += NH + 28; d.nodePos = d.nodePos || {}; d.nodePos[t.id] = [p.x + 300, y]; });
     index(); undoable("subtask " + made.code, () => update("tracker.json", d => { d.tasks = d.tasks.filter(t => t.id !== made.id); if (d.nodePos) delete d.nodePos[made.id]; }).then(o => { S.TR = o; index(); }));
-    diary("task", "Subtask " + made.code + " " + title + " came up while doing " + P0.code); MP.pick = made.id; renderMap(); toast(made.code + " added after " + P0.code + ". It is in the list and in the toolbox too."); } catch (e) { toast(e.message); }
+    diary("task", "New task " + made.code + " " + title + " came up while doing " + P0.code); MP.pick = made.id; renderMap(); toast(made.code + " added after " + P0.code + ". It is in the list and in the toolbox too."); } catch (e) { toast(e.message); }
 };
 $("#mapAll").onchange = renderMap;
 
@@ -574,14 +585,15 @@ $("#dgBody").addEventListener("click", e => { if (e.target.closest("input,select
 $("#dgBody").addEventListener("dblclick", e => { if (e.target.closest("input,select,.hd")) return; const tr = e.target.closest("tr[data-id]"); if (tr) openTask(tr.dataset.id); });
 /* edit straight from the row: saved on change, one undo each */
 $("#dgBody").addEventListener("change", async e => { const f = e.target.dataset.e, tr = e.target.closest("tr[data-id]"); if (!f || !tr) return; const id = tr.dataset.id, t0 = byId(id); if (!t0) return; const v = f === "who" ? e.target.value.trim() : e.target.value;
+  let recWas = null;
   try { const r = await tkEdit(t0.code + " " + (f === "priority" ? "priority" : f), [id], (d, T, made) => { const t = T[id]; if (!t) return false;
       if (f === "status") statusIn(d, t, v, made); else if ((t[f] || "") === v) return false; else { t[f] = v; taskEvent(t, (f === "due" ? "Due: " : f === "who" ? "Who: " : "Priority: ") + (v || (f === "who" ? "me" : "none"))); } },
-      f === "who" && t0.delegated ? async () => { await dgRecWho(t0.code, t0.who || ""); } : null);
-    if (!r) return; if (f === "who" && t0.delegated) await dgRecWho(t0.code, v);
+      f === "who" && t0.delegated ? async () => { if (recWas) { S.DG = await update("delegate.json", d => { const i = (d.tasks || []).findIndex(x => x.log === t0.code); if (i < 0) return false; d.tasks[i] = recWas; }, { tasks: [] }); index(); await writeFeed(); } } : null);
+    if (!r) return; if (f === "who" && t0.delegated) recWas = await dgRecWho(t0.code, v);
     toast(t0.code + ": " + (f === "who" ? "who " + (v || "me") : f === "due" ? "due " + (v ? fmtD(v) : "none") : f + " " + v.toLowerCase()) + ". Ctrl+Z puts it back" + (r.length ? ". It repeats: " + r[0].code : ""));
     if (f === "status" || f === "who") renderDele(); else dgPickUI(); } catch (er) { toast(er.message); } });
 /* a delegated task's person changes: the Delegate record follows */
-async function dgRecWho(code, who) { try { S.DG = await update("delegate.json", d => { const x = (d.tasks || []).find(r => r.log === code); if (!x || x.who === who) return false; const g = (d.groups || []).find(gg => String(gg.name).toLowerCase() === who.toLowerCase()); x.who = who; x.group = g ? g.name : ""; x.updated = dgStamp(); (x.history = x.history || []).push(x.updated + "  Assigned to " + who + " (core)"); }, { tasks: [] }); index(); await writeFeed(); } catch (e) { toast(e.message); } }
+async function dgRecWho(code, who) { let was = null; try { S.DG = await update("delegate.json", d => { const x = (d.tasks || []).find(r => r.log === code); if (!x || x.who === who) return false; was = clone(x); const g = (d.groups || []).find(gg => String(gg.name).toLowerCase() === who.toLowerCase()); x.who = who; x.group = g ? g.name : ""; x.updated = dgStamp(); (x.history = x.history || []).push(x.updated + "  Assigned to " + who + " (core)"); }, { tasks: [] }); index(); await writeFeed(); } catch (e) { toast(e.message); } return was; }
 /* drag the ⋮⋮ handle to set the hand-out order (picked rows move together). Saved in tracker.json dgOrder */
 let DGD = null;
 $("#dgBody").addEventListener("pointerdown", e => { const h = e.target.closest(".hd"); if (!h || e.button !== 0) return; const tr = h.closest("tr[data-id]"), id = tr.dataset.id; DGD = { ids: DGL.pick[id] ? dgPicked() : [id], over: null, below: false }; DGD.ids.forEach(x => { const r = $('#dgBody tr[data-id="' + x + '"]'); if (r) r.classList.add("moving"); }); h.setPointerCapture(e.pointerId); e.preventDefault(); });
@@ -649,17 +661,234 @@ async function takeBack(ids) {
 }
 
 /* ---------- sub-tabs ---------- */
-const TK_TABS = ["list", "board", "plan", "map", "dele"];
+const TK_TABS = ["list", "board", "cal", "ck", "plan", "map", "dele"];
 function tkTab(k) { if (!TK_TABS.includes(k)) k = "list"; kvSet("tk", k); $$("#tkTabs button").forEach(b => b.setAttribute("aria-pressed", b.dataset.k === k)); TK_TABS.forEach(x => { $("#tk-" + x).hidden = x !== k; }); renderTask(); }
 function renderTask() {
   const k = ($$("#tkTabs button").find(b => b.getAttribute("aria-pressed") === "true") || {}).dataset?.k || "list", other = tasks().length - projTasks(false).length;
-  $$("#tkScope button").forEach(b => b.setAttribute("aria-pressed", (b.dataset.a === "1") === TK_ALL)); $("#tkScopeN").textContent = !TK_ALL && other ? other + " in other projects" : "";
+  $$("#tkScope button").forEach(b => b.setAttribute("aria-pressed", (b.dataset.a === "1") === TK_ALL)); $$(".tlm").forEach(x => x.classList.toggle("one", !TK_ALL)); $("#tkScopeN").textContent = !TK_ALL && other ? other + " in other projects" : "";
   $("#nTask").textContent = projTasks().filter(t => t.status !== "Done").length || "";
-  if (k === "list") renderList(); if (k === "board") renderBoard(); if (k === "plan") renderPlan(); if (k === "map") renderMap(); if (k === "dele") renderDele();
+  timerUI(); if (k === "list") renderList(); if (k === "board") renderBoard(); if (k === "cal") renderCal(); if (k === "ck") renderCk(); if (k === "plan") renderPlan(); if (k === "map") renderMap(); if (k === "dele") renderDele();
 }
 $("#tkTabs").onclick = e => { const b = e.target.closest("button"); if (b) tkTab(b.dataset.k); };
 /* called once at start (after grid.js is ready) */
 async function initTasks() {
-  TL.grid = gridPicker($("#tlTab"), { id: "tlTab", onChange: tlPicked, menu: () => ["-", { label: "Open", fn: () => TL.ids[0] && openTask(TL.ids[0]) }, { label: "Done <span class=\"kc\">Space</span>", fn: () => tlBulk("done") }, { label: "Delegate…", fn: () => tlBulk("dele") }] });
-  const v = await kvGet("tlView"); if (TL_VIEWS.some(x => x[0] === v)) TL.view = v; TL.grp = (await kvGet("tlGrp")) || ""; const z = +(await kvGet("mapZoom")); if (z >= .4 && z <= 2) MP.z = z; const f = await kvGet("dgF"); if (["free", "with", "all"].includes(f)) DGL.f = f;
+  TL.grid = gridPicker($("#tlTab"), { id: "tlTab", onChange: tlPicked, menu: () => TL.ids.length === 1 ? ["-"].concat(taskMenu(TL.ids[0])) : ["-", { label: "Done <span class=\"kc\">Space</span>", fn: () => tlBulk("done") }, { label: "Delegate…", fn: () => tlBulk("dele") }, { label: "Due…", fn: () => tlBulk("due") }] });
+  const v = await kvGet("tlView"); if (TL_VIEWS.some(x => x[0] === v)) TL.view = v; TL.grp = (await kvGet("tlGrp")) || ""; const z = +(await kvGet("mapZoom")); if (z >= .4 && z <= 2) { MP.z = z; MP.zSet = true; } const f = await kvGet("dgF"); if (["free", "with", "all"].includes(f)) DGL.f = f;
 }
+
+/* ---------- time, as the toolbox: one timer at a time (t.timer = when it started), hours in t.log = [{ date, hours }] ---------- */
+const parseHrs = a => { a = String(a || "").trim().toLowerCase().replace("h", ""); const m = /^(\d+):(\d{1,2})$/.exec(a); if (m) return +m[1] + +m[2] / 60; const n = parseFloat(a.replace(",", ".")); return n > 0 ? n : 0; };
+const loggedH = t => (t.log || []).reduce((a, l) => a + (+l.hours || 0), 0) + (t.timer ? Math.max(0, Date.now() - t.timer) / 36e5 : 0);
+const fmtHM = h => { const m = Math.round(h * 60); return Math.floor(m / 60) + ":" + pad(m % 60); };
+function stopIn(t) { if (!t.timer) return 0; const h = (Date.now() - t.timer) / 36e5; t.timer = 0; if (h >= 1 / 60) { (t.log = t.log || []).push({ date: today(), hours: Math.round(h * 100) / 100 }); return h; } return 0; }
+async function timerStart(id) { const t0 = byId(id); if (!t0) return; const run = tasks().filter(x => x.timer && x.id !== id).map(x => x.id);
+  try { await tkEdit("timer on " + t0.code, [id, ...run], (d, T) => { Object.values(T).forEach(x => { if (x.id !== id) { const h = stopIn(x); taskEvent(x, "Timer stopped: " + fmtHM(h)); } }); const t = T[id]; t.timer = Date.now(); if (t.status === "To do") statusIn(d, t, "Doing"); taskEvent(t, "Timer started"); });
+    renderTask(); toast("Timer on " + t0.code + (run.length ? ". The other timer stopped and its time is logged" : "") + ". Ctrl+Z takes it back"); } catch (e) { toast(e.message); } }
+async function timerStop(id) { const t0 = byId(id); if (!t0 || !t0.timer) return; let h = 0;
+  try { await tkEdit("timer of " + t0.code, [id], (d, T) => { h = stopIn(T[id]); taskEvent(T[id], "Timer stopped: " + fmtHM(h)); }); renderTask(); toast(t0.code + ": " + fmtHM(h) + " logged. Ctrl+Z takes it back"); } catch (e) { toast(e.message); } }
+async function addTime(id) { const t0 = byId(id); if (!t0) return; let h = 0;
+  const ok = await dialog("Add time to " + t0.code, '<div class="field"><span>Hours spent today, like 1.5 or 0:45</span><input id="atH"></div>', "Add", "Cancel", () => { h = parseHrs($("#atH").value); return h > 0 ? "" : "Type the hours, like 1.5 or 0:45"; }); if (!ok) return;
+  try { await tkEdit("time on " + t0.code, [id], (d, T) => { (T[id].log = T[id].log || []).push({ date: today(), hours: Math.round(h * 100) / 100 }); taskEvent(T[id], "Time added: " + fmtHM(h)); }); renderTask(); toast(fmtHM(h) + " added to " + t0.code + ". Ctrl+Z takes it back"); } catch (e) { toast(e.message); } }
+/* the running timer, top of Task. Built once; only its clock text changes each second */
+let TMR_ID = "";
+function timerUI() { const t = tasks().find(x => x.timer), el = $("#tkTimer"); if (!t) { el.hidden = true; TMR_ID = ""; return; } TMR_ID = t.id; el.hidden = false;
+  el.innerHTML = '<i class="dot ok"></i><span class="mono">' + esc(t.code) + '</span><span class="tt" title="' + esc(t.title) + '">' + esc(t.title) + '</span><span class="num" id="tkClock"></span><button class="btn sm" data-stop="' + esc(t.id) + '">Stop</button>'; timerTick(); }
+function timerTick() { const t = TMR_ID && byId(TMR_ID), c = $("#tkClock"); if (!t || !t.timer || !c) return; const s = Math.max(0, Math.floor((Date.now() - t.timer) / 1000)); c.textContent = Math.floor(s / 3600) + ":" + pad(Math.floor(s / 60) % 60) + ":" + pad(s % 60); }
+setInterval(timerTick, 1000);
+$("#tkTimer").onclick = e => { const b = e.target.closest("[data-stop]"); if (b) timerStop(b.dataset.stop); };
+
+/* ---------- how was it closed? Asked when a task becomes Done (tracker.json closeAsk: always / dwg / never), t.close = { how, at, tr, note } ---------- */
+const CLOSE_B = [["done", "Done"], ["tr", "Issued"], ["print", "Printed"], ["mail", "Shared"], ["check", "Checked"], ["cancel", "Not needed"]];
+const closeText = t => { const c = t.close; if (!c || !CLOSE_T[c.how]) return ""; return CLOSE_T[c.how] + (c.tr ? " " + c.tr : "") + (c.note ? " · " + c.note : ""); };
+const hasDwg = t => (t.subs || []).some(s => subKey(s)) || (t.refs || []).some(r => r.kind === "drawing");
+const CO = { pend: new Set(), ids: [], t: null, w: null };
+function closeAskLater(id) { CO.pend.add(id); clearTimeout(CO.w); CO.w = setTimeout(closeAskShow, 250); }
+async function closeAskShow() { await lock; const a = S.TR.closeAsk || "always", ids = [...CO.pend].filter(id => byId(id)); CO.pend.clear(); if (a === "never") return;
+  const L = ids.filter(id => a === "always" || hasDwg(byId(id))); if (L.length) coDraw(L); }
+function coDraw(ids) { CO.ids = ids; const a = S.TR.closeAsk || "always", n = ids.length, t = byId(ids[0]);
+  $("#coBox").innerHTML = '<span class="coh"><b>' + (n === 1 ? esc(t.code) + " done" : n + " tasks done") + "</b>. How " + (n === 1 ? "was it" : "were they") + " closed?</span>" + CLOSE_B.map(([k, l]) => '<button class="btn sm" data-co="' + k + '">' + l + "</button>").join("") +
+    '<span class="sp"></span><select class="ctl sm" id="coAsk" title="When to ask this">' + [["always", "Ask every time"], ["dwg", "Ask for tasks with drawings"], ["never", "Never ask"]].map(([k, l]) => '<option value="' + k + '"' + (a === k ? " selected" : "") + ">" + l + "</option>").join("") + '</select><button class="x" data-co="x" title="Skip">&times;</button>';
+  $("#coBox").hidden = false; clearTimeout(CO.t); CO.t = setTimeout(() => { $("#coBox").hidden = true; }, 20000); }
+$("#coBox").onchange = async e => { if (e.target.id !== "coAsk") return; const v = e.target.value; clearTimeout(CO.t); try { S.TR = await update("tracker.json", d => { d.closeAsk = v; }, { tasks: [] }); index(); toast(v === "never" ? "It won't ask again. Right-click a done task, How was it closed, to set it" : v === "dwg" ? "It asks only for tasks with drawings" : "It asks every time"); } catch (er) { toast(er.message); } };
+$("#coBox").onclick = async e => {
+  const b = e.target.closest("[data-co]"); if (!b) return; $("#coBox").hidden = true; if (b.dataset.co !== "x") setClose(CO.ids, b.dataset.co); };
+async function setClose(ids, how) { let tr = "", note = ""; const t0 = byId(ids[0]); if (!t0) return;
+  if (how === "tr") { if (!(await dialog("Issued", '<div class="field"><span>Transmittal number, like TR-014</span><input id="coTr" value="' + esc((t0.close && t0.close.tr) || (t0.delegated && t0.delegated.tr) || "") + '"></div>', "Save", "Cancel"))) return; tr = $("#coTr").value.trim(); }
+  else if (how !== "done") { if (!(await dialog(CLOSE_T[how], '<div class="field"><span>' + (how === "print" ? "To whom, how many sets? (optional)" : how === "mail" ? "Shared with whom? (optional)" : how === "cancel" ? "Why is it not needed? (optional)" : "A note (optional)") + '</span><input id="coN"></div>', "Save", "Cancel"))) return; note = $("#coN").value.trim(); }
+  try { await tkEdit("how " + (ids.length === 1 ? t0.code : ids.length + " tasks") + " closed", ids, (d, T) => { Object.values(T).forEach(t => { const c = { how, at: today() }; if (tr) c.tr = tr; if (note) c.note = note; t.close = how === "done" ? null : c; if (how !== "done") taskEvent(t, how === "cancel" ? "Closed: not needed" + (note ? " - " + note : "") : "Closed: " + closeText(t)); }); });
+    renderTask(); toast((ids.length === 1 ? t0.code : ids.length + " tasks") + ": " + (how === "done" ? "done" : CLOSE_T[how].toLowerCase() + (tr ? " " + tr : "")) + ". Ctrl+Z puts it back"); } catch (e) { toast(e.message); } }
+
+/* ---------- templates: tracker.json templates = [{ name, title, project, priority, who, notes, repeat, refs, subs, midp, route, days }], as the toolbox ---------- */
+async function saveTpl(id) { const t = byId(id); if (!t) return; let n = "";
+  if (!(await dialog("Save as template", '<div class="field"><span>Template name, like Coordination round</span><input id="tpN" value="' + esc(t.title) + '"></div><p class="muted small">Keeps the title, priority, who, notes, repeat, references and the items (not their dates or status).</p>', "Save", "Cancel", () => { n = $("#tpN").value.trim(); return n ? "" : "Type a name"; }))) return;
+  if ((S.TR.templates || []).some(x => String(x.name).toLowerCase() === n.toLowerCase()) && !(await dialog("Replace the template?", "<p>There is a template called <b>" + esc(n) + "</b> already.</p>", "Replace", "Cancel"))) return;
+  const tp = { name: n, title: t.title, project: t.project || "", priority: t.priority || "Normal", who: t.who || "", notes: t.notes || "", repeat: t.repeat || "", refs: clone(t.refs || []), subs: (t.subs || []).filter(s => !s.listGone).map(s => ({ title: s.title, who: s.who || "", refs: clone(s.refs || []), dwg: s.dwg || "" })), midp: t.midp ? clone(t.midp) : null, route: clone(t.route || []), days: t.due && t.created ? Math.max(0, Math.round((D8(t.due) - D8(String(t.created).slice(0, 10))) / 864e5)) : 0 };
+  let was; try { S.TR = await update("tracker.json", d => { d.templates = d.templates || []; was = clone(d.templates); const i = d.templates.findIndex(x => String(x.name).toLowerCase() === n.toLowerCase()); if (i >= 0) d.templates[i] = tp; else d.templates.push(tp); d.templates.sort((a, b) => String(a.name).toLowerCase() < String(b.name).toLowerCase() ? -1 : 1); }, { tasks: [] }); index();
+    undoable("template " + n, async () => { S.TR = await update("tracker.json", d => { d.templates = was; }); index(); }); toast("Template saved: " + n + ". New tasks can start from it (From template)"); } catch (e) { toast(e.message); } }
+function fromTpl(tp) { const t = { title: tp.title || "", priority: tp.priority || "Normal", who: tp.who || "", notes: tp.notes || "", repeat: tp.repeat || "", refs: clone(tp.refs || []), fromTpl: tp.name,
+    subs: (tp.subs || []).map(s => ({ code: "", title: s.title || "", who: s.who || "", due: "", status: "To do", refs: clone(s.refs || []), dwg: s.dwg || "" })) };
+  if (tp.project) t.project = tp.project; if (tp.days) t.due = addD(today(), +tp.days); if (tp.midp) t.midp = clone(tp.midp); if (tp.route && tp.route.length) t.route = tp.route.slice(); openTask(null, t); }
+$("#tlTpl").onclick = e => { const r = e.currentTarget.getBoundingClientRect(), T = S.TR.templates || [];
+  const m = T.map(tp => ({ label: "<b>" + esc(tp.name) + '</b> <span class="muted">' + ((tp.subs || []).length ? tp.subs.length + " items" : "") + (tp.days ? " · " + tp.days + " days" : "") + "</span>", fn: () => fromTpl(tp) }));
+  if (!m.length) m.push({ label: '<span class="muted">No templates yet. Right-click a task, Save as template</span>', fn: () => { } });
+  else { m.push("-"); T.forEach(tp => m.push({ label: "Delete " + esc(tp.name), fn: async () => { if (!(await dialog("Delete the template?", "<p>" + esc(tp.name) + "</p>", "Delete", "Keep it"))) return; let was; S.TR = await update("tracker.json", d => { was = clone(d.templates || []); d.templates = (d.templates || []).filter(x => x.name !== tp.name); }); index(); undoable("delete template", async () => { S.TR = await update("tracker.json", d => { d.templates = was; }); index(); }); toast("Template deleted. Ctrl+Z puts it back"); } })); }
+  popMenu(r.left, r.bottom + 4, m); };
+
+/* ---------- copy as email, this week's summary ---------- */
+function emailText(t) { const who = t.who || t.waitingOn || "", L = ["Hi" + (who ? " " + who : "") + ",", "", (t.code ? t.code + " - " : "") + t.title], f = [];
+  if (t.project) f.push("Project: " + t.project); if (t.due) f.push("Due: " + niceD(t.due)); if (t.priority === "High") f.push("Priority: HIGH"); if (f.length) L.push(f.join("   |   ")); if (t.notes) L.push("", t.notes);
+  const I = (t.subs || []).filter(s => !s.listGone); if (I.length) { L.push("", "Checklist:"); I.forEach(x => L.push("  [" + (x.status === "Done" ? "x" : " ") + "] " + (x.code ? x.code + " " : "") + x.title + (x.who ? " (" + x.who + ")" : "") + (x.due ? " - due " + niceD(x.due) : ""))); }
+  const R = (t.refs || []).map(r => r.value || r.path || r.text || "").filter(Boolean); if (R.length) { L.push("", "References:"); R.forEach(r => L.push("  - " + r)); }
+  L.push("", "Thanks,", (typeof RV !== "undefined" && RV.me) || ""); return { subject: (t.code ? t.code + " " : "") + t.title + (t.due ? " (due " + niceD(t.due) + ")" : ""), body: L.join("\r\n") }; }
+function weekly() { const ws = wkStart(today()), we = addD(ws, 6), all = tasks(), dn = all.filter(t => isDone(t) && t.doneOn && t.doneOn >= ws && t.doneOn <= we), op = all.filter(t => !isDone(t) && t.due && t.due <= we), hp = {};
+  all.forEach(t => (t.log || []).forEach(l => { if (l.date >= ws && l.date <= we) { const p = t.project || "(no project)"; hp[p] = (hp[p] || 0) + (+l.hours || 0); } }));
+  const D = s => { const d = D8(s); return d.getDate() + " " + MON3[d.getMonth()]; }; let s = "Week " + D(ws) + " – " + D(we) + " " + we.slice(0, 4) + (RV.me ? "  (" + RV.me + ")" : "") + "\r\n\r\n";
+  s += "DONE (" + dn.length + ")\r\n" + dn.map(t => "  • " + t.title + (t.project ? "  [" + t.project + "]" : "") + "\r\n").join("");
+  s += "\r\nSTILL OPEN – due this week or late (" + op.length + ")\r\n" + op.map(t => "  • " + t.title + "  – " + nice(t.due) + (t.project ? "  [" + t.project + "]" : "") + "\r\n").join("");
+  const ho = all.filter(t => !isDone(t) && holdOf(t).length); if (ho.length) s += "\r\nON HOLD (" + ho.length + ")\r\n" + ho.map(t => "  • " + t.title + " – waits for " + holdOf(t).map(x => x.code + " " + x.title).join(", ") + (t.holdWhy ? " (" + t.holdWhy + ")" : "") + "\r\n").join("");
+  const wt = all.filter(t => !isDone(t) && t.status === "Waiting"); if (wt.length) s += "\r\nWAITING ON OTHERS (" + wt.length + ")\r\n" + wt.map(t => "  • " + t.title + " – " + (t.waitingOn || "?") + (t.due ? ", due " + nice(t.due) : "") + "\r\n").join("");
+  const tot = Object.values(hp).reduce((a, b) => a + b, 0); if (tot) s += "\r\nTIME (" + Math.round(tot * 10) / 10 + " h)\r\n" + Object.keys(hp).map(p => "  • " + p + ": " + Math.round(hp[p] * 10) / 10 + " h\r\n").join("");
+  return s; }
+const copyText = (t, msg) => navigator.clipboard.writeText(t).then(() => toast(msg), () => toast("Couldn't copy"));
+$("#tlWeek").onclick = () => copyText(weekly(), "This week's summary is copied. Paste it into an email or Teams");
+
+/* ---------- the right-click task menu (list, board, calendar, map), the toolbox's useful entries ---------- */
+async function tkDue(id, v) { const t0 = byId(id); try { await tkEdit(t0.code + " due", [id], (d, T) => { if ((T[id].due || "") === v) return false; T[id].due = v; taskEvent(T[id], "Due: " + (v ? v : "none")); }); renderTask(); toast(t0.code + ": due " + (v ? fmtD(v) : "none") + ". Ctrl+Z puts it back"); } catch (e) { toast(e.message); } }
+function taskMenu(id) { const t = byId(id); if (!t) return [];
+  const m = [{ head: t.code + "  " + (t.title.length > 40 ? t.title.slice(0, 39) + "…" : t.title) }, { label: "<b>Open</b>", fn: () => openTask(id) },
+    t.delegated ? { label: "Delegated to " + esc(t.dwho || t.delegated.to || t.who) + ", show in Delegate", fn: () => tkGo("dele", id) } : { label: "Delegate…", fn: () => { TL.ids = [id]; tlBulk("dele"); } },
+    { label: "Planner", fn: () => tkGo("plan", id) }, { label: "Task map", fn: () => tkGo("map", id) }, "-"];
+  STATUSES.forEach(s => m.push({ label: esc(s), on: t.status === s, fn: () => setStatus(id, s) }));
+  m.push("-", { label: "Due today", fn: () => tkDue(id, today()) }, { label: "Due tomorrow", fn: () => tkDue(id, addD(today(), 1)) }, { label: "Due next Monday", fn: () => tkDue(id, addD(wkStart(today()), 7)) }, { label: "No due date", fn: () => tkDue(id, "") }, "-",
+    t.timer ? { label: "Stop timer", fn: () => timerStop(id) } : { label: "Start timer", fn: () => timerStart(id) }, { label: "Add time…", fn: () => addTime(id) }, "-",
+    { label: "Found while doing this, new task…", fn: () => followUp(id, "from") }, { label: "New task that continues this one…", fn: () => followUp(id, "cont") },
+    { label: "Feeds a milestone…" + (t.ms && msById(t.ms) ? ' <span class="muted">' + esc(msById(t.ms).name) + "</span>" : ""), fn: () => { const r = $("#pmenu").getBoundingClientRect(); msMenu(id, r.left, r.top); }, keep: false }, "-",
+    { label: "Save as template…", fn: () => saveTpl(id) });
+  if (isDone(t)) m.push({ label: "How was it closed?" + (t.close ? ' <span class="muted">' + esc(closeText(t)) + "</span>" : ""), fn: () => coDraw([id]) });
+  m.push({ label: "Copy as email", fn: () => { const x = emailText(t); copyText(x.subject + "\r\n\r\n" + x.body, "Copied. Paste it into an email or Teams"); } }, "-", { label: "Duplicate", fn: () => dupTask(id) }, { label: "Delete…", fn: () => delTask(id) });
+  return m; }
+async function followUp(id, kind) { const t = byId(id); if (!t) return; let title = "";
+  const ok = await dialog(kind === "from" ? "Came up while doing " + t.code : "New task that continues " + t.code, '<div class="field"><span>' + (kind === "from" ? "What is the new task?" : "Its title") + '</span><input id="fuT" value="' + (kind === "cont" ? esc(t.title + " (continued)") : "") + '"></div>' + (kind === "from" && !isDone(t) ? '<label class="small"><input type="checkbox" id="fuW"> ' + esc(t.code) + " waits for it (on hold until it is done)</label>" : ""), "Add task", "Cancel", () => { title = $("#fuT").value.trim(); return title ? "" : "Type what the task is"; });
+  if (!ok) return; const wait = !!($("#fuW") && $("#fuW").checked); let made, before;
+  try { S.TR = await update("tracker.json", d => { const x = blankTask(); x.code = nextCode(d); x.title = title; x.project = t.project || ""; x.refs = clone(t.refs || []); x.groups = (t.groups || []).slice(); x[kind] = t.id; if (kind === "cont") x.who = t.who || "";
+      taskEvent(x, (kind === "from" ? "Found while doing " : "Continues ") + t.code + " (" + t.title + ")"); d.tasks.push(x); made = x; const p = d.tasks.find(y => y.id === t.id); if (p) { before = clone(p); if (kind === "from") taskEvent(p, "Follow-up: " + x.code + " " + x.title); if (wait) { p.after = p.after || []; p.after.push(x.id); p.holdWhy = title; } } }, { tasks: [] }); index();
+    undoable("new task " + made.code, async () => { S.TR = await update("tracker.json", d => { d.tasks = d.tasks.filter(y => y.id !== made.id).map(y => before && y.id === before.id ? before : y); }); index(); });
+    diary("task", "New task " + made.code + " " + title + (kind === "from" ? " came up while doing " : " continues ") + t.code); TL.cur = made.id; renderTask(); toast(made.code + (kind === "from" ? " came up while doing " : " continues ") + t.code + ". Ctrl+Z takes it away"); openTask(made.id); } catch (e) { toast(e.message); } }
+async function dupTask(id) { let made; try { S.TR = await update("tracker.json", d => { const t = d.tasks.find(x => x.id === id); if (!t) return false; const c = clone(t); Object.assign(c, { id: blankTask().id, code: nextCode(d), status: "To do", doneOn: "", log: [], timer: 0, created: today(), delegated: null, dprog: "", dwho: "", folder: "", fnotes: [], events: [], close: null });
+      (c.subs || []).forEach((s, i) => { s.code = c.code + "." + (i + 1); s.status = "To do"; delete s.doneOn; }); taskEvent(c, "Copy of " + t.code); d.tasks.push(c); made = c; }, { tasks: [] }); index(); if (!made) return;
+    undoable("copy " + made.code, async () => { S.TR = await update("tracker.json", d => { d.tasks = d.tasks.filter(x => x.id !== made.id); }); index(); }); TL.cur = made.id; renderTask(); toast("Copied as " + made.code + ". Ctrl+Z takes it away"); } catch (e) { toast(e.message); } }
+async function delTask(id) { const t = byId(id); if (!t) return; if (!(await dialog("Delete " + t.code + "?", "<p>" + esc(t.title) + "</p><p class=\"muted small\">Ctrl+Z puts it back.</p>", "Delete", "Keep it"))) return;
+  try { let gone, at; S.TR = await update("tracker.json", d => { at = d.tasks.findIndex(x => x.id === id); if (at < 0) return false; gone = d.tasks.splice(at, 1)[0]; }); index();
+    if (gone) undoable("delete " + gone.code, async () => { S.TR = await update("tracker.json", d => { if (!d.tasks.some(x => x.id === gone.id)) d.tasks.splice(Math.min(at, d.tasks.length), 0, gone); }); index(); });
+    diary("task", "Deleted " + t.code + " " + t.title); if (TL.cur === id) TL.cur = ""; renderTask(); toast(t.code + " deleted. Ctrl+Z puts it back"); } catch (e) { toast(e.message); } }
+const ctxTask = (e, id) => { e.preventDefault(); popMenu(e.clientX, e.clientY, taskMenu(id)); };
+$("#board").addEventListener("contextmenu", e => { const c = e.target.closest(".tcard"); if (c) ctxTask(e, c.dataset.id); });
+$("#mapIn").addEventListener("contextmenu", e => { const c = e.target.closest(".node"); if (c) { MP.pick = c.dataset.id; mapPickUI(); ctxTask(e, c.dataset.id); } });
+
+/* ---------- milestones: tracker.json miles = [{ id, name, date }], a task feeds one: t.ms (as the toolbox) ---------- */
+const msById = id => (S.TR.miles || []).find(m => m.id === id);
+const msTasks = m => tasks().filter(t => t.ms === m.id);
+function health(t) { const n = count(t), pct = n ? done(t) / n * 100 : 0, left = t.due ? Math.round((D8(t.due) - D8(today())) / 864e5) : null;
+  if (isDone(t)) return { c: "ok", txt: "Done" + (t.doneOn ? " " + fmtD(t.doneOn) : "") };
+  const txt = left == null ? "No due date" : left > 1 ? left + " days left" : left === 1 ? "1 day left" : left === 0 ? "Due today" : -left + " day" + (left === -1 ? "" : "s") + " late";
+  if (left != null && left < 0) return { c: "bad", txt, label: "Late" }; if (holdOf(t).length) return { c: "warn", txt, label: "On hold" };
+  if (left != null && left <= 3 && n && pct < 75) return { c: "warn", txt, label: "At risk" }; return { c: left == null ? "none" : "ok", txt }; }
+function msRisk(m) { const ts = msTasks(m), md = m.date || "", left = md ? Math.round((D8(md) - D8(today())) / 864e5) : null; let open = 0, bad = 0, risk = 0;
+  ts.forEach(t => { if (isDone(t)) return; open++; const h = health(t); if (h.c === "bad") bad++; else if (h.c === "warn") risk++; if (md && t.due && t.due > md) bad++; holdOf(t).forEach(w => { if (isLate(w)) risk++; }); });
+  const cd = left == null ? "no date" : left > 1 ? left + " days" : left === 1 ? "tomorrow" : left === 0 ? "today" : -left + " days ago";
+  if (!open && ts.length) return { c: "ok", txt: "Ready · " + cd }; if (left != null && left < 0) return { c: "bad", txt: "Passed · " + open + " open" };
+  if (bad) return { c: "bad", txt: cd + " · at risk" }; if (risk) return { c: "warn", txt: cd + " · at risk" }; return { c: "ok", txt: cd + " · on track" }; }
+function msMenu(id, x, y) { const t = id && byId(id), M = S.TR.miles || [], m = [];
+  if (t) m.push({ head: t.code + " feeds which milestone?" });
+  M.forEach(ms => m.push({ label: "<b>" + esc(ms.name) + '</b> <span class="muted">' + esc(ms.date ? fmtD(ms.date) : "no date") + " · " + msTasks(ms).length + " tasks</span>", on: !!t && t.ms === ms.id, fn: () => t ? setMs(id, ms.id) : msEdit(ms.id) }));
+  if (M.length) m.push("-"); m.push({ label: "New milestone…", fn: () => msNew(id) }); if (t && t.ms) m.push({ label: "Feeds no milestone", fn: () => setMs(id, "") }); popMenu(x, y, m); }
+async function setMs(id, ms) { const t0 = byId(id), M = msById(ms); try { await tkEdit(t0.code + " milestone", [id], (d, T) => { if ((T[id].ms || "") === ms) return false; T[id].ms = ms; taskEvent(T[id], ms ? "Feeds milestone " + M.name : "Feeds no milestone"); }); renderTask(); toast(t0.code + (ms ? " feeds " + M.name : " feeds no milestone") + ". Ctrl+Z puts it back"); } catch (e) { toast(e.message); } }
+async function msNew(id) { let n = "", dt = "";
+  if (!(await dialog("New milestone", '<div class="field"><span>Name, like IFC submission</span><input id="msN"></div><div class="field"><span>Date</span><input type="date" id="msD"></div>', "Add", "Cancel", () => { n = $("#msN").value.trim(); dt = $("#msD").value; return n ? "" : "Type a name"; }))) return;
+  const ms = { id: "m" + Date.now().toString(36) + Math.floor(Math.random() * 1e5).toString(36), name: n, date: dt };
+  try { await tkEdit("milestone " + n, id ? [id] : [], (d, T) => { d.miles = d.miles || []; d.miles.push(ms); if (id && T[id]) { T[id].ms = ms.id; taskEvent(T[id], "Feeds milestone " + n); } }, async () => { S.TR = await update("tracker.json", d => { d.miles = (d.miles || []).filter(x => x.id !== ms.id); }); index(); });
+    renderTask(); toast("Milestone " + n + (id ? " fed by " + byId(id).code : "") + ". Ctrl+Z takes it away"); } catch (e) { toast(e.message); } }
+async function msEdit(msid) { const M = msById(msid); if (!M) return; const ts = msTasks(M), r = msRisk(M);
+  const ok = await dialog("Milestone", '<div class="field"><span>Name</span><input id="msN" value="' + esc(M.name) + '"></div><div class="field"><span>Date</span><input type="date" id="msD" value="' + esc(M.date || "") + '"></div><p class="small ' + (r.c === "ok" ? "ok-t" : r.c === "warn" ? "warn-t" : "bad-t") + '">' + esc(r.txt) + '</p><p class="muted small">' + (ts.length ? "Fed by " + ts.map(t => esc(t.code)).join(", ") : "No task feeds it yet. Right-click a task, Feeds a milestone") + '</p><label class="small"><input type="checkbox" id="msX"> Delete this milestone</label>', "Save", "Cancel"); if (!ok) return;
+  const del = $("#msX").checked, n = $("#msN").value.trim() || M.name, dt = $("#msD").value; let was;
+  try { await tkEdit((del ? "delete " : "change ") + "milestone " + M.name, ts.map(t => t.id), (d, T) => { was = clone(d.miles || []); const x = (d.miles || []).find(y => y.id === msid); if (!x) return false; if (del) { d.miles = d.miles.filter(y => y.id !== msid); Object.values(T).forEach(t => { t.ms = ""; taskEvent(t, "Milestone " + M.name + " deleted"); }); } else { x.name = n; x.date = dt; } },
+      async () => { S.TR = await update("tracker.json", d => { d.miles = was; }); index(); }); renderTask(); toast("Milestone " + (del ? "deleted" : "saved") + ". Ctrl+Z puts it back"); } catch (e) { toast(e.message); } }
+$("#mapMs").onclick = e => { const r = e.currentTarget.getBoundingClientRect(); msMenu(MP.pick || "", r.left, r.bottom + 4); };
+
+/* progress ring for a map card */
+function ring(d, n, c) { const C = 2 * Math.PI * 13, v = n ? d / n : 0; return '<svg class="ring" width="34" height="34" viewBox="0 0 34 34"><circle cx="17" cy="17" r="13" class="rb"/><circle cx="17" cy="17" r="13" class="rf h-' + c + '" stroke-dasharray="' + (C * v).toFixed(1) + " " + C.toFixed(1) + '" transform="rotate(-90 17 17)"/><text x="17" y="21" text-anchor="middle">' + (n ? d + "/" + n : "–") + "</text></svg>"; }
+
+/* ---------- calendar: tasks on their due day. Drag = move (undo), Ctrl + drag = a copy on that day ---------- */
+const CAL = { m: null, open: "", drag: null };
+function renderCal() { const L = projTasks(); if (!CAL.m) { const d = new Date(); CAL.m = new Date(d.getFullYear(), d.getMonth(), 1); }
+  const y = CAL.m.getFullYear(), mo = CAL.m.getMonth(), first = new Date(y, mo, 1), start = new Date(y, mo, 1 - (first.getDay() + 6) % 7), td = today(), days = {};
+  L.forEach(t => { if (t.due) (days[t.due] = days[t.due] || []).push(t); });
+  $("#calT").textContent = first.toLocaleDateString("en-GB", { month: "long", year: "numeric" });
+  const ev = (t, short) => '<span class="ev' + (isDone(t) ? " done" : isLate(t) ? " late" : t.status === "Doing" ? " doing" : "") + '" data-id="' + esc(t.id) + '" title="' + esc(t.code + " " + t.title + " · " + statusText(t)) + '"><span class="mono">' + esc(t.code) + "</span>" + (short ? "" : " " + esc(t.title)) + "</span>";
+  const nd = L.filter(t => !t.due && !isDone(t)); $("#calNd").innerHTML = nd.length ? '<span class="muted small">No due date. Drag onto a day</span>' + nd.slice(0, 40).map(t => ev(t)).join("") : "";
+  let h = '<div class="calg">' + DAY3.slice(1).concat(DAY3[0]).map(d => '<div class="calh">' + d + "</div>").join("");
+  for (let i = 0; i < 42; i++) { const d = new Date(start.getFullYear(), start.getMonth(), start.getDate() + i), s = iso(d), its = (days[s] || []).sort((a, b) => isDone(a) - isDone(b) || String(a.code).localeCompare(String(b.code))), open = CAL.open === s, busy = its.length > 3 && !open;
+    h += '<div class="cday' + (d.getMonth() !== mo ? " oth" : "") + (s === td ? " tdy" : "") + (i % 7 > 4 ? " we" : "") + '" data-day="' + s + '"><div class="cn"><span class="num">' + d.getDate() + "</span>" + (s === td ? '<span class="small">Today</span>' : "") + '<span class="sp"></span>' + (its.length > 3 ? '<button class="lk" data-open="' + s + '">' + (open ? "Less" : "All " + its.length) + "</button>" : "") + '</div><div class="cevs' + (busy ? " busy" : "") + '">' + its.map(t => ev(t, busy)).join("") + "</div></div>"; }
+  $("#cal").innerHTML = h + "</div>"; }
+$("#tk-cal").addEventListener("click", e => { const b = e.target.closest("[data-mon]"); if (b) { const k = +b.dataset.mon, d = new Date(); CAL.m = k ? new Date(CAL.m.getFullYear(), CAL.m.getMonth() + k, 1) : new Date(d.getFullYear(), d.getMonth(), 1); renderCal(); return; } const o = e.target.closest("[data-open]"); if (o) { CAL.open = CAL.open === o.dataset.open ? "" : o.dataset.open; renderCal(); } });
+$("#tk-cal").addEventListener("dblclick", e => { const v = e.target.closest(".ev"); if (v) openTask(v.dataset.id); });
+$("#tk-cal").addEventListener("contextmenu", e => { const v = e.target.closest(".ev"); if (v) ctxTask(e, v.dataset.id); });
+$("#tk-cal").addEventListener("pointerdown", e => { const v = e.target.closest(".ev"); if (!v || e.button !== 0) return; CAL.drag = { id: v.dataset.id, x: e.clientX, y: e.clientY, g: null, el: v }; });
+addEventListener("pointermove", e => { const g = CAL.drag; if (!g) return; if (e.buttons === 0) { calEnd(); return; }
+  if (!g.g) { if (Math.abs(e.clientX - g.x) + Math.abs(e.clientY - g.y) < 5) return; g.g = g.el.cloneNode(true); g.g.className += " calghost"; document.body.appendChild(g.g); g.el.classList.add("ghost"); }
+  g.g.style.left = e.clientX + 8 + "px"; g.g.style.top = e.clientY + 8 + "px"; const day = document.elementsFromPoint(e.clientX, e.clientY).map(x => x.closest && x.closest(".cday")).find(Boolean);
+  $$("#cal .cday.over").forEach(x => { if (x !== day) x.classList.remove("over"); }); if (day) day.classList.add("over"); g.g.classList.toggle("copy", e.ctrlKey); });
+function calEnd() { const g = CAL.drag; CAL.drag = null; if (!g) return null; if (g.g) g.g.remove(); g.el.classList.remove("ghost"); $$("#cal .cday.over").forEach(x => x.classList.remove("over")); return g; }
+addEventListener("pointerup", e => { const g = calEnd(); if (!g || !g.g) return; const day = document.elementsFromPoint(e.clientX, e.clientY).map(x => x.closest && x.closest(".cday")).find(Boolean); if (day) calDrop(g.id, day.dataset.day, e.ctrlKey); });
+addEventListener("keydown", e => { if (e.key === "Escape" && CAL.drag) calEnd(); });
+async function calDrop(id, day, copy) { const t0 = byId(id); if (!t0 || !day) return;
+  if (!copy) { if (t0.due === day) return; try { await tkEdit(t0.code + " moved", [id], (d, T) => { const was = T[id].due; T[id].due = day; taskEvent(T[id], "Due moved: " + (was ? fmtD(was) : "no date") + " to " + fmtD(day) + " (calendar)"); }); renderTask(); toast(t0.code + " moved to " + fmtD(day) + ". Ctrl+Z puts it back"); } catch (er) { toast(er.message); } return; }
+  let made; try { S.TR = await update("tracker.json", d => { const t = d.tasks.find(x => x.id === id); if (!t) return false; const c = clone(t); Object.assign(c, { id: blankTask().id, code: nextCode(d), status: "To do", doneOn: "", log: [], timer: 0, created: today(), delegated: null, dprog: "", dwho: "", folder: "", fnotes: [], events: [], close: null, due: day });
+      (c.subs || []).forEach((s, i) => { s.code = c.code + "." + (i + 1); s.status = "To do"; s.due = ""; delete s.doneOn; delete s.plan; }); taskEvent(c, "Copied from " + t.code + " (Ctrl + drag on the calendar)"); d.tasks.push(c); made = c; }, { tasks: [] }); index(); if (!made) return;
+    undoable("copy " + made.code, async () => { S.TR = await update("tracker.json", d => { d.tasks = d.tasks.filter(x => x.id !== made.id); }); index(); }); renderTask(); toast("Copied: " + made.code + " due " + fmtD(day) + ". Ctrl+Z takes it away"); } catch (er) { toast(er.message); } }
+
+/* ---------- checklist: every item of every open task as a row you can change; filters ---------- */
+const CKV = { task: "", s: "todo", who: "", plan: "", q: "", rows: [] };
+function renderCk() { const T = projTasks().filter(t => !isDone(t) && count(t)).sort((a, b) => String(a.code).localeCompare(String(b.code), undefined, { numeric: true })), td = today(), ws = wkStart(td), we = addD(ws, 6);
+  if (CKV.task && !T.some(t => t.id === CKV.task)) CKV.task = "";
+  $("#ckT").innerHTML = '<option value="">All open tasks with items</option>' + T.map(t => '<option value="' + esc(t.id) + '"' + (t.id === CKV.task ? " selected" : "") + ">" + esc(t.code + " " + (t.title.length > 46 ? t.title.slice(0, 45) + "…" : t.title)) + " · " + done(t) + "/" + count(t) + "</option>").join("");
+  const ppl = new Set(); T.forEach(t => (t.subs || []).forEach(s => { if (s.who) ppl.add(s.who.trim()); }));
+  $("#ckW").innerHTML = '<option value="">Everyone</option><option value="(nobody)"' + (CKV.who === "(nobody)" ? " selected" : "") + ">Nobody yet</option>" + [...ppl].sort().map(p => "<option" + (p === CKV.who ? " selected" : "") + ">" + esc(p) + "</option>").join("");
+  $("#ckPpl").innerHTML = optList([...new Set([...peopleAll(), ...ppl])]); $("#ckP").value = CKV.plan; $$("#ckS button").forEach(b => b.setAttribute("aria-pressed", b.dataset.s === CKV.s));
+  const ws2 = CKV.q.toLowerCase().split(/\s+/).filter(Boolean), pass = (t, s) => { if (s.listGone) return false; const dn = s.status === "Done";
+    if (CKV.s === "todo" && dn) return false; if (CKV.s === "done" && !dn) return false; if (CKV.who === "(nobody)" ? (s.who || "").trim() : CKV.who && (s.who || "").trim() !== CKV.who) return false;
+    if (CKV.plan === "today" && s.plan !== td) return false; if (CKV.plan === "week" && !(s.plan && s.plan >= ws && s.plan <= we)) return false; if (CKV.plan === "late" && !(s.plan && s.plan < td && !dn)) return false; if (CKV.plan === "none" && s.plan) return false;
+    if (ws2.length) { const h = [s.code, s.title, s.who, subInfo(s), t.code].join(" ").toLowerCase(); if (!ws2.every(w => h.includes(w))) return false; } return true; };
+  CKV.rows = []; let h = "";
+  for (const t of CKV.task ? T.filter(t => t.id === CKV.task) : T) { const R = (t.subs || []).map((s, i) => ({ s, i })).filter(o => pass(t, o.s)); if (!R.length) continue; const n = count(t), dn = done(t);
+    h += '<tr class="sec"><td colspan="8"><span class="tlg"><b>' + esc(t.code) + " " + esc(t.title) + '</b><span class="pbar"><i style="width:' + Math.round(dn / n * 100) + '%"></i></span><span class="num">' + dn + "/" + n + "</span>" + (t.due ? '<span class="muted">due ' + esc(fmtD(t.due)) + "</span>" : "") + "</span></td></tr>";
+    for (const { s, i } of R) { const k = CKV.rows.length; CKV.rows.push({ id: t.id, i }); const late = s.status !== "Done" && (s.plan || s.due) && (s.plan || s.due) < td;
+      h += '<tr data-k="' + k + '" class="' + (s.status === "Done" ? "is-done" : "") + '"><td class="mono muted">' + esc(t.code) + '</td><td class="mono">' + esc(s.code || "") + '</td><td title="' + esc(s.title || "") + '"><input class="cin" data-f="title" value="' + esc(s.title || "") + '"></td><td class="muted small">' + esc(subInfo(s)) + '</td><td><input class="cin" data-f="who" list="ckPpl" placeholder="who" value="' + esc(s.who || "") + '"></td><td><input class="cin" type="date" data-f="due" value="' + esc(s.due || "") + '"></td><td class="' + (late ? "bad-t" : "muted") + '">' + esc(s.plan ? fmtD(s.plan) : "") + '</td><td><select class="cin" data-f="status">' + ["To do", "Doing", "Done"].map(v => "<option" + ((s.status || "To do") === v ? " selected" : "") + ">" + v + "</option>").join("") + "</select></td></tr>"; } }
+  $("#ckBody").innerHTML = h || '<tr><td colspan="8" class="empty">' + (T.length ? "No item fits these filters" : "No open task has items yet. Add items in a task") + "</td></tr>";
+  $("#ckN").textContent = CKV.rows.length + " item" + (CKV.rows.length === 1 ? "" : "s"); }
+$("#ckT").onchange = () => { CKV.task = $("#ckT").value; renderCk(); }; $("#ckW").onchange = () => { CKV.who = $("#ckW").value; renderCk(); }; $("#ckP").onchange = () => { CKV.plan = $("#ckP").value; renderCk(); };
+$("#ckQ").oninput = () => { CKV.q = $("#ckQ").value.trim(); renderCk(); }; $("#ckS").onclick = e => { const b = e.target.closest("[data-s]"); if (b) { CKV.s = b.dataset.s; renderCk(); } };
+/* a change in a row saves that item only (one undo); the row stays where it is */
+$("#ckBody").addEventListener("change", async e => { const f = e.target.dataset.f, tr = e.target.closest("tr[data-k]"); if (!f || !tr) return; const r = CKV.rows[+tr.dataset.k], t0 = byId(r.id), v = f === "title" || f === "who" ? e.target.value.trim() : e.target.value; let code = "";
+  try { await tkEdit("item of " + t0.code, [r.id], (d, T) => { const s = (T[r.id].subs || [])[r.i]; if (!s) throw new Error("That item is no longer there"); if ((s[f] || (f === "status" ? "To do" : "")) === v) return false; code = s.code || "";
+      s[f] = v; if (f === "status") { if (v === "Done") s.doneOn = s.doneOn || today(); else delete s.doneOn; } taskEvent(T[r.id], "Item " + code + ": " + (f === "status" ? v : f === "who" ? "who " + (v || "nobody") : f === "due" ? "due " + (v || "none") : "renamed")); });
+    tr.classList.toggle("is-done", f === "status" && v === "Done"); index(); toast((code || "Item") + " saved. Ctrl+Z puts it back", 2000); } catch (er) { toast(er.message); renderCk(); } });
+
+/* milestone nodes on the map: right of the tasks that feed it, dashed lines into it, coloured by risk. Placed again whenever the lines are drawn */
+function msLay() { const inn = $("#mapIn"), seen = new Set(), ids = Object.keys(NP); let h = "", used = [];
+  const x = ids.length ? Math.max(...ids.map(id => NP[id].x)) + NW + 64 : 0;
+  (S.TR.miles || []).slice().sort((a, b) => String(a.date || "9").localeCompare(String(b.date || "9"))).forEach(m => { const ts = msTasks(m).filter(t => NP[t.id]); if (!ts.length) return; seen.add(m.id);
+    let y = Math.max(0, Math.round(ts.reduce((a, t) => a + NP[t.id].y, 0) / ts.length) + NH / 2 - 24); while (used.some(u => Math.abs(u - y) < 60)) y += 60; used.push(y); const r = msRisk(m);
+    let el = inn.querySelector('.msnode[data-ms="' + m.id + '"]'); if (!el) { el = document.createElement("div"); el.className = "msnode"; el.dataset.ms = m.id; inn.appendChild(el); }
+    el.className = "msnode r-" + r.c; el.style.left = x + "px"; el.style.top = y + "px"; el.title = m.name + (m.date ? ", " + fmtD(m.date) : "") + ": " + r.txt + ". Click to change";
+    const html = '<i class="dia"></i><span><b>' + esc(m.name) + '</b><span class="small">' + esc(r.txt) + "</span></span>"; if (el.innerHTML !== html) el.innerHTML = html;
+    ts.forEach(t => { const a = outPt(t.id), b = { x, y: y + 24 }; h += '<path class="lk lk-ms r-' + r.c + '" d="' + route(a, b, t.id, "") + '"/>'; }); });
+  inn.querySelectorAll(".msnode").forEach(el => { if (!seen.has(el.dataset.ms)) el.remove(); }); return h; }
+
+/* a link line: a curve from the out-port to the in-port; if it would run under another card it bends round it (above, or below when the target is lower) */
+function route(a, b, ia, ib) { const dx = Math.max(40, Math.abs(b.x - a.x) / 2), P = t => { const u = 1 - t; return { x: u * u * u * a.x + 3 * u * u * t * (a.x + dx) + 3 * u * t * t * (b.x - dx) + t * t * t * b.x, y: u * u * u * a.y + 3 * u * u * t * a.y + 3 * u * t * t * b.y + t * t * t * b.y }; };
+  let hit = null; for (const id in NP) { if (id === ia || id === ib) continue; const n = NP[id]; for (let i = 1; i < 20; i++) { const q = P(i / 20); if (q.x > n.x - 4 && q.x < n.x + NW + 4 && q.y > n.y - 4 && q.y < n.y + NH + 4) { hit = n; break; } } if (hit) break; }
+  if (!hit) return "M" + a.x + " " + a.y + " C" + (a.x + dx) + " " + a.y + " " + (b.x - dx) + " " + b.y + " " + b.x + " " + b.y;
+  const y = b.y > a.y ? hit.y + NH + 24 : hit.y - 24;
+  return "M" + a.x + " " + a.y + " C" + (a.x + dx) + " " + y + " " + (b.x - dx) + " " + y + " " + b.x + " " + b.y; }
+const msW = () => (S.TR.miles || []).some(m => msTasks(m).some(t => NP[t.id])) ? 232 : 0;

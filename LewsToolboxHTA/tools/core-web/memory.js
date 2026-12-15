@@ -11,7 +11,7 @@ const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
 let still = calm, showLinks = true, mView = "sphere", dirty = true, LINKS = [], focusC = { key: "", list: [], ids: new Set() };
 const ST_NAME = { todo: "Not started", warn: "In progress", ok: "Issued", bad: "Overdue" };
 const redraw = () => { dirty = true; };
-function hash(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0) / 4294967295; }
+function hash(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } h ^= h >>> 16; h = Math.imul(h, 0x85ebca6b); h ^= h >>> 13; h = Math.imul(h, 0xc2b2ae35); h ^= h >>> 16; return (h >>> 0) / 4294967295; }
 function groupKey(it, by) { if (by === "st") return ST_NAME[it.st]; if (by === "model") return it.isModel ? "models" : it.model || "(no model)"; return it[by] || "(not set)"; }
 function buildSphere() {
   const by = $("#gby").value, list = drawings(), groups = new Map();
@@ -20,10 +20,14 @@ function buildSphere() {
   hubs = names.map((name, gi) => { const phi = Math.acos(1 - 2 * (gi + .5) / names.length), th = Math.PI * (1 + Math.sqrt(5)) * gi; return { name, x: Math.sin(phi) * Math.cos(th), y: Math.cos(phi), z: Math.sin(phi) * Math.sin(th), items: groups.get(name) }; });
   items = [];
   const spread = Math.min(.72, 1.4 / Math.sqrt(names.length + 1));
-  for (const h of hubs) h.items.forEach(it => {
-    const a = hash(it.key) * 6.283, s = spread * (.35 + hash(it.key + "r") * .65), nx = h.x + Math.cos(a) * s * (1 - h.x * h.x * .5), ny = h.y + Math.sin(a) * s, nz = h.z + (hash(it.key + "z") - .5) * s;
+  /* each group is a sunflower round its hub (golden angle by index): the dots spread evenly and the label sits in the middle of them */
+  for (const h of hubs) { const n = h.items.length, up = Math.abs(h.y) > .9 ? [1, 0, 0] : [0, 1, 0];
+    let u = [up[1] * h.z - up[2] * h.y, up[2] * h.x - up[0] * h.z, up[0] * h.y - up[1] * h.x]; const ul = Math.hypot(...u); u = u.map(c => c / ul);
+    const v = [h.y * u[2] - h.z * u[1], h.z * u[0] - h.x * u[2], h.x * u[1] - h.y * u[0]], a0 = hash(h.name) * 6.283;
+    h.items.forEach((it, i) => {
+    const a = i * 2.39996 + a0, s = spread * Math.sqrt((i + .5) / n), c = Math.cos(a) * s, d = Math.sin(a) * s, nx = h.x + u[0] * c + v[0] * d, ny = h.y + u[1] * c + v[1] * d, nz = h.z + u[2] * c + v[2] * d;
     const l = Math.hypot(nx, ny, nz); Object.assign(it, { x: nx / l, y: ny / l, z: nz / l, group: h.name, pri: it.st === "bad" ? 3 : it.st === "warn" ? 2 : 1, id: items.length }); items.push(it);
-  });
+  }); }
   byKey = new Map(items.map(i => [i.key, i])); buildLinks();
   $("#nMem").textContent = items.length || "";
   $("#mFindL").innerHTML = items.slice(0, 3000).map(i => '<option value="' + esc(i.num) + '">' + esc(i.title) + "</option>").join("");

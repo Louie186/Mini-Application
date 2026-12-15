@@ -29,7 +29,8 @@ function index() {
   X.tasks = {}; X.sent = {}; X.dele = {}; X.model = {};
   for (const t of S.TR.tasks) (t.subs || []).forEach((s, i) => { const k = subKey(s); if (k) (X.tasks[k] = X.tasks[k] || []).push({ t, s, i }); });
   for (const tr of S.TM.log) for (const it of tr.items || []) { const k = splitNo(it.number).key; if (k) (X.sent[k] = X.sent[k] || []).push({ tr, it }); }
-  for (const d of S.DG.tasks) { const j = JSON.stringify(d).toUpperCase(); d.__j = j; }
+  /* search text of each delegated task, kept out of JSON (it was counted in again on every read and grew without end) */
+  for (const d of S.DG.tasks) { delete d.__j; Object.defineProperty(d, "__j", { value: JSON.stringify(d).toUpperCase(), enumerable: false, writable: true, configurable: true }); }
   if (S.P) for (const m of S.P.models) if (m.model) X.model[(m.tower || "").toUpperCase() + "|" + (m.typo || "").toUpperCase()] = m.model;
 }
 function modelOf(d) { return d.model || (d.typo && d.typo !== "-" ? X.model[(d.tower || "").toUpperCase() + "|" + (d.typo || "").toUpperCase()] : "") || d.impModel || ""; }

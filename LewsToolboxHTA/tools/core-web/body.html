@@ -53,16 +53,17 @@
 
   <!-- TASK -->
   <section class="view" id="v-task">
-    <div class="row tkhead"><div class="subtabs" id="tkTabs"><button data-k="list" aria-pressed="true">List</button><button data-k="board" aria-pressed="false">Board</button><button data-k="plan" aria-pressed="false">Planner</button><button data-k="map" aria-pressed="false">Task map</button><button data-k="dele" aria-pressed="false">Delegate</button></div>
-      <span class="sp"></span><div class="seg" id="tkScope" title="Show the tasks of this project, or of every project"><button data-a="0" aria-pressed="true">This project</button><button data-a="1" aria-pressed="false">All projects</button></div><span class="muted small" id="tkScopeN"></span></div>
+    <div class="row tkhead"><div class="subtabs" id="tkTabs"><button data-k="list" aria-pressed="true">List</button><button data-k="board" aria-pressed="false">Board</button><button data-k="cal" aria-pressed="false">Calendar</button><button data-k="ck" aria-pressed="false">Checklist</button><button data-k="plan" aria-pressed="false">Planner</button><button data-k="map" aria-pressed="false">Task map</button><button data-k="dele" aria-pressed="false">Delegate</button></div>
+      <span class="tktimer" id="tkTimer" hidden></span><span class="sp"></span><div class="seg" id="tkScope" title="Show the tasks of this project, or of every project"><button data-a="0" aria-pressed="true">This project</button><button data-a="1" aria-pressed="false">All projects</button></div><span class="muted small" id="tkScopeN"></span></div>
+    <div class="card cobox" id="coBox" hidden></div>
 
     <div class="tk" id="tk-list">
       <div class="tl">
         <aside class="card tlv"><div class="tlvl" id="tlViews"></div></aside>
         <div class="card flush tlm">
-          <div class="tlq"><input class="ctl" id="tlQuick" placeholder="Quick add: Check RFI drawings fri #Tower_1 &amp;Sam !" title="today, tomorrow, fri, next week, 18/12 = due · #Project (_ for spaces) · @name = waiting on · &amp;name = who does it · ! or !! = high, !low = low"><button class="btn sm pri" id="tlAdd">Add</button><button class="btn sm" id="tlNew">New task…</button></div>
-          <div class="tlf"><input class="ctl" id="tlFind" placeholder="Search tasks" type="search"><span class="lbl">Group by</span><div class="seg" id="tlGrp"><button data-g="">None</button><button data-g="due">Due</button><button data-g="who">Person</button><button data-g="proj">Project</button><button data-g="st">Status</button></div><span class="sp"></span><span class="muted small" id="tlCount"></span></div>
-          <div class="tbl tall" id="tlWrap"><table id="tlTab"><thead><tr><th>Code</th><th>Task</th><th>Project</th><th>Who</th><th>Due</th><th>Priority</th><th>Items</th><th>Status</th></tr></thead><tbody id="tlBody"></tbody></table></div>
+          <div class="tlq"><input class="ctl" id="tlQuick" placeholder="Quick add: Check RFI drawings fri #Tower_1 &amp;Sam !" title="today, tomorrow, fri, next week, 18/12 = due · #Project (_ for spaces) · @name = waiting on · &amp;name = who does it · ! or !! = high, !low = low"><button class="btn sm pri" id="tlAdd">Add</button><button class="btn sm" id="tlNew">New task…</button><button class="btn sm ghost" id="tlTpl" title="Start a task from a template (save one: right-click a task)">From template</button><button class="btn sm ghost" id="tlWeek" title="This week's summary, for an email">Week summary</button></div>
+          <div class="tlf"><input class="ctl" id="tlFind" placeholder="Search tasks" type="search"><span class="lbl">Group by</span><div class="seg" id="tlGrp"><button data-g="">None</button><button data-g="due">Due</button><button data-g="who">Person</button><button data-g="proj">Project</button><button data-g="st">Status</button><button data-g="grp">Group</button></div><span class="sp"></span><span class="muted small" id="tlCount"></span></div>
+          <div class="tbl tall" id="tlWrap"><table id="tlTab"><thead><tr><th>Code</th><th>Task</th><th>Project</th><th>Who</th><th>Due</th><th>Priority</th><th>Items</th><th>Hours</th><th>Status</th></tr></thead><tbody id="tlBody"></tbody></table></div>
           <div class="actbar" id="tlBar"><span class="cnt" id="tlN">Nothing picked</span><button class="btn sm" data-b="done">Done</button><button class="btn sm" data-b="status">Status…</button><button class="btn sm" data-b="due">Due…</button><button class="btn sm" data-b="who">Who…</button><button class="btn sm" data-b="prio">Priority…</button><button class="btn sm" data-b="dele">Delegate…</button><button class="btn sm" data-b="grp">Group…</button><span class="sp"></span><span class="muted small"><span class="kc">Space</span> done · <span class="kc">Esc</span> none</span></div>
         </div>
         <aside class="card tld" id="tlDet"></aside>
@@ -72,6 +73,21 @@
     <div class="tk" id="tk-board" hidden>
       <div class="board" id="board"></div>
       <p class="note">Drag a card to another column to change its status. Double-click a card to open it. <span class="kc">Ctrl</span> <span class="kc">Z</span> undoes</p>
+    </div>
+
+    <div class="tk" id="tk-cal" hidden>
+      <div class="row calbar"><button class="btn sm" data-mon="-1" title="Month before">&#8249;</button><b id="calT"></b><button class="btn sm" data-mon="1" title="Month after">&#8250;</button><button class="btn sm ghost" data-mon="0">Today</button><span class="sp"></span><span class="muted small">Drag a task to a day to move it. Hold <span class="kc">Ctrl</span> while dropping for a copy. Double-click opens it</span></div>
+      <div class="calnd" id="calNd"></div>
+      <div class="cal card flush" id="cal"></div>
+    </div>
+
+    <div class="tk" id="tk-ck" hidden>
+      <div class="card flush">
+        <div class="filt ckf"><select class="ctl" id="ckT"></select><div class="seg" id="ckS"><button data-s="todo" aria-pressed="true">Still to do</button><button data-s="all" aria-pressed="false">Everything</button><button data-s="done" aria-pressed="false">Done</button></div><select class="ctl" id="ckW"></select><select class="ctl" id="ckP"><option value="">Plan: any day</option><option value="today">Plan: today</option><option value="week">Plan: this week</option><option value="late">Plan: late</option><option value="none">Plan: not planned</option></select><input class="ctl" id="ckQ" type="search" placeholder="Search items"><span class="sp"></span><span class="muted small" id="ckN"></span></div>
+        <div class="tbl tall ckw"><table id="ckTab"><thead><tr><th>Task</th><th>No.</th><th>Item</th><th>Tower · Typology</th><th>Who</th><th>Due</th><th>Plan day</th><th>Status</th></tr></thead><tbody id="ckBody"></tbody></table></div>
+        <datalist id="ckPpl"></datalist>
+        <div class="actbar"><span class="muted small">Every item of every open task. Change who, due and status in the row: it saves at once, Ctrl+Z puts it back</span></div>
+      </div>
     </div>
 
     <div class="tk" id="tk-plan" hidden>
@@ -98,7 +114,7 @@
 
     <div class="tk" id="tk-map" hidden>
       <div class="row mapbar"><span class="chip"><i class="ln"></i>Finish first</span><span class="chip"><i class="ln ln-from"></i>Came up while doing</span><span class="chip"><i class="ln ln-cont"></i>Continues</span><span class="sp"></span>
-        <label class="muted small"><input type="checkbox" id="mapAll"> Show every open task</label><button class="btn sm" id="mapAdd">Subtask of picked</button><button class="btn sm" id="mapTidy" title="Place every task again, in rows by its links">Tidy up</button>
+        <label class="muted small"><input type="checkbox" id="mapAll"> Show every open task</label><button class="btn sm" id="mapAdd">New task that came up</button><button class="btn sm" id="mapMs">Milestones</button><button class="btn sm" id="mapTidy" title="Place every task again, in rows by its links">Tidy up</button>
         <div class="seg zoom" id="mapZoom"><button data-z="-" title="Zoom out (Ctrl + wheel)">−</button><button data-z="1" id="mapZv" title="Back to 100%">100%</button><button data-z="+" title="Zoom in (Ctrl + wheel)">+</button><button data-z="fit" title="Fit every task in the window">Fit</button></div></div>
       <div class="mapw">
         <aside class="card mtray"><div class="ch"><b>Not connected yet</b><span class="sp"></span><span class="muted small" id="mapTrayN"></span></div><ul id="mapTray"></ul><p class="note">Drag a task onto the map</p></aside>
@@ -129,14 +145,17 @@
       <div class="card tools" id="fcTools">
         <div class="g">Check</div>
         <button data-t="quick" aria-selected="true">Quick check</button>
+        <button data-t="every">Every folder</button>
+        <button data-t="review">Review</button>
         <button data-t="contents">Contents</button>
         <button data-t="compare">Compare two folders</button>
         <div class="g">Fix</div>
         <button data-t="names">Names</button>
         <button data-t="super">Superseded</button>
+        <button data-t="swap">Replace by file type</button>
         <button data-t="sort">Sort &amp; copy</button>
         <div class="g">Accepted</div>
-        <button data-t="review">Accepted rows<small id="fcKept"></small></button>
+        <button data-t="accepted">Accepted rows<small id="fcKept"></small></button>
       </div>
       <div class="qpane" id="qcPane">
         <div class="card qbar">
@@ -165,14 +184,36 @@
           <div class="pathbar"><span class="lbl">Folder</span><span class="p" id="fcPath">None picked</span><button class="btn sm" id="fcPick">Pick folder</button>
             <label><input type="checkbox" id="fcSubs" checked> Subfolders</label>
             <span id="fcBW" hidden><span class="lbl">Second folder</span> <span class="p" id="fcPathB">None picked</span> <button class="btn sm" id="fcPickB">Pick</button></span>
+            <span id="fcSwapW" hidden><span class="lbl">The clean</span> <input class="ctl ext" id="swFrom" maxlength="8" title="The type of the clean file, e.g. nwd"> <span class="lbl">becomes the</span> <input class="ctl ext" id="swTo" maxlength="8" title="The type it replaces, e.g. nwc"> <label title="Copy the clean file instead of renaming it, so it stays as well"><input type="checkbox" id="swKeep"> Keep the clean file too</label></span>
+            <span id="fcEvW" hidden><span class="lbl">Against</span> <span class="seg" id="evAg"><button data-a="folder" aria-pressed="true" title="Each folder against the MIDP drawings it holds: revision, duplicates, missing types, names">What each holds</button><button data-a="quick" aria-pressed="false" title="Each folder against Quick check's Against list">Quick check's list</button></span></span>
+            <span id="fcRevW" hidden><span class="lbl">Revision order</span> <input class="ctl ext" id="revOrd" title="Letters of the revision stages, lowest first. T before P before C means a C revision is newer than any P"></span>
+            <span id="fcNeedW" hidden><span class="lbl">Each drawing needs</span> <input class="ctl ext" id="needT" placeholder="pdf dwg" title="File types every drawing should have, e.g. pdf dwg"></span>
             <span id="fcSortW" hidden><span class="lbl">Sort into</span> <select id="fcSortBy"><option value="type">File type (PDF, DWG…)</option><option value="tower">Tower</option><option value="cat">MIDP section</option><option value="none">One folder</option></select></span>
             <span class="sp"></span><button class="btn sm pri" id="fcRun">Check</button></div>
           <div class="filt" id="fcFilt"><div class="seg" id="fcF"><button data-f="all" aria-pressed="true">All</button><button data-f="fix" aria-pressed="false">To fix</button><button data-f="ok" aria-pressed="false">Fine</button><button data-f="extra" aria-pressed="false">Not on the list</button></div><span class="sp"></span><span class="muted small">Drag over cells or pick rows, then choose a fix. Ctrl+C copies</span></div>
           <div class="tbl" style="margin-top:12px"><table id="fcTab"><thead id="fcHead"></thead><tbody id="fcBody"></tbody></table></div>
           <div class="actbar" id="fcAct"><span class="cnt" id="fcN">0 picked</span><span class="sp"></span>
-            <button class="btn sm" data-a="rename">Rename</button><button class="btn sm" data-a="super">Old revisions to _Superseded</button><button class="btn sm" data-a="copy">Copy to…</button><button class="btn sm" data-a="move">Move to…</button><button class="btn sm ghost" data-a="accept">Accept</button><button class="btn sm ghost" id="fcUndo" disabled>Undo last run</button></div>
+            <button class="btn sm" data-a="rename">Rename</button><button class="btn sm pri" data-a="swap">Replace</button><button class="btn sm" data-a="openq">Open in Quick check</button><button class="btn sm" data-a="super">Old revisions to _Superseded</button><button class="btn sm" data-a="copy">Copy to…</button><button class="btn sm" data-a="move">Move to…</button><button class="btn sm ghost" data-a="accept">Accept</button><button class="btn sm ghost" id="fcUndo" disabled>Undo last run</button></div>
         </div>
-        <p class="note">Checking only reads. A fix shows a check list first, then Run. Nothing is overwritten: a file that is already there is skipped. Undo puts the last run back</p>
+        <p class="note" id="fcNote">Checking only reads. A fix shows a check list first, then Run. Nothing is overwritten: a file that is already there is skipped. Undo puts the last run back</p>
+      </div>
+      <div class="rvpane" id="rvPane" hidden>
+        <div class="card qbar">
+          <div class="qstep"><span class="lbl">Folder</span><span class="p mono rvp" id="rvPath">None picked</span><button class="btn sm" id="rvPick">Pick folder</button><button class="btn sm ghost" id="rvRecent">Recent</button><button class="btn sm ghost" id="rvRead">Read again</button></div>
+          <div class="qstep"><label class="small"><input type="checkbox" id="rvSubs" checked> Subfolders</label><label class="small" title="A PDF and a DWG with the same name are one line"><input type="checkbox" id="rvByDwg" checked> One line per drawing</label></div>
+          <div class="qstep"><span class="lbl">From</span><input class="ctl rvin" id="rvFrom" placeholder="Who sent it"><span class="lbl">About</span><input class="ctl rvin" id="rvAbout" placeholder="e.g. Tower 1 GA plans for comment"></div>
+          <span class="sp"></span><button class="btn sm" id="rvRep">Report</button>
+          <div class="qstep rvfull"><span class="lbl">Full path</span><input class="ctl mono" id="rvFull" placeholder="e.g. P:\5013\Incoming\2026-12-14 GA plans" title="The folder's full path, so the toolbox shows the same marks. Copy it from the Explorer address bar"><span class="lbl">Your name</span><input class="ctl rvin" id="rvMe" placeholder="Shown with each mark"><span class="muted small" id="rvKeyN"></span></div>
+        </div>
+        <div class="card rvsum" id="rvSum"></div>
+        <div class="rvsplit">
+          <div class="card flush"><div class="filt"><div class="seg" id="rvF"><button data-f="all" aria-pressed="true">Everything</button><button data-f="left" aria-pressed="false">To check</button><button data-f="done" aria-pressed="false">Checked</button><button data-f="cm" aria-pressed="false" title="Comments and Not OK">Not OK, comments</button></div><input class="ctl" id="rvQ" type="search" placeholder="Search"><label class="small muted"><input type="checkbox" id="rvTop" checked> To check on top</label><span class="sp"></span><span class="muted small" id="rvN"></span></div>
+            <div class="tbl"><table id="rvTab"><thead><tr><th>Drawing / file</th><th>Tower · Typology · Model</th><th>Types</th><th>Review</th><th>Note</th><th>By, when</th><th>Folder</th></tr></thead><tbody id="rvBody"></tbody></table></div>
+            <div class="actbar"><span class="muted small"><span class="kc">Space</span> checked · <span class="kc">C</span> comments · <span class="kc">X</span> not OK · <span class="kc">N</span> note · <span class="kc">Enter</span> open the PDF · <span class="kc">&uarr;</span> <span class="kc">&darr;</span> move</span><span class="sp"></span><button class="btn sm ghost" id="rvUndo">Undo</button></div></div>
+          <aside class="card flush rvside"><div class="ch"><b>Picked</b><span class="sp"></span><div class="seg" id="rvG"><button data-g="tower">Tower</button><button data-g="typo">Typology</button><button data-g="model">Model</button><button data-g="">None</button></div></div>
+            <div class="rvpk" id="rvPk"></div><div class="qpg" id="rvBars"></div><div class="qpgf small muted" id="rvBarsF"></div></aside>
+        </div>
+        <p class="note">Marks are saved in the toolbox's review.json, so the toolbox's Review shows them too. Reading the folder only reads it. Files that arrive later show as new</p>
       </div>
     </div>
   </section>

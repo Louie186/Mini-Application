@@ -60,7 +60,8 @@ async function preflight(steps) {
     if (!s.to) { s.skip = "no folder"; continue; }
     const key = (s.toRel || "") + "\\" + s.name.toLowerCase();
     if (seen.has(key)) { s.skip = "twice in this run"; continue; }
-    if (await exists(s.to, s.name)) { s.skip = "already there, kept"; continue; }
+    if (s.freedBy && s.freedBy.skip) { s.skip = "the old one could not be put aside"; continue; }
+    if (!s.freedBy && await exists(s.to, s.name)) { s.skip = "already there, kept"; continue; }
     seen.add(key);
   }
   return steps;

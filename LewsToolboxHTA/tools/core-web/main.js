@@ -45,6 +45,12 @@ $("#proj").onclick = projPicker;
 
 /* ---------- logs: the shared diary + what's new ---------- */
 const WHATS_NEW = [
+  ["2026.12.8", "Folder Check, Review: mark each drawing To check, Checked, Comments or Not OK with a note (Space, C, X, N). Saved in the toolbox's review.json, so the toolbox shows the same marks. New and gone files are flagged. Copy or save the review as text, CSV or a page."],
+  ["2026.12.8", "Folder Check, Replace by file type: puts the clean file (like .nwc) in place of the old one (like .nwd). The old one goes to _Replaced with the date. Check first, then Run, Ctrl+Z puts both back."],
+  ["2026.12.8", "Folder Check, Every folder: runs Quick check on each subfolder, one row per folder. Click a row to open it in Quick check. Contents can say which types each drawing needs; Superseded uses the toolbox's revision order."],
+  ["2026.12.8", "Tasks: a timer (one at a time, To do becomes Doing), Add time (1.5 or 0:45), hours in the list and details. When a task is done, it asks how it was closed: Issued with the TR number, Printed, Shared, Checked or Not needed."],
+  ["2026.12.8", "Tasks: templates (save a task as one, start a new task from it), a Calendar (drag to move the due day, Ctrl + drag for a copy), a Checklist of every item, group by Group, Copy as email and a week summary to copy."],
+  ["2026.12.8", "Tasks: right-click any task for the toolbox's menu: due today, tomorrow or next Monday, timer, add time, new task that came up or continues, milestone, template, duplicate, delete. The map shows milestones and a ring with days left on each card."],
   ["2026.12.8", "Task opens on a List: views with counts (Today, This week, Overdue, To delegate, Waiting, On hold, Open, Done, All), search, this project or all, group by due, person, project or status. Pick like My sets; Space marks the picked done; a bar for done, status, due, who, priority, delegate and group, each with one undo."],
   ["2026.12.8", "Quick add above the list, the toolbox's words: fri, tomorrow, 18/12, #Project_name, @waiting on, &who, ! for high. New tasks go in the project you are in."],
   ["2026.12.8", "Open a task (double-click, or New task): every field, repeat, links, history, and its items with who, due and status. Add items from My list, a My set or part of the MIDP. Done on a repeating task makes the next one."],
@@ -78,8 +84,8 @@ const WHATS_NEW = [
 ];
 function renderLogs() {
   const ev = S.DI.events.slice(-300).reverse(), mine = $("#logMine");
-  mine.innerHTML = ev.map((e, i) => '<li style="--ev:var(' + (/\(core\)$/.test(e.text || "") ? "--accent2" : "--muted") + ");animation-delay:" + Math.min(i, 20) * 30 + 'ms"><span class="when">' + esc(e.at) + "</span><b>" + esc(e.kind || "") + '</b><span class="what">' + esc(e.text) + "</span></li>").join("") || '<li class="muted">Nothing in the diary yet.</li>';
-  $("#logUpd").innerHTML = WHATS_NEW.map((w, i) => '<li style="--ev:var(--ok);animation-delay:' + i * 40 + 'ms"><span class="when">' + w[0] + '</span><span class="what">' + esc(w[1]) + "</span></li>").join("");
+  mine.innerHTML = ev.map((e, i) => '<li style="--ev:var(' + (/\(core\)$/.test(e.text || "") ? "--accent2" : "--muted") + ')"><span class="when">' + esc(e.at) + "</span><b>" + esc(e.kind || "") + '</b><span class="what">' + esc(e.text) + "</span></li>").join("") || '<li class="muted">Nothing in the diary yet.</li>';
+  $("#logUpd").innerHTML = WHATS_NEW.map((w, i) => '<li style="--ev:var(--ok)"><span class="when">' + w[0] + '</span><span class="what">' + esc(w[1]) + "</span></li>").join("");
 }
 
 /* ---------- read everything again (also when you come back to this window) ---------- */
@@ -95,7 +101,7 @@ function refreshAll() {
 }
 addEventListener("focus", () => { if (Date.now() - S.read > 4000 && !dragId && !MP.drag && !edOn()) reread(); });
 const gridShown = g => !!(g && g.table && g.table.offsetParent !== null);
-const GRIDS = () => [qcGrid, fcP, fdP, ibP, mlP, TL.grid];
+const GRIDS = () => [qcGrid, fcP, rvGrid, fdP, ibP, mlP, TL.grid];
 addEventListener("keydown", e => {
   const typing = /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName), ctrl = e.ctrlKey || e.metaKey, dlg = $("#scrim").classList.contains("on"), k = e.key.toLowerCase();
   if (ctrl && k === "z" && !typing && !dlg && !edOn()) { e.preventDefault(); undo(); }
@@ -139,4 +145,4 @@ async function start(h) {
   colours(); requestAnimationFrame(frame); connect(false);
 })();
 /* for the automatic tests only: read-only look at the state */
-window.LTcore = { S, CK, TL, MP, DGL, get NP() { return NP; }, openTask, tlPick, parseQuick, daysOn, weekOrder, FD, IB, RUN, QC, THEMES, setTheme, get hubs() { return hubs; }, get items() { return items; }, get links() { return LINKS.length; }, get still() { return still; }, get dirty() { return dirty; }, myList, showList, showHistory };
+window.LTcore = { S, CK, RV, SW, TL, MP, DGL, get NP() { return NP; }, openTask, tlPick, update, index, renderTask, weekly, emailText, parseQuick, daysOn, weekOrder, FD, IB, RUN, QC, THEMES, setTheme, get hubs() { return hubs; }, get items() { return items; }, get links() { return LINKS.length; }, get still() { return still; }, get dirty() { return dirty; }, myList, showList, showHistory };

@@ -284,6 +284,180 @@ await p.click('.tab[data-v=task]');await p.click('#tkTabs [data-k=board]');await
 await p.click('.tab[data-v=logs]');await p.waitForTimeout(400);console.log('diary rows',await p.locator('#logMine li').count());
 await p.screenshot({path:SHOT+'c2-logs.png'});
 r=await rd('diary.json');console.log('diary core entries',r.o.events.filter(e=>/\(core\)$/.test(e.text)).length);
+// ---------- round 4: Folder Check: Review (toolbox's review.json), Replace by file type, Every folder, other options ----------
+const mk=(dir,files)=>p.evaluate(async([dir,files])=>{const r=await navigator.storage.getDirectory();try{await r.removeEntry(dir,{recursive:true});}catch{}let d=await r.getDirectoryHandle(dir,{create:true});
+  for(const [n,t,wait] of files){if(wait)await new Promise(z=>setTimeout(z,wait));let x=d;const ps=n.split('/'),fn=ps.pop();for(const q of ps)x=await x.getDirectoryHandle(q,{create:true});const w=await(await x.getFileHandle(fn,{create:true})).createWritable();await w.write(t);await w.close();}},[dir,files]);
+const rdTxt=(dir,path)=>p.evaluate(async([dir,path])=>{let d=await(await navigator.storage.getDirectory()).getDirectoryHandle(dir);const ps=path.split('/'),n=ps.pop();for(const q of ps)d=await d.getDirectoryHandle(q);return await(await(await d.getFileHandle(n)).getFile()).text();},[dir,path]);
+const putJ=(path,o)=>p.evaluate(async([path,o])=>{const enc=t=>{const b=new Uint8Array(2+t.length*2);b[0]=255;b[1]=254;for(let i=0;i<t.length;i++){const c=t.charCodeAt(i);b[2+i*2]=c&255;b[3+i*2]=c>>8;}return b;};const d=await(await navigator.storage.getDirectory()).getDirectoryHandle('LTD');const w=await(await d.getFileHandle(path,{create:true})).createWritable();await w.write(enc(JSON.stringify(o)));await w.close();},[path,o]);
+await mk('REV',[['5013-KEO-XX-ZZ-DRG-INT-00001-T0.pdf','a'],['5013-KEO-XX-ZZ-DRG-INT-00001-T0.dwg','a'],['5013-KEO-T1-T1-DRG-INT-0101-T1.pdf','b'],['sub/5013-KEO-T1-T1-DRG-INT-0102-T1.pdf','c'],['notes.txt','d']]);
+await putJ('review.json',{zz:7,last:'C:\\IN\\REV',reviews:{'c:\\in\\rev':{folder:'C:\\IN\\REV',from:'Ana',title:'GA plans',made:'2026-12-10',by:'drawing',subs:true,started:1,seen:{'5013-keo-xx-zz-drg-int-00001-t0':1},items:{'5013-keo-xx-zz-drg-int-00001-t0':{st:'no',note:'hta note',by:'Lew',at:'2026-12-10 10:00',name:'5013-KEO-XX-ZZ-DRG-INT-00001-T0',rel:''}},keepMe:1}}});
+await p.click('.tab[data-v=check]');await p.click('#fcTools [data-t=review]');await p.waitForTimeout(200);
+ok(await p.isVisible('#rvPane')&&!(await p.isVisible('#fcPane')),'Review has its own pane');
+await p.evaluate(()=>window.__dir='REV');await p.click('#rvPick');await p.waitForTimeout(700);
+ok(await p.evaluate(()=>LTcore.RV.key)==='c:\\in\\rev'&&(await p.inputValue('#rvFull'))==='C:\\IN\\REV','review: found the toolbox review by the folder name',await p.evaluate(()=>LTcore.RV.key));
+ok(await p.locator('#rvBody tr[data-i]').count()===4,'review: one line per drawing (pdf + dwg = one), subfolders, other files',await p.locator('#rvBody tr[data-i]').count());
+ok(/Not OK/.test(await p.textContent('#rvBody'))&&/hta note/.test(await p.textContent('#rvBody')),'review: the toolbox mark and note show');
+ok(await p.locator('#rvBody .tag.new').count()===3,'review: files that came later are new',await p.locator('#rvBody .tag.new').count());
+await p.fill('#rvMe','Lew');await p.dispatchEvent('#rvMe','change');
+await p.click('#rvBody tr[data-i] >> nth=0');await blur();await p.keyboard.press(' ');await p.waitForTimeout(500);
+let rvj=(await rd('review.json')).o,rvR=rvj.reviews['c:\\in\\rev'],k0=await p.evaluate(()=>LTcore.RV.shown[0].key);
+ok(rvR.items[k0]&&rvR.items[k0].st==='ok'&&rvR.items[k0].by==='Lew'&&/^\d{4}-\d\d-\d\d \d\d:\d\d$/.test(rvR.items[k0].at),'review: Space = Checked, saved in review.json with who and when',JSON.stringify(rvR.items[k0]));
+ok(rvj.zz===7&&rvR.keepMe===1&&rvR.items['5013-keo-xx-zz-drg-int-00001-t0'].note==='hta note','review.json keeps the toolbox fields and marks');
+ok(await p.locator('#rvBody tr[data-i] >> nth=0').evaluate(tr=>tr.classList.contains('pick'))&&/Checked/.test(await p.locator('#rvBody tr[data-i] >> nth=0').textContent()),'review: the row stays picked, only its cells change');
+await p.keyboard.press('ArrowDown');await p.keyboard.press('x');await p.waitForTimeout(400);
+const k1=await p.evaluate(()=>LTcore.RV.shown[1].key);rvR=(await rd('review.json')).o.reviews['c:\\in\\rev'];ok(rvR.items[k1]&&rvR.items[k1].st==='no','review: arrow down, X = Not OK');
+await p.keyboard.press('n');await p.waitForTimeout(100);ok(await p.evaluate(()=>document.activeElement.id)==='rvNote','review: N goes to the note');
+await p.fill('#rvNote','door tag missing');await p.dispatchEvent('#rvNote','change');await p.waitForTimeout(400);await blur();
+rvR=(await rd('review.json')).o.reviews['c:\\in\\rev'];ok(rvR.items[k1].note==='door tag missing','review: note saved');
+await p.keyboard.press('Control+z');await p.waitForTimeout(400);rvR=(await rd('review.json')).o.reviews['c:\\in\\rev'];ok(!rvR.items[k1].note&&rvR.items[k1].st==='no','review: Ctrl+Z takes the note back');
+await p.keyboard.press('c');await p.waitForTimeout(400);rvR=(await rd('review.json')).o.reviews['c:\\in\\rev'];ok(rvR.items[k1].st==='cm','review: C = Comments');await blur();
+ok(/2 of 4 reviewed|3 of 4 reviewed/.test(await p.textContent('#rvSum')),'review: summary counts',(await p.textContent('#rvSum')).replace(/\s+/g,' ').slice(0,60));
+await p.click('#rvRep');await p.click('#pmenu button:has-text("Copy the review as text")');await p.waitForTimeout(300);
+ok(/^Review: GA plans/.test(await p.evaluate(()=>navigator.clipboard.readText())),'review: report copied as text');
+await p.click('#rvF [data-f=left]');await p.waitForTimeout(100);ok(await p.locator('#rvBody tr[data-i]').count()===await p.evaluate(()=>LTcore.RV.lines.filter(l=>!(LTcore.RV.R.items[l.key]||{}).st).length),'review: filter To check');await p.click('#rvF [data-f=all]');
+await p.screenshot({path:SHOT+'c4-review.png'});
+// Replace by file type
+await mk('SWP',[['M1.nwc','old1'],['M1.nwd','clean1'],['M2.nwd','clean2'],['M3.nwd','clean3'],['M3.nwc','newer3',2100],['M4.nwc','alone']]);
+await p.click('#fcTools [data-t=swap]');await p.waitForTimeout(100);await p.evaluate(()=>window.__dir='SWP');await p.click('#fcPick');await p.waitForTimeout(900);
+ok(await p.inputValue('#swFrom')==='nwd'&&await p.inputValue('#swTo')==='nwc','replace by file type: nwd becomes nwc by default');
+ok(await p.locator('#fcBody tr[data-i]').count()===3&&/newer/.test(await p.textContent('#fcBody')),'replace: 3 clean files, the newer old one waits',(await p.textContent('#fcSum')).replace(/\s+/g,' '));
+await p.click('#fcAct [data-a=swap]');await p.waitForTimeout(500);const swd=(await p.textContent('#dBody')).replace(/\s+/g,' ');
+ok(/_Replaced/.test(swd)&&/Run 3/.test(await p.textContent('#dYes')),'replace: check list first (old one to _Replaced, then the rename)',swd.slice(0,160));
+await p.click('#dYes');await p.waitForTimeout(1200);let swl=await ls('SWP');
+ok(swl.includes('M1.nwc')&&!swl.includes('M1.nwd')&&swl.some(f=>/^_Replaced\/\d{4}-\d\d-\d\d [\d.]+\/M1\.nwc$/.test(f))&&swl.includes('M2.nwc')&&!swl.includes('M2.nwd')&&swl.includes('M3.nwd'),'replace: clean file took the name, old one in _Replaced\\<date>',swl.join(' | '));
+ok(await rdTxt('SWP','M1.nwc')==='clean1','replace: the new .nwc is the clean file');
+await p.click('#fcUndo');await p.waitForTimeout(300);await p.click('#dYes');await p.waitForTimeout(1200);swl=await ls('SWP');
+ok(['M1.nwc','M1.nwd','M2.nwd','M3.nwc','M3.nwd','M4.nwc'].every(f=>swl.includes(f))&&await rdTxt('SWP','M1.nwc')==='old1'&&!swl.includes('M2.nwc'),'replace: Undo puts both back',swl.join(' | '));
+let swj=(await rd('swap.json')).o;ok(swj.from==='nwd'&&swj.to==='nwc','replace: settings in the toolbox\'s swap.json');
+// Every folder
+await mk('PAR',[['A/5013-KEO-XX-ZZ-DRG-INT-00001-T0.pdf','1'],['A/5013-KEO-XX-ZZ-DRG-INT-00001-T0 (1).pdf','1'],['B/5013-KEO-XX-ZZ-DRG-INT-00002-T1.pdf','2'],['B/5013-KEO-XX-ZZ-DRG-INT-00002-T1.dwg','2'],['C/readme.txt','x']]);
+await p.click('#fcTools [data-t=every]');await p.evaluate(()=>window.__dir='PAR');await p.click('#fcPick');await p.waitForTimeout(300);await p.click('#fcRun');await p.waitForTimeout(1200);
+ok(await p.locator('#fcBody tr[data-i]').count()===3,'every folder: one line per folder',(await p.textContent('#fcBody')).replace(/\s+/g,' ').slice(0,200));
+ok(await p.locator('#fcBody tr[data-i] >> nth=0').evaluate(tr=>/1/.test(tr.cells[7].textContent)),'every folder: folder A shows its duplicate');
+await p.screenshot({path:SHOT+'c4-every.png'});
+await p.click('#fcBody tr[data-i] >> nth=1');await p.waitForTimeout(1200);
+ok(await p.getAttribute('#fcTools [aria-selected=true]','data-t')==='quick'&&(await p.textContent('#qcFolders')).replace(/\u00d7/g,'').trim()==='B'&&await p.locator('#qcCards .qc').count()===4,'every folder: click a line = that folder in Quick check',(await p.textContent('#qcFolders')).trim());
+// superseded with the toolbox's revision order: C after P after T
+await mk('SUP',[['5013-KEO-XX-ZZ-DRG-INT-00001-T1.pdf','a'],['5013-KEO-XX-ZZ-DRG-INT-00001-P01.pdf','b']]);
+await p.click('#fcTools [data-t=super]');await p.evaluate(()=>window.__dir='SUP');await p.click('#fcPick');await p.waitForTimeout(800);
+ok(await p.inputValue('#revOrd')==='T, P, C'&&/P01/.test(await p.locator('#fcBody tr[data-i] >> nth=0').evaluate(tr=>tr.cells[2].textContent))&&/T1/.test(await p.locator('#fcBody tr[data-i] >> nth=0').evaluate(tr=>tr.cells[3].textContent)),'superseded: P01 is newer than T1 (toolbox order T, P, C)');
+await p.click('#fcTools [data-t=contents]');await p.fill('#needT','pdf dwg');await p.dispatchEvent('#needT','change');await p.waitForTimeout(800);
+ok(/no dwg/.test(await p.textContent('#fcBody')),'contents: each drawing needs pdf and dwg, lacking ones flagged');
+await p.fill('#needT','');await p.dispatchEvent('#needT','change');await p.waitForTimeout(300);
+await p.click('#fcTools [data-t=accepted]');await p.waitForTimeout(200);ok(await p.isVisible('#fcPane')&&/Accepted/.test(await p.textContent('#fcSum')),'accepted rows: still its own tool');
+await p.click('#fcTools [data-t=quick]');
+// ---------- round 4: task extras (timer, add time, how closed, templates, calendar, checklist, milestones, task menu, email, weekly, group, map ring) ----------
+{
+const T0=isoD(new Date()),T7=isoD(new Date(Date.now()+7*864e5)),T3=isoD(new Date(Date.now()+3*864e5));
+await p.evaluate(async([T0,T7,T3])=>{const L=LTcore;L.S.TR=await L.update('tracker.json',d=>{d.groups=d.groups||[];d.groups.push({id:'g4',name:'Podium pack'});
+  d.tasks.push({id:'r4a',code:'TL-401',title:'Round4 alpha',status:'To do',due:T7,created:T0,project:'5013 Akala Hotels and Residences',subs:[],events:[],groups:['g4'],zzT:'keep'},
+    {id:'r4b',code:'TL-402',title:'Round4 beta',status:'Doing',due:T3,created:T0,project:'5013 Akala Hotels and Residences',who:'Sam',notes:'Note line',subs:[{code:'TL-402.1',title:'Plan check',status:'To do',refs:[]},{code:'TL-402.2',title:'Sections',status:'Done',refs:[]}],events:[]});});L.index();L.renderTask();},[T0,T7,T3]);
+await p.click('.tab[data-v=task]');await p.waitForTimeout(200);await p.click('#tkTabs [data-k=list]');await p.click('#tkScope [data-a="1"]');await p.click('#tlViews [data-v=all]');await p.waitForTimeout(300);
+const menuPick=async(sel,label)=>{await p.click(sel,{button:'right'});await p.waitForTimeout(150);await p.locator('#pmenu').getByText(label,{exact:false}).first().click();await p.waitForTimeout(400);};
+// right-click menu has the toolbox entries
+await p.click('#tlBody tr[data-id=r4a] td:nth-child(3)',{button:'right'});await p.waitForTimeout(150);const mt=(await p.textContent('#pmenu')).replace(/\s+/g,' ');
+ok(['Open','Delegate','Planner','Due today','Due tomorrow','Due next Monday','No due date','Start timer','Add time','Found while doing','continues','Copy as email','Duplicate','Delete','Save as template'].every(w=>mt.includes(w)),'right-click task menu has the toolbox entries',mt.slice(0,200));
+await p.keyboard.press('Escape');await p.waitForTimeout(100);
+// timer: start on alpha (To do -> Doing), start on beta stops alpha
+await menuPick('#tlBody tr[data-id=r4a] td:nth-child(3)','Start timer');let o=await TR();
+ok(byT(o,t=>t.id==='r4a').timer>0&&byT(o,t=>t.id==='r4a').status==='Doing','Start timer: timer on, To do becomes Doing');
+ok(await p.isVisible('#tkTimer')&&(await p.textContent('#tkTimer')).includes('TL-401'),'running timer shows at the top',(await p.textContent('#tkTimer')).trim());
+await menuPick('#tlBody tr[data-id=r4b] td:nth-child(3)','Start timer');o=await TR();
+ok(!byT(o,t=>t.id==='r4a').timer&&byT(o,t=>t.id==='r4b').timer>0,'one timer at a time: starting beta stops alpha');
+// add time 0:45, undo, 1.5
+await menuPick('#tlBody tr[data-id=r4a] td:nth-child(3)','Add time');await p.fill('#atH','0:45');await p.click('#dYes');await p.waitForTimeout(500);o=await TR();
+const lg=t=>(t.log||[]).reduce((a,l)=>a+l.hours,0);ok(Math.abs(lg(byT(o,t=>t.id==='r4a'))-0.75)<.001,'Add time 0:45 logs 0.75 h',JSON.stringify(byT(o,t=>t.id==='r4a').log));
+ok((await p.textContent('#tlBody tr[data-id=r4a]')).includes('0:45'),'hours show in the list');
+await blur();await p.keyboard.press('Control+z');await p.waitForTimeout(500);o=await TR();ok(!lg(byT(o,t=>t.id==='r4a')),'Ctrl+Z takes the time back');
+await menuPick('#tlBody tr[data-id=r4a] td:nth-child(3)','Add time');await p.fill('#atH','1.5');await p.click('#dYes');await p.waitForTimeout(500);o=await TR();ok(Math.abs(lg(byT(o,t=>t.id==='r4a'))-1.5)<.001,'Add time 1.5 logs 1.5 h');
+await p.click('#tkTimer [data-stop]');await p.waitForTimeout(500);o=await TR();ok(!byT(o,t=>t.id==='r4b').timer,'Stop in the timer strip stops it');
+// done -> how was it closed? (closeAsk setting saved in tracker.json)
+await menuPick('#tlBody tr[data-id=r4a] td:nth-child(3)','Done');await p.waitForTimeout(500);
+ok(await p.isVisible('#coBox')&&(await p.textContent('#coBox')).includes('How was it closed'),'Done asks how it was closed',(await p.textContent('#coBox')).replace(/\s+/g,' ').slice(0,120));
+await p.selectOption('#coAsk','dwg');await p.waitForTimeout(400);o=await TR();ok(o.closeAsk==='dwg'&&o.zzKeep===42,'ask setting saved as the toolbox closeAsk',o.closeAsk);
+await p.click('#coBox [data-co=tr]');await p.fill('#coTr','TR-014');await p.click('#dYes');await p.waitForTimeout(500);o=await TR();let a=byT(o,t=>t.id==='r4a');
+ok(a.status==='Done'&&a.close&&a.close.how==='tr'&&a.close.tr==='TR-014'&&a.zzT==='keep','Issued + TR no saved on the task (t.close)',JSON.stringify(a.close));
+await blur();await p.keyboard.press('Control+z');await p.waitForTimeout(500);o=await TR();ok(!byT(o,t=>t.id==='r4a').close,'Ctrl+Z takes the close note back');
+await p.evaluate(async()=>{LTcore.S.TR=await LTcore.update('tracker.json',d=>{d.closeAsk='always';});});
+// templates: save beta as one, new task from it
+await menuPick('#tlBody tr[data-id=r4b] td:nth-child(3)','Save as template');await p.fill('#tpN','Coordination round');await p.click('#dYes');await p.waitForTimeout(500);o=await TR();
+const tp=(o.templates||[]).find(x=>x.name==='Coordination round');ok(tp&&tp.subs.length===2&&tp.title==='Round4 beta'&&tp.who==='Sam'&&tp.days===3&&!('status' in tp.subs[0]),'Save as template: the toolbox template fields',tp&&JSON.stringify(tp).slice(0,160));
+await p.click('#tlTpl');await p.waitForTimeout(150);await p.locator('#pmenu').getByText('Coordination round').first().click();await p.waitForTimeout(300);
+ok(await p.inputValue('#edT')==='Round4 beta'&&await p.inputValue('#edD')===T3,'From template opens a new task filled in',await p.inputValue('#edD'));
+await p.fill('#edT','From template test');await p.click('#edSave');await p.waitForTimeout(500);o=await TR();const ft=byT(o,t=>t.title==='From template test');
+ok(ft&&ft.subs.length===2&&ft.fromTpl==='Coordination round'&&ft.subs.every(s=>s.status==='To do'),'the new task has the template items',ft&&ft.subs.map(s=>s.code+' '+s.status).join(', '));
+// group by Group (toolbox groups)
+await p.click('#tlGrp [data-g=grp]');await p.waitForTimeout(200);const secs=(await p.locator('#tlBody tr.sec').allTextContents()).join(' / ');ok(secs.includes('Podium pack')&&secs.includes('No group'),'group by Group',secs.slice(0,120));await p.click('#tlGrp [data-g=""]');
+// copy as email, week summary
+await menuPick('#tlBody tr[data-id=r4b] td:nth-child(3)','Copy as email');let clip=await p.evaluate(()=>navigator.clipboard.readText());
+ok(clip.startsWith('TL-402 Round4 beta')&&clip.includes('Checklist:')&&clip.includes('[x] TL-402.2 Sections'),'Copy as email: subject, items',clip.slice(0,90).replace(/\r?\n/g,' | '));
+await p.click('#tlWeek');await p.waitForTimeout(200);clip=await p.evaluate(()=>navigator.clipboard.readText());ok(/^Week /.test(clip)&&clip.includes('DONE (')&&clip.includes('Round4 alpha')&&clip.includes('TIME ('),'week summary copies done, open and time',clip.slice(0,80).replace(/\r?\n/g,' | '));
+// found while doing -> new task
+await menuPick('#tlBody tr[data-id=r4b] td:nth-child(3)','Found while doing');await p.fill('#fuT','Fix lobby clash');await p.check('#fuW');await p.click('#dYes');await p.waitForTimeout(600);
+o=await TR();const fu=byT(o,t=>t.title==='Fix lobby clash');ok(fu&&fu.from==='r4b'&&(byT(o,t=>t.id==='r4b').after||[]).includes(fu.id),'found while doing: new task linked, beta waits for it');
+if(await p.isVisible('#edScrim.on'))await p.click('#edCancel');await p.waitForTimeout(200);
+await blur();await p.keyboard.press('Control+z');await p.waitForTimeout(500);o=await TR();ok(!byT(o,t=>t.title==='Fix lobby clash')&&!(byT(o,t=>t.id==='r4b').after||[]).length,'Ctrl+Z takes the new task and the wait away');
+// due next Monday
+await menuPick('#tlBody tr[data-id=r4b] td:nth-child(3)','Due next Monday');o=await TR();const nm=byT(o,t=>t.id==='r4b').due;ok(new Date(nm+'T00:00').getDay()===1&&nm>T0,'Due next Monday',nm);
+await blur();await p.keyboard.press('Control+z');await p.waitForTimeout(400);
+// board right-click
+await p.click('#tkTabs [data-k=board]');await p.waitForTimeout(300);await p.click('.tcard[data-id=r4b]',{button:'right'});await p.waitForTimeout(150);ok((await p.textContent('#pmenu')).includes('Start timer'),'board card right-click = the task menu');await p.keyboard.press('Escape');
+// calendar: drag = move (undo), Ctrl+drag = copy
+await p.click('#tkTabs [data-k=cal]');await p.waitForTimeout(300);await p.screenshot({path:SHOT+'r4-cal.png'});
+ok(await p.locator('#cal .cday').count()===42&&await p.locator('#cal .ev[data-id=r4b]').count()===1,'calendar: 6 weeks, beta on its due day');
+const dragTo=async(id,day,ctrl)=>{const s=await p.locator(`#cal .ev[data-id=${id}]`).first().boundingBox(),t=await p.locator(`#cal .cday[data-day="${day}"]`).boundingBox();await p.mouse.move(s.x+10,s.y+6);await p.mouse.down();if(ctrl)await p.keyboard.down('Control');await p.mouse.move(s.x+30,s.y+20,{steps:3});await p.mouse.move(t.x+t.width/2,t.y+t.height-10,{steps:6});await p.mouse.up();if(ctrl)await p.keyboard.up('Control');await p.waitForTimeout(600);};
+const tgt=await p.evaluate(()=>[...document.querySelectorAll('#cal .cday:not(.oth)')].map(x=>x.dataset.day).filter(d=>!document.querySelector(`#cal .cday[data-day="${d}"] .ev`))[3]);
+await dragTo('r4b',tgt,false);o=await TR();ok(byT(o,t=>t.id==='r4b').due===tgt,'drag on the calendar moves the due date',tgt);
+await blur();await p.keyboard.press('Control+z');await p.waitForTimeout(500);o=await TR();ok(byT(o,t=>t.id==='r4b').due===T3,'Ctrl+Z puts it back');
+const nT=o.tasks.length;await dragTo('r4b',tgt,true);o=await TR();const cp=o.tasks.length===nT+1&&o.tasks[o.tasks.length-1];ok(cp&&cp.due===tgt&&cp.title==='Round4 beta'&&byT(o,t=>t.id==='r4b').due===T3,'Ctrl + drag makes a copy on that day',cp&&cp.code);
+await blur();await p.keyboard.press('Control+z');await p.waitForTimeout(500);o=await TR();ok(o.tasks.length===nT,'Ctrl+Z takes the copy away');
+// checklist: every item, edit in place
+await p.click('#tkTabs [data-k=ck]');await p.waitForTimeout(300);await p.click('#ckS [data-s=all]');await p.waitForTimeout(200);await p.selectOption('#ckT','r4b');await p.waitForTimeout(200);
+const ck0=p.locator('#ckBody tr[data-k]').filter({has:p.locator('input[value="Plan check"]')}).first(),ckK=await ck0.getAttribute('data-k'),ckr=p.locator('#ckBody tr[data-k="'+ckK+'"]');ok(await ck0.count()===1&&(await p.locator('#ckBody tr.sec').count())>=1,'checklist lists the items by task');
+await ckr.locator('input[data-f=title]').fill('Plan check rev');await ckr.locator('input[data-f=title]').press('Tab');await p.waitForTimeout(500);
+await ckr.locator('select[data-f=status]').selectOption('Done');await p.waitForTimeout(500);o=await TR();let it=byT(o,t=>t.id==='r4b').subs[0];
+ok(it.title==='Plan check rev'&&it.status==='Done'&&it.doneOn===T0,'checklist row edits save the item',JSON.stringify(it));
+await blur();await p.keyboard.press('Control+z');await p.waitForTimeout(500);await p.keyboard.press('Control+z');await p.waitForTimeout(500);o=await TR();it=byT(o,t=>t.id==='r4b').subs[0];ok(it.title==='Plan check'&&it.status==='To do','Ctrl+Z twice puts the item back',JSON.stringify(it)+' '+await p.textContent('#toast'));
+await p.click('#ckS [data-s=todo]');await p.waitForTimeout(200);ok(!(await p.locator('#ckBody input[value="Sections"]').count()),'Still to do hides done items');
+await p.screenshot({path:SHOT+'r4-ck.png'});
+// map: ring + health on every card, same size; milestone
+await p.click('#tkTabs [data-k=map]');await p.waitForTimeout(400);await p.check('#mapAll');await p.waitForTimeout(400);
+const nd=await p.evaluate(()=>{const L=[...document.querySelectorAll('#mapIn .node')];return{n:L.length,r:L.filter(x=>x.querySelector('.ring')).length,h:L.filter(x=>x.querySelector('.hl')).length,sz:[...new Set(L.map(x=>x.offsetWidth+'x'+x.offsetHeight))]};});
+ok(nd.n>0&&nd.r===nd.n&&nd.h===nd.n&&nd.sz.length===1,'map cards: ring and health line on each, all one size',JSON.stringify(nd));
+if(await p.locator('#mapIn .node[data-id=r4b]').count()){await p.click('#mapIn .node[data-id=r4b] b');await p.waitForTimeout(200);
+  ok(/days? left|Due today|late/.test(await p.textContent('#mapIn .node[data-id=r4b] .hl'))&&(await p.textContent('#mapIn .node[data-id=r4b] .ring')).includes('1/2'),'beta card: days left and 1/2 ring',await p.textContent('#mapIn .node[data-id=r4b] .hl'));
+  await p.click('#mapMs');await p.waitForTimeout(150);await p.locator('#pmenu').getByText('New milestone').click();await p.fill('#msN','IFC submission');await p.fill('#msD',T7);await p.click('#dYes');await p.waitForTimeout(600);
+  o=await TR();const ms=(o.miles||[])[0];ok(ms&&ms.name==='IFC submission'&&ms.date===T7&&byT(o,t=>t.id==='r4b').ms===ms.id,'New milestone saved as the toolbox data.miles, task.ms',JSON.stringify(o.miles));
+  ok(await p.locator('#mapIn .msnode').count()===1&&await p.locator('#mapSvg .lk-ms').count()===1,'milestone node and its dashed line on the map',await p.locator('#mapIn .msnode').count()+' nodes, '+await p.locator('#mapSvg .lk-ms').count()+' lines, errs '+errs.join('|').slice(0,300));
+  await p.screenshot({path:SHOT+'r4-map.png'});
+  await blur();await p.keyboard.press('Control+z');await p.waitForTimeout(500);o=await TR();ok(!(o.miles||[]).length&&!byT(o,t=>t.id==='r4b').ms,'Ctrl+Z takes the milestone away');
+}else ok(false,'beta is on the map');
+}
+// ---------- round 4: QA round-3 fixes: many saves in one session, editor keeps toolbox changes, group undo, waitSince ----------
+{
+await p.click('.tab[data-v=task]');await p.click('#tkTabs [data-k=list]');await p.waitForTimeout(200);
+let o=await TR();const n0=o.tasks.length;
+for(let i=0;i<20;i++){await p.fill('#tlQuick','Load test '+i);await p.press('#tlQuick','Enter');await p.waitForTimeout(120);}
+o=await TR();ok(o.tasks.length===n0+20,'20 quick adds in one session',o.tasks.length-n0);
+await blur();for(let i=0;i<20;i++){await p.keyboard.press('Control+z');await p.waitForTimeout(150);}
+await p.waitForTimeout(300);o=await TR();const tst=await p.textContent('#toast');
+ok(o.tasks.length===n0&&!/Invalid string/.test(tst),'40 saves and undos: all back, no "Invalid string length"',o.tasks.length-n0+' '+tst);
+// editor: the toolbox changes notes and adds an item while the editor is open; only the title changes here
+await p.evaluate(()=>LTcore.openTask('r4b'));await p.waitForTimeout(300);
+await p.evaluate(async()=>{LTcore.S.TR=await LTcore.update('tracker.json',d=>{const t=d.tasks.find(x=>x.id==='r4b');t.notes='Written by the toolbox';t.subs.push({code:'TL-402.9',title:'Added in the toolbox',status:'To do',refs:[]});});});
+await p.fill('#edT','Round4 beta renamed');await p.click('#edSave');await p.waitForTimeout(500);o=await TR();let b4=byT(o,t=>t.id==='r4b');
+ok(b4.title==='Round4 beta renamed'&&b4.notes==='Written by the toolbox'&&b4.subs.some(s=>s.code==='TL-402.9')&&b4.subs.length===3,'editor Save keeps what the toolbox changed meanwhile',JSON.stringify({t:b4.title,n:b4.notes,s:b4.subs.map(s=>s.code)}));
+await blur();await p.keyboard.press('Control+z');await p.waitForTimeout(400);
+// bulk Group undo takes the new group away
+await p.click('#tlBody tr[data-id=r4a] td:nth-child(2)');await p.click('#tlBar [data-b=grp]');await p.fill('#bdG','QA group');await p.click('#dYes');await p.waitForTimeout(500);
+o=await TR();ok((o.groups||[]).some(g=>g.name==='QA group'),'bulk Group makes the group');
+await blur();await p.keyboard.press('Control+z');await p.waitForTimeout(500);o=await TR();ok(!(o.groups||[]).some(g=>g.name==='QA group')&&!(byT(o,t=>t.id==='r4a').groups||[]).some(g=>g!=='g4'),'one undo takes the group away too',JSON.stringify(o.groups));
+ok(JSON.stringify(await p.evaluate(()=>LTcore.weekOrder([1,0,1,0,1,0,0]).o))==="[0,2,4]"&&JSON.stringify(await p.evaluate(()=>LTcore.weekOrder([0,1,1,1,1,1,0]).o))==="[1,2,3,4,5]"&&JSON.stringify(await p.evaluate(()=>LTcore.weekOrder([1,1,1,1,1,0,0]).o))==="[0,1,2,3,4]","custom days Sun, Tue, Thu show in week order");
+// a new task saved as Waiting gets waitSince
+await p.click('#tlNew');await p.waitForTimeout(300);
+await p.fill('#edT','Waiting test task');await p.selectOption('#edS','Waiting');await p.click('#edSave');await p.waitForTimeout(500);o=await TR();const wt=byT(o,t=>t.title==='Waiting test task');
+ok(wt&&wt.waitSince===isoD(new Date()),'new task saved as Waiting gets waitSince',wt&&wt.waitSince);
+}
 const themes=await p.evaluate(()=>LTcore.THEMES);await p.click('#themeBtn');await p.waitForTimeout(150);console.log('themes',themes.join(' '),'menu',(await p.textContent('#pmenu')).replace(/\s+/g,' '));await p.keyboard.press('Escape');
 await p.evaluate(()=>LTcore.setTheme('carbon'));console.log('saved carbon falls back to',await p.evaluate(()=>document.documentElement.dataset.theme));
 await p.click('#motion [data-m=still]');console.log('motion still: html.still',await p.evaluate(()=>document.documentElement.classList.contains('still')),'sphere still',await p.evaluate(()=>LTcore.still),'#mStill',await p.getAttribute('#mStill','aria-pressed'));await p.click('#motion [data-m=on]');

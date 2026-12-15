@@ -2,6 +2,235 @@
 
 Each entry: round, who, what was done, files, result (pass / fail with output), what is open.
 
+## Round 4 — technical
+PLAN point 14/16 ("build all"), QA's round-3 fix list (first), then the design must-fix list M1–M15. Not committed. No HTA files changed (core only), so no ES5 change; no "powershell", eval, new Function or internet in the core.
+
+### Done
+**QA round-3 fixes (in their order)**
+1. CRITICAL `index()` (data.js): the delegate search text `__j` is now a hidden (non-enumerable) property and is removed before it is rebuilt, so it no longer doubles on every save. 40 saves and undos in one session pass.
+2. Editor Save: a snapshot is taken when the editor opens. Save writes only the fields you changed since then. Items are merged by code: items the toolbox added meanwhile stay, items you changed, added or took away here change. A note the toolbox wrote meanwhile is kept.
+3. Bulk Group: undo also takes away the group it made (only if no task uses it).
+4. A new task saved as Waiting gets `waitSince`. Undo of "who" on a handed-out task puts the Delegate record back exactly (no extra history lines).
+5. test-core: 20 quick adds + 20 undos in one session, editor merge, group undo, waitSince, week order.
+6. Custom days: the week now starts after the longest run of days off, so Sun, Tue, Thu show as Sun, Tue, Thu (Mon–Fri and Sun–Thu unchanged).
+
+**Folder Check**
+- Review (HTA parts/review.html): own pane. Each drawing (or each file) is To check / Checked / Comments / Not OK with a note. Pick like My sets; keys Space = Checked, C = Comments, X = Not OK, N = note, arrows move. Saved in the toolbox's `review.json` (same keys and fields: reviews[full path].items[line].st/note/by/at, seen, started, from, title, by, subs; unknown fields kept), so both show the same marks. Browser can't see full paths: type the full path once, or it finds the toolbox review by folder name when only one matches. New and gone files flagged. Side panel: progress by Tower / Typology / Model. Report: copy text, CSV, HTML page; mark all shown Checked; start again. Every change has Ctrl+Z.
+- "Accepted rows" kept as its own tool.
+- Replace by file type (HTA swap.html): clean type becomes the old type (default .nwd → .nwc, from swap.json). Check first, then Run. Old file goes to `_Replaced\<date time>` next to it, then the clean one takes its name; "keep the clean file too" copies instead. Never overwrites, never deletes; an old file newer than the clean one waits ("to look at"). Undo puts both back. Settings saved in the toolbox's swap.json.
+- Every folder (HTA checkall): Quick check per subfolder (against what each holds, or Quick check's list), one row per folder with files, drawings, fine, missing, not on list, other revision, duplicates, also flagged. Click a row (or Open in Quick check) opens that folder in Quick check.
+- Other view options from research C: Superseded uses the toolbox's revision order (superseded.json order, e.g. T, P, C); Contents can say which types each drawing needs (flags "no dwg"); Compare flags same revision but file changed.
+
+**Task extras (from the HTA tracker)**
+- Timer: one at a time, Start / Stop (strip at the top shows the running one), To do → Doing, time logged in t.log {date, hours} like the toolbox; Add time (1.5 or 0:45); Hours column in the list, Time in details; Done stops the timer.
+- "How was it closed?" strip after Done: Done / Issued + TR no / Printed / Shared / Checked / Not needed → t.close {how, at, tr, note}; ask setting Always / With drawings / Never saved as tracker.json closeAsk. Also from the right-click menu on a done task.
+- Templates: Save as template, From template (tracker.json templates, same fields as the toolbox: name, title, project, priority, who, notes, repeat, refs, subs, midp, route, days). Delete a template. Undo.
+- Calendar: tasks on due days (6 weeks), drag = move (undo), Ctrl + drag = copy, tasks with no date in a tray, double-click opens, right-click = task menu.
+- Checklist: every item of every open task as a row; change title, who, due, status in place (one save, one undo, no redraw); filters task, to do / all / done, who, plan day, search.
+- Milestones on the Task map: tracker.json miles [{id, name, date}] and t.ms, as the toolbox. Milestone node right of the cards, dashed lines from its tasks, colour by risk (passed / at risk / on track). Click to rename, date, delete. "Milestones" button and "Feeds a milestone" in the task menu. Undo.
+- Right-click task menu (list, board, calendar, map): open, delegate, planner, task map, status, due today / tomorrow / next Monday / none, start/stop timer, add time, found while doing → new task (optionally "waits for it"), continues → new task, feeds a milestone, save as template, how was it closed, copy as email, duplicate, delete.
+- Copy as email text; Week summary (done, still open, on hold, waiting, time by project) to copy.
+- Group by "Group" (toolbox groups).
+- Map cards: progress ring (done/total) and a health line (x days left / Due today / Late / On hold / At risk / Done) like flHealth; all cards the same size.
+
+**Design must-fix M1–M15**
+- M1 sphere: golden-angle sunflower per group round the hub (proper tangent plane), hash gets a final mix. Dots now spread evenly with the label in the middle.
+- M2 list bar 8px 16px, keycap hint hidden ≤1500, rows 36px. M12 Due 120, Hours 56/60, Status 168 / 152 (≤1500), Project hidden in This project.
+- M3 planner items grid 40 / 1fr / auto / 32, ellipsis, chip max 96, no "(no typology)" chip in list or day cards.
+- M4 map side links: 24px + 1fr grid, Disconnect under its text, codes never break; buttons 2-column grid.
+- M5 Paper muted #6b6256, warn #8f5600, ok #2a7046; Drafting ok #2a6f44.
+- M6 board columns Doing / Waiting. M7 "1 came up", "New task that came up", "Came up while doing TL-001", "Add task", toast "Click a task in the map first". M8 line menu "waits for". M9 history time on its own line. M11 tags in sentence case.
+- M10 planner: finish = later of last planned day and the share-out of unplaced items after it; text "Estimate · 6h left" / "Finishes Thu 17 Dec".
+- M13 Delegate ≤1500: Who 96, Priority 80, Status 92, With 80.
+- M14 map opens at Fit (not below 70%) when no zoom was saved and the tasks are wider than the map.
+- M15 lines that would cross a card bend round it (24px above, or below when the target is lower); line ends 7px before the in-port; arrow 6×6.
+- Cheap nice-to-haves: board meta quiet text "me · due 18 Dec · 2/3" (no chips, no dead animation-delay), dead animation-delay removed from logs, `.edlk select` full width, `#qcTab` full width, light-theme map cards on --panel with a hairline shadow, long menus scroll.
+
+### Not done (why)
+- Skipped as agreed: Outlook draft, zip close-out pack, opening a task folder (browser can't open Explorer), snips pasted into a task (the toolbox stores files on disk), present mode.
+- Replace by file type: the toolbox's "delete the old one" choice is not offered (the core never deletes); "file is open in another program" can't be seen from a browser. Empty `_Replaced` folders may stay after undo.
+- Research C items still open: naming rule editor, Sort groupings / presets, Check all "Folder 1" collect / near-match / earlier submission, Contents reference list.
+- Nice-to-haves not done: 6-dot grip SVG in Delegate, planner day toggles "Su Mo…", one date style on all Task screens, sub-tab entrance motion.
+
+### Files
+- `LewsToolboxHTA/tools/core-web/`: body.html, check.js, fs.js (preflight: a step may take a name freed by the step before it), task.js, memory.js, main.js (WHATS_NEW 2026.12.8, six lines; LTcore exposes update/index/renderTask for tests), extra.css, test-core.js. Built `LewsToolboxHTA/LewsToolbox-Core.html`.
+
+### Tests
+- test-core.js: 132 PASS, "PASS no page errors", "PASS all checks", exit 0 (59 → 132; new: Review, Replace, Every folder, Superseded order, Contents needs, Accepted rows, timer, add time, how closed, templates, group, email, week summary, found while doing, due next Monday, board menu, calendar move / copy + undo, checklist edit + undo, map ring / health / milestone + undo, QA fixes).
+- QA probe: 67 pass, 0 fail, exit 0.
+- t138: 6 PASS. t139: 8 PASS. No page errors.
+- QA r3.js + r3b.js on the main tree, without the workaround: 218 pass, 3 fail. All QA bugs 1–5 now pass (editor note and item kept, group undo, waitSince, who-undo delegate.json exact). The 3 left are the same ones QA's own run had with the workaround on the frozen build (`qa/r3w.log`): "after Ctrl+wheel + scrolled" (node does not move in that probe; same on the frozen build with ONLY=map) and "tray dropped on a task" (the probe drops at card top + 40px, but a card at 40% zoom is 38px tall), then the step stops on the next click. Not changed by this round.
+- Screens checked at 1366×657 and 1920×1080 in Slate (dark) and Paper (light): list, right-click menu, board, calendar, checklist, planner, map with milestones and rings, delegate, how-closed strip, Review, Replace, Every folder, sphere. Shots: `/tmp/claude-0/s/993412231382/scratchpad/tech4/shots/`, script `tech4/shoot.js`, no page errors. Fixed from the shots: calendar head row height, close strip on one line (short labels, ask setting as a select), checklist No. column, Review columns at 1366, milestone column right of all cards, menus scroll when taller than the window.
+- Safety scan of core-web: no eval, new Function, fetch, XHR, WScript, ActiveX, "powershell".
+
+## Round 3 — qa-qc
+Tested the frozen copy `scratchpad/review3` (commit 711ed32). The built core matches a fresh build byte for byte. No program code changed. Scripts and logs are in `/tmp/claude-0/s/993412231382/scratchpad/qa/`: `tc3.js`, `probe3.js`, `r3.js` + `r3b.js` (Task tab), `r2chk.js` (round-2 fixes), `tq-dele.js` (core vs HTA hand-out) and `hta3/` (suite logs).
+
+**Results**
+- test-core.js (copy on port 8777): 59 PASS, "PASS no page errors", "PASS all checks", exit 0.
+- QA probe: SUMMARY 67 pass, 0 fail, no page errors.
+- t137: 7 PASS. t138: 6 PASS. t139: 8 PASS. No page errors in any of them.
+- Full HTA suite, one test at a time: 135 tests ran, 1983 PASS, **0 FAIL**, no script errors (the "PAGE ERRORS" blocks are only dialog text). t3 and t6 have the hta-run path hard-coded, so they ran with the normal runner: 16 and 13 PASS. t32 was skipped because it needs a real MIDP CSV.
+- Round-1 failures: all fixed, each proven by a test.
+  - Column menu stays inside the window (top 491, bottom 750 at a height of 768).
+  - New project refuses an empty name, the same name, and the same name in other capitals. The dialog stays open with the reason.
+  - Keep latest keeps the file named as the register and moves the lower-case one.
+  - t138 passes.
+- Design must-fixes 1–4 and 7–16: proven with measurements (`r2chk.js`, 35 pass).
+  - The page does not slide and the header stays in view. Checked at 1366×657, 1366×768 and 1920×1080 on all 5 views.
+  - Graphite, Drafting, Carbon, toast, `#mTab`/`#qcTab`, no one-cell box, the My list dot, the table on screen (y=463), empty columns hidden, results cleared when the folder goes, nowrap, Motion Still, checkbox accent: all as described.
+  - 5 and 6 (sphere dots and labels): checked in the code only (`(3+pri)·f`, .45, hit 14). Not measured on screen.
+- Safety scan of the core (eval, new Function, fetch, XHR, WebSocket, sendBeacon, ActiveX, WScript, powershell, importScripts, document.write): clean.
+- ES5 check (acorn 5) of tabs/tracker.html and delegate.html: 0 errors. "powershell" appears only in FOR-IT.html.
+- Task tab probe (`r3.js`, 1366×657): 211 pass. With the test-only workaround for bug 1 (see below) there are 7 real failures. Without it, 32 fail.
+  - Passed:
+    - Views and counts (9 views, this project / all projects)
+    - Search
+    - Project switch
+    - Group by (4 kinds)
+    - Every quick-add token, the duplicate question, the Today default
+    - Bulk Status, Due, Who, Priority, Done (with the repeat) and Delegate, each with one undo
+    - Space
+    - Editor: keeps unknown fields, repeat, My list / My set / MIDP without doubles, delete + undo, Esc / Ctrl+S
+    - Map: ports, 3 link kinds, a 3-step loop refused, link to itself, double link, cancel, change and remove + undo, pan, drag lands right at 40% / 109% and when scrolled, tidy + undo, the tray
+    - Planner: every preset, custom days, at least one day kept, `planDays` + undo, cards the same size at 1366×657 and 1920×1080, sharing by weight uses only the working days
+    - Delegate: filters, Ctrl+A / Esc, the record, undo, `dgOrder` + undo, the 4 row edits + undo, take back + undo, a clashing code gets the next free TL code
+    - All 6 themes with no page errors
+  - Shared files stay UTF-16 + BOM and keep their unknown fields (zzTop, flPos, flZoom, zzD, zzR, groups, plan.per/pre).
+- Core hand-out compared with the HTA's own `fromLog()` on the same task (`tq-dele.js`): the record is the same in every field except id, the times and the history text. One more difference: the HTA also writes `subs[].syn` (its sync baseline). Who, due, status and delegated on the task: the same.
+
+**Failures (exact output)**
+1. **CRITICAL: after about 20 saves in one session, every save and undo breaks with "Invalid string length".**
+   - Probe output: `undo toast: Invalid string length` / `FAIL one undo puts both back exactly (status)`. The same message follows on planner presets (`plan toast: Invalid string length`, the planner stops redrawing), bulk actions, map and delegate.
+   - Stack: `JSON.stringify ... at index (LewsToolbox-Core.html:1102) at quickAdd`.
+   - Cause: data.js:32 `for (const d of S.DG.tasks) { const j = JSON.stringify(d).toUpperCase(); d.__j = j; }`. Each `index()` turns the record into text, including the `__j` left from the last call, so the text roughly doubles every time.
+   - Round 3 calls `index()` on every task save and undo, so it now shows after about 20–25 actions. The bug dates from 39cf4d8.
+   - Repeat: connect a data folder whose delegate.json has at least one task. In Task › List, quick-add about 25 tasks, then pick one and press Space, then Ctrl+Z. The toast says "Invalid string length" and the task stays Done.
+   - Fix: leave `__j` out of the text (for example `const {__j, ...c} = d; JSON.stringify(c)`), or keep it in a WeakMap, or make it non-enumerable.
+2. **Editor overwrites changes the toolbox made while the editor was open.**
+   - Output: `FAIL a note written by the toolbox while the editor was open is kept on Save | {"notes":""}` and `FAIL an item added by the toolbox while the editor was open is kept on Save | ["TL-001.1 Soffit","TL-001.2 Bulkhead"]`.
+   - Repeat: open a task, change its notes or add an item in tracker.json (the HTA), change only the title in the core, then Save.
+   - Cause: edSave compares the fresh file with the editor copy, not with the copy as it was when the editor opened. Every field that differs is written back, and `subs` is replaced whole.
+   - Fix: keep a snapshot at open (`ED.t0`). Only write fields where the editor value differs from `ED.t0`. Merge items by code and keep the ones that are new in the file.
+3. **Bulk "Group" undo leaves the new group in tracker.json.**
+   - Output: `FAIL one undo (group): tasks AND tracker groups back exactly | ["Podium","QA group"]`.
+   - Cause: tkEdit's undo puts tasks back but not `d.groups`.
+   - Fix: in the grp action, pass a back2 that removes the group if it was made.
+4. **(low) A new task saved as Waiting from the editor has no `waitSince`.**
+   - Output: `FAIL new task saved as Waiting gets waitSince`.
+   - Cause: the isNew path in edSave does not call statusIn. A status change does set it.
+5. **(low) Undo of "who" on a handed-out task leaves two extra history lines in delegate.json.**
+   - Output: `FAIL undo: delegate.json exactly as before (history line too) | ["… Assigned to Ola (core)","… Assigned to Rami (core)"]`.
+   - Who and group are put back correctly. Undo calls dgRecWho again instead of restoring the record.
+
+**Seen, not failures**
+- Custom days Sun/Tue/Thu show as columns Tue, Thu, Sun: the week starts after the first day off. Fine, but worth a look.
+- At 40% zoom (Fit with about 37 tasks) the send dot is about 4px. It is hard to hit with the mouse.
+- The core hand-out skips some HTA steps:
+  - the "possible duplicate in Delegate" check (delegDups)
+  - "add as an item under a task the group is already doing" (fromLogAsk)
+  - Team Board publish
+  - task-folder Reference files
+  - the `syn` baseline
+  - Quick-add duplicate check: exact title only. The HTA offers merge.
+- The HTA planner saves its days per PC every time it plans (`s.planDays`), so the core's "Use as my default" stops reaching the HTA once the HTA planner has been used on that PC.
+
+**Not tested and why**
+- t32: needs a real MIDP CSV.
+- Real Windows folders and Edge: OPFS and Chromium stand in.
+- Sphere label overlap (must-fix 6): the code is there, but I did not measure it on screen.
+- Delegate group "Team Board" and folder refs: not in the core.
+- Design look of the new Task screens: only screenshots taken (`qa/r3-*/th-*.png`, `plan-*.png`), not a design review.
+
+**Fix list (priority order)**
+1. data.js `index()`: `__j` grows by doubling. Leave it out of the text.
+2. Editor Save: merge against the snapshot taken at open, so changes the toolbox made meanwhile are kept.
+3. Bulk Group undo: remove the group it made.
+4. (low) New Waiting task gets `waitSince`. Who-undo on a handed-out task puts the record back instead of adding history.
+5. (nice) Add a test-core step that does about 40 saves and undos in one session, so bug 1 cannot come back.
+
+## Round 3 — design-analyst (unslop)
+Read only, no program code changed. Frozen build (worktree of 711ed32), seeded with 11 tasks (items, planned days, all three link kinds, one delegated to Sam, one on hold, one late, one weekly, one done, one in the 2nd project) + delegate.json team. 210 shots: 6 themes at 1366×657, Slate + Paper at 1920×1080, one Still pass. Script `/tmp/claude-0/s/993412231382/scratchpad/design/shoot3.js`, shots + contact sheets `/tmp/claude-0/s/993412231382/scratchpad/design/r3/` (`sheet-*.png` = one screen, 6 themes). No page errors.
+
+### Unslop audit (signs found)
+Light slop: polish mode, keep the direction. No glow, no hue gradients, no emoji, no uppercase tracked labels, no looping motion (round-1 loops gone). Signs left:
+- Spacing: Task list rows 37 and 38px (not one height); planner Items rows break (title column gets 24px); map side "Links" rows wrap codes mid-word (`TL-` / `001`); bulk bar wraps to 2 lines at 1366. All themes.
+- Color: Paper muted / warn on `--panel2` (bulk bars, node cards, picked rows) 4.0 and 3.9:1; light-theme map cards darker than the map (look sunken). Paper, Drafting, Studio.
+- Icons: none (only text glyphs ⋮⋮ ↳ × ▾, fine).
+- Copy: board "Ongoing" / "Waiting on someone" vs status "Doing" / "Waiting"; "1 subtask" + "Subtask of picked" vs the link name "came up while doing"; line menu head "TL-002 finish first TL-001"; lowercase status tags (`to do`, `doing`, `late`); history "09:10Created" (no space); planner estimate "finishes Mon 14 Dec" while the grid has work to 17 Dec. All themes.
+- Type: board due "09 Dec" (zero) vs "9 Dec" elsewhere; Due column cut ("Wed 23…", "Sun 3 Ja…") even at 1920.
+- Components: board meta are all boxed chips (me / due / items / waits for) — counts and meta should be quiet text.
+- Visuals: the sphere (the moment) still looks empty — 22 drawings show as 2–3 blobs; label far from its dots. Cause found: `hash()` in memory.js has no final mixing, keys that differ only in the last digits get angles within ~40° (measured: 14 Tier-1 plans → 10°…22° and 343°…347°).
+- Motion: fine. Hovers 150ms colour only; Still stops everything. Leftover: inline `animation-delay` on board cards / logs with no keyframes (dead), nav fold animates `width`, unused `--glow` var.
+
+### Round-1 must-fix check
+1 laptop height PASS · 2 Graphite PASS · 3 Drafting PASS · 4 Carbon dropped PASS · 5 sphere dots FAIL (bigger, but they stack — see M1) · 6 labels PASS · 7 toast PASS · 8 Memory list 1366 PASS · 9 stray cell box PASS · 10 My list dot PASS · 11 Quick check 1366 PASS · 12 qcTab PASS · 13 nowrap PASS · 14 empty Quick check PASS · 15 Motion On/Still PASS · 16 checkbox colour PASS.
+
+### Must fix (by pass)
+**1 Spacing**
+- M2 Task list, 1366×657 shows 6 rows (`1366x657-slate-20-task-list.png`). Bulk bar wraps (keycap hint drops to a 2nd line, bar 80px). extra.css: `@media (max-width:1500px){#tlBar>.sp+.muted{display:none}}` and `#tlBar{padding:8px 16px}` (bar 44px, +1 row). One row height: `#tlTab tbody td{height:36px;padding-top:0;padding-bottom:0}`.
+- M3 Planner Items list is broken at every size ≤1366 (`1366x657-slate-25-plan.png`: "item / 6" on two lines, hours cut to "1"). page.css `.pit{grid-template-columns:40px minmax(0,1fr) auto 32px}` + `.pit>span:nth-child(2){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}` + `.pit .chip{max-width:96px;overflow:hidden;text-overflow:ellipsis}`. Leave the chip out when the item has no typology (task.js, the `(no typology)` chip in `#plList` and the `.ty` in day cards `.pc`) — it fills every card and hides the number.
+- M4 Map side panel links (`1366x657-slate-27-map.png`): "Waits for TL- / 001", "TL-004 / continues / this", buttons cut at the bottom. extra.css `.mlk{grid-template-columns:24px minmax(0,1fr);row-gap:4px}` `.mlk .btn{grid-column:2;justify-self:start}` (Disconnect goes under its text), codes in a `<span class="mono" style="white-space:nowrap">`. Side panel `.mside{display:flex;flex-direction:column}` with the action buttons in `display:grid;grid-template-columns:1fr 1fr;gap:8px` (same as the My list tray).
+**2 Color**
+- M5 Paper contrast on `--panel2` (bulk bars, map cards, picked rows): muted 4.0, warn 3.9. `[data-theme=paper]{--muted:#6b6256;--warn:#8f5600;--ok:#2a7046}` (5.1 / 5.1 / 5.1 on panel2, ≥4.8 on hover). Drafting `--ok:#2a6f44` (4.3 → 5.0 on panel2).
+**4 Copy**
+- M6 Board columns (task.js `COLS`): "Ongoing" → "Doing", "Waiting on someone" → "Waiting" (same words as the list, editor and Status menus).
+- M7 Same link, three names. Board chip "1 subtask" → "1 came up"; map button "Subtask of picked" → "New task that came up"; its dialog title "Subtask of TL-001" → "Came up while doing TL-001", button "Add subtask" → "Add task"; toast "…then add its subtask" → "Click a task in the map first".
+- M8 Line menu head (task.js `LK_T.after = "finish first"` used as a verb): "TL-002 finish first TL-001" → "TL-002 waits for TL-001". Keep "Finish first" only as the legend label.
+- M9 Open task history: "2026-12-02 09:10Created" (no gap). extra.css `.edev li{display:grid;gap:2px}` (time on its own line, as in Memory history).
+- M10 Planner estimate contradicts the grid ("finishes Mon 14 Dec", cards planned to Thu 17 Dec, `1366x657-slate-25-plan.png`). When some items are already on a day, the finish = the later of (last planned day, share-out of the unplaced items after it). Text: "Estimate · 6h left" (sentence case, no comma), then "Finishes Thu 17 Dec".
+- M11 Status tags in sentence case: `to do`/`doing`/`done`/`late` → "To do"/"Doing"/"Done"/"Late" (editor head `#edState`, details panel items, map side panel).
+**5 Type**
+- M12 Task list Due is cut at both sizes ("Wed 23…", "Sun 3 Ja…", "done 5…"), Project is cut and says the same thing on every row in This project. extra.css `#tlTab th:nth-child(5){width:120px}`; hide Project when the scope is This project (`.tlm.one #tlTab tr>:nth-child(3){display:none}`, class set by the scope switch). At ≤1500 Status 136 → 152 ("Waiting on Client PMC" fits).
+**6 Layout**
+- M13 Delegate at 1366: titles cut to ~15 characters ("Wet area enlarg…"). In the existing `@media (max-width:1500px)`: Who 96, Priority 80, Status 92, With 80 (`#dgTab th:nth-child(6){width:96px}` …) — Task gets ~250px.
+- M14 Task map at 1366 opens at 100% with a third of the tasks off the right edge (a dashed line runs out of the box). When there is no saved `mapZoom`, open at Fit if the tasks are wider than the map, but not below 70%.
+**8 Visuals**
+- M1 Sphere (Lew's moment) still looks empty in every theme (`crop-graphite-sphere.png`). memory.js: place items in each group by index, not by hash: `const n=h.items.length; h.items.forEach((it,i)=>{const a=i*2.39996+hash(h.name)*6.283, s=spread*Math.sqrt((i+.5)/n), …})` (golden-angle sunflower round the hub; label sits in the middle of its dots). If hash stays anywhere, end it with a mix: `h^=h>>>16;h=Math.imul(h,0x85ebca6b);h^=h>>>13;h=Math.imul(h,0xc2b2ae35);h^=h>>>16;`.
+- M15 Map lines run behind cards: TL-001 → TL-003 passes under TL-002 and reads as TL-002 → TL-003 (`1920x1080-slate-27-map.png`). In drawLinks: if the straight path crosses another node box, bend it round: control points at `y = top of the crossed node − 24` (or bottom + 24 when the target is lower). Also end the path 7px before the in-port and use `markerWidth=6 markerHeight=6` so the arrow does not sit on the port circle.
+
+### Nice to have
+- Spacing: map tray title wraps at 1366 → "Not on the map" (fits on one line); Open-task "Add a task it waits for…" select runs 4px past its column → `.edlk select{width:100%}`; Quick check empty table head stops at 940px → `#qcTab{width:100%}`, and grey out Copy / Rename / Keep the latest while nothing is listed.
+- Color: light themes, map cards on `--panel` (not `--panel2`) with `box-shadow:0 1px 2px rgba(0,0,0,.05)` so they sit on the sheet, not in it (Paper, Drafting, Studio). Remove unused `--glow`.
+- Icons: Delegate handle `⋮⋮` with letter-spacing −1/−2px → a 12px 6-dot grip SVG, stroke none, `fill:currentColor`, muted.
+- Copy: planner day toggles "S M T W T F S" (two S, two T) → "Su Mo Tu We Th Fr Sa" (buttons 28px wide); "this task only" → "Own days for this task"; Find "Read only: nothing in these folders can chang…" (cut) → "Read only"; Quick-add placeholder → "Quick add" with the syntax in `title`.
+- Type: one date style on Task screens: "Fri 18 Dec" (+ year only if not this year); relative words only for Today / Tomorrow / "3d late". Board "due 09 Dec" → "due 9 Dec".
+- Details: board card meta as quiet text, not chips: `me · due 18 Dec · 1/7` in 12px muted (late in `--bad`), keep only the progress bar; details panel shows the first 5 items + "2 more"; details panel action buttons 2×2 grid at both sizes.
+- Motion (Lew asked for good, safe motion): one entrance only, the sub-tab body `opacity 0→1, translateY(6px→0)`, 240ms `cubic-bezier(.22,1,.36,1)`, off under `html.still`. Remove the dead inline `animation-delay` (board cards, logs). Nav fold animates `width`; acceptable, or snap it when Still.
+
+### Unslop checklist
+- PASS direction written and followed (drawing office, .rv title-block box, mono figures)
+- FAIL 4px scale / equal sizes — list rows 37/38, planner item row, map link rows (M2–M4)
+- FAIL icons, labels, numbers in one column — map side links, planner items (M3, M4)
+- PASS one neutral ramp, three text roles, one accent per theme · FAIL contrast on Paper panel2 (M5)
+- PASS no hue gradients, gradient text, glows, coloured shadows, blobs
+- PASS no emoji
+- PASS one icon set, one size and stroke (side menu)
+- PASS type: weights 400–600, no uppercase tracked labels (REV in .rv is the signature), no italic, no negative tracking on text
+- n/a RTL, CJK
+- FAIL short strings / wording — Ongoing, subtask, "finish first", lowercase tags, missing space in history (M6–M9, M11)
+- FAIL numbers in one format — dates (M12, nice-to-have)
+- PASS nested radii (cards 12, controls 8, tags 4)
+- PASS table row states: header, hover, picked (left bar + tint), focus ring all distinct
+- PASS buttons share the control radius
+- FAIL the moment — sphere reads empty (M1)
+- PASS first screen composed, no dead band (1920 list has a tall empty table, fine)
+- PASS no looping or bouncy motion, one curve, Still stops all
+- PASS template check: register numbers, rev boxes, MIDP, title-block language — only this product
+
+### Verdict per screen
+- Memory sphere: adjust (M1, the one thing that matters most)
+- Memory list + My list: keep
+- Folder Check, Quick check: keep (nice-to-haves only)
+- Names / Superseded / Find / Smart Inbox / Projects / Logs: keep
+- Task List + details + bulk bar: adjust (M2, M11, M12)
+- Open task editor: adjust (M9, M11); otherwise good, all fields fit at 1366×657
+- Board: adjust (M6, M7)
+- Planner: adjust (M3, M10)
+- Task map: adjust (M4, M8, M14, M15)
+- Delegate: adjust (M13)
+- Themes: all 6 keep; Paper adjust colours (M5). Still: PASS.
+
 ## Round 3 — technical
 Not committed. Built + `node --check` OK. Version stays 2026.12.8 (6 new WHATS_NEW lines).
 

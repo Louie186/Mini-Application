@@ -22,10 +22,12 @@ const SEED2 = {
   "Cmp/A": [[S + "60100-C01.pdf", "a", 900], [S + "60101-C01.pdf", "b is here", 900]], "Cmp/B": [[S + "60100-C02.pdf", "a2", 100], [S + "60102-C01.pdf", "c", 100]],
   "PF": []
 };
+/* round 3: Excel files made by another program (fixtures/make-fixtures.py, openpyxl) */
+const BIN = {}; for (const f of ["midp-sample.xlsx", "coord-reply.xlsx", "old-format.xls"]) BIN["Xl/" + f] = fs.readFileSync(path.join(__dirname, "fixtures", f)).toString("base64");
 const SEED = { "WIP/Issue": ["30100-T1.pdf", "30100-T2.pdf", "30100-T2.dwg", "30110-T2.pdf", "30140-T1.pdf", "30140-T1.dwg"], "IFC": ["30120-T1.pdf"] };
 
 /* a pretend disk with the File System Access interface (for file:// only) */
-function memFs({ seed, N, seed2 }) {
+function memFs({ seed, N, seed2, bin }) {
   if (window !== window.top) return;
   const T0 = Date.UTC(2026, 11, 1);
   class FH { constructor(name, bytes, t) { this.kind = "file"; this.name = name; this.bytes = bytes; this.t = t; }
@@ -44,6 +46,8 @@ function memFs({ seed, N, seed2 }) {
     seed[dir].forEach((x, i) => { const h = new FH(N + x, new TextEncoder().encode("pdf " + x), T0 - i * 1000); h.parent = d; d.kids.set(h.name, h); }); }
   for (const dir in seed2 || {}) { let d = root.Jobs; for (const part of dir.split("/")) { let k = d.kids.get(part); if (!k) { k = new DH(part); k.parent = d; d.kids.set(part, k); } d = k; }
     for (const [n, t, age] of seed2[dir]) { const h = new FH(n, new TextEncoder().encode(t), Date.now() - age * 1000); h.parent = d; d.kids.set(n, h); } }
+  for (const rel in bin || {}) { const parts = rel.split("/"), n = parts.pop(); let d = root.Jobs; for (const part of parts) { let k = d.kids.get(part); if (!k) { k = new DH(part); k.parent = d; d.kids.set(part, k); } d = k; }   /* real files (Excel test files) */
+    const s = atob(bin[rel]), b = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) b[i] = s.charCodeAt(i); const h = new FH(n, b, Date.now() - 86400000); h.parent = d; d.kids.set(n, h); }
   window.__mem = root; window.__pickQ = [];
   window.showDirectoryPicker = async () => { const n = window.__pickQ.shift(); if (!n) throw new DOMException("cancelled", "AbortError"); const parts = n.split("/"); let d = root[parts.shift()]; for (const q of parts) d = d.kids.get(q); return d; };
 }
@@ -55,7 +59,7 @@ function opfsPicker() { if (window !== window.top) return; window.__pickQ = []; 
   if (MODE === "http") { srv = http.createServer((q, r) => { r.writeHead(200, { "content-type": "text/html; charset=utf-8" }); r.end(fs.readFileSync(HTML)); }).listen(8791); url = "http://127.0.0.1:8791/LewsToolbox-Web.html"; }
   const b = await chromium.launch();   // no --allow-file-access-from-files, no --disable-web-security
   const ctx = await b.newContext({ viewport: { width: 1600, height: 950 } });
-  if (MODE === "http") await ctx.addInitScript(opfsPicker); else await ctx.addInitScript(memFs, { seed: SEED, N, seed2: SEED2 });
+  if (MODE === "http") await ctx.addInitScript(opfsPicker); else await ctx.addInitScript(memFs, { seed: SEED, N, seed2: SEED2, bin: BIN });
   const page = await ctx.newPage(); const errors = [];
   page.on("pageerror", e => { if (!/still reading this file/.test(e.message)) errors.push(e.message); }); page.on("dialog", d => d.accept());
   page.on("console", m => { if (m.type() === "error" && !/locked\.txt|still reading/.test(m.text())) errors.push("console: " + m.text().slice(0, 200)); });
@@ -163,7 +167,7 @@ function opfsPicker() { if (window !== window.top) return; window.__pickQ = []; 
   let first = await s.evaluate(p => { try { LT.readExcel(p); return "read at once"; } catch (e) { return e.message; } }, xp);
   await page.evaluate(p => window.__ltBridge.xlPrepare(p), xp);
   const rows = await s.evaluate(p => LT.readExcel(p), xp);
-  ok(/still reading/.test(first) && rows[0][0] === "Number" && rows[1][1] === "T2" && rows[2][0] === "A & B <c>" && rows[2][1] == 7, "Excel: a .xlsx written by the bridge reads back through LT.readExcel (first ask before it is read: \"still reading\") " + JSON.stringify(rows));
+  ok(first === "read at once" && rows[0][0] === "Number" && rows[1][1] === "T2" && rows[2][0] === "A & B <c>" && rows[2][1] == 7, "Excel: a .xlsx the toolbox has just saved reads back through LT.readExcel at once, like in the HTA " + JSON.stringify(rows));
   /* ================= round 2: every Files tab, end to end on the (pretend) disk: do it, look on disk, Undo, look again ================= */
   const B2 = () => page.evaluate(() => window.__ltBridge.idle());
   const memDir = (win) => page.evaluate(w => { const m = /^([A-Z]):\\(LT|Jobs)(\\.*)?$/i.exec(w); if (!m) return null; let d = window.__mem[m[2]]; for (const q of (m[3] || "").split("\\").filter(Boolean)) { d = d && d.kids.get(q); } if (!d || d.kind !== "directory") return null;
@@ -310,6 +314,124 @@ function opfsPicker() { if (window !== window.top) return; window.__pickQ = []; 
     ok(r === true && await page.evaluate(() => window.__clip === "Hello\r\n\r\nBody text" && window.__ltBridge.FB.last.kind === "mailto" && /^mailto:a@b\.com\?subject=Hello$/.test(window.__ltBridge.FB.last.url)), "Outlook draft: the text is copied and the mail program opens (mailto:)");
     const pages0 = ctx.pages().length; await shell.evaluate(() => LT.open("P:\\Jobs\\Print\\5013-KEO-T1-ZZ-DR-A-10100-C01.pdf")); await page.waitForTimeout(500);
     ok(ctx.pages().length > pages0, "a PDF opens in a new Edge tab"); }
+
+  /* ================= round 3: Excel in Edge - every read and every export, a real round trip =================
+     reads: files made by another program (openpyxl); exports: made by the HTA's own code, then the file on disk is read
+     again with the Edge reader and its values + looks are checked. LT_XLSX_OUT=<folder> keeps a copy of each file. */
+  { const xlOut = process.env.LT_XLSX_OUT;
+    await page.evaluate(() => {
+      const memFile = win => { const m = /^([A-Z]):\\(LT|Jobs)\\(.*)$/i.exec(win); let d = window.__mem[m[2]]; const parts = m[3].split("\\"), n = parts.pop(); for (const q of parts) { d = d && d.kids.get(q); } return d && d.kids.get(n); };
+      window.__memFile = memFile;
+      /* the file on disk, read again from its bytes (not from the toolbox's memory) */
+      window.__xlOpen = async win => { const h = memFile(win); if (!h) throw new Error("not on disk: " + win); const model = await window.__ltXl.readBook(h.bytes);
+        return window.__ltXl.app({ bytes() { throw new Error("no"); }, save() { }, open: () => model }).Workbooks.Open(win, 0, true); };
+      window.__b64 = win => { const h = memFile(win); let s = ""; for (let i = 0; i < h.bytes.length; i += 8192) s += String.fromCharCode.apply(null, h.bytes.subarray(i, i + 8192)); return btoa(s); };
+      window.__ltXl.MISSING.clear(); });
+    const keep = async (win, name) => { if (!xlOut || !win) return; fs.mkdirSync(xlOut, { recursive: true }); fs.writeFileSync(path.join(xlOut, name), Buffer.from(await page.evaluate(w => window.__b64(w), win), "base64")); };
+    const newest = (frame, re) => frame.evaluate(src => { const re = new RegExp(src), d = LT.exportsDir(); let best = null; for (const f of Array.from(LT.fso.GetFolder(d).Files)) if (re.test(f.Name) && (!best || +f.DateLastModified >= +best.DateLastModified)) best = f; return best ? best.Path : ""; }, re.source);
+    const MIDP = "P:\\Jobs\\Xl\\midp-sample.xlsx";
+
+    // --- Drawing Register: load a MIDP .xlsx (made by another program) - hidden sheet left out, drawings by number, titles, revisions, categories
+    const reg = await tab("register");
+    await reg.evaluate(() => { if (!P) newProject(); });
+    await reg.evaluate(() => $("bLoad").click()); await page.waitForSelector("#bxPick", { state: "visible" }); await page.fill("#bxPath", MIDP); await page.click("#bxOk"); await page.waitForTimeout(900);
+    const sh = await reg.evaluate(() => Array.from(document.querySelectorAll("#sheetList [data-sh]")).map(b => b.getAttribute("data-sh")));
+    ok(JSON.stringify(sh) === '["MIDP","Models"]', "Register: the MIDP .xlsx opened in Edge; the sheet choice offers the visible sheets only (hidden \"Old MIDP\" left out): " + JSON.stringify(sh));
+    await reg.click('#sheetList [data-sh="MIDP"]'); await page.waitForTimeout(600);
+    const pend = await reg.evaluate(() => pending ? pending.R.list.map(x => x.num + "|" + x.rev + "|" + x.title + "|" + x.cat) : null);
+    ok(pend && pend.length === 5 && pend.some(x => /70102\|T1\|Sections & details <A>\|Residential$/.test(x)) && pend.some(x => /70200\|T1\|Enlarged toilet\|Enlarged drawings$/.test(x)), "Register: 5 drawings read from sheet MIDP with revision, title (shared text, & and <>) and category: " + JSON.stringify(pend));
+    await reg.click("#ldOk"); await page.waitForTimeout(600); await B2();
+    const got = await reg.evaluate(() => { const ks = Object.keys(P.drawings); return { n7: ks.filter(k => /-7\d{4}$/.test(k)).length, n9: ks.filter(k => /-9\d{4}$/.test(k)).length, sheet: P.setup.sheet, rev: (P.drawings[ks.find(k => /70101$/.test(k))] || {}).rev }; });
+    ok(got.n7 === 5 && got.n9 === 0 && got.sheet === "MIDP" && got.rev === "T2", "Register shows the MIDP's drawings (5 new, none from the hidden sheet, 70101 rev T2): " + JSON.stringify(got));
+
+    // --- the models table: hyperlinks behind the cells come through (ACC web link + a file path)
+    await reg.evaluate(() => startImport("models")); await page.waitForSelector("#bxPick", { state: "visible" }); await page.fill("#bxPath", MIDP); await page.click("#bxOk"); await page.waitForTimeout(800);
+    const mr = await reg.evaluate(() => imp && impRows().map(r => [r.tower, r.typo, r.model, r.link]));
+    ok(mr && mr.length === 2 && mr[0][3] === "https://acc.autodesk.com/docs/files/projects/akala/T1-1BRA.rvt" && mr[1][3] === "P:\\Models\\T1-2BRB.rvt", "Register > import models: the link behind each Path cell is read (not its text): " + JSON.stringify(mr));
+    await reg.click("#iOk"); await page.waitForTimeout(500); await B2();
+
+    // --- Register exports: the list (header colour, widths, filter, text cells) and the model list (links, filter, frozen top row)
+    await reg.evaluate(() => { view = "midp"; render(); exportExcel(false); }); await B2();
+    const rp = await newest(reg, /^DrawingRegister_.*\.xlsx$/); await keep(rp, "register.xlsx");
+    const rx = await page.evaluate(async p => { const wb = await window.__xlOpen(p), ws = wb.Worksheets(1), n = ws.UsedRange.Rows.Count; let row = 0; for (let r = 2; r <= n; r++) if (/70102$/.test(ws.Cells(r, 1).Value)) row = r;
+      return { name: ws.Name, h: ws.Cells(1, 1).Value, bold: ws.Cells(1, 2).Font.Bold, fill: ws.Cells(1, 5).Interior.Color, fc: ws.Cells(1, 1).Font.Color, w: [1, 2, 3, 4, 5].map(c => ws.Columns(c).ColumnWidth), filter: ws.AutoFilterMode, title: row && ws.Cells(row, 2).Value, nf: row && ws.Cells(row, 1).NumberFormat, rows: n }; }, rp);
+    ok(rp && rx.name === "Register" && rx.bold && rx.fill === 0x7E3E5B && rx.fc === 0xFFFFFF && JSON.stringify(rx.w) === "[34,70,8,18,34]" && rx.filter && rx.title === "Sections & details <A>" && rx.nf === "@", "Register > Excel: read back - purple bold header, white text, widths 34/70/8/18/34, filter, text cells: " + JSON.stringify(rx));
+    const mp = await reg.evaluate(() => mlExport()); await B2(); await keep(mp, "model-list.xlsx");
+    const mx = await page.evaluate(async p => { const wb = await window.__xlOpen(p), ws = wb.Worksheets(1); const hl = ws.Hyperlinks; return { n: hl.Count, a: hl.Count ? hl.Item(1).Address : "", bold: ws.Cells(1, 1).Font.Bold, filter: ws.AutoFilterMode, frozen: wb.Windows(1).FreezePanes }; }, mp);
+    ok(/\.xlsx$/.test(mp || "") && mx.n >= 1 && /^https:\/\/acc\.autodesk\.com/.test(mx.a) && mx.bold && mx.filter && mx.frozen, "Register > Model list > Excel: read back - web link kept as a link, bold headings, filter, top row frozen: " + JSON.stringify(mx));
+
+    // --- other reads of the same file: Folder Check / Find lists (LT.readList), the launcher's bulk import (first sheet, dates as yyyy-mm-dd)
+    const rl = await reg.evaluate(p => { const L = LT.readList(p, ""); return { sheets: L.sheets, sheet: L.sheet, num: L.numCol, head: L.head.slice(0, 4) }; }, MIDP);
+    ok(JSON.stringify(rl.sheets) === '["MIDP","Models"]' && rl.sheet === "MIDP" && rl.num === 0 && rl.head[0] === "Drawing Number", "LT.readList (checklists, Find): picks sheet MIDP, number column A, hidden sheet not listed: " + JSON.stringify(rl));
+    const lr = await reg.evaluate(p => LT.readExcel(p), MIDP);
+    ok(lr[0][0] === "Akala - Master Information Delivery Plan" && lr[4][3] === "2026-12-15" && lr[9][3] == 45000 && lr[2][0] === "Drawing Number", "LT.readExcel: the merged title, a date cell as 2026-12-15 (as the HTA gives it), a number as a number: " + JSON.stringify([lr[0][0], lr[4][3], lr[9][3]]));
+    const old = await reg.evaluate(() => { try { LT.readExcel("P:\\Jobs\\Xl\\old-format.xls"); return "read"; } catch (e) { return e.message; } });
+    ok(/can't read old Excel files/.test(old) && /Save As/.test(old) && /\.xlsx/.test(old), "an old .xls: a plain message at once (save it as .xlsx), not \"still reading\": " + old);
+    const badName = await reg.evaluate(() => { const xl = new ActiveXObject("Excel.Application"), wb = xl.Workbooks.Add(); try { wb.SaveAs("P:\\Jobs\\Xl\\Tracker [MEP].xlsx", 51); return "saved"; } catch (e) { return e.message; } });
+    ok(/cannot access the file/.test(badName) && !(await reg.evaluate(() => LT.fso.FileExists("P:\\Jobs\\Xl\\Tracker [MEP].xlsx"))), "SaveAs refuses [ ] in a file name like Excel does (so LT.xlBase is still needed): " + badName.slice(0, 60));
+
+    // --- Transmittal: the issue sheet (title sizes, date as a real date, purple header, borders, widths)
+    const tr = await shell.evaluate(() => { const r = LT.trMake({ to: "MEP consultant", attn: "J Smith", project: "Akala", purpose: "For construction", notes: "Issued for site", items: [{ number: "5013-KEO-T1-ZZ-DR-A-70100", title: "Level 1 plan", rev: "T1", types: "PDF, DWG" }, { number: "5013-KEO-T1-ZZ-DR-A-70101", title: "Level 2 plan - a long title that wraps", rev: "T2", types: "PDF" }] }, {}); return { file: r.file, no: r.no, errs: r.errors }; });
+    await B2(); await keep(tr.file, "transmittal.xlsx");
+    const tx = await page.evaluate(async p => { const wb = await window.__xlOpen(p), ws = wb.Worksheets(1); return { name: ws.Name, t: ws.Cells(1, 1).Value, sz: ws.Cells(1, 1).Font.Size, no: ws.Cells(1, 5).Value, right: ws.Cells(1, 5).HorizontalAlignment, date: ws.Cells(7, 2).Value, nf: ws.Cells(7, 2).NumberFormat, hfill: ws.Cells(10, 2).Interior.Color, hb: ws.Cells(10, 2).Font.Bold, num: ws.Cells(11, 2).Value, rev: ws.Cells(12, 4).Value, wrap: ws.Cells(12, 3).WrapText, bd: [ws.Cells(11, 3).Borders(9).LineStyle, ws.Cells(11, 3).Borders(9).Color], w: [1, 2, 3, 4, 5].map(c => ws.Columns(c).ColumnWidth), sheets: wb.Worksheets.Count }; }, tr.file);
+    ok(/\.xlsx$/.test(tr.file) && tx.name === "Transmittal" && tx.t === "TRANSMITTAL" && tx.sz === 18 && tx.no === tr.no && tx.right === -4152 && /^\d{4}-\d\d-\d\d$/.test(tx.date) && tx.nf === "dd mmm yyyy" && tx.hfill === 0x7E3E5B && tx.hb && tx.num === "5013-KEO-T1-ZZ-DR-A-70100" && tx.rev === "T2" && tx.wrap && tx.bd[0] === 1 && tx.bd[1] === 0xE2D7D0 && JSON.stringify(tx.w) === "[6,38,50,8,14]" && tx.sheets === 1,
+      "Transmittal > Excel: read back - title 18 pt, number right-aligned, date a real date (dd mmm yyyy), purple header, borders, widths 6/38/50/8/14: " + JSON.stringify(tx));
+
+    // --- Delegate: the task plan (merged title, colours, drop-down lists, groups, formulas, frozen heading, hidden _lt sheet) and reading the reply back
+    const dl = await tab("delegate"); const dp = "P:\\Jobs\\Xl\\Plan for Sam.xlsx";
+    await dl.evaluate(p => buildPlan(p, [{ code: "T01", title: "Coordinate ceilings", group: "ID", who: "Sam", due: "2026-12-20", status: "In progress", notes: "Start with L1", refs: [], outline: "", subs: [{ code: "T01.1", title: "Level 1 ceiling", who: "Sam", due: "2026-12-18", status: "Completed", notes: "", refs: [] }, { code: "T01.2", title: "Level 2 ceiling", who: "Sam", due: "2026-12-19", status: "Not started", notes: "", refs: [] }] }, { code: "T02", title: "Door schedule", group: "ARC", who: "Sam", due: "2026-12-22", status: "Not started", notes: "", refs: [], outline: "", subs: [] }], "Akala", "Lew", "Sam", "EXP-123", []), dp);
+    await B2(); await keep(dp, "delegate-plan.xlsx");
+    const dx = await page.evaluate(async p => { const wb = await window.__xlOpen(p), ws = wb.Worksheets("Tasks"), g = wb.Worksheets("Guide"), m = wb.Worksheets("_lt");
+      return { names: [1, 2, 3].map(i => wb.Worksheets(i).Name), vis: m.Visible, a1: ws.Range("A1").Value, merged: ws.Range("J1").MergeCells, tfill: ws.Range("A1").Interior.Color, tfc: ws.Range("A1").Font.Color, rh: ws.Rows(1).RowHeight, head: ws.Cells(5, 2).Value, hfill: ws.Cells(5, 2).Interior.Color,
+        due: ws.Cells(6, 5).Value, nf: ws.Cells(6, 5).NumberFormat, f: ws.Cells(6, 7).Formula, yellow: ws.Cells(7, 6).Interior.Color, ind: ws.Cells(7, 2).IndentLevel, grp: [ws.Rows(7).Hidden, ws.Rows(7).RowHeight], frozen: wb.Windows(1).FreezePanes, v: ws.Range("F7").Validation.Formula1, id: m.Range("A3").Value, gw: g.Columns(1).ColumnWidth }; }, dp);
+    ok(JSON.stringify(dx.names) === '["Tasks","Guide","_lt"]' && dx.vis === 2 && /^TASK PLAN/.test(dx.a1) && dx.merged && dx.tfill === 0x562B3D && dx.tfc === 0xFFFFFF && dx.rh === 26 && dx.head === "Task / Checklist item" && dx.hfill === 0x7E3E5B && dx.due === "2026-12-20" && dx.nf === "dd mmm yyyy" && /^=IFERROR\(/.test(dx.f) && dx.yellow === 0xCCF2FF && dx.ind === 2 && dx.frozen && dx.v === "Not started,In progress,Completed" && dx.id === "EXP-123" && dx.gw === 96,
+      "Delegate > task plan: read back - Tasks / Guide / hidden _lt, merged dark title, purple header, dates, formulas, yellow boxes, indent, frozen heading, Status drop-down: " + JSON.stringify(dx));
+    const rep = await dl.evaluate(p => { const r = readExcelReply(p); return { id: r.exportId, project: r.project, rows: r.rows.map(x => [x.id, x.title, x.due, x.status]) }; }, dp);
+    ok(rep.id === "EXP-123" && rep.project === "Akala" && rep.rows.length >= 4 && rep.rows[0][0] === "T01" && rep.rows[0][2] === "2026-12-20" && rep.rows[1][1] === "Level 1 ceiling" && rep.rows[1][3] === "Completed", "Delegate: their reply file reads back (hidden _lt sheet: export id + project; dates yyyy-mm-dd; statuses): " + JSON.stringify(rep).slice(0, 220));
+
+    // --- Coordination: both Excel layouts with pictures in their cells, then their filled-in tracker read back (responses + their picture)
+    const co = await tab("coord");
+    await co.evaluate(() => { newTracker("Akala ID", "MEP"); T.project = "Akala"; T.cols.push({ id: "lv", name: "Level" }); T.cols.push({ id: "resp", name: "MEP Response" });
+      const pic = (c, w, h) => { const cv = document.createElement("canvas"); cv.width = w; cv.height = h; const g = cv.getContext("2d"); g.fillStyle = c; g.fillRect(0, 0, w, h); g.fillStyle = "#fff"; g.fillRect(w / 4, h / 4, w / 2, h / 2); return cv.toDataURL("image/png"); };
+      addItem(pic("#c33", 640, 400)); addItem(pic("#3a3", 300, 500));
+      T.items[0].v = { desc: "Duct clashes with beam at grid C", loc: "Corridor", lv: "Level 1" }; T.items[1].v = { desc: "Ceiling void too small", loc: "Lobby", lv: "Level 1" }; save(); });
+    await B2();
+    const c1 = await co.evaluate(() => exportExcel(null, { to: "MEP consultant", purpose: "For comment" })); await B2(); await keep(c1, "coord.xlsx");
+    const cx = await page.evaluate(async p => { const wb = await window.__xlOpen(p), ws = wb.Worksheets(1), S = ws.Shapes, pics = [];
+      for (let i = 1; i <= S.Count; i++) { const s = S(i), tl = s.TopLeftCell, c = ws.Cells(tl.Row, tl.Column); pics.push({ r: tl.Row, c: tl.Column, inside: s.Left >= c.Left && s.Top >= c.Top && s.Left + s.Width <= c.Left + c.Width + 0.5 && s.Top + s.Height <= c.Top + c.Height + 0.5, w: Math.round(s.Width), h: Math.round(s.Height) }); }
+      return { title: ws.Cells(1, 1).Value, to: ws.Cells(3, 1).Value, hb: ws.Cells(6, 1).Font.Bold, hfill: ws.Cells(6, 3).Interior.Color, rh: ws.Rows(7).RowHeight, wB: ws.Columns(2).ColumnWidth, desc: ws.Cells(7, 3).Value, wrap: ws.Cells(7, 3).WrapText, bd: ws.Cells(7, 2).Borders(7).LineStyle, frozen: wb.Windows(1).FreezePanes, pics }; }, c1);
+    ok(/\.xlsx$/.test(c1 || "") && cx.title === "[MEP] Akala ID" && /^To: MEP consultant/.test(cx.to) && cx.hb && cx.hfill === 0x7E3E5B && cx.rh === 165 && cx.wB === 44 && cx.desc === "Duct clashes with beam at grid C" && cx.wrap && cx.bd === 1 && cx.frozen && cx.pics.length === 2 && cx.pics.every(p => p.c === 2 && p.inside) && cx.pics[0].r === 7 && cx.pics[1].r === 8,
+      "Coordination > Excel: read back - header, tall rows, wrapped text, borders, frozen heading, both pictures inside their Issue snap cells (B7, B8), shape kept: " + JSON.stringify(cx));
+    const c2 = await co.evaluate(() => exportExcelCons(null, { cons: consCfg(), to: "MEP consultant", purpose: "For comment" })); await B2(); await keep(c2, "coord-consultant.xlsx");
+    const kx = await page.evaluate(async p => { const wb = await window.__xlOpen(p), ws = wb.Worksheets(1), S = ws.Shapes, pics = []; for (let i = 1; i <= S.Count; i++) { const tl = S(i).TopLeftCell; pics.push([tl.Row, tl.Column]); }
+      return { a1: ws.Cells(1, 1).Value, m1: ws.Cells(2, 1).MergeArea.Address, m2: ws.Cells(1, 4).MergeArea.Address, b1: ws.Cells(1, 2).Value, a1b: ws.Cells(1, 1).Font.Bold, a1s: ws.Cells(1, 1).Font.Size, a1w: ws.Cells(1, 1).Borders(7).Weight, b2s: ws.Cells(2, 2).Font.Size, b2c: ws.Cells(2, 2).Font.Color,
+        head: [1, 2, 3, 4, 5].map(c => ws.Cells(3, c).Value), lvFill: ws.Cells(3, 1).Interior.Color, hb: ws.Cells(3, 2).Font.Bold, rh: [ws.Rows(3).RowHeight, ws.Rows(4).RowHeight], ref: ws.Cells(4, 6).Value, hidF: ws.Columns(6).Hidden, w: [1, 2, 3, 4, 5].map(c => ws.Columns(c).ColumnWidth),
+        font: ws.Cells(4, 2).Font.Name, fs: ws.Cells(4, 2).Font.Size, center: [ws.Cells(4, 1).HorizontalAlignment, ws.Cells(4, 2).VerticalAlignment], bd: [ws.Cells(4, 4).Borders(10).LineStyle, ws.Cells(4, 4).Borders(10).Color], filter: ws.AutoFilterMode, pics }; }, c2);
+    ok(/\.xlsx$/.test(c2 || "") && kx.a1 === "Akala" && kx.m1 === "$A$1:$A$2" && kx.m2 === "$B$1:$E$1" && kx.b1 === "AKALA ID" && kx.a1b && kx.a1s === 14 && kx.a1w === -4138 && kx.b2s === 9 && kx.b2c === 0x777777 && JSON.stringify(kx.head) === '["Level 1","Comment","Image","MEP Response","Image"]' && kx.lvFill === 0xD0D0D0 && kx.hb && kx.rh[0] === 30 && kx.rh[1] === 165 && kx.ref === "#1" && kx.hidF && JSON.stringify(kx.w) === "[25,31,51,36,40.5]" && kx.font === "Aptos Narrow" && kx.fs === 11 && kx.center[0] === -4108 && kx.center[1] === -4108 && kx.bd[0] === 1 && kx.bd[1] === 0 && kx.filter && kx.pics.length === 2 && kx.pics.every(p => p[1] === 3),
+      "Coordination > Excel (Consultant layout): read back - A1:A2 + B1:E1 merged, project bold 14 with a medium border, grey level row, heading row 30 / items 165, hidden Ref #1, widths 25/31/51/36/40.5, Aptos Narrow 11, thin black borders, filter, pictures in the Image column: " + JSON.stringify(kx));
+    const theirs = "P:\\Jobs\\Xl\\coord-reply.xlsx", b0 = await page.evaluate(w => window.__b64(w), theirs);
+    await co.click("#bRep"); await page.waitForSelector("#bxPick", { state: "visible" }); await page.fill("#bxPath", theirs); await page.click("#bxOk"); await page.waitForTimeout(1200); await B2();
+    const rr = await co.evaluate(() => { const rc = respCol(), f = T.items[0].rimg && T.items[0].rimg.file; return { r1: T.items[0].v[rc], r2: T.items[1].v[rc], col: rc, pic: f || "", last: T.replies && T.replies[T.replies.length - 1] }; });
+    const sig = rr.pic ? await page.evaluate(w => Array.from(window.__ltBridge.F.get(w.toLowerCase()).bytes.slice(0, 4)), rr.pic) : [];
+    ok(rr.r1 === "Duct lowered by 150 - see markup" && rr.r2 === "Agreed, ceiling dropped" && rr.last && rr.last.got === 2 && rr.last.pics === 1 && sig[0] === 0x89 && sig[1] === 0x50 && b0 === await page.evaluate(w => window.__b64(w), theirs),
+      "Coordination > Read their replies: both responses into the right items (by Ref), their JPEG picture comes back as a .png for item 1, their file not changed: " + JSON.stringify({ r1: rr.r1, r2: rr.r2, last: rr.last, sig }));
+
+    // --- Folder Check > Check: the Excel report (coloured result column, bold header, filter, widths fitted)
+    const k = await view("checkall");
+    await shell.evaluate(() => { const r = LT.readJson(LT.registerFile("p1"), {}), k = "5013-KEO-T1-ZZ-DR-A-50102", s = (r.sets || []).find(x => x.id === "s9"); if (s && s.keys.indexOf(k) < 0) s.keys.push(k); r.drawings[k] = { num: k, title: "C 50102", rev: "C01", inMidp: true, tower: "T1", typo: "1BRA" }; LT.saveJson(LT.registerFile("p1"), r); });
+    await k.evaluate(() => { cfg.folders = ["P:\\Jobs\\Chk\\F2"]; cfg.f1 = ""; cfg.src = { kind: "set", id: "s9" }; save(); show(); });
+    await k.evaluate(() => { try { if (typeof runCheck === "function") runCheck(); else run(); } catch (e) { window.__ckErr = e.message; } }); await page.waitForTimeout(600);
+    await k.evaluate(() => xlsxReport()); await B2();
+    const kp = await newest(k, /^Check_.*\.xlsx$/); await keep(kp, "check.xlsx");
+    const ky = await page.evaluate(async p => { const wb = await window.__xlOpen(p), ws = wb.Worksheets(1), n = ws.UsedRange.Rows.Count, res = []; for (let r = 2; r <= n; r++) res.push([ws.Cells(r, 10).Value, ws.Cells(r, 10).Interior.Color]);
+      return { name: ws.Name, h: ws.Cells(1, 1).Value, hb: ws.Cells(1, 1).Font.Bold, filter: ws.AutoFilterMode, w1: ws.Columns(1).ColumnWidth, res }; }, kp);
+    ok(kp && ky.name === "Check" && ky.h === "Drawing" && ky.hb && ky.filter && ky.w1 > 20 && ky.res.length >= 2 && ky.res.some(x => x[0] === "OK" && x[1] === 0xCEEFC6) && ky.res.some(x => x[0] !== "OK" && x[1] === 0xCEC7FF), "Folder Check > Check > Excel report: read back - bold header, filter, columns fitted, result cells coloured (OK green, missing red): " + JSON.stringify(ky));
+    await k.evaluate(() => { cfg.folders = []; save(); });
+
+    // --- nothing the HTA asked Excel for was missing from the stand-in
+    const miss = await page.evaluate(() => [...window.__ltXl.MISSING]);
+    ok(!miss.length, "every Excel call the HTA made in these exports and reads is stood in for (none missing): " + JSON.stringify(miss));
+  }
 
   // every tab opens (smoke): page errors per tab
   const keys = await shell.evaluate(() => Array.from(document.querySelectorAll("#tabs .nb")).map(b => b.getAttribute("data-k")));

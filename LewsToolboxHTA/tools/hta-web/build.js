@@ -23,13 +23,13 @@ if (!files["core/lt-core.js"] || !/window\.__ltHref\|\|location\.href/.test(file
 /* only "</" and "<!--" are escaped (enough to keep the JSON inside its script tag) */
 const json = JSON.stringify(files).replace(/<\//g, "<\\/").replace(/<!--/g, "\\u003c!--").split(String.fromCharCode(0x2028)).join("\\u2028").split(String.fromCharCode(0x2029)).join("\\u2029");
 const xlsx = fs.readFileSync(path.join(APP, "tools/core-web/xlsx.js"), "utf8");
-const bridge = fs.readFileSync(path.join(HERE, "bridge.js"), "utf8");
+const bridge = fs.readFileSync(path.join(HERE, "bridge.js"), "utf8"), xl = fs.readFileSync(path.join(HERE, "xl.js"), "utf8");
 const loader = fs.readFileSync(path.join(HERE, "loader.html"), "utf8");
 const forbidden = new RegExp("\\beval\\s*\\(|new\\s+Function|\\bfetch\\s*\\(|XML" + "HttpRequest|XML" + "HTTP|Win" + "Http|WebSocket|sendBeacon|" + "power" + "shell|cmd\\.exe|c" + "script|wscript\\.exe", "i");
-for (const [n, t] of [["bridge.js", bridge], ["xlsx.js", xlsx]]) if (/<\/script/i.test(t)) throw new Error(n + " has a closing script tag in it - write it as <\\/script");
-for (const [n, t] of [["bridge.js", bridge], ["loader.html", loader], ["xlsx.js", xlsx]]) if (forbidden.test(t)) throw new Error("Safe Edition: " + n + " has a forbidden word: " + forbidden.exec(t)[0]);
+for (const [n, t] of [["bridge.js", bridge], ["xl.js", xl], ["xlsx.js", xlsx]]) if (/<\/script/i.test(t)) throw new Error(n + " has a closing script tag in it - write it as <\\/script");
+for (const [n, t] of [["bridge.js", bridge], ["xl.js", xl], ["loader.html", loader], ["xlsx.js", xlsx]]) if (forbidden.test(t)) throw new Error("Safe Edition: " + n + " has a forbidden word: " + forbidden.exec(t)[0]);
 
 const html = loader
-  .replace("<!--SCRIPTS-->", () => "<script>\n" + xlsx + "\n</script>\n<script>\n" + bridge + "\n</script>\n<script type=\"application/json\" id=\"ltBundle\">" + json + "</script>");
+  .replace("<!--SCRIPTS-->", () => "<script>\n" + xlsx + "\n</script>\n<script>\n" + xl + "\n</script>\n<script>\n" + bridge + "\n</script>\n<script type=\"application/json\" id=\"ltBundle\">" + json + "</script>");
 fs.writeFileSync(OUT, html);
 console.log("LewsToolbox-Web.html: " + (html.length / 1048576).toFixed(2) + " MB, " + Object.keys(files).length + " files bundled; location rewrites: " + JSON.stringify(rewrites));

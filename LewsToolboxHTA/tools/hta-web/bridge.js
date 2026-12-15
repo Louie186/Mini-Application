@@ -2,7 +2,7 @@
    Lew's Toolbox in Edge - the Windows bridge (spike).
    Stands in for the ActiveX objects the HTA uses, so the HTA pages run unchanged in Edge / Chrome:
      Scripting.FileSystemObject, ADODB.Stream, Microsoft.XMLDOM (base64 only), Shell.Application,
-     WScript.Shell (environment only), Excel.Application (read .xlsx, write a plain .xlsx)
+     WScript.Shell (environment only), Excel.Application (xl.js: reads and writes real, styled .xlsx files)
    Files come from folders Lew gave the toolbox once (File System Access API, handles kept in IndexedDB).
    Everything the HTA asks for answers at once from an in-memory copy of the folder tree; writes change
    that copy at once and go to disk in order, one at a time ("Saving..." shows while they run; a failed
@@ -306,81 +306,26 @@
   function makeXmlDom() { return { createElement() { const el = { dataType: "", _t: "" }; Object.defineProperty(el, "text", { get() { return el._t; }, set(v) { el._t = v; } });
     Object.defineProperty(el, "nodeTypedValue", { get() { const bin = atob(("" + el._t).replace(/\s/g, "")), b = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) b[i] = bin.charCodeAt(i); return b; } }); return el; } }; }
 
-  /* ---------------- Excel.Application: .xlsx read from memory (parsed when the file was picked), a plain .xlsx written ---------------- */
-  const XL = new Map();   // norm path -> { size, time, sheets: [{ name, rows, hidden }] }
+  /* ---------------- Excel.Application: the Excel stand-in in xl.js. A .xlsx is read (all of it, in the background) when it is picked or
+     first asked for; Workbooks.Open then answers at once from that copy. Saving writes a real, styled .xlsx through the write queue. ---------------- */
+  const XL = new Map();   // norm path -> { size, time, book (read model) | error }
   async function xlPrepare(p) {
-    const f = await loadBytes(p); if (!f || !/\.xls[xm]$/i.test(p)) return;
+    if (!/\.xls[xmb]?$/i.test(p)) return;
+    const f = await loadBytes(p); if (!f) return;
     const c = XL.get(norm(p)); if (c && c.size === f.size && c.time === f.time) return;
-    const book = await readXlsx(f.bytes.buffer.slice(f.bytes.byteOffset, f.bytes.byteOffset + f.bytes.byteLength)), sheets = [];
-    for (const sh of book.sheets) sheets.push({ name: sh.name, rows: await book.rows(sh), hidden: false });
-    XL.set(norm(p), { size: f.size, time: f.time, sheets });
+    if (/\.(xls|xlsb)$/i.test(p)) { XL.set(norm(p), { size: f.size, time: f.time, error: W.__ltXl.OLD_MSG }); return; }
+    const bytes = f.text != null ? utf8(f.text) : f.bytes;
+    try { XL.set(norm(p), { size: f.size, time: f.time, book: await W.__ltXl.readBook(bytes) }); }
+    catch (e) { XL.set(norm(p), { size: f.size, time: f.time, error: (e && e.message) || "This Excel file can't be read." }); }
   }
-  function sink() { const fn = function () { return sink(); }; return new Proxy(fn, { get: (t, k) => k === Symbol.toPrimitive ? () => "" : k === "Count" ? 0 : sink(), set: () => true, apply: () => sink() }); }
   function makeExcel(win) {
-    function Sheet(name, rows) { const sh = { Name: name, Visible: -1, cells: {}, bold: {}, widths: {} };
-      if (rows) rows.forEach((r, ri) => (r || []).forEach((v, ci) => { if (v !== "" && v != null) sh.cells[(ri + 1) + "," + (ci + 1)] = v; }));
-      const maxR = () => { let m = 0; for (const k in sh.cells) m = Math.max(m, +k.split(",")[0]); return m || 1; }, maxC = () => { let m = 0; for (const k in sh.cells) m = Math.max(m, +k.split(",")[1]); return m || 1; };
-      const colNum = s => { let n = 0; for (const ch of s) n = n * 26 + ch.charCodeAt(0) - 64; return n; };
-      function cell(r, c) { const k = r + "," + c, o = sink(); return new Proxy({}, { get(t, p) {
-          if (p === "Value" || p === "Value2" || p === "Text") { const v = sh.cells[k]; return v == null ? (p === "Text" ? "" : null) : v; }
-          if (p === "Formula") return sh.cells[k] == null ? "" : "" + sh.cells[k];
-          if (p === "Row") return r; if (p === "Column") return c;
-          if (p === "Font") return new Proxy({}, { set(t2, q, v) { if (q === "Bold") sh.bold[k] = !!v; return true; }, get(t2, q) { return q === "Bold" ? !!sh.bold[k] : sink(); } });
-          if (p === "ColumnWidth") return sh.widths[c] || 8.43;
-          return o[p]; },
-        set(t, p, v) { if (p === "Value" || p === "Value2" || p === "Formula") { const m = /^=DATE\((\d+),(\d+),(\d+)\)$/.exec("" + v); sh.cells[k] = m ? m[1] + "-" + ("0" + m[2]).slice(-2) + "-" + ("0" + m[3]).slice(-2) : (v == null ? "" : v); }
-          else if (p === "ColumnWidth") sh.widths[c] = +v; return true; } }); }
-      function range(a, b) { if (typeof a === "object" && a) return cell(a.Row, a.Column);
-        const m = /^\$?([A-Z]+)\$?(\d+)/.exec("" + a); if (m) return cell(+m[2], colNum(m[1]));
-        const cm = /^([A-Z]+):/.exec("" + a); if (cm) return cell(1, colNum(cm[1])); return sink(); }
-      sh.Cells = (r, c) => cell(r, c); sh.Range = range; sh.Rows = () => sink(); sh.Columns = c => typeof c === "number" ? cell(1, c) : range(c); sh.Activate = () => { }; sh.Delete = () => { sh.dead = true; };
-      sh.Hyperlinks = { Count: 0, Add: () => sink(), Item: () => sink() }; sh.Shapes = sink(); sh.ChartObjects = () => sink(); sh.Outline = {}; sh.Tab = {}; sh.PageSetup = {};
-      sh.UsedRange = { get Rows() { return { Count: maxR() }; }, get Columns() { return { Count: maxC() }; }, Row: 1, Column: 1,
-        get Value() { const nr = maxR(), nc = maxC(); if (nr === 1 && nc === 1) return sh.cells["1,1"] == null ? null : sh.cells["1,1"]; const a = []; for (let c = 1; c <= nc; c++) for (let r = 1; r <= nr; r++) { const v = sh.cells[r + "," + c]; a.push(v == null ? null : v); } return a; } };
-      return sh; }
-    function Book(sheets, path) { const me = this; this.sheets = sheets; this.FullName = path || "";
-      const live = () => me.sheets.filter(s => !s.dead);
-      const ws = function (i) { const L = live(); if (typeof i === "number") return L[i - 1]; const s = L.find(x => x.Name === i); if (!s) throw err("Subscript out of range"); return s; };
-      Object.defineProperty(ws, "Count", { get: () => live().length }); ws.Add = () => { const s = Sheet("Sheet" + (me.sheets.length + 1)); me.sheets.unshift(s); return s; };
-      this.Worksheets = ws; this.Sheets = ws; this.Windows = () => sink(); this.Close = () => { }; this.Save = () => me.SaveAs(me.FullName);
-      this.SaveAs = function (p) { const fn = nameOf(p); if (/[\[\]]/.test(fn) || ("" + p).length > 218) throw err("The file could not be accessed.");
-        W.__ltFso.__put(p, writeXlsx(live().map(s => ({ name: s.Name, cells: s.cells, bold: s.bold, widths: s.widths })))); }; }
-    return { Visible: false, DisplayAlerts: true, ScreenUpdating: true, AutomationSecurity: 1, Quit() { }, Version: "16.0 (web bridge)",
-      Workbooks: { Add: () => new Book([Sheet("Sheet1")]),
-        Open: p => { const n = norm(p); if (!F.has(n)) throw err("Excel can't find " + p); const c = XL.get(n), f = F.get(n);
-          if (!c || c.size !== f.size || c.time !== f.time) throw fetchFor(p, win, xlPrepare);
-          return new Book(c.sheets.map(s => Sheet(s.name, s.rows)), p); } } };
-  }
-  /* a plain .xlsx: values, bold, column widths (no colours, borders or pictures yet) - stored zip, no compression */
-  function writeXlsx(sheets) {
-    const X = s => ("" + s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]).replace(/[\x00-\x08\x0b\x0c\x0e-\x1f]/g, "");
-    const col = c => { let s = ""; while (c > 0) { const m = (c - 1) % 26; s = String.fromCharCode(65 + m) + s; c = Math.floor((c - 1) / 26); } return s; };
-    const files = {};
-    files["[Content_Types].xml"] = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>' + sheets.map((s, i) => '<Override PartName="/xl/worksheets/sheet' + (i + 1) + '.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>').join("") + "</Types>";
-    files["_rels/.rels"] = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>';
-    files["xl/workbook.xml"] = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>' + sheets.map((s, i) => '<sheet name="' + X(s.name).slice(0, 31) + '" sheetId="' + (i + 1) + '" r:id="rId' + (i + 1) + '"/>').join("") + "</sheets></workbook>";
-    files["xl/_rels/workbook.xml.rels"] = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' + sheets.map((s, i) => '<Relationship Id="rId' + (i + 1) + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet' + (i + 1) + '.xml"/>').join("") + '<Relationship Id="rId' + (sheets.length + 1) + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>';
-    files["xl/styles.xml"] = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Aptos Narrow"/></font><font><b/><sz val="11"/><name val="Aptos Narrow"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="2"><xf fontId="0"/><xf fontId="1" applyFont="1"/></cellXfs></styleSheet>';
-    sheets.forEach((s, i) => { const rows = {};
-      for (const k in s.cells) { const [r, c] = k.split(",").map(Number); (rows[r] = rows[r] || []).push([c, s.cells[k], s.bold[k]]); }
-      const cols = Object.keys(s.widths).map(Number).sort((a, b) => a - b).map(c => '<col min="' + c + '" max="' + c + '" width="' + s.widths[c] + '" customWidth="1"/>').join("");
-      const body = Object.keys(rows).map(Number).sort((a, b) => a - b).map(r => '<row r="' + r + '">' + rows[r].sort((a, b) => a[0] - b[0]).map(([c, v, b]) => { const ref = col(c) + r, st = b ? ' s="1"' : "";
-        return typeof v === "number" && isFinite(v) ? '<c r="' + ref + '"' + st + "><v>" + v + "</v></c>" : '<c r="' + ref + '"' + st + ' t="inlineStr"><is><t xml:space="preserve">' + X(v) + "</t></is></c>"; }).join("") + "</row>").join("");
-      files["xl/worksheets/sheet" + (i + 1) + ".xml"] = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' + (cols ? "<cols>" + cols + "</cols>" : "") + "<sheetData>" + body + "</sheetData></worksheet>"; });
-    return zipStore(files);
-  }
-  const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
-  const crc32 = b => { let c = 0xFFFFFFFF; for (let i = 0; i < b.length; i++) c = CRC[(c ^ b[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
-  function zipStore(files) {
-    const parts = [], central = []; let off = 0;
-    for (const name in files) { const nb = utf8(name), data = utf8(files[name]), crc = crc32(data);
-      const h = new DataView(new ArrayBuffer(30)); h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, 0x0800, true); h.setUint32(14, crc, true); h.setUint32(18, data.length, true); h.setUint32(22, data.length, true); h.setUint16(26, nb.length, true);
-      parts.push(new Uint8Array(h.buffer), nb, data);
-      const c = new DataView(new ArrayBuffer(46)); c.setUint32(0, 0x02014b50, true); c.setUint16(4, 20, true); c.setUint16(6, 20, true); c.setUint16(8, 0x0800, true); c.setUint32(16, crc, true); c.setUint32(20, data.length, true); c.setUint32(24, data.length, true); c.setUint16(28, nb.length, true); c.setUint32(42, off, true);
-      central.push(new Uint8Array(c.buffer), nb); off += 30 + nb.length + data.length; }
-    const csz = central.reduce((a, b) => a + b.length, 0), e = new DataView(new ArrayBuffer(22)), n = Object.keys(files).length;
-    e.setUint32(0, 0x06054b50, true); e.setUint16(8, n, true); e.setUint16(10, n, true); e.setUint32(12, csz, true); e.setUint32(16, off, true);
-    const all = [...parts, ...central, new Uint8Array(e.buffer)], out = new Uint8Array(all.reduce((a, b) => a + b.length, 0)); let p = 0; for (const a of all) { out.set(a, p); p += a.length; } return out;
+    return W.__ltXl.app({
+      bytes: p => bytesOf(p, win),
+      save: (p, bytes, book) => { W.__ltFso.__put(p, bytes); const f = F.get(norm(p)); if (book && f && /\.xls[xm]$/i.test(p)) XL.set(norm(p), { size: f.size, time: f.time, book: W.__ltXl.snap(book) }); },
+      open: p => { const n = norm(p); if (!F.has(n)) throw err("Excel can't find '" + p + "'. Check the name and where it is.", -2146827284);
+        const c = XL.get(n), f = F.get(n);
+        if (!c || c.size !== f.size || c.time !== f.time) throw fetchFor(p, win, xlPrepare);
+        if (c.error) throw err(c.error, -2146827284); return c.book; } });
   }
 
   /* ================= what a browser can't do: every stand-in, in one place =================
@@ -464,7 +409,7 @@
     return null;
   }
   async function pick(title, mode, start) { const p = await ui.picker(title, mode, start); if (!p) return null;
-    if (mode === "folder") await scanTree(p); else { await loadBytes(p); if (/\.xls[xm]$/i.test(p)) await xlPrepare(p); }
+    if (mode === "folder") await scanTree(p); else { await loadBytes(p); if (/\.xls[xmb]?$/i.test(p)) await xlPrepare(p); }
     return p; }
   /* a picked folder is read again (names, sizes, dates) and its small text files (json, csv, txt) are read in full, so the page can use them at once */
   async function scanTree(p) { const d = D.get(norm(p)); if (!d || !d.root || d.root.kind !== "disk") return; const prog = { files: 0, dirs: 0, load: [], t0: Date.now(), want: (fp, size) => size < 2e6 && /\.(json|csv|txt|xml|ini)$/i.test(fp) }; stopScan = false; W.__ltStopScan = false; ui.busy(true, "Reading the folder...");
@@ -487,7 +432,7 @@
       throw err("Automation server can't create object: " + name + " (not available in Edge)", -2146827859);   // Outlook, WIA, Word...
     };
     win.Enumerator = function (c) { let i = 0; const a = c ? Array.from(c) : []; this.atEnd = () => i >= a.length; this.moveNext = () => { i++; }; this.item = () => a[i]; this.moveFirst = () => { i = 0; }; };
-    win.VBArray = function (a) { this.toArray = () => win.Array.from(a || []); this.ubound = () => (a || []).length - 1; this.lbound = () => 0; this.dimensions = () => 1; };
+    win.VBArray = function (a) { const d = (a && a.__dims) || [(a || []).length]; this.toArray = () => win.Array.from(a || []); this.ubound = i => (d[(i || 1) - 1] || 1) - (d.length > 1 ? 0 : 1); this.lbound = () => (d.length > 1 ? 1 : 0); this.dimensions = () => d.length; this.getItem = (i, j) => (d.length > 1 ? a[(j - 1) * d[0] + (i - 1)] : a[i]); };
     win.clipboardData = { setData: (k, t) => { copy("" + t); return true; }, getData: () => W.__clip || "" };
     /* <iframe src="tabs/x.html"> -> the bundled page (srcdoc keeps it the same origin, like the HTA) */
     const fix = f => { const src = f.getAttribute("src"); if (!src || f.__ltSrc === src) return; const r = resolve(rel, src); if (BUNDLE[r] == null) return; f.__ltSrc = src; f.srcdoc = page(r); };
@@ -637,5 +582,5 @@
   }
 
   W.__ltBridge = { install, afterCore, page, start, open, pickData, allow, addRoot, addRootAsk, retry, idle, pick, pickSync, ui, kvSet, kvGet, ENV, FB, WAIT,
-    get APP() { return APP; }, get DATA() { return DATA; }, F, D, ROOTS, Q, get qErr() { return qErr; }, loadBytes, xlPrepare, enc16, dec16, writeXlsx, norm };
+    get APP() { return APP; }, get DATA() { return DATA; }, F, D, ROOTS, Q, get qErr() { return qErr; }, loadBytes, xlPrepare, XL, enc16, dec16, norm };
 })();

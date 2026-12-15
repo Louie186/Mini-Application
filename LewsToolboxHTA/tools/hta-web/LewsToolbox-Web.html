@@ -328,7 +328,7 @@ function readCsv(text) {
       const bytes = f.text != null ? utf8(f.text) : f.bytes, time = f.time, size = f.text != null ? bytes.length : f.size;
       addFile(b, { size, time, bytes });
       const rb = rootOf(b);
-      if (rb && rb.kind === "local") { enqueue("copy " + a + " -> " + b, [a, b], async () => localPut(b, await srcBytes(a))); return; }
+      if (rb && rb.kind === "local") { const now = bytes; enqueue("copy " + a + " -> " + b, [a, b], async () => localPut(b, now || await srcBytes(a))); return; }
       if (!rb || rb.kind !== "disk") throw err("Permission denied: " + b, -2146828218);
       enqueue("copy " + a + " -> " + b, [a, b], async () => { const data = await srcBytes(a), fh = await fileHandle(b, true), w = await fh.createWritable(); await w.write(data); await w.close(); await stamp(b, fh, time); });
     }
@@ -529,7 +529,7 @@ function readCsv(text) {
       p = clean(p);
       if (/^mailto:/i.test(p)) { FB.mailto(p); return; }
       if (/^(https?:|www\.)/i.test(p)) { copy(p); ui.toast("Web links don't open from the toolbox (Safe Edition). Copied: " + p); return; }
-      if (D.has(norm(p))) { copy(p); ui.toast("Folder path copied - paste it in Explorer's address bar: " + p); return; }
+      if (D.has(norm(p))) { FB.explore(p); return; }
       if (F.has(norm(p)) && VIEW.test(p)) { const f = await loadBytes(p); const b = f.text != null ? utf8(f.text) : f.bytes; const u = URL.createObjectURL(new Blob([b], { type: MIME[p.split(".").pop().toLowerCase()] || "application/octet-stream" })); W.open(u, "_blank"); setTimeout(() => URL.revokeObjectURL(u), 60000); FB.last = { kind: "tab", path: p }; return; }
       copy(p); FB.last = { kind: "copied", path: p }; ui.toast("Edge can't open this kind of file. Path copied - paste it in Explorer: " + nameOf(p));
     },
@@ -569,7 +569,9 @@ function readCsv(text) {
     space: () => ({ FreeSpace: 1e12, AvailableSpace: 1e12, TotalSize: 2e12, IsReady: true })
   };
   const openFile = p => FB.open(p);
-  function copy(t) { try { navigator.clipboard.writeText(t); } catch (e) { } W.__clip = t; }
+  /* the clipboard: the browser's own copy (needs the page in front); if it says no, the old way through a hidden text box */
+  function copy(t) { W.__clip = t; const old = () => { try { const a = document.createElement("textarea"); a.value = t; a.style.cssText = "position:fixed;left:-9999px"; document.body.appendChild(a); a.select(); document.execCommand("copy"); a.remove(); } catch (e) { } };
+    try { const p = navigator.clipboard && navigator.clipboard.writeText(t); if (p && p.catch) p.catch(old); else if (!p) old(); } catch (e) { old(); } }
   function makeShell(win) { return {
     BrowseForFolder: (h, title) => { const p = pickSync(win, title || "Pick a folder", "folder"); return p ? { Self: { Path: p } } : null; },
     ShellExecute: (p, args) => { if (/explorer(\.exe)?$/i.test("" + p)) { const m = /\/select,"?([^"]+)"?/i.exec(args || ""); FB.explore(m ? m[1] : ""); return; } FB.open("" + p); },
@@ -713,10 +715,6 @@ function readCsv(text) {
     const app = await kvGet("app").catch(() => null), data = await kvGet("data").catch(() => null);
     const urlPath = (() => { let h = decodeURIComponent(location.href.replace(/[?#].*$/, "").replace(/^file:/i, "")); if (/^\/\/\/[a-z]:/i.test(h)) h = h.substring(3); else if (/^\/\//.test(h)) h = "\\\\" + h.substring(2); return parentOf(h.replace(/\//g, "\\")); })();
     setApp((app && app.path) || opts.appPath || urlPath); DATA = data && data.path || "";
-    /* private settings (the HTA keeps them in %APPDATA%): IndexedDB */
-    if (!ROOTS.some(r => r.kind === "local")) { const ad = wsh.ExpandEnvironmentStrings("%APPDATA%"), lr = { path: ad, n: norm(ad), kind: "local" };
-      ROOTS.push(lr); addDir(ad, lr); for (let p = parentOf(ad); p; p = parentOf(p)) addDir(p, lr).virtual = true;
-      const locals = await idb("local", "readonly", s => s.getAllKeys()); for (const k of locals || []) { const v = await idb("local", "readonly", s => s.get(k)); if (v && v.bytes) addFile(v.path, { size: v.bytes.length, time: Date.now(), bytes: v.bytes }); } }
     /* folders Lew gave the toolbox (the data folder is one of them) */
     const saved = W.__ltRootsMemOnly || (await kvGet("roots").catch(() => null)) || [];
     return { APP, DATA, urlPath, saved, needAsk: !DATA || !saved.length };
@@ -738,7 +736,15 @@ function readCsv(text) {
     const no = []; for (let i = 0; i < saved.length; i++) { if (res[i]) { if (!ROOTS.some(r => r.kind === "disk" && r.n === norm(saved[i].path))) await addRoot(saved[i].handle, saved[i].path, false); } else no.push(saved[i].path); }
     return no;
   }
+  /* private settings (the HTA keeps them in %APPDATA%): IndexedDB. Made when the toolbox opens, so the user name typed on the start screen counts */
+  async function localRoot() {
+    const ad = wsh.ExpandEnvironmentStrings("%APPDATA%"); if (ROOTS.some(r => r.kind === "local" && r.n === norm(ad))) return;
+    const lr = { path: ad, n: norm(ad), kind: "local" }; ROOTS.push(lr); addDir(ad, lr); for (let p = parentOf(ad); p; p = parentOf(p)) if (!D.has(norm(p))) addDir(p, lr).virtual = true;
+    const locals = await idb("local", "readonly", s => s.getAllKeys());
+    for (const k of locals || []) { const v = await idb("local", "readonly", s => s.get(k)); if (v && v.bytes && (norm(v.path) === lr.n || norm(v.path).startsWith(lr.n + "\\"))) { addDir(parentOf(v.path), lr); addFile(v.path, { size: v.bytes.length, time: Date.now(), bytes: v.bytes }); } }
+  }
   async function open(st) {
+    await localRoot();
     if (st && st.saved) { const no = await allow(st.saved.filter(s => !ROOTS.some(r => r.kind === "disk" && r.n === norm(s.path)))); if (no.length) ui.toast("Not allowed (left out this time): " + no.join(", ")); }
     /* the data folder isn't next to the program: tell the toolbox where it is (its own settings file, like the HTA's Settings > Data folder) */
     if (DATA && norm(DATA) !== norm(APP + "\\LewsToolbox-data")) {

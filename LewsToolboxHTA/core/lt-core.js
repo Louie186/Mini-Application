@@ -914,8 +914,13 @@ var LT = (function () {
     return o; };
 
   /* ---------- version + "What's new" (shown once after an update; newest first) ---------- */
-  L.VERSION = "2026.12.84";
+  L.VERSION = "2026.12.85";
   L.WHATS_NEW = [
+    { v: "2026.12.85", items: [
+      "\ud83c\udf10 Toolbox in Edge: Excel works with no Excel needed - reading the MIDP (hidden sheets skipped, links kept), models, Delegate replies, Coordination replies (with their pictures) and the Launcher import.",
+      "\ud83d\udcca In Edge, every Excel export comes out formatted like the HTA's: Register lists, Transmittal, Delegate task plan, Coordination (plain + Consultant layout), Check and Submission reports.",
+      "\u26a0 Old .xls / .xlsb or password-protected files: Edge says how to fix it (Save As .xlsx) instead of failing."
+    ] },
     { v: "2026.12.84", items: [
       "\ud83c\udf10 Toolbox in Edge (preview): LewsToolbox-Web.html runs this same toolbox in Microsoft Edge - same tabs and buttons. Pick your data folder once; later opens need one click to allow it again.",
       "\ud83d\udcc1 In Edge, every Files tool works on disk with the same check first \u2192 Run \u2192 Undo: Folder Check (all views), Find (read only), Bulk Files, Smart Inbox, Project Folders.",

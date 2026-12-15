@@ -529,12 +529,17 @@ One list of every drawing in a project, kept up to date from the MIDP. One regis
 - No finish date yet? It still draws your actual progress and asks for the date
 - **Export (CSV)** – week by week, planned and issued, to make your own chart in Excel
 
+## Toolbox in Edge – Excel (2026.12.85)
+- In Edge the toolbox reads and writes Excel itself – no Excel needed: MIDP load, models, Delegate / Coordination replies, Launcher import; every export (Register, Transmittal, Delegate, Coordination, Check, Submission) keeps its formatting
+- Old `.xls` / `.xlsb` and password-protected files can't be read in Edge – it tells you to Save As `.xlsx`
+- Formulas other than DATE are worked out when Excel opens the file
+
 ## Toolbox in Edge – preview (2026.12.84)
 - `LewsToolbox-Web.html` = this same toolbox running in **Microsoft Edge** (no mshta). Right-click → Open with → Microsoft Edge
 - First time: pick your toolbox data folder once. Later: one **Allow and open** click
 - Works on disk in Edge: Folder Check (all views), Find (read only), Bulk Files, Smart Inbox, Project Folders – same check first → Run → Undo
 - Edge can't drive Outlook / Excel / Explorer: mail text is copied and the mail program opens; dwg, rvt, Office files and folders = path copied; PDFs and pictures open in a tab; "delete" moves to `_Deleted\<date>` with Undo
-- Still to come in Edge: formatted Excel exports (Register, Transmittal, Delegate), Coordination, Present, task folders, Launcher/Settings extras
+- Still to come in Edge: Coordination pictures, Present, task folders, Launcher/Settings extras
 - Folder Check now also skips `_Deleted` folders
 
 ## Four small upgrades (2026.12.83)

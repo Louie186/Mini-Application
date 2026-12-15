@@ -18,7 +18,7 @@ Each entry: round, who, what was done, files, result (pass / fail with output), 
 - Read only proven: Find (library same names, bytes, dates; a folder inside the library refused), Contents + Compare (folders unchanged; Compare CSV in exports).
 - Bridge fixes found by the tests: private settings now follow the user name typed on the start screen (they were silently not saved); copies into the private store keep their bytes (settings could be lost after a reload); clipboard falls back when Edge says no.
 
-**HTA behaviour changed:** none (pickers ask at once, as before). Full suite (141 tests, 3 at a time): 135 clean, 1973 PASS, 0 FAIL; the 6 that clashed in parallel (t100, t122, t124, t139, t51, t80) pass alone. t63 safe-edition passes with tools/hta-web present. ES5 check: 28 changed HTA files OK.
+**HTA behaviour changed:** none (pickers ask at once, as before). Full suite (141 tests, 3 at a time): 134 clean; 7 clashed in parallel (t100, t122, t124, t139, t51, t80 stopped; t42 one FAIL "LT is not defined") and all 7 pass alone. t63 safe-edition passes with tools/hta-web present. ES5 check: 28 changed HTA files OK.
 **Left:** styled Excel writer (round 3); Check "fix names" / "move old" and Project Folders have no Undo in the HTA (not added); `_Deleted` is not in LT.skipDir (Folder Check would list it); Edge policy check on Lew's PC.
 
 ## HTA-web spike — technical

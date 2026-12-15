@@ -549,3 +549,14 @@ input.nod:not(:focus)::-webkit-datetime-edit { color: transparent; }
 .rvq input.ctl.rvin { width: 200px; }
 .rvq input.ctl.rvme { width: 160px; }
 .rvq .rvrow input.ctl.rvgrow { flex: 1 1 auto; width: auto; min-width: 160px; }
+/* Round 6 final */
+@media (max-width: 1500px) {
+  #dgTab th:nth-child(6) { width: 80px; } #dgTab th:nth-child(7) { width: 108px; } #dgTab th:nth-child(8) { width: 116px; } #dgTab th:nth-child(9) { width: 56px; }
+}
+.pl-h { justify-content: flex-start; align-items: center; flex-wrap: wrap; gap: 8px; }
+.pl-h .plbtns { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 8px; }
+.mapw { position: relative; }
+.mapleg { position: absolute; left: 220px; bottom: 12px; z-index: 5; display: flex; gap: 8px; padding: 4px 8px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); }
+.mapleg .chip { border: 0; padding: 0 4px; background: none; }
+@media (max-width: 1500px) { .mapleg { left: 12px; } .mapw.tray-on .mapleg { left: 264px; } }
+#rvTab th { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

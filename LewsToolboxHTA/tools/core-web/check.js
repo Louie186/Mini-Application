@@ -48,6 +48,8 @@ const TOOLS_RUN = {
       else { res = "Same revision"; cls = "ok"; for (const fa of a) { const fb = b.find(x => x.ext === fa.ext && x.rev === fa.rev); if (!fb) continue; try { if ((await fa.h.getFile()).size !== (await fb.h.getFile()).size) { chg = true; break; } } catch { } } if (chg) { res = "Same revision, file changed"; cls = "warn"; } }
       rows.push({ key: "m|" + k + "|" + res, cls, chg, files: [...a, ...b], sec: res, cells: ['<span class="mono">' + esc(r ? r.num : (a[0] || b[0]).clean) + "</span>", esc(r ? r.title : ""), a.length ? rv(ra) + ' <span class="muted small">' + typesOf(a).join(" ") + "</span>" : '<span class="muted">—</span>', b.length ? rv(rb) + ' <span class="muted small">' + typesOf(b).join(" ") + "</span>" : '<span class="muted">—</span>', '<span class="st ' + (cls === "bad" ? "warn" : cls) + '">' + res + "</span>"] });
     }
+    const ORD = ["Second is newer", "First is newer", "Same revision, file changed", "Only in the first", "Only in the second", "Same revision"];
+    rows.sort((a, b) => ORD.indexOf(a.sec) - ORD.indexOf(b.sec));
     return rows;
   },
   async names(files) {
@@ -243,7 +245,7 @@ async function askText(title, label) { const ok = await dialog(title, '<div clas
 
 $("#fcTools").onclick = e => { const b = e.target.closest("button"); if (b) fcTool(b.dataset.t); };
 $("#fcPick").onclick = async () => { const d = await pickDir("ltout", "read"); if (!d) return; CK.dir = d; CK.files = null; $("#fcPath").textContent = d.name; kvSet("fcDir", d); fcRun(); };
-$("#fcPickB").onclick = async () => { const d = await pickDir("ltout2", "read"); if (!d) return; CK.dirB = d; $("#fcPathB").textContent = d.name; };
+$("#fcPickB").onclick = async () => { const d = await pickDir("ltout2", "read"); if (!d) return; CK.dirB = d; $("#fcPathB").textContent = d.name; if (CK.tool === "compare" && CK.dir) fcRun(); };
 $("#fcSortBy").onchange = () => { if (CK.tool === "sort" && CK.files) fcRun(); };
 $("#fcRun").onclick = () => { if (CK.tool === "compare" && CK.dir && !CK.dirB) toast("Pick the second folder first"); fcRun(); };
 $("#fcF").onclick = e => { const b = e.target.closest("button"); if (!b) return; CK.f = b.dataset.f; $$("#fcF button").forEach(x => x.setAttribute("aria-pressed", x === b)); renderCheck(); };
@@ -378,7 +380,7 @@ async function rvSet(to, P) {
   try { await rvSave(key, r => { ks.forEach(L => { before[L.key] = r.items[L.key] ? clone(r.items[L.key]) : null; const it = r.items[L.key] || (r.items[L.key] = { st: "", note: "", by: "", at: "" }); it.name = L.name; it.rel = L.rel; it.st = to; it.by = to ? me : ""; it.at = to ? at : ""; }); }); }
   catch (e) { toast(e.message); return; }
   undoable(ks.length + " review mark" + (ks.length > 1 ? "s" : ""), async () => { await rvSave(key, r => { for (const k in before) { if (before[k]) r.items[k] = before[k]; else delete r.items[k]; } }); if (key === RV.key) rvPatch(Object.keys(before)); });
-  rvPatch(ks.map(L => L.key)); if (ks.length > 1 || to !== "ok") toast(ks.length + " " + (to ? rvName(to).toLowerCase() : "back to to check") + ". Ctrl+Z puts it back", 2400);
+  rvPatch(ks.map(L => L.key)); if (ks.length > 1 || to !== "ok") toast(ks.length + (ks.length === 1 ? " line" : " lines") + " marked " + (to ? rvName(to) : "To check") + ". Ctrl+Z puts it back", 2400);
 }
 async function rvNote(v) { const P = rvPicked(); if (!P.length || P.every(L => (rvIt(L).note || "") === v)) return; const key = RV.key, before = {}, me = RV.me, at = stamp();
   try { await rvSave(key, r => { P.forEach(L => { before[L.key] = r.items[L.key] ? clone(r.items[L.key]) : null; const it = r.items[L.key] || (r.items[L.key] = { st: "", note: "", by: "", at: "" }); it.name = L.name; it.rel = L.rel; it.note = v; if (v && !it.st) { it.st = "cm"; it.by = me; it.at = at; } }); }); } catch (e) { toast(e.message); return; }

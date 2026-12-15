@@ -100,11 +100,10 @@
         <div class="finish" id="plFinish"></div>
         <div class="row plrow"><span class="lbl">Working days</span><div class="seg" id="plPre"><button data-p="1111100">Sun–Thu</button><button data-p="0111110">Mon–Fri</button><button data-p="1111111">Sun–Sat</button><button data-p="0111111">Mon–Sat</button></div>
           <div class="wdays" id="plWd" title="Click a day to make it a working day or a day off"><button data-d="0" title="Sunday">S</button><button data-d="1" title="Monday">M</button><button data-d="2" title="Tuesday">T</button><button data-d="3" title="Wednesday">W</button><button data-d="4" title="Thursday">T</button><button data-d="5" title="Friday">F</button><button data-d="6" title="Saturday">S</button></div>
-          <button class="btn sm ghost" id="plDef" title="Tasks with no working days of their own use these">Use as my default</button><span class="muted small" id="plDefN"></span>
-          <span class="sp"></span><button class="btn sm" id="plDist">Share out by weight</button><button class="btn sm" id="plClear">Clear days</button><button class="btn sm ghost" id="plUndo">Undo</button></div>
+          <button class="btn sm ghost" id="plDef" title="Tasks with no working days of their own use these">Use as my default</button><span class="muted small" id="plDefN"></span></div>
       </div>
       <div class="pl-body">
-        <div class="card pl-items"><div class="pl-h"><b>Items</b><span class="muted small" id="plNo"></span></div>
+        <div class="card pl-items"><div class="pl-h"><b>Items</b><span class="muted small" id="plNo"></span><span class="plbtns"><button class="btn sm" id="plDist">Share out by weight</button><button class="btn sm" id="plClear">Clear days</button><button class="btn sm ghost" id="plUndo">Undo</button></span></div>
           <div class="wts" id="wts"></div>
           <ul id="plList"></ul>
           <p class="note">Drag items onto a day. Click, Ctrl, Shift to pick several and drag them together. Drag a card back here to take it off its day</p></div>
@@ -113,13 +112,14 @@
     </div>
 
     <div class="tk" id="tk-map" hidden>
-      <div class="row mapbar"><span class="chip"><i class="ln"></i>Finish first</span><span class="chip"><i class="ln ln-from"></i>Came up while doing</span><span class="chip"><i class="ln ln-cont"></i>Continues</span><span class="sp"></span>
+      <div class="row mapbar"><span class="sp"></span>
         <button class="btn sm trayb" id="mapTrayB" aria-pressed="false" title="Tasks not on the map yet: drag one onto the map">Not connected <span class="num" id="mapTrayBN"></span></button><label class="muted small"><input type="checkbox" id="mapAll"> Show every open task</label><button class="btn sm" id="mapAdd">New task that came up</button><button class="btn sm" id="mapMs">Milestones</button><button class="btn sm" id="mapTidy" title="Place every task again, in rows by its links">Tidy up</button>
         <div class="seg zoom" id="mapZoom"><button data-z="-" title="Zoom out (Ctrl + wheel)">−</button><button data-z="1" id="mapZv" title="Back to 100%">100%</button><button data-z="+" title="Zoom in (Ctrl + wheel)">+</button><button data-z="fit" title="Fit every task in the window">Fit</button></div></div>
       <div class="mapw">
         <aside class="card mtray"><div class="ch"><b>Not connected yet</b><span class="sp"></span><span class="muted small" id="mapTrayN"></span></div><ul id="mapTray"></ul><p class="note">Drag a task onto the map</p></aside>
         <div class="map card" id="map"><div class="mapsz" id="mapSz"><div class="mapin" id="mapIn"><svg id="mapSvg"></svg></div></div><p class="muted map-empty" id="mapEmpty" hidden>No linked tasks yet. Drag a task from the left onto the map, or tick "Show every open task". Then drag from a task's right dot (send) to another task's left dot (receive)</p></div>
         <aside class="card mside" id="mapSide"></aside>
+        <div class="mapleg" aria-label="Line types"><span class="chip"><i class="ln"></i>Finish first</span><span class="chip"><i class="ln ln-from"></i>Came up while doing</span><span class="chip"><i class="ln ln-cont"></i>Continues</span></div>
       </div>
       <p class="note">Drag a task to move it; drag the empty map to pan. Drag from the right dot (send) onto another task to link them. Click a line to change or remove it</p>
     </div>

@@ -2,6 +2,92 @@
 
 Each entry: round, who, what was done, files, result (pass / fail with output), what is open.
 
+## Round 6 — qa-qc (final)
+Tested the frozen copy `scratchpad/review5` (commit b32c7b3, toolbox 2026.12.80, core 2026.12.8). No program code changed. Ports 8780–8785. Scripts and logs are in `/tmp/claude-0/s/993412231382/scratchpad/qa/`: `tc5.js`, `probe5.js`, `r6.js` + `r3b.js`, `r6b.js` + `r5b.js`, and `hta5/`.
+
+**Verdict: NO, not yet. One HTA test fails (t138). It is the test that is out of date, not the app. No real app bugs are left.**
+
+**Results**
+- Built file = fresh build: byte for byte the same.
+- test-core.js: 152 PASS, 0 FAIL, "PASS no page errors", "PASS all checks", exit 0.
+- QA probe: SUMMARY 67 pass, 0 fail.
+- Task tab probe (r3/r3b), no workaround: **223 pass, 0 fail**.
+- Round-4/5 probe (r5/r5b): **149 pass, 0 fail**. All new views were checked in all 6 themes with no page errors. The extra A6 step: 6 pass, 0 fail.
+- **Technical was right: all 6 failures were probe problems.** Probe changes:
+  - "Own days for this task" is now accepted.
+  - The map step opens the "Not connected N" button before using the tray.
+  - Superseded: superseded.json says subName "Superseded", so the file already in the way is now in `Superseded\`. It is still skipped, never overwritten, and Undo works.
+  - The right-click menu check now looks for "came up" and "continues".
+  - Calendar: the auto-scroll near the window edge moved the page under a still mouse, so the probe's drop landed one week down. The probe now drops on a day in the same row. The highlighted day and the drop day are the same, because both are read after the scroll, so this is not a bug.
+- Round 5 fixes A1–A6, each proven by my own test:
+  - A1 Contents: only the drawing with no DWG is flagged. With nothing typed, nothing is needed.
+  - A2 Superseded: keepBy "midp" keeps T0 and moves T1 into `Superseded\`. A file already there is skipped, Undo puts the files back, and superseded.json keeps its fields.
+  - A3 Undo of "delete template" keeps a template the toolbox added meanwhile.
+  - A4 Undo of "delete milestone" keeps a milestone the toolbox added meanwhile.
+  - A5 Review shows the same lines as the toolbox (Old\ and .bak included).
+  - A6 Replace:
+    - The bar says "None picked = every ready row".
+    - swap.json gets `coreLast`; the toolbox's `last` and unknown fields are untouched.
+    - After a page reload, Undo last run is still there and puts both files back.
+- HTA suite, one test at a time: 135 tests, 1982 PASS, **1 FAIL**, no script errors.
+  - t3 (16 PASS) and t6 (13 PASS) ran with the normal runner.
+  - t32 skipped: needs a real MIDP CSV.
+- ES5 check (acorn 5): 32 HTA html files + core/*.js, 0 errors.
+- Safety scan of the core: no eval, new Function, fetch(, XMLHttpRequest, WebSocket, sendBeacon, ActiveX, WScript, importScripts, document.write or "powershell". The only "http" is an XML namespace name.
+  - "powershell" is also in the old repo-root `QuickLaunch.hta` and `src/QuickLaunch.template.hta`, which are outside the zip. No change from before.
+
+**The failure (exact output, the same when t138 runs alone)**
+```
+FAIL toolbox 2026.12.79 says what is new
+```
+- What the test checks: `LT.WHATS_NEW[0].items[0]` contains "Smart Inbox".
+- Why it fails: the new 2026.12.80 first line does not say "Smart Inbox".
+- Fix (one line, then run t138 again): either
+  - in `tests/t138-core-files.js`, check for the 2026.12.80 text (e.g. "Web core 2026.12.8") and rename the test, or
+  - add "Smart Inbox" to the first .80 What's new line.
+
+**Not tested and why**
+- Real Windows folders, Edge and full paths: OPFS and Chromium stand in.
+- Opening a PDF from Review, and the CSV/HTML report downloads.
+- Visual design: no design review, screenshots only.
+- t32: needs a real MIDP CSV.
+
+## Round 6 — technical (final fixes)
+Main tree, not committed (review5 untouched). Files: `tools/core-web/` check.js, body.html, extra.css, test-core.js; `LewsToolbox-Core.html` rebuilt.
+- F1 Delegate at ≤1500: Who 80, Priority 108, Status 116, With 56. "Normal" shows in full.
+- F2 Review toast: "1 line marked Comments", "3 lines marked To check".
+- F3 Planner: Share out by weight, Clear days and Undo now sit in the Items card header. The working-days row fits on one line at 1366. The card is narrow, so Undo goes onto a second line there.
+- F4 Task map: the three line types are a small legend in the map's bottom-left corner (it moves right of the tray when the tray is open). The map bar is one row at 1366.
+- F5 Compare: rows are sorted by result (Second newer, First newer, Same revision with file changed, Only in the first, Only in the second, Same revision), so each result is one group. "Different revision" was already amber in this tree. Picking the second folder now runs the compare.
+- F6 Review headers: one line, ellipsis.
+- Tests: test-core 156 PASS, 0 FAIL, no page errors, exit 0 (new steps: compare groups, amber number, review toast wording, planner buttons and map legend placement). Screens at 1366×657, Slate and Paper: map, planner, delegate, review checked (`/tmp/claude-0/s/993412231382/scratchpad/tech4/shots/`). No page errors.
+
+## Round 6 — design-analyst (final)
+Read only, no program code changed. Frozen copy `review5` (b32c7b3). Same seed and script as round 5 (`/tmp/claude-0/s/993412231382/scratchpad/design/shoot6.js`): 6 themes at 1366×657, Slate + Paper at 1920×1080, one Still pass. Shots and 6-theme sheets (`sheet-*.png`): `/tmp/claude-0/s/993412231382/scratchpad/design/r6/`. No page errors. With Still on, 0 animations running.
+
+### Round 5 must-fixes: held or not
+- Held: R1 (Disconnect no longer overlaps), R2, R4, R5 (map 96% at 1366, side panel over the map only while a task is picked), R6 (rings without numbers, "1/7 · 4 days left"), R7 (drawing numbers whole), R8, R9, R11, R11b, R12 ("Finishes Fri 18 Dec · 1 day before the due date"), R13 ("Mon 4 Jan 2027" fits at 1920), R15 (Sun–Thu week, Fri/Sat shaded), R16 (strip gone after Ctrl+Z), R17 (empty dates blank), R18 (PDF + DWG fine), R19.
+- Held from round 3: M3, M4, M7 (no "Found while" left), M10, M12, M14. All 6 themes have readable contrast.
+- Partly held: R4b (Result now amber, but the "Different revision" summary number is still red); R10 (Every folder and templates fixed, but the Review toast still says "1 comments").
+- Not held: R3 (planner toolbar still wraps "Clear days / Undo" onto a line of its own at 1366); R14 / M13 (Delegate Priority shows "Norr" in every theme at 1366).
+
+### Must fix (small, all at 1366)
+- F1 Delegate (`r6/sheet-34-delegate.png`): the select needs about 104px for "Normal". In the ≤1500 media: `#dgTab th:nth-child(6) { width: 80px; } #dgTab th:nth-child(7) { width: 108px; } #dgTab th:nth-child(8) { width: 116px; } #dgTab th:nth-child(9) { width: 56px; }` (same total as now).
+- F2 Review toast (check.js 381): "1 comments. Ctrl+Z puts it back" → `ks.length + (ks.length === 1 ? " line" : " lines") + " marked " + (to ? rvName(to) : "To check")`, which gives "1 line marked Comments" and "3 lines marked To check" (no more "back to to check").
+- F3 Planner (`r6/sheet-29-plan.png`): move "Share out by weight", "Clear days" and "Undo" into the Items card header (`.pl-h`, right side, `btn sm`). They act on the items, and the working-days row then fits on one line.
+- F4 Task map bar wraps; the zoom group sits on a row of its own (48px lost at 657 high, `/home/user/core-shots/6-task-map.png`). Move the 3 legend chips into the map's bottom-left corner as a drawing legend: `.mapleg { position: absolute; left: 12px; bottom: 12px; display: flex; gap: 8px; padding: 4px 8px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); }`.
+- F5 Compare (`r6/sheet-13-compare.png`): "Only in the first" appears as two separate groups because rows are grouped in drawing order. Sort rows by result before grouping: Second is newer, First is newer, Same revision with file changed, Only in the first, Only in the second, Same revision. Summary card "Different revision": number in `--warn`, not `--bad`.
+- F6 Review header at 1366 shows "Tower · Typolog" clipped with no ellipsis: `#rvTab th { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }`.
+
+### Not checked
+- Milestone dialog and the map right-click menu: at 1366 my scripted click hit the side panel, which now covers the milestone column while a task is picked (as designed; a click on the empty map clears it). Both were fine in round 5.
+
+### Lew's screenshots
+`/home/user/core-shots/`, 1366×768, Slate, 2×: 1-memory-sphere, 2-memory-list, 3-task-list, 4-task-board, 5-task-planner, 6-task-map, 7-task-delegate, 8-folder-check, 9-folder-review (6 of 14 marked, with a note), 10-task-calendar. Item names are realistic (drawing titles). I looked at each one. They show the build as it is, so 6-task-map shows the zoom row (F4) and 7-task-delegate shows "Norr" (F1).
+
+### Verdict
+Ready: yes, after F1–F6. None of them blocks use; they are layout and wording fixes of a few lines each. Direction, themes, motion and Still all pass. No AI-template signs left.
+
 ## Round 5 — technical
 Main tree, not committed. Web core only (no HTA files changed). Files: `tools/core-web/` check.js, fs.js, task.js, midp.js, io.js, main.js, body.html, extra.css, test-core.js; `LewsToolbox-Core.html` rebuilt.
 

@@ -866,6 +866,17 @@ input.nod:not(:focus)::-webkit-datetime-edit { color: transparent; }
 .rvq input.ctl.rvin { width: 200px; }
 .rvq input.ctl.rvme { width: 160px; }
 .rvq .rvrow input.ctl.rvgrow { flex: 1 1 auto; width: auto; min-width: 160px; }
+/* Round 6 final */
+@media (max-width: 1500px) {
+  #dgTab th:nth-child(6) { width: 80px; } #dgTab th:nth-child(7) { width: 108px; } #dgTab th:nth-child(8) { width: 116px; } #dgTab th:nth-child(9) { width: 56px; }
+}
+.pl-h { justify-content: flex-start; align-items: center; flex-wrap: wrap; gap: 8px; }
+.pl-h .plbtns { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 8px; }
+.mapw { position: relative; }
+.mapleg { position: absolute; left: 220px; bottom: 12px; z-index: 5; display: flex; gap: 8px; padding: 4px 8px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); }
+.mapleg .chip { border: 0; padding: 0 4px; background: none; }
+@media (max-width: 1500px) { .mapleg { left: 12px; } .mapw.tray-on .mapleg { left: 264px; } }
+#rvTab th { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 </style>
 </head>
 <body>
@@ -971,11 +982,10 @@ input.nod:not(:focus)::-webkit-datetime-edit { color: transparent; }
         <div class="finish" id="plFinish"></div>
         <div class="row plrow"><span class="lbl">Working days</span><div class="seg" id="plPre"><button data-p="1111100">Sun–Thu</button><button data-p="0111110">Mon–Fri</button><button data-p="1111111">Sun–Sat</button><button data-p="0111111">Mon–Sat</button></div>
           <div class="wdays" id="plWd" title="Click a day to make it a working day or a day off"><button data-d="0" title="Sunday">S</button><button data-d="1" title="Monday">M</button><button data-d="2" title="Tuesday">T</button><button data-d="3" title="Wednesday">W</button><button data-d="4" title="Thursday">T</button><button data-d="5" title="Friday">F</button><button data-d="6" title="Saturday">S</button></div>
-          <button class="btn sm ghost" id="plDef" title="Tasks with no working days of their own use these">Use as my default</button><span class="muted small" id="plDefN"></span>
-          <span class="sp"></span><button class="btn sm" id="plDist">Share out by weight</button><button class="btn sm" id="plClear">Clear days</button><button class="btn sm ghost" id="plUndo">Undo</button></div>
+          <button class="btn sm ghost" id="plDef" title="Tasks with no working days of their own use these">Use as my default</button><span class="muted small" id="plDefN"></span></div>
       </div>
       <div class="pl-body">
-        <div class="card pl-items"><div class="pl-h"><b>Items</b><span class="muted small" id="plNo"></span></div>
+        <div class="card pl-items"><div class="pl-h"><b>Items</b><span class="muted small" id="plNo"></span><span class="plbtns"><button class="btn sm" id="plDist">Share out by weight</button><button class="btn sm" id="plClear">Clear days</button><button class="btn sm ghost" id="plUndo">Undo</button></span></div>
           <div class="wts" id="wts"></div>
           <ul id="plList"></ul>
           <p class="note">Drag items onto a day. Click, Ctrl, Shift to pick several and drag them together. Drag a card back here to take it off its day</p></div>
@@ -984,13 +994,14 @@ input.nod:not(:focus)::-webkit-datetime-edit { color: transparent; }
     </div>
 
     <div class="tk" id="tk-map" hidden>
-      <div class="row mapbar"><span class="chip"><i class="ln"></i>Finish first</span><span class="chip"><i class="ln ln-from"></i>Came up while doing</span><span class="chip"><i class="ln ln-cont"></i>Continues</span><span class="sp"></span>
+      <div class="row mapbar"><span class="sp"></span>
         <button class="btn sm trayb" id="mapTrayB" aria-pressed="false" title="Tasks not on the map yet: drag one onto the map">Not connected <span class="num" id="mapTrayBN"></span></button><label class="muted small"><input type="checkbox" id="mapAll"> Show every open task</label><button class="btn sm" id="mapAdd">New task that came up</button><button class="btn sm" id="mapMs">Milestones</button><button class="btn sm" id="mapTidy" title="Place every task again, in rows by its links">Tidy up</button>
         <div class="seg zoom" id="mapZoom"><button data-z="-" title="Zoom out (Ctrl + wheel)">−</button><button data-z="1" id="mapZv" title="Back to 100%">100%</button><button data-z="+" title="Zoom in (Ctrl + wheel)">+</button><button data-z="fit" title="Fit every task in the window">Fit</button></div></div>
       <div class="mapw">
         <aside class="card mtray"><div class="ch"><b>Not connected yet</b><span class="sp"></span><span class="muted small" id="mapTrayN"></span></div><ul id="mapTray"></ul><p class="note">Drag a task onto the map</p></aside>
         <div class="map card" id="map"><div class="mapsz" id="mapSz"><div class="mapin" id="mapIn"><svg id="mapSvg"></svg></div></div><p class="muted map-empty" id="mapEmpty" hidden>No linked tasks yet. Drag a task from the left onto the map, or tick "Show every open task". Then drag from a task's right dot (send) to another task's left dot (receive)</p></div>
         <aside class="card mside" id="mapSide"></aside>
+        <div class="mapleg" aria-label="Line types"><span class="chip"><i class="ln"></i>Finish first</span><span class="chip"><i class="ln ln-from"></i>Came up while doing</span><span class="chip"><i class="ln ln-cont"></i>Continues</span></div>
       </div>
       <p class="note">Drag a task to move it; drag the empty map to pan. Drag from the right dot (send) onto another task to link them. Click a line to change or remove it</p>
     </div>
@@ -3288,6 +3299,8 @@ const TOOLS_RUN = {
       else { res = "Same revision"; cls = "ok"; for (const fa of a) { const fb = b.find(x => x.ext === fa.ext && x.rev === fa.rev); if (!fb) continue; try { if ((await fa.h.getFile()).size !== (await fb.h.getFile()).size) { chg = true; break; } } catch { } } if (chg) { res = "Same revision, file changed"; cls = "warn"; } }
       rows.push({ key: "m|" + k + "|" + res, cls, chg, files: [...a, ...b], sec: res, cells: ['<span class="mono">' + esc(r ? r.num : (a[0] || b[0]).clean) + "</span>", esc(r ? r.title : ""), a.length ? rv(ra) + ' <span class="muted small">' + typesOf(a).join(" ") + "</span>" : '<span class="muted">—</span>', b.length ? rv(rb) + ' <span class="muted small">' + typesOf(b).join(" ") + "</span>" : '<span class="muted">—</span>', '<span class="st ' + (cls === "bad" ? "warn" : cls) + '">' + res + "</span>"] });
     }
+    const ORD = ["Second is newer", "First is newer", "Same revision, file changed", "Only in the first", "Only in the second", "Same revision"];
+    rows.sort((a, b) => ORD.indexOf(a.sec) - ORD.indexOf(b.sec));
     return rows;
   },
   async names(files) {
@@ -3483,7 +3496,7 @@ async function askText(title, label) { const ok = await dialog(title, '<div clas
 
 $("#fcTools").onclick = e => { const b = e.target.closest("button"); if (b) fcTool(b.dataset.t); };
 $("#fcPick").onclick = async () => { const d = await pickDir("ltout", "read"); if (!d) return; CK.dir = d; CK.files = null; $("#fcPath").textContent = d.name; kvSet("fcDir", d); fcRun(); };
-$("#fcPickB").onclick = async () => { const d = await pickDir("ltout2", "read"); if (!d) return; CK.dirB = d; $("#fcPathB").textContent = d.name; };
+$("#fcPickB").onclick = async () => { const d = await pickDir("ltout2", "read"); if (!d) return; CK.dirB = d; $("#fcPathB").textContent = d.name; if (CK.tool === "compare" && CK.dir) fcRun(); };
 $("#fcSortBy").onchange = () => { if (CK.tool === "sort" && CK.files) fcRun(); };
 $("#fcRun").onclick = () => { if (CK.tool === "compare" && CK.dir && !CK.dirB) toast("Pick the second folder first"); fcRun(); };
 $("#fcF").onclick = e => { const b = e.target.closest("button"); if (!b) return; CK.f = b.dataset.f; $$("#fcF button").forEach(x => x.setAttribute("aria-pressed", x === b)); renderCheck(); };
@@ -3618,7 +3631,7 @@ async function rvSet(to, P) {
   try { await rvSave(key, r => { ks.forEach(L => { before[L.key] = r.items[L.key] ? clone(r.items[L.key]) : null; const it = r.items[L.key] || (r.items[L.key] = { st: "", note: "", by: "", at: "" }); it.name = L.name; it.rel = L.rel; it.st = to; it.by = to ? me : ""; it.at = to ? at : ""; }); }); }
   catch (e) { toast(e.message); return; }
   undoable(ks.length + " review mark" + (ks.length > 1 ? "s" : ""), async () => { await rvSave(key, r => { for (const k in before) { if (before[k]) r.items[k] = before[k]; else delete r.items[k]; } }); if (key === RV.key) rvPatch(Object.keys(before)); });
-  rvPatch(ks.map(L => L.key)); if (ks.length > 1 || to !== "ok") toast(ks.length + " " + (to ? rvName(to).toLowerCase() : "back to to check") + ". Ctrl+Z puts it back", 2400);
+  rvPatch(ks.map(L => L.key)); if (ks.length > 1 || to !== "ok") toast(ks.length + (ks.length === 1 ? " line" : " lines") + " marked " + (to ? rvName(to) : "To check") + ". Ctrl+Z puts it back", 2400);
 }
 async function rvNote(v) { const P = rvPicked(); if (!P.length || P.every(L => (rvIt(L).note || "") === v)) return; const key = RV.key, before = {}, me = RV.me, at = stamp();
   try { await rvSave(key, r => { P.forEach(L => { before[L.key] = r.items[L.key] ? clone(r.items[L.key]) : null; const it = r.items[L.key] || (r.items[L.key] = { st: "", note: "", by: "", at: "" }); it.name = L.name; it.rel = L.rel; it.note = v; if (v && !it.st) { it.st = "cm"; it.by = me; it.at = at; } }); }); } catch (e) { toast(e.message); return; }

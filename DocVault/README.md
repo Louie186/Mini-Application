@@ -81,7 +81,7 @@ DocVault/
 │   ├── 06_Medical/               Records, Prescriptions, Other
 │   └── 07_Career/                CV, Portfolio, Cover-Letters, References, Other
 ├── 02_Melliea/                   (same folders)
-├── 03_Baby/                      (same folders – usually ID, Medical)
+├── 03_Ella/                      (same folders – usually ID, Medical)
 ├── 04_Family-Shared/             House, Car, joint bills and accounts
 │   ├── 04_House/                 Mortgage-or-Tenancy, Council-Tax, Bills-and-Utilities/2026, Insurance, Other
 │   └── 05_Car/                   V5C-Logbook, MOT-and-Service, Insurance, Other
@@ -90,7 +90,7 @@ DocVault/
 ```
 
 - **Folders are only made when needed:** Drive stays tidy, with no empty folders
-- **Whose document?** Gemini reads the name on it. You confirm by tapping Lew, Melliea, Baby or Family
+- **Whose document?** Gemini reads the name on it. You confirm by tapping Lew, Melliea, Ella or Family
 - **File names:** `YYYY-MM-DD_Person_Folder_Subfolder_Detail.pdf`
   - Example: `2026-12-01_Melliea_Career_CV.pdf`
   - Example: `2026-11-30_Lew_Money_Payslips_November.pdf`
@@ -104,7 +104,7 @@ DocVault/
 - **Multi-page scans:** saved as one PDF
 - **Moving files:** do it in the app. If you move or rename a file in Drive by hand, the daily check updates the list
 - **Changing the family list:** edit `PEOPLE` at the top of `Code.gs`
-  - Change `Baby` to your baby's name, before your first upload
+  - Add a new family member as a new line (next number, e.g. `05_Name`)
   - Add surnames or full names in `names` so Gemini can match them
 - **Changing folders:** edit `STRUCTURE` at the top of `Code.gs`
 

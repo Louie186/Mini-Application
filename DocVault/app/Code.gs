@@ -41,11 +41,11 @@ const STRUCTURE = [
 ];
 
 // Family members. Each gets a top folder in Drive. "names" = other names that appear on their documents
-// (surname, full name) so Gemini can tell whose document it is. Change 'Baby' to your baby's name.
+// (surname, full name) so Gemini can tell whose document it is. Add or rename people here.
 const PEOPLE = [
   { id: 'Lew', folder: '01_Lew', color: 'blue', names: [] },
   { id: 'Melliea', folder: '02_Melliea', color: 'pink', names: [] },
-  { id: 'Baby', folder: '03_Baby', color: 'lemon', names: [] },
+  { id: 'Ella', folder: '03_Ella', color: 'lemon', names: [] },
   { id: 'Family', folder: '04_Family-Shared', color: 'mint', names: [], shared: true }
 ];
 

@@ -35,15 +35,26 @@ const STRUCTURE = [
   { folder: '05_Car', label: 'Car', short: 'Car', color: 'lemon',
     subs: ['V5C-Logbook', 'MOT-and-Service', 'Insurance', 'Other'] },
   { folder: '06_Medical', label: 'Medical', short: 'Medical', color: 'pink',
-    subs: ['Records', 'Prescriptions', 'Other'] }
+    subs: ['Records', 'Prescriptions', 'Other'] },
+  { folder: '07_Career', label: 'Career', short: 'Career', color: 'teal',
+    subs: ['CV', 'Portfolio', 'Cover-Letters', 'References', 'Other'] }
+];
+
+// Family members. Each gets a top folder in Drive. "names" = other names that appear on their documents
+// (surname, full name) so Gemini can tell whose document it is. Change 'Baby' to your baby's name.
+const PEOPLE = [
+  { id: 'Lew', folder: '01_Lew', color: 'blue', names: [] },
+  { id: 'Melliea', folder: '02_Melliea', color: 'pink', names: [] },
+  { id: 'Baby', folder: '03_Baby', color: 'lemon', names: [] },
+  { id: 'Family', folder: '04_Family-Shared', color: 'mint', names: [], shared: true }
 ];
 
 // Sub-folders split by year (things that arrive every month / year)
 const YEARLY = ['Payslips', 'Bank-Statements', 'Tax', 'Pension', 'Bills-and-Utilities'];
 // Sub-folders where only the newest copy is "current" (older one goes to Archive)
-const SINGLE_CURRENT = ['Passport', 'Driving-Licence', 'CSCS', 'SMSTS-SSSTS', 'V5C-Logbook'];
+const SINGLE_CURRENT = ['Passport', 'Driving-Licence', 'CSCS', 'SMSTS-SSSTS', 'V5C-Logbook', 'CV', 'Portfolio'];
 
-const COLS = ['Id', 'Title', 'Folder', 'Subfolder', 'DocDate', 'ExpiryDate', 'Tags', 'FileName',
+const COLS = ['Id', 'Title', 'Person', 'Folder', 'Subfolder', 'DocDate', 'ExpiryDate', 'Tags', 'FileName',
   'MimeType', 'SizeKB', 'Md5', 'Added', 'Status', 'Notes', 'SharedWith', 'ShareUntil'];
 
 /* ------------------------------------------------------------------ */
@@ -64,10 +75,7 @@ function setup() {
   child_(root, CFG.INBOX);
   child_(root, CFG.ARCHIVE);
   child_(root, CFG.PENDING);
-  STRUCTURE.forEach(c => {
-    const f = child_(root, c.folder);
-    c.subs.forEach(s => child_(f, s));
-  });
+  PEOPLE.forEach(p => child_(root, p.folder));   // category folders are made when first used
   sheet_();
   logSheet_();
   const p = props_();
@@ -226,6 +234,7 @@ function listDocs_() {
   return {
     docs: docs,
     structure: STRUCTURE,
+    people: PEOPLE,
     singleCurrent: SINGLE_CURRENT,
     inbox: CFG.INBOX,
     rootUrl: getRoot_().getUrl(),
@@ -261,17 +270,17 @@ function save_(tempId, d) {
   const det = cleanDetails_(d);
   if (det.archiveOld && SINGLE_CURRENT.indexOf(det.subfolder) >= 0) {
     readRows_()
-      .filter(r => r.Status === 'Current' && r.Folder === det.folder && r.Subfolder === det.subfolder)
+      .filter(r => r.Status === 'Current' && r.Person === det.person && r.Folder === det.folder && r.Subfolder === det.subfolder)
       .forEach(r => archive_(r.Id));
   }
-  const target = targetFolder_(det.folder, det.subfolder, det.docDate);
+  const target = targetFolder_(det.person, det.folder, det.subfolder, det.docDate);
   const name = uniqueName_(target, makeName_(det, d.ext || extFor_(file.getMimeType(), file.getName())));
   file.setName(name);
   file.moveTo(target);
   file.setDescription(det.title + (det.tags ? ' | ' + det.tags : ''));
   keepPrivate_(file);
   const row = {
-    Id: file.getId(), Title: det.title, Folder: det.folder, Subfolder: det.subfolder,
+    Id: file.getId(), Title: det.title, Person: det.person, Folder: det.folder, Subfolder: det.subfolder,
     DocDate: det.docDate, ExpiryDate: det.expiryDate, Tags: det.tags, FileName: name,
     MimeType: file.getMimeType(), SizeKB: Number(d.sizeKB) || Math.round(file.getSize() / 1024),
     Md5: String(d.md5 || ''), Added: today_(), Status: det.folder === CFG.INBOX ? 'Inbox' : 'Current',
@@ -293,7 +302,7 @@ function update_(id, d) {
   const det = cleanDetails_(d);
   const file = DriveApp.getFileById(id);
   const wasArchived = row.Status === 'Archived';
-  const target = wasArchived ? archiveFolder_(det.folder, det.subfolder) : targetFolder_(det.folder, det.subfolder, det.docDate);
+  const target = wasArchived ? archiveFolder_(det.person, det.folder, det.subfolder) : targetFolder_(det.person, det.folder, det.subfolder, det.docDate);
   const ext = extFor_(file.getMimeType(), file.getName());
   let name = makeName_(det, ext);
   if (name !== file.getName() || !isDirectChild_(file, target)) {
@@ -303,7 +312,7 @@ function update_(id, d) {
   }
   file.setDescription(det.title + (det.tags ? ' | ' + det.tags : ''));
   Object.assign(row, {
-    Title: det.title, Folder: det.folder, Subfolder: det.subfolder, DocDate: det.docDate,
+    Title: det.title, Person: det.person, Folder: det.folder, Subfolder: det.subfolder, DocDate: det.docDate,
     ExpiryDate: det.expiryDate, Tags: det.tags, FileName: name, Notes: det.notes,
     Status: wasArchived ? 'Archived' : (det.folder === CFG.INBOX ? 'Inbox' : 'Current')
   });
@@ -315,7 +324,7 @@ function update_(id, d) {
 function archive_(id) {
   const row = findRow_(id);
   const file = DriveApp.getFileById(id);
-  file.moveTo(archiveFolder_(row.Folder, row.Subfolder));
+  file.moveTo(archiveFolder_(row.Person, row.Folder, row.Subfolder));
   row.Status = 'Archived';
   writeRow_(row, row._row);
   log_('Archived', row.FileName);
@@ -387,13 +396,18 @@ function aiSuggest_(blob, name) {
   const prompt = [
     'You file one personal document (UK) into a fixed folder structure.',
     'Reply with JSON only, in this shape:',
-    '{"title":"short clear title, e.g. Payslip – November 2026","folder":"one folder name from the list",',
+    '{"title":"short clear title, e.g. Payslip – November 2026","person":"whose document it is, one of the people below",',
+    '"folder":"one folder name from the list",',
     '"subfolder":"one sub-folder of that folder","docDate":"YYYY-MM-DD issue or statement date, or empty",',
     '"expiryDate":"YYYY-MM-DD expiry or renewal date, or empty","tags":["up to 5 short words"],',
     '"detail":"1-3 words for the file name, e.g. November or Blue-Card","confidence":0.0}',
+    'People: ' + PEOPLE.map(p => p.id + (p.names.length ? ' (also written as ' + p.names.join(', ') + ')' : '') +
+      (p.shared ? ' = shared household papers (house, bills, joint accounts, family car)' : '')).join('; '),
+    'Pick the person whose name the document is about; use "" if you cannot tell.',
     'Folders and sub-folders:',
     list,
     'Rules: dates on UK documents are day/month/year. Use "Other" if no sub-folder fits.',
+    'A CV / resume goes in 07_Career/CV; a work portfolio goes in 07_Career/Portfolio.',
     'If you cannot tell what the document is, set confidence below 0.6.',
     'Original file name: ' + name
   ].join('\n');
@@ -427,6 +441,7 @@ function cleanSuggestion_(s, name) {
   const conf = Math.max(0, Math.min(1, Number(s.confidence) || 0));
   return {
     title: String(s.title || base).slice(0, 80),
+    person: personById_(s.person) ? personById_(s.person).id : '',
     folder: cat ? cat.folder : CFG.INBOX,
     subfolder: cat ? sub : '',
     docDate: isoDate_(s.docDate),
@@ -434,7 +449,7 @@ function cleanSuggestion_(s, name) {
     tags: (Array.isArray(s.tags) ? s.tags : []).map(t => String(t).trim()).filter(Boolean).slice(0, 5).join(', '),
     detail: slug_(s.detail || '').slice(0, 30),
     confidence: conf,
-    unsure: !cat || conf < 0.6,
+    unsure: !cat || conf < 0.6 || !personById_(s.person),
     note: s.note || ''
   };
 }
@@ -459,7 +474,7 @@ function reminders_() {
     return { r: r, days: days };
   }).filter(x => CFG.REMIND_DAYS.indexOf(x.days) >= 0);
   if (!due.length) return 'Reminders: none due';
-  const lines = due.map(x => '• ' + x.r.Title + ' – ' + (x.days === 0 ? 'expires TODAY' : 'expires in ' + x.days + ' days') + ' (' + x.r.ExpiryDate + ')');
+  const lines = due.map(x => '• ' + (x.r.Person ? x.r.Person + ' – ' : '') + x.r.Title + ' – ' + (x.days === 0 ? 'expires TODAY' : 'expires in ' + x.days + ' days') + ' (' + x.r.ExpiryDate + ')');
   alert_('DocVault: ' + due.length + ' document(s) expiring soon', lines.join('\n') + '\n\nScan the new copy in DocVault when you get it – the old one moves to Archive automatically.');
   return 'Reminders: ' + due.length + ' sent';
 }
@@ -521,8 +536,8 @@ function tidy_() {
     if (!file || file.isTrashed()) { r.Status = 'Deleted'; writeRow_(r, r._row); changed++; return; }
     const loc = locate_(file, root);
     if (!loc) { r.Status = 'Deleted'; writeRow_(r, r._row); changed++; return; }
-    if (loc.folder !== r.Folder || loc.subfolder !== r.Subfolder || file.getName() !== r.FileName || loc.status !== r.Status) {
-      Object.assign(r, { Folder: loc.folder, Subfolder: loc.subfolder, FileName: file.getName(), Status: loc.status });
+    if (loc.person !== r.Person || loc.folder !== r.Folder || loc.subfolder !== r.Subfolder || file.getName() !== r.FileName || loc.status !== r.Status) {
+      Object.assign(r, { Person: loc.person, Folder: loc.folder, Subfolder: loc.subfolder, FileName: file.getName(), Status: loc.status });
       writeRow_(r, r._row);
       changed++;
     }
@@ -538,7 +553,7 @@ function tidy_() {
     const loc = locate_(item, root);
     if (!loc) return;
     writeRow_({
-      Id: item.getId(), Title: item.getName().replace(/\.[^.]+$/, ''), Folder: loc.folder, Subfolder: loc.subfolder,
+      Id: item.getId(), Title: item.getName().replace(/\.[^.]+$/, ''), Person: loc.person, Folder: loc.folder, Subfolder: loc.subfolder,
       DocDate: '', ExpiryDate: '', Tags: '', FileName: item.getName(), MimeType: item.getMimeType(),
       SizeKB: Math.round(item.getSize() / 1024), Md5: '', Added: today_(), Status: loc.status,
       Notes: 'Found in Drive by the daily check', SharedWith: '', ShareUntil: ''
@@ -572,19 +587,24 @@ function child_(parent, name) {
   return it.hasNext() ? it.next() : parent.createFolder(name);
 }
 
-function targetFolder_(folder, sub, docDate) {
+function targetFolder_(person, folder, sub, docDate) {
   const root = getRoot_();
-  if (folder === CFG.INBOX) return child_(root, CFG.INBOX);
-  let f = child_(child_(root, folder), sub || 'Other');
+  const p = personById_(person);
+  if (folder === CFG.INBOX || !p) return child_(root, CFG.INBOX);
+  let f = child_(child_(child_(root, p.folder), folder), sub || 'Other');
   if (YEARLY.indexOf(sub) >= 0) f = child_(f, (docDate || today_()).slice(0, 4));
   return f;
 }
 
-function archiveFolder_(folder, sub) {
+function archiveFolder_(person, folder, sub) {
   const a = child_(getRoot_(), CFG.ARCHIVE);
-  if (!folder || folder === CFG.INBOX) return child_(a, 'Inbox');
-  return child_(child_(a, folder), sub || 'Other');
+  const p = personById_(person);
+  if (!p || !folder || folder === CFG.INBOX) return child_(a, 'Inbox');
+  return child_(child_(child_(a, p.folder), folder), sub || 'Other');
 }
+
+function personById_(id) { return PEOPLE.find(p => p.id === id) || null; }
+function personByFolder_(name) { return PEOPLE.find(p => p.folder === name) || null; }
 
 /** Works out folder / sub-folder / status from where a file sits under DocVault. */
 function locate_(file, root) {
@@ -596,11 +616,15 @@ function locate_(file, root) {
     const p = parents.next();
     if (p.getId() === rootId) {
       chain.reverse();
-      if (!chain.length) return { folder: CFG.INBOX, subfolder: '', status: 'Inbox' };
-      if (chain[0] === CFG.ARCHIVE) return { folder: chain[1] || CFG.INBOX, subfolder: chain[2] || '', status: 'Archived' };
-      if (chain[0] === CFG.INBOX) return { folder: CFG.INBOX, subfolder: '', status: 'Inbox' };
+      const inbox = { person: '', folder: CFG.INBOX, subfolder: '', status: 'Inbox' };
       if (chain[0] === CFG.PENDING) return null;
-      return { folder: chain[0], subfolder: chain[1] || '', status: 'Current' };
+      if (chain[0] === CFG.ARCHIVE) {
+        const ap = personByFolder_(chain[1]);
+        return ap && chain[2] ? { person: ap.id, folder: chain[2], subfolder: chain[3] || '', status: 'Archived' } : Object.assign({}, inbox, { status: 'Archived' });
+      }
+      const p = personByFolder_(chain[0]);
+      if (!p || !chain[1]) return inbox;
+      return { person: p.id, folder: chain[1], subfolder: chain[2] || '', status: 'Current' };
     }
     chain.push(p.getName());
     parents = p.getParents();
@@ -643,7 +667,7 @@ function sheet_() {
     sh.appendRow(COLS);
     sh.setFrozenRows(1);
     sh.getRange(1, 1, 1, COLS.length).setFontWeight('bold').setBackground('#E2E8F0');
-    sh.getRange('A:P').setNumberFormat('@');
+    sh.getRange('A:Q').setNumberFormat('@');
   }
   return sh;
 }
@@ -687,7 +711,7 @@ function readRows_() {
     const o = { _row: i + 2 };
     COLS.forEach((c, j) => { o[c] = r[j] instanceof Date ? fmt_(r[j]) : (r[j] === null ? '' : r[j]); });
     o.SizeKB = Number(o.SizeKB) || 0;
-    ['Id', 'Title', 'Folder', 'Subfolder', 'DocDate', 'ExpiryDate', 'Tags', 'FileName', 'MimeType', 'Md5', 'Added', 'Status', 'Notes', 'SharedWith', 'ShareUntil']
+    ['Id', 'Title', 'Person', 'Folder', 'Subfolder', 'DocDate', 'ExpiryDate', 'Tags', 'FileName', 'MimeType', 'Md5', 'Added', 'Status', 'Notes', 'SharedWith', 'ShareUntil']
       .forEach(k => { o[k] = String(o[k]); });
     return o;
   });
@@ -723,8 +747,11 @@ function cleanDetails_(d) {
   const subfolder = cat ? (cat.subs.indexOf(d.subfolder) >= 0 ? d.subfolder : 'Other') : '';
   const title = String(d.title || '').trim().slice(0, 80);
   if (!title) throw new Error('Please give the document a name.');
+  const person = personById_(d.person);
+  if (folder !== CFG.INBOX && !person) throw new Error('Choose whose document this is.');
   return {
     title: title,
+    person: person ? person.id : '',
     folder: folder,
     subfolder: subfolder,
     docDate: isoDate_(d.docDate),
@@ -738,11 +765,14 @@ function cleanDetails_(d) {
 
 function makeName_(det, ext) {
   const cat = STRUCTURE.find(c => c.folder === det.folder);
+  let detail = det.detail || slug_(det.title).slice(0, 30);
+  if (cat && detail.toLowerCase() === String(det.subfolder).toLowerCase()) detail = '';   // no "CV_CV"
   const parts = [
     det.docDate || today_(),
+    det.person || '',
     cat ? cat.short : 'Inbox',
     cat ? det.subfolder : '',
-    det.detail || slug_(det.title).slice(0, 30)
+    detail
   ].filter(Boolean);
   return parts.join('_') + (ext ? '.' + ext : '');
 }

@@ -16,6 +16,7 @@ body.blur #app{filter:blur(18px)}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
 input[type=checkbox]{accent-color:#475569}
+fieldset{min-width:0}
 a{color:var(--muted)}
 .wrap{max-width:760px;margin:0 auto;padding:20px 16px 110px}
 h1,h2,h3{font-family:Manrope,Inter,sans-serif;margin:0;letter-spacing:-.01em}
@@ -39,8 +40,7 @@ h3{font-size:15px;font-weight:700;font-family:Inter,sans-serif}
 .ic.sm{width:32px;height:32px;border-radius:9px}
 .search{display:flex;align-items:center;gap:10px;height:48px;padding:0 14px;background:#fff;border:1px solid var(--line);border-radius:14px}
 .search input{border:0;outline:0;flex:1;background:transparent;font-size:15px;min-width:0}
-.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
-@media (min-width:640px){.grid{grid-template-columns:repeat(6,minmax(0,1fr))}}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:10px}
 .tile{background:#fff;border:1px solid var(--line);border-radius:16px;padding:12px;display:flex;flex-direction:column;gap:8px;text-align:left}
 .tile:hover,.item:hover{background:var(--soft)}
 .list{background:#fff;border:1px solid var(--line);border-radius:16px;overflow:hidden}
@@ -54,7 +54,10 @@ h3{font-size:15px;font-weight:700;font-family:Inter,sans-serif}
 .b-grey{background:#F1F5F9;color:var(--muted)}
 .chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}
 .chip{flex:none;border:1px solid var(--line);background:#fff;border-radius:999px;padding:8px 14px;font-size:13px;font-weight:500}
+.chip:has(input:checked){border:2px solid var(--primary);background:#F1F5F9;font-weight:700}
+.chip:has(input:focus-visible){outline:2px solid var(--primary);outline-offset:2px}
 .chip.on{background:var(--primary);border-color:var(--primary);color:#fff}
+.chip[aria-pressed=true]{border:2px solid var(--primary);background:#F1F5F9}
 .banner{border-radius:16px;padding:12px 14px;display:flex;gap:12px;align-items:center;font-size:14px}
 label.f{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:600;color:var(--muted)}
 label.f input,label.f select,label.f textarea{font-weight:400;color:var(--ink);font-size:15px;min-height:46px;padding:10px 12px;border:1px solid #CBD5E1;border-radius:12px;background:#fff;width:100%}
@@ -99,7 +102,7 @@ const MAX_MB = 25;
 
 const PASTEL = {
   lilac: ['#E9E3FF', '#6B5BB8'], peach: ['#FFE4D6', '#C2643A'], mint: ['#D7F5E7', '#2F8F67'],
-  blue: ['#DCEBFF', '#3B6FB6'], lemon: ['#FFF3C4', '#A07A12'], pink: ['#FFE1EC', '#B8487A'], grey: ['#E2E8F0', '#475569']
+  blue: ['#DCEBFF', '#3B6FB6'], lemon: ['#FFF3C4', '#A07A12'], pink: ['#FFE1EC', '#B8487A'], teal: ['#D5F1F3', '#2A7F86'], grey: ['#E2E8F0', '#475569']
 };
 
 const I = {
@@ -134,8 +137,8 @@ function esc(s) {
 }
 
 const S = {
-  token: null, data: null, view: 'home', folder: null, sub: 'All', showArchived: false, query: '',
-  pages: [], pending: null, editId: null, lastActive: Date.now(), hiddenAt: 0, pinBuf: '', pinMode: 'unlock', pinFirst: ''
+  token: null, data: null, view: 'home', person: 'All', folder: null, sub: 'All', showArchived: false, query: '',
+  pages: [], pending: null, preset: null, editId: null, lastActive: Date.now(), hiddenAt: 0, pinBuf: '', pinMode: 'unlock', pinFirst: ''
 };
 const $app = document.getElementById('app');
 
@@ -238,6 +241,20 @@ async function reload() {
 }
 function cats() { return S.data.structure; }
 function catOf(folder) { return cats().find(c => c.folder === folder); }
+function people() { return S.data.people; }
+function personOf(id) { return people().find(p => p.id === id); }
+function forPerson(arr) { return S.person === 'All' ? arr : arr.filter(d => d.Person === S.person || d.Status === 'Inbox'); }
+function avatar(id, size) {
+  const p = personOf(id); const c = PASTEL[p ? p.color : 'grey']; const z = size || 28;
+  return '<span aria-hidden="true" style="width:' + z + 'px;height:' + z + 'px;border-radius:' + z / 2 + 'px;background:' + c[0] + ';color:' + c[1] +
+    ';display:inline-flex;align-items:center;justify-content:center;font-weight:700;font-size:' + Math.round(z * 0.42) + 'px;flex:none">' + esc(p ? (p.shared ? '★' : p.id[0]) : '?') + '</span>';
+}
+function personChips() {
+  return '<div class="chips" style="flex-wrap:wrap" role="group" aria-label="Whose documents">' + [{ id: 'All' }].concat(people()).map(p =>
+    '<button class="chip row" style="gap:8px;padding:6px 14px 6px 6px' + (p.id === 'All' ? ';padding-left:14px' : '') + '" data-act="person" data-p="' + esc(p.id) + '"' +
+    (S.person === p.id ? ' aria-pressed="true"' : ' aria-pressed="false"') + '>' + (p.id === 'All' ? '' : avatar(p.id, 26)) +
+    '<span' + (S.person === p.id ? ' style="font-weight:700"' : '') + '>' + esc(p.id === 'All' ? 'Everyone' : p.id) + '</span></button>').join('') + '</div>';
+}
 function colorOf(folder) { const c = catOf(folder); return PASTEL[c ? c.color : 'grey']; }
 function labelOf(folder) { const c = catOf(folder); return c ? c.label : 'Inbox'; }
 function docs() { return S.data.docs; }
@@ -295,7 +312,7 @@ function searchBox(value) {
 function docRow(d) {
   const col = colorOf(d.Folder);
   const ext = (d.FileName.split('.').pop() || '').toUpperCase().slice(0, 4);
-  const meta = [labelOf(d.Folder), d.Subfolder.replace(/-/g, ' '), d.DocDate ? niceDate(d.DocDate) : ''].filter(Boolean).join(' · ');
+  const meta = [S.person === 'All' ? d.Person : '', labelOf(d.Folder), d.Subfolder.replace(/-/g, ' '), d.DocDate ? niceDate(d.DocDate) : ''].filter(Boolean).join(' · ');
   return '<button class="item" data-act="open" data-id="' + esc(d.Id) + '">' +
     '<span class="ic sm" style="background:' + col[0] + ';color:' + col[1] + ';font-size:10px;font-weight:700">' + esc(ext || 'FILE') + '</span>' +
     '<span class="grow col" style="gap:2px"><span class="t">' + esc(d.Title) + '</span><span class="muted small">' + esc(meta) +
@@ -307,19 +324,19 @@ function listOf(arr, empty) {
 }
 
 function renderHome() {
-  const all = docs();
+  const all = forPerson(docs());
   const current = all.filter(d => d.Status === 'Current');
   const inbox = all.filter(d => d.Status === 'Inbox');
   const soon = current.filter(d => d.ExpiryDate && daysTo(d.ExpiryDate) <= 90).sort((a, b) => a.ExpiryDate.localeCompare(b.ExpiryDate));
-  const recent = all.filter(d => d.Status !== 'Archived').slice().sort((a, b) => (b.Added + b.Id).localeCompare(a.Added + a.Id)).slice(0, 5);
+  const recent = all.filter(d => d.Status !== 'Archived' && (S.person === 'All' || d.Status !== 'Inbox')).slice().sort((a, b) => (b.Added + b.Id).localeCompare(a.Added + a.Id)).slice(0, 5);
   let h = '<div class="wrap col" style="gap:16px">' + topBar() + searchBox('') +
     '<div class="two">' +
     '<button class="btn primary" data-act="scan">' + svg('scan', '#fff') + 'Scan</button>' +
-    '<button class="btn" data-act="upload">' + svg('upload', '#475569') + 'Upload file</button></div>';
+    '<button class="btn" data-act="upload">' + svg('upload', '#475569') + 'Upload file</button></div>' + personChips();
   if (!S.data.hasGemini) h += '<div class="banner" style="background:#FFF3C4;color:#6B4E0A">' + svg('spark', '#A07A12') + '<span>Gemini isn\'t connected yet, so you\'ll fill in the details yourself. See the setup guide.</span></div>';
   if (inbox.length) h += '<button class="banner" data-act="folder" data-f="' + esc(S.data.inbox) + '" style="border:0;background:#E2E8F0;text-align:left">' + svg('inbox', '#475569') + '<span class="grow"><b>' + inbox.length + ' in Inbox</b> – needs a folder</span>' + svg('next', '#475569') + '</button>';
   if (soon.length) h += '<div class="col" style="gap:8px"><h3>Expiring soon</h3>' + listOf(soon, '') + '</div>';
-  h += '<h3>Folders</h3><div class="grid">' + cats().map(c => {
+  h += '<h3>' + (S.person === 'All' ? 'Folders' : esc(S.person) + (personOf(S.person).shared ? ' folders' : '\'s folders')) + '</h3><div class="grid">' + cats().map(c => {
     const n = current.filter(d => d.Folder === c.folder).length;
     const col = PASTEL[c.color];
     return '<button class="tile" data-act="folder" data-f="' + esc(c.folder) + '"><span class="ic sm" style="background:' + col[0] + '">' + svg('folder', col[1], 16) + '</span>' +
@@ -333,7 +350,7 @@ function renderHome() {
 function renderFolder() {
   const isInbox = S.folder === S.data.inbox;
   const c = catOf(S.folder);
-  let arr = docs().filter(d => d.Folder === S.folder && (isInbox ? d.Status === 'Inbox' : (S.showArchived ? true : d.Status === 'Current')));
+  let arr = forPerson(docs()).filter(d => d.Folder === S.folder && (isInbox ? d.Status === 'Inbox' : (S.showArchived ? true : d.Status === 'Current')));
   if (!isInbox && S.sub !== 'All') arr = arr.filter(d => d.Subfolder === S.sub);
   arr.sort((a, b) => (b.DocDate || b.Added).localeCompare(a.DocDate || a.Added));
   const col = colorOf(S.folder);
@@ -341,6 +358,7 @@ function renderFolder() {
     '<div class="row"><button class="icon-btn" data-act="home" aria-label="Back">' + svg('back', '#0F172A') + '</button>' +
     '<span class="ic" style="background:' + col[0] + '">' + svg(isInbox ? 'inbox' : 'folder', col[1]) + '</span>' +
     '<h2 class="grow">' + esc(isInbox ? 'Inbox' : c.label) + '</h2></div>';
+  if (!isInbox) h += personChips();
   if (isInbox) h += '<div class="banner" style="background:#E2E8F0">' + svg('inbox', '#475569') + '<span>These need a folder. Open one and tap <b>Edit</b> to file it.</span></div>';
   else {
     h += '<div class="chips">' + ['All'].concat(c.subs).map(s =>
@@ -355,7 +373,7 @@ function renderSearch() {
   const q = S.query.trim().toLowerCase();
   const words = q.split(/\s+/).filter(Boolean);
   const arr = docs().filter(d => {
-    const hay = [d.Title, d.Tags, d.FileName, labelOf(d.Folder), d.Subfolder, d.Notes, d.DocDate, d.ExpiryDate].join(' ').toLowerCase().replace(/-/g, ' ');
+    const hay = [d.Title, d.Person, d.Tags, d.FileName, labelOf(d.Folder), d.Subfolder, d.Notes, d.DocDate, d.ExpiryDate].join(' ').toLowerCase().replace(/-/g, ' ');
     return words.every(w => hay.indexOf(w.replace(/-/g, ' ')) >= 0);
   }).sort((a, b) => (a.Status === 'Archived') - (b.Status === 'Archived'));
   $app.innerHTML = '<div class="wrap col" style="gap:16px">' +
@@ -372,7 +390,7 @@ function renderScan() {
     '<div class="row"><button class="icon-btn" data-act="cancelScan" aria-label="Cancel">' + svg('x', '#0F172A') + '</button><h2 class="grow">Scanned pages</h2></div>' +
     '<div class="thumbs">' + S.pages.map((p, i) => '<img src="' + p.dataUrl + '" alt="Page ' + (i + 1) + '">').join('') + '</div>' +
     '<span class="muted small">' + S.pages.length + ' page' + (S.pages.length > 1 ? 's' : '') + '. Pages are saved together as one PDF.</span>' +
-    '<div class="two"><button class="btn" data-act="scan">' + svg('plus', '#475569') + 'Add page</button>' +
+    '<div class="two"><button class="btn" data-act="scan" data-keep="1">' + svg('plus', '#475569') + 'Add page</button>' +
     '<button class="btn primary" data-act="scanDone">Done</button></div></div>';
 }
 
@@ -466,6 +484,11 @@ async function analyze(f) {
   renderBusy(S.data.hasGemini ? 'Gemini is reading your document…' : 'Uploading…');
   try {
     const res = await api('analyze', { name: f.name, mimeType: f.mimeType, data: f.data });
+    if (S.preset) {
+      Object.assign(res.suggestion, { person: S.preset.person, folder: S.preset.folder, subfolder: S.preset.subfolder, title: S.preset.title, unsure: false, note: '' });
+      res.isNewVersion = true;
+      S.preset = null;
+    }
     S.pending = res;
     S.editId = null;
     go('check');
@@ -478,18 +501,23 @@ async function analyze(f) {
 function renderCheck() {
   const editing = !!S.editId;
   const d = editing ? toForm(docs().find(x => x.Id === S.editId)) : Object.assign({}, S.pending.suggestion);
+  if (!d.person && S.person !== 'All') d.person = S.person;
   const folderOpts = [['' + S.data.inbox, 'Inbox (decide later)']].concat(cats().map(c => [c.folder, c.label]));
   let h = '<div class="wrap col" style="gap:14px">' +
     '<div class="row"><button class="icon-btn" data-act="' + (editing ? 'home' : 'cancelPending') + '" aria-label="Back">' + svg('back', '#0F172A') + '</button>' +
     '<h2 class="grow">' + (editing ? 'Edit details' : 'Check &amp; save') + '</h2></div>';
   if (!editing) {
     const s = S.pending.suggestion;
-    if (s.note) h += '<div class="banner" style="background:#FFF3C4;color:#6B4E0A">' + svg('spark', '#A07A12') + '<span>' + esc(s.note) + '</span></div>';
+    if (S.pending.isNewVersion) h += '<div class="banner" style="background:#D5F1F3;color:#1E5A5F">' + svg('upload', '#2A7F86') + '<span><b>New version.</b> It becomes the current one; the old version moves to Previous versions.</span></div>';
+    else if (s.note) h += '<div class="banner" style="background:#FFF3C4;color:#6B4E0A">' + svg('spark', '#A07A12') + '<span>' + esc(s.note) + '</span></div>';
     else if (s.unsure) h += '<div class="banner" style="background:#FFE4D6;color:#7A3A18">' + svg('spark', '#C2643A') + '<span>Gemini isn\'t sure about this one – please check the folder.</span></div>';
     else h += '<div class="banner" style="background:#E9E3FF;color:#3F327F">' + svg('spark', '#6B5BB8') + '<span><b>Gemini read your document.</b> Check the details, then save.</span></div>';
     if (S.pending.duplicate) h += '<div class="banner" style="background:var(--bad-bg);color:var(--bad)">' + svg('doc', '#991B1B') + '<span>You already have this exact file: <b>' + esc(S.pending.duplicate.title) + '</b>. You can cancel.</span></div>';
   }
   h += '<form id="checkForm" class="card col" style="gap:14px">' +
+    '<fieldset style="border:0;padding:0;margin:0" class="col"><legend class="small" style="font-weight:600;color:var(--muted);margin-bottom:6px">Whose document?</legend><div class="chips" style="flex-wrap:wrap">' +
+    people().map(p => '<label class="chip row" style="gap:8px;padding:6px 14px 6px 6px;cursor:pointer"><input type="radio" name="person" value="' + esc(p.id) + '"' + (p.id === d.person ? ' checked' : '') +
+      ' style="position:absolute;opacity:0;width:1px;height:1px">' + avatar(p.id, 26) + '<span>' + esc(p.id) + '</span></label>').join('') + '</div></fieldset>' +
     '<label class="f">Name<input name="title" required maxlength="80" value="' + esc(d.title) + '"></label>' +
     '<div class="two"><label class="f">Folder<select name="folder">' + folderOpts.map(o => '<option value="' + esc(o[0]) + '"' + (o[0] === d.folder ? ' selected' : '') + '>' + esc(o[1]) + '</option>').join('') + '</select></label>' +
     '<label class="f" id="subWrap">Sub-folder<select name="subfolder"></select></label></div>' +
@@ -513,7 +541,7 @@ function renderCheck() {
 function toForm(doc) {
   const ext = doc.FileName.split('.').pop();
   const parts = doc.FileName.replace(/\.[^.]+$/, '').split('_');
-  return { title: doc.Title, folder: doc.Folder, subfolder: doc.Subfolder, docDate: doc.DocDate, expiryDate: doc.ExpiryDate,
+  return { title: doc.Title, person: doc.Person, folder: doc.Folder, subfolder: doc.Subfolder, docDate: doc.DocDate, expiryDate: doc.ExpiryDate,
     tags: doc.Tags, detail: parts.length > 1 ? parts[parts.length - 1] : '', notes: doc.Notes, ext: ext };
 }
 function fillSubs(form, keep) {
@@ -528,20 +556,25 @@ function updatePreview(form) {
   const sub = c ? form.subfolder.value : '';
   const today = new Date().toISOString().slice(0, 10);
   const ext = S.editId ? toForm(docs().find(x => x.Id === S.editId)).ext : (S.pending.ext || '');
-  const name = [form.docDate.value || today, c ? c.short : 'Inbox', sub, slug(form.detail.value) || slug(form.title.value).slice(0, 30)].filter(Boolean).join('_') + (ext ? '.' + ext : '');
-  document.getElementById('fname').textContent = (c ? c.folder + ' / ' + sub + ' / ' : 'Inbox / ') + name;
+  const who = (form.querySelector('input[name=person]:checked') || {}).value || '';
+  const pf = personOf(who);
+  let detail = slug(form.detail.value) || slug(form.title.value).slice(0, 30);
+  if (c && detail.toLowerCase() === sub.toLowerCase()) detail = '';
+  const name = [form.docDate.value || today, who, c ? c.short : 'Inbox', sub, detail].filter(Boolean).join('_') + (ext ? '.' + ext : '');
+  document.getElementById('fname').textContent = (c && pf ? pf.folder + ' / ' + c.folder + ' / ' + sub + ' / ' : '00_Inbox / ') + name;
   const showArch = !S.editId && c && S.data.singleCurrent.indexOf(sub) >= 0 &&
-    docs().some(d => d.Status === 'Current' && d.Folder === c.folder && d.Subfolder === sub);
+    docs().some(d => d.Status === 'Current' && d.Person === who && d.Folder === c.folder && d.Subfolder === sub);
   document.getElementById('archWrap').classList.toggle('hide', !showArch);
 }
 async function submitCheck(form) {
   const err = document.getElementById('formErr');
   const det = {
-    title: form.title.value, folder: form.folder.value, subfolder: form.subfolder.value, docDate: form.docDate.value,
+    title: form.title.value, person: (form.querySelector('input[name=person]:checked') || {}).value || '', folder: form.folder.value, subfolder: form.subfolder.value, docDate: form.docDate.value,
     expiryDate: form.expiryDate.value, tags: form.tags.value, detail: form.detail.value, notes: form.notes.value,
     archiveOld: !document.getElementById('archWrap').classList.contains('hide') && form.archiveOld.checked
   };
   if (!det.title.trim()) { err.textContent = 'Please give it a name.'; return; }
+  if (!det.person && det.folder !== S.data.inbox) { err.textContent = 'Choose whose document this is.'; return; }
   err.textContent = 'Saving…';
   form.querySelectorAll('button').forEach(b => { b.disabled = true; });
   try {
@@ -552,10 +585,10 @@ async function submitCheck(form) {
       det.md5 = S.pending.md5; det.sizeKB = S.pending.sizeKB; det.ext = S.pending.ext;
       const row = await api('save', S.pending.tempId, det);
       S.pending = null;
-      toast('Filed in ' + labelOf(row.Folder) + (row.Subfolder ? ' › ' + row.Subfolder.replace(/-/g, ' ') : ''));
+      toast('Filed in ' + (row.Person ? row.Person + ' › ' : '') + labelOf(row.Folder) + (row.Subfolder ? ' › ' + row.Subfolder.replace(/-/g, ' ') : ''));
     }
     await reload();
-    go(det.folder === S.data.inbox ? 'home' : 'folder', { folder: det.folder, sub: 'All' });
+    go(det.folder === S.data.inbox ? 'home' : 'folder', { folder: det.folder, sub: 'All', person: det.person || S.person });
   } catch (e) {
     err.textContent = errMsg(e);
     form.querySelectorAll('button').forEach(b => { b.disabled = false; });
@@ -569,9 +602,9 @@ function openDoc(id) {
   const col = colorOf(d.Folder);
   const act = (a, icon, label, c) => '<button class="act" data-act="' + a + '" data-id="' + esc(d.Id) + '"><span class="ic" style="background:' + c[0] + '">' + svg(icon, c[1], 22) + '</span>' + label + '</button>';
   let h = '<div class="grab"></div>' +
-    '<div class="row"><span class="ic" style="background:' + col[0] + '">' + svg('doc', col[1]) + '</span>' +
+    '<div class="row">' + avatar(d.Person, 40) +
     '<div class="grow col" style="gap:2px"><h2 style="font-size:19px">' + esc(d.Title) + '</h2><span class="muted small">' +
-    esc(labelOf(d.Folder) + (d.Subfolder ? ' › ' + d.Subfolder.replace(/-/g, ' ') : '') + ' · ' + Math.max(1, d.SizeKB) + ' KB') + '</span></div>' +
+    esc((d.Person ? d.Person + ' · ' : '') + labelOf(d.Folder) + (d.Subfolder ? ' › ' + d.Subfolder.replace(/-/g, ' ') : '') + ' · ' + Math.max(1, d.SizeKB) + ' KB') + '</span></div>' +
     '<button class="icon-btn" data-act="closeSheet" aria-label="Close">' + svg('x', '#0F172A') + '</button></div>';
   const n = daysTo(d.ExpiryDate);
   if (d.ExpiryDate && d.Status === 'Current' && n <= 90) {
@@ -586,6 +619,12 @@ function openDoc(id) {
     (d.SharedWith ? info('Shared with', d.SharedWith + ' until ' + niceDate(d.ShareUntil)) : '') +
     '<div class="item" style="flex-direction:column;align-items:flex-start;gap:4px"><span class="muted small">File in Drive</span><span class="mono">' + esc(d.FileName) + '</span></div>' +
     (d.Notes ? info('Notes', d.Notes) : '') + '</div>';
+  if (S.data.singleCurrent.indexOf(d.Subfolder) >= 0 && d.Status === 'Current') {
+    const older = docs().filter(x => x.Id !== d.Id && x.Status === 'Archived' && x.Person === d.Person && x.Folder === d.Folder && x.Subfolder === d.Subfolder)
+      .sort((a, b) => (b.DocDate || b.Added).localeCompare(a.DocDate || a.Added));
+    h += '<button class="btn primary block" data-act="newVersion" data-id="' + esc(d.Id) + '">' + svg('upload', '#fff') + 'Upload new version</button>';
+    if (older.length) h += '<div class="col" style="gap:8px"><h3>Previous versions (' + older.length + ')</h3>' + listOf(older, '') + '</div>';
+  }
   h += '<div class="two"><button class="btn" data-act="edit" data-id="' + esc(d.Id) + '">' + svg('edit', '#475569') + 'Edit / move</button>' +
     (d.Status === 'Current' || d.Status === 'Inbox' ? '<button class="btn" data-act="archive" data-id="' + esc(d.Id) + '">' + svg('box', '#475569') + 'Archive</button>' : '<span></span>') + '</div>';
   if (d.SharedWith) h += '<button class="btn danger block" data-act="unshare" data-id="' + esc(d.Id) + '">Stop sharing now</button>';
@@ -697,12 +736,20 @@ const ACT = {
   settings: () => go('settings'),
   folder: el => go('folder', { folder: el.dataset.f, sub: 'All', showArchived: false }),
   sub: el => { S.sub = el.dataset.s; renderFolder(); },
+  person: el => { S.person = el.dataset.p; render(); },
   open: el => openDoc(el.dataset.id),
   closeSheet: () => closeSheet(),
-  scan: () => document.getElementById('camIn').click(),
-  upload: () => document.getElementById('fileIn').click(),
+  scan: el => { if (!el.dataset.keep) S.preset = null; document.getElementById('camIn').click(); },
+  upload: () => { S.preset = null; document.getElementById('fileIn').click(); },
+  newVersion: el => {
+    const d = docs().find(x => x.Id === el.dataset.id);
+    if (!d) return;
+    S.preset = { person: d.Person, folder: d.Folder, subfolder: d.Subfolder, title: d.Title };
+    closeSheet();
+    document.getElementById('fileIn').click();
+  },
   scanDone: () => scanDone(),
-  cancelScan: () => { S.pages = []; go('home'); },
+  cancelScan: () => { S.pages = []; S.preset = null; go('home'); },
   cancelPending: async () => { const p = S.pending; S.pending = null; go('home'); if (p) api('cancel', p.tempId).catch(() => {}); },
   view: el => window.open('https://drive.google.com/file/d/' + encodeURIComponent(el.dataset.id) + '/view', '_blank', 'noopener'),
   download: el => window.open('https://drive.google.com/uc?export=download&id=' + encodeURIComponent(el.dataset.id), '_blank', 'noopener'),

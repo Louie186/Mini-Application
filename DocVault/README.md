@@ -1,6 +1,6 @@
 # DocVault – personal document vault
 
-Scan, file, find and send your personal documents from your phone or PC, with no app to install.
+Scan, file, find and send your family's documents from your phone or PC, with no app to install.
 
 - **Files:** your own Google Drive, in a `DocVault` folder
 - **List of documents:** a Google Sheet (`DocVault-Index`)
@@ -69,27 +69,44 @@ Scan, file, find and send your personal documents from your phone or PC, with no
 
 ## How files are organised in Drive
 
+Each family member has their own folder. Inside, the same folders every time:
+
 ```
 DocVault/
-├── 00_Inbox                 Gemini wasn't sure – you decide
-├── 01_ID-and-Travel/        Passport, Driving-Licence, Birth-and-Certificates, Visas-and-Residency, Other
-├── 02_Work-Cards/           CSCS, SMSTS-SSSTS, Training-Certificates, Employment, Other
-├── 03_Money-and-Tax/        Payslips/2026, Bank-Statements/2026, Tax/2026, Pension/2026, Other
-├── 04_House/                Mortgage-or-Tenancy, Council-Tax, Bills-and-Utilities/2026, Insurance, Other
-├── 05_Car/                  V5C-Logbook, MOT-and-Service, Insurance, Other
-├── 06_Medical/              Records, Prescriptions, Other
-├── 99_Archive/              Old or replaced copies, same layout
-└── DocVault-Index           Google Sheet: one row per document + an activity log
+├── 00_Inbox                      Not sure whose / what it is yet – you decide
+├── 01_Lew/
+│   ├── 01_ID-and-Travel/         Passport, Driving-Licence, Birth-and-Certificates, Visas-and-Residency, Other
+│   ├── 02_Work-Cards/            CSCS, SMSTS-SSSTS, Training-Certificates, Employment, Other
+│   ├── 03_Money-and-Tax/         Payslips/2026, Bank-Statements/2026, Tax/2026, Pension/2026, Other
+│   ├── 06_Medical/               Records, Prescriptions, Other
+│   └── 07_Career/                CV, Portfolio, Cover-Letters, References, Other
+├── 02_Melliea/                   (same folders)
+├── 03_Baby/                      (same folders – usually ID, Medical)
+├── 04_Family-Shared/             House, Car, joint bills and accounts
+│   ├── 04_House/                 Mortgage-or-Tenancy, Council-Tax, Bills-and-Utilities/2026, Insurance, Other
+│   └── 05_Car/                   V5C-Logbook, MOT-and-Service, Insurance, Other
+├── 99_Archive/                   Old or replaced copies – same layout per person
+└── DocVault-Index                Google Sheet: one row per document (with a Person column) + activity log
 ```
 
-- **File names:** `YYYY-MM-DD_Folder_Subfolder_Detail.pdf`
-  - Example: `2026-11-30_Money_Payslips_November.pdf`
+- **Folders are only made when needed:** Drive stays tidy, with no empty folders
+- **Whose document?** Gemini reads the name on it. You confirm by tapping Lew, Melliea, Baby or Family
+- **File names:** `YYYY-MM-DD_Person_Folder_Subfolder_Detail.pdf`
+  - Example: `2026-12-01_Melliea_Career_CV.pdf`
+  - Example: `2026-11-30_Lew_Money_Payslips_November.pdf`
+- **In the app:** tap a name at the top to see only that person's documents. "Everyone" shows all
+- **Only one current copy, per person:** for passport, driving licence, CSCS, SMSTS, V5C, CV and Portfolio
+  - Saving a new one moves only that person's old copy to `99_Archive`
+- **CV and Portfolio updates:** open the current one → **Upload new version**
+  - The old one is kept under **Previous versions**
 - **Year folders:** documents that arrive every month go under the year
-- **Only one current copy:** for passport, driving licence, CSCS, SMSTS and V5C, saving a new copy moves the old one to `99_Archive`
 - **Duplicate warning:** uploading the exact same file twice shows a warning
 - **Multi-page scans:** saved as one PDF
 - **Moving files:** do it in the app. If you move or rename a file in Drive by hand, the daily check updates the list
-- **Changing the folder list:** edit `STRUCTURE` at the top of `Code.gs`, then run `setup` again
+- **Changing the family list:** edit `PEOPLE` at the top of `Code.gs`
+  - Change `Baby` to your baby's name, before your first upload
+  - Add surnames or full names in `names` so Gemini can match them
+- **Changing folders:** edit `STRUCTURE` at the top of `Code.gs`
 
 ---
 

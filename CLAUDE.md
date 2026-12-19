@@ -54,6 +54,7 @@
   - Use `LT.pickFolderCb(title, fn, start, noNew)` for any new folder picker (HTA asks at once)
   - Browser can't: Outlook (text copied + mailto), open dwg/rvt/Office/Explorer (path copied), zip (folder instead), set file dates; delete = `_Deleted\<date>` + Undo; `LT.web` = true in Edge
   - Not done: running the 140 HTA tests through the bridge (skipped to save tokens – the HTA tests run in Chromium already, the bridge is covered by test-spike); no Undo for Check fix names / move old / Collect and Project Folders (HTA has none either); Edge IT policy not yet checked on Lew's PC
+- **On hold (Lew, 19 Dec): Edge → HTA link** (Edge asks, the HTA opens files / Launcher items / Explorer / Outlook). Lew: it could weaken security (a web page asking, the HTA allowing). Don't build or suggest it again unless Lew asks
 - **Web core `LewsToolbox-Core.html`** (`tools/core-web/`, sphere / Task / Folder Check redesign) is kept but on hold – Lew: "the HTA is amazing, the HTML file isnt useful"
 - **Every tool that changes files must call `LT.accGuard` first**; Folder Check scans use `LT.skipDir`; Excel paths use `LT.xlBase`
 - **Find stays read-only** (no move / rename / delete there); no Drawings view in Find

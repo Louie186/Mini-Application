@@ -99,7 +99,7 @@ function trCsv(path, t) {
       xl = new ActiveXObject("Excel.Application"); xl.Visible = false; xl.DisplayAlerts = false;
       wb = xl.Workbooks.Add(); while (wb.Worksheets.Count > 1) wb.Worksheets(wb.Worksheets.Count).Delete();
       var ws = wb.Worksheets(1); ws.Name = "Transmittal";
-      var W = [6, 38, 50, 8, 14]; for (var c = 0; c < W.length; c++) ws.Columns(c + 1).ColumnWidth = W[c];
+      var W = [17, 34, 46, 8, 14]; for (var c = 0; c < W.length; c++) ws.Columns(c + 1).ColumnWidth = W[c];
       ws.Cells(1, 1).Value = "TRANSMITTAL"; ws.Cells(1, 1).Font.Size = 18; ws.Cells(1, 1).Font.Bold = true;
       ws.Cells(1, 5).Value = t.no; ws.Cells(1, 5).Font.Size = 14; ws.Cells(1, 5).Font.Bold = true; ws.Cells(1, 5).HorizontalAlignment = -4152;
       var head = [["Project", t.project], ["To", t.to], ["Attention", t.attn], ["From", t.by], ["Date", ""], ["Purpose of issue", t.purpose]];

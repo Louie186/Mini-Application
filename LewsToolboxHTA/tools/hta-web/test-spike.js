@@ -20,7 +20,9 @@ const SEED2 = {
   "Dup": [[S + "40100-P01.pdf", "q1", 400], [S + "40100-P02.pdf", "q2", 300], [S + "40101-P01.pdf", "q3", 300]],
   "Chk/F1": [[S + "50100-C01.pdf", "f1a", 100], [S + "50101-C01.pdf", "f1b", 100]], "Chk/F2": [[S + "50100-C01.pdf", "f1a", 100]],
   "Cmp/A": [[S + "60100-C01.pdf", "a", 900], [S + "60101-C01.pdf", "b is here", 900]], "Cmp/B": [[S + "60100-C02.pdf", "a2", 100], [S + "60102-C01.pdf", "c", 100]],
-  "PF": []
+  "PF": [],
+  "TR": [[S + "80100-C01.pdf", "tr a", 100], [S + "80100-C01.dwg", "tr a dwg", 100], [S + "80101-C02.pdf", "tr b", 100]], "TROut": [],
+  "Ref4": [["Brief L03.pdf", "the brief", 100]], "Tasks4": [], "Team4": []
 };
 /* round 3: Excel files made by another program (fixtures/make-fixtures.py, openpyxl) */
 const BIN = {}; for (const f of ["midp-sample.xlsx", "coord-reply.xlsx", "old-format.xls"]) BIN["Xl/" + f] = fs.readFileSync(path.join(__dirname, "fixtures", f)).toString("base64");
@@ -62,6 +64,7 @@ function opfsPicker() { if (window !== window.top) return; window.__pickQ = []; 
   if (MODE === "http") await ctx.addInitScript(opfsPicker); else await ctx.addInitScript(memFs, { seed: SEED, N, seed2: SEED2, bin: BIN });
   const page = await ctx.newPage(); const errors = [];
   page.on("pageerror", e => { if (!/still reading this file/.test(e.message)) errors.push(e.message); }); page.on("dialog", d => d.accept());
+  const failedUrls = []; page.on("requestfailed", r => failedUrls.push(r.url().slice(0, 120)));
   page.on("console", m => { if (m.type() === "error" && !/locked\.txt|still reading/.test(m.text())) errors.push("console: " + m.text().slice(0, 200)); });
   await page.goto(url);
   if (MODE === "http") await page.evaluate(async ([seed, N]) => { const r = await navigator.storage.getDirectory(); for (const n of ["LT", "Jobs"]) try { await r.removeEntry(n, { recursive: true }); } catch (e) { }
@@ -84,6 +87,7 @@ function opfsPicker() { if (window !== window.top) return; window.__pickQ = []; 
   const shell = await fr(/LewsToolbox\.hta$/);
   ok(!!shell, "the HTA shell runs inside Edge from one file");
   ok(await shell.evaluate(() => LT.appDir() === "C:\\LT" && /^C:\\LT\\LewsToolbox-data$/.test(LT.dataDir())), "LT.appDir() = C:\\LT, data folder C:\\LT\\LewsToolbox-data");
+  if (process.env.LT_DBG) { await shell.evaluate(() => { const b = document.getElementById("wnOk"); if (b) b.click(); }); await require(path.resolve(process.env.LT_DBG))({ page, shell, fr, ok, ctx, errors }); console.log(errors.join("\n")); await b.close(); process.exit(0); }
   const nTabs = await shell.evaluate(() => document.querySelectorAll("#tabs .nb").length);
   ok(nTabs >= 14, "side menu found the tabs by reading the tabs folder through the bridge (" + nTabs + " tabs)");
   await shell.evaluate(() => { const b = document.getElementById("wnOk"); if (b) b.click(); var s = LT.settings(); s.askLog = false; LT.saveSettings(s); });
@@ -374,8 +378,8 @@ function opfsPicker() { if (window !== window.top) return; window.__pickQ = []; 
     const tr = await shell.evaluate(() => { const r = LT.trMake({ to: "MEP consultant", attn: "J Smith", project: "Akala", purpose: "For construction", notes: "Issued for site", items: [{ number: "5013-KEO-T1-ZZ-DR-A-70100", title: "Level 1 plan", rev: "T1", types: "PDF, DWG" }, { number: "5013-KEO-T1-ZZ-DR-A-70101", title: "Level 2 plan - a long title that wraps", rev: "T2", types: "PDF" }] }, {}); return { file: r.file, no: r.no, errs: r.errors }; });
     await B2(); await keep(tr.file, "transmittal.xlsx");
     const tx = await page.evaluate(async p => { const wb = await window.__xlOpen(p), ws = wb.Worksheets(1); return { name: ws.Name, t: ws.Cells(1, 1).Value, sz: ws.Cells(1, 1).Font.Size, no: ws.Cells(1, 5).Value, right: ws.Cells(1, 5).HorizontalAlignment, date: ws.Cells(7, 2).Value, nf: ws.Cells(7, 2).NumberFormat, hfill: ws.Cells(10, 2).Interior.Color, hb: ws.Cells(10, 2).Font.Bold, num: ws.Cells(11, 2).Value, rev: ws.Cells(12, 4).Value, wrap: ws.Cells(12, 3).WrapText, bd: [ws.Cells(11, 3).Borders(9).LineStyle, ws.Cells(11, 3).Borders(9).Color], w: [1, 2, 3, 4, 5].map(c => ws.Columns(c).ColumnWidth), sheets: wb.Worksheets.Count }; }, tr.file);
-    ok(/\.xlsx$/.test(tr.file) && tx.name === "Transmittal" && tx.t === "TRANSMITTAL" && tx.sz === 18 && tx.no === tr.no && tx.right === -4152 && /^\d{4}-\d\d-\d\d$/.test(tx.date) && tx.nf === "dd mmm yyyy" && tx.hfill === 0x7E3E5B && tx.hb && tx.num === "5013-KEO-T1-ZZ-DR-A-70100" && tx.rev === "T2" && tx.wrap && tx.bd[0] === 1 && tx.bd[1] === 0xE2D7D0 && JSON.stringify(tx.w) === "[6,38,50,8,14]" && tx.sheets === 1,
-      "Transmittal > Excel: read back - title 18 pt, number right-aligned, date a real date (dd mmm yyyy), purple header, borders, widths 6/38/50/8/14: " + JSON.stringify(tx));
+    ok(/\.xlsx$/.test(tr.file) && tx.name === "Transmittal" && tx.t === "TRANSMITTAL" && tx.sz === 18 && tx.no === tr.no && tx.right === -4152 && /^\d{4}-\d\d-\d\d$/.test(tx.date) && tx.nf === "dd mmm yyyy" && tx.hfill === 0x7E3E5B && tx.hb && tx.num === "5013-KEO-T1-ZZ-DR-A-70100" && tx.rev === "T2" && tx.wrap && tx.bd[0] === 1 && tx.bd[1] === 0xE2D7D0 && JSON.stringify(tx.w) === "[17,34,46,8,14]" && tx.sheets === 1,
+      "Transmittal > Excel: read back - title 18 pt, number right-aligned, date a real date (dd mmm yyyy), purple header, borders, widths 17/34/46/8/14 (labels like Attention not cut): " + JSON.stringify(tx));
 
     // --- Delegate: the task plan (merged title, colours, drop-down lists, groups, formulas, frozen heading, hidden _lt sheet) and reading the reply back
     const dl = await tab("delegate"); const dp = "P:\\Jobs\\Xl\\Plan for Sam.xlsx";
@@ -450,6 +454,102 @@ function opfsPicker() { if (window !== window.top) return; window.__pickQ = []; 
     ok(!miss.length, "every Excel call the HTA made in these exports and reads is stood in for (none missing): " + JSON.stringify(miss));
   }
 
+  /* ================= round 4: Coordination pictures, Present, task folders + Delegate packs, Transmittal end to end ================= */
+  { const memFile = w => page.evaluate(w => { const h = window.__memFile ? window.__memFile(w) : null; return h ? { n: h.bytes.length, sig: Array.from(h.bytes.slice(0, 4)) } : null; }, w);
+    const imgsOk = (f, sel) => f.evaluate(sel => Array.from(document.querySelectorAll(sel)).map(i => [i.naturalWidth, /^blob:/.test(i.src)]), sel);
+    const waitImgs = async (f, sel) => { for (let i = 0; i < 30; i++) { const a = await imgsOk(f, sel); if (a.length && a.every(x => x[0] > 1 && x[1])) return a; await page.waitForTimeout(150); } return imgsOk(f, sel); };
+    // --- Coordination: the snips show from their files on disk (through the bridge), the big view, the send dialog (Excel + HTML), and Read their replies' picture
+    const co = await tab("coord"); await co.evaluate(() => draw()); const cp = await waitImgs(co, "#list .snap img");
+    ok(cp.length === 2 && cp.every(x => x[0] > 1 && x[1]), "Coordination: both snips show from their .png files on disk (served by the bridge, not file:///): " + JSON.stringify(cp));
+    await co.evaluate(() => bigOpen(picSrc(T.items[0]))); await page.waitForTimeout(500);
+    ok(await co.evaluate(() => $("bigI").naturalWidth === 640 && /^blob:/.test($("bigI").src)), "Coordination: the picture big (click) shows the real picture, 640 px wide");
+    await co.evaluate(() => bigClose());
+    const rimg = await co.evaluate(() => { const it = T.items.find(x => x.rimg); return it ? it.rimg.file : ""; });
+    if (rimg) { await co.evaluate(() => { const it = T.items.find(x => x.rimg); bigOpen("file:///" + it.rimg.file.replace(/\\/g, "/")); }); await page.waitForTimeout(500);
+      ok(await co.evaluate(() => $("bigI").naturalWidth > 1), "Coordination: their picture from Read their replies opens big from its file (" + rimg.split("\\").pop() + ")"); await co.evaluate(() => bigClose()); }
+    const sent0 = await co.evaluate(() => (T.sent || []).length);
+    await co.click("#bExp"); await co.fill("#sndTo", "MEP consultant"); await co.selectOption("#sndPur", "For coordination"); await co.evaluate(() => sendCheck());
+    ok(await co.evaluate(() => $("snd").style.display === "block" && !$("sndOk").disabled), "Coordination: Send dialog - To + purpose filled, Export and log is ready");
+    await co.click("#sndOk"); await page.waitForTimeout(800); await B2();
+    const s1 = await co.evaluate(() => ({ n: (T.sent || []).length, last: (T.sent || []).slice(-1)[0] }));
+    const sx = s1.last && s1.last.file ? await memFile(s1.last.file) : null;
+    ok(s1.n === sent0 + 1 && sx && sx.sig[0] === 80 && sx.sig[1] === 75, "Coordination: Export and log made the Excel file on disk (a real .xlsx) and logged the send: " + JSON.stringify({ n: s1.n, file: s1.last && (s1.last.file || "").split("\\").pop() }));
+    await co.click("#bExp"); await co.fill("#sndTo", "Client"); await co.selectOption("#sndPur", "For information"); await co.check("#sndH"); await co.evaluate(() => { $("sndW" ) ; const a = document.querySelector('input[name="sndW"][value="all"]'); if (a) a.checked = true; sendCheck(); });
+    await co.click("#sndOk"); await page.waitForTimeout(800); await B2();
+    const s2 = await co.evaluate(() => (T.sent || []).slice(-1)[0]);
+    const hp = s2 && s2.file || ""; const hdir = hp.substring(0, hp.lastIndexOf("\\"));
+    const hpics = hdir ? await shell.evaluate(d => LT.fso.FolderExists(d + "\\pictures") ? Array.from(LT.fso.GetFolder(d + "\\pictures").Files).map(f => f.Name) : [], hdir) : [];
+    ok(/\.html$/.test(hp) && hpics.length >= 2, "Coordination: HTML format - the page and its pictures folder are on disk (" + hpics.length + " pictures)");
+    // --- Present: samples (pictures written as real PNGs), prep check, show, open a reference, after -> Tasks > Meetings
+    const pr = await tab("present");
+    const pk = await pr.evaluate(() => { const p = smpMake("complex"); return { id: p.id, n: p.points.length }; }); await B2();
+    const sdir = await pr.evaluate(() => LT.dataPath("present-samples"));
+    const png = await memFile(sdir + "\\L03 - C4 duct vs beam.png");
+    ok(pk.n === 6 && png && png.sig[0] === 137 && png.sig[1] === 80 && png.n > 2000, "Present: ★ Samples > complex - 6 points; its pictures are real PNG files on disk (" + (png && png.n) + " bytes)");
+    await pr.evaluate(() => { CUR = pts()[1].id; render(); }); const pp = await waitImgs(pr, "#snips img");
+    if (!(pp.length === 2 && pp.every(x => x[0] === 800))) console.log("DEBUG", await pr.evaluate(() => { const im = document.querySelector("#snips img"); const x = $("pMain").innerHTML; $("pMain").innerHTML = x; const im2 = document.querySelector("#snips img");
+      return [im && im.getAttribute("src").slice(0, 60), $("pMain") instanceof Element, Object.getPrototypeOf(Object.getPrototypeOf(Object.getPrototypeOf($("pMain")))) === Element.prototype, im2 && im2.getAttribute("src").slice(0, 60), window.__ltHref, document.readyState, typeof top.__ltBridge.htmlPics, String(Object.getOwnPropertyDescriptor(Element.prototype, "innerHTML").set).slice(0, 60), $("pMain").ownerDocument === document, document.getElementById("pMain") === $("pMain"), String($).slice(0, 80), document.getElementById("pMain") instanceof Element, document.body instanceof Element, document.createElement("div") instanceof Element, Object.getPrototypeOf(document) === Document.prototype, document.defaultView === window]; }));
+    ok(pp.length === 2 && pp.every(x => x[0] === 800), "Present: the snips of point 2 show from disk (800 px pictures): " + JSON.stringify(pp));
+    await pr.evaluate(() => check()); await page.waitForTimeout(300);
+    const ck = await pr.evaluate(() => { const o = {}; for (const k in CHK) o[k.split("\\").pop()] = CHK[k].ok ? "ok" : CHK[k].miss ? "miss" : CHK[k].nw ? "newer " + CHK[k].nw.rev : "?"; return o; });
+    ok(ck["Programme look-ahead.xlsx"] === "miss" && /^newer T2/.test(ck["Clash report L03_T1.csv"] || ""), "Present: Check pack - the missing file is red, the old clash report points to the newer T2: " + JSON.stringify(ck));
+    await pr.evaluate(() => show(true)); await page.waitForTimeout(400); await pr.evaluate(() => goTo(1)); const sb = await waitImgs(pr, "#sBig img");
+    ok(await pr.evaluate(() => document.body.className.indexOf("showing") >= 0) && sb.length === 1 && sb[0][0] === 800, "Present: Show - point 2 with its snip big on the screen (from disk)");
+    const tabs0 = ctx.pages().length; await pr.evaluate(() => openRef(1)); await page.waitForTimeout(600);
+    ok(ctx.pages().length > tabs0, "Present: opening a reference (the .html brief) opens it in a new Edge tab");
+    await pr.evaluate(() => { goTo(3); }); await pr.evaluate(() => openRef(1)); await page.waitForTimeout(300);
+    ok(await page.evaluate(d => window.__ltBridge.FB.last.kind === "copied" && window.__ltBridge.FB.last.path === d, sdir), "Present: a folder reference copies its path (Edge can't open Explorer)");
+    await pr.evaluate(() => { const q = pts()[1]; q.quick = "ACTION: @MEP send the new duct route by Mon"; q.st = "done"; show(false); MODE = "after"; save(); after(); });
+    await pr.click("#bSend"); await page.waitForTimeout(800); await B2();
+    const mt = await shell.evaluate(id => { const T = LT.readJson(LT.dataPath("tracker.json"), null) || {}; const m = (T.meets || []).find(x => x.pack === id); return m ? { title: m.title, act: /ACTION: @MEP send the new duct route/.test(m.text) } : null; }, pk.id);
+    ok(mt && mt.act, "Present: After > Send to Meetings - the notes are in Tasks > Meetings (tracker.json on disk): " + JSON.stringify(mt));
+    // --- Tasks: a task folder - make it, add a file, its list, open / copy a file, close-out folder (Safe Edition: no zip, a folder)
+    const tk = await tab("tracker");
+    const tsk = await tk.evaluate(() => { let t = data.tasks.find(x => x.title === "Edge task folder"); if (!t) { t = { id: LT.uid("t"), code: "T900", title: "Edge task folder", status: "In progress", subs: [], notes: "", refs: [], events: [], created: LT.today() }; data.tasks.push(t); save(); render(); } return t.id; });
+    await tk.evaluate(id => openTF(data.tasks.find(x => x.id === id)), tsk); await page.waitForTimeout(300);
+    await tk.evaluate(() => { $("tfWhere").value = "P:\\Jobs\\Tasks4"; makeTF(); }); await page.waitForTimeout(400); await B2();
+    const tdir = await tk.evaluate(id => data.tasks.find(x => x.id === id).folder, tsk);
+    const subs = tdir ? await shell.evaluate(d => Array.from(LT.fso.GetFolder(d).SubFolders).map(f => f.Name).sort(), tdir) : [];
+    ok(/^P:\\Jobs\\Tasks4\\T900 Edge task folder$/.test(tdir || "") && subs.length >= 2, "Tasks > Task folder: made on disk with its subfolders (" + subs.join(", ") + ")");
+    await tk.evaluate(() => { LT.pickFile = cb => cb("P:\\Jobs\\Ref4\\Brief L03.pdf"); tfShow("Reference"); $("tfAddF").click(); }); await page.waitForTimeout(400); await B2();
+    const tfl = await tk.evaluate(() => Array.from(document.querySelectorAll("#tfDrop [data-tfo]")).map(a => a.textContent));
+    ok(tfl.includes("Brief L03.pdf") && await shell.evaluate(d => LT.fso.FileExists(d + "\\Reference\\Brief L03.pdf") && LT.fso.FileExists("P:\\Jobs\\Ref4\\Brief L03.pdf"), tdir), "Tasks > Task folder: + Add files copies the file in (the original stays); the Toolbox's own list shows it (no Explorer view in Edge)");
+    const tabs1 = ctx.pages().length; await tk.click('#tfDrop [data-tfo]'); await page.waitForTimeout(600);
+    ok(ctx.pages().length > tabs1, "Tasks > Task folder: clicking the PDF in the list opens it in a new tab");
+    const sum = await memFile(tdir + "\\Reference\\Backup and Ref\\Task Summary.html");
+    ok(!!sum, "Tasks > Task folder: the summary (Task Summary.html) is written in Reference\\Backup and Ref");
+    const co2 = await tk.evaluate(id => { const r = closeOut(data.tasks.find(x => x.id === id)); return r ? r.folder : ""; }, tsk); await B2();
+    const cof = co2 ? await shell.evaluate(d => LT.fso.FolderExists(d) ? Array.from(LT.fso.GetFolder(d).Files).map(f => f.Name) : [], co2) : [];
+    ok(co2 && cof.length >= 1 && await page.evaluate(() => window.__ltBridge.FB.last.kind === "copied"), "Tasks > Close-out pack: a folder (no zip - Safe Edition) with " + cof.join(", ") + "; showing it copies its path");
+    await tk.evaluate(() => { $("tf").style.display = "none"; });
+    // --- Settings: Pin to taskbar - in Edge a plain "how to pin Edge's window" note, nothing made
+    { const st = await tab("settings"); const pin = await st.evaluate(() => { try { pinFill(); } catch (e) { return "ERR " + e.message; } return LT.$("pinBox").innerText; });
+      ok(/More tools/.test(pin) && /Pin to taskbar/.test(pin), "Settings > Pin to taskbar: in Edge a plain how-to (Edge menu > More tools > Pin to taskbar), nothing made: " + pin.slice(0, 80)); }
+    // --- Delegate: send a task - Excel plan, simple Excel, HTML task pack, its references copied, and a transmittal per person
+    const dg = await tab("delegate");
+    const dres = await dg.evaluate(() => { const t = { id: LT.uid("d"), code: "D901", title: "Check the L03 ceilings", who: "Sam", due: "2026-12-22", status: "Not started", priority: "", notes: "See the brief", group: "", project: "Akala", subs: [{ code: "D901.1", title: "Grid C", who: "Sam", status: "Not started" }], refs: [{ kind: "file", value: "P:\\Jobs\\Ref4\\Brief L03.pdf" }], history: [] };
+      data.tasks.push(t); save(); let folder = null; try { folder = makeFiles([t], ["Sam"], false, true, true, true, true); } catch (e) { return { err: e.message }; } return { folder, tr: t.tr || "" }; }); await B2();
+    const dfiles = dres.folder ? await shell.evaluate(d => { const o = []; const w = (p, r) => { const f = LT.fso.GetFolder(p); for (const x of Array.from(f.Files)) o.push(r + x.Name); for (const s of Array.from(f.SubFolders)) w(s.Path, r + s.Name + "\\"); }; w(d, ""); return o; }, dres.folder) : [];
+    ok(dres.folder && dfiles.some(n => /^Tasks_Sam_.*\.xlsx$/.test(n) && !/_simple/.test(n)) && dfiles.some(n => /_simple\.xlsx$/.test(n)) && dfiles.some(n => /^Tasks_Sam_.*\.html$/.test(n)) && dfiles.some(n => /Brief L03\.pdf$/.test(n)) && /^TR-/.test(dres.tr),
+      "Delegate > Send: Excel plan + simple Excel + HTML task pack + the reference copied + transmittal " + dres.tr + " (" + dfiles.length + " files: " + dfiles.slice(0, 6).join(", ") + ")");
+    // --- Transmittal: pick the files (a folder), the checks, make it (copy into a folder), the record
+    const tm = await tab("transmittal");
+    await tm.evaluate(() => { docs = []; render(); }); await pickVia(tm, "#bFolder", "P:\\Jobs\\TR"); await page.waitForTimeout(300);
+    const dd = await tm.evaluate(() => docs.map(d => d.number.slice(-5) + " " + d.rev + " " + d.types.join("+")));
+    ok(dd.length === 2 && dd[0] === "80100 C01 pdf+dwg" && dd[1] === "80101 C02 pdf", "Transmittal: Add from a folder - one row per drawing + revision with its file types: " + JSON.stringify(dd));
+    await tm.evaluate(() => { $("hTo").value = "MEP consultant"; $("hAttn").value = "J Smith"; $("hProj").value = "Akala"; $("copyFiles").checked = true; $("zipFiles").checked = false; });
+    const nlog = await tm.evaluate(() => store.log.length);
+    await tm.evaluate(() => make()); await page.waitForTimeout(600); await B2();
+    const last = await tm.evaluate(() => { load(); const t = store.log[store.log.length - 1]; return { n: store.log.length, no: t.no, to: t.to, file: t.file, dir: t.dir, items: (t.items || []).length }; });
+    const trFiles = last.dir ? await shell.evaluate(d => Array.from(LT.fso.GetFolder(d).Files).map(f => f.Name).sort(), last.dir) : [];
+    ok(last.n === nlog + 1 && last.to === "MEP consultant" && last.items === 2 && /\.xlsx$/.test(last.file) && trFiles.filter(n => /\.(pdf|dwg)$/.test(n)).length === 3, "Transmittal: made " + last.no + " - the sheet + the 3 files copied into its folder, recorded in the log: " + trFiles.join(", "));
+    await tm.evaluate(() => addFiles(["P:\\Jobs\\TR\\5013-KEO-T1-ZZ-DR-A-80100-C01.pdf"])); await tm.evaluate(() => { $("hTo").value = "MEP consultant"; });
+    const sl = await tm.evaluate(() => LT.sinceLast(docs, "MEP consultant", store).groups.same.length);
+    ok(sl === 1, "Transmittal: the register check - the same drawing + revision to the same person shows as already sent");
+    await tm.evaluate(() => { docs = []; render(); histView(); });
+    ok(await tm.evaluate(n => new RegExp(n).test(document.body.innerText), last.no), "Transmittal > History lists " + last.no);
+  }
+
   // every tab opens (smoke): page errors per tab
   const keys = await shell.evaluate(() => Array.from(document.querySelectorAll("#tabs .nb")).map(b => b.getAttribute("data-k")));
   const before = errors.length, per = {};
@@ -463,6 +563,7 @@ function opfsPicker() { if (window !== window.top) return; window.__pickQ = []; 
   errors.splice(before);
   }
   console.log(errors.length ? "PAGE ERRORS:\n  " + errors.join("\n  ") : "no page errors");
+  if (failedUrls.length) console.log("FAILED LOADS:\n  " + failedUrls.join("\n  "));
   console.log((fail ? "FAIL " : "PASS ") + pass + " pass, " + fail + " fail (" + MODE + ")");
   await b.close(); if (srv) srv.close(); process.exit(fail ? 1 : 0);
 })().catch(e => { console.error("TEST FAILED", e); process.exit(1); });

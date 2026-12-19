@@ -389,6 +389,60 @@
   /* the clipboard: the browser's own copy (needs the page in front); if it says no, the old way through a hidden text box */
   function copy(t) { W.__clip = t; const old = () => { try { const a = document.createElement("textarea"); a.value = t; a.style.cssText = "position:fixed;left:-9999px"; document.body.appendChild(a); a.select(); document.execCommand("copy"); a.remove(); } catch (e) { } };
     try { const p = navigator.clipboard && navigator.clipboard.writeText(t); if (p && p.catch) p.catch(old); else if (!p) old(); } catch (e) { old(); } }
+  /* ---------------- pictures and links to files on disk ----------------
+     The HTA shows pictures straight from disk (<img src="file:///P:/...">). Inside Edge the pages can't load file:/// themselves,
+     so every file:/// picture is served by the bridge from the folders Lew gave it (a blob: address). A picture not read yet shows
+     blank for a moment and appears when its bytes are in. A link to a file (<a href="file:///...">) opens like LT.open. */
+  const BLANK = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw==";
+  const URLS = new Map(), WINS = new Set();
+  function pathOfUrl(u) { const m = /^file:(\/*)(.*)$/i.exec(("" + u).trim()); if (!m) return null; let s = m[2]; try { s = decodeURIComponent(s); } catch (e) { }
+    s = s.replace(/[?#].*$/, "").replace(/\//g, "\\"); return m[1].length === 2 ? "\\\\" + s : s; }
+  function blobFor(p) { const n = norm(p), f = F.get(n); if (!f) return null; const key = f.size + ":" + f.time, c = URLS.get(n); if (c && c.key === key) return c.url;
+    if (!f.bytes && f.text == null) return undefined;
+    const b = f.text != null ? utf8(f.text) : f.bytes, u = URL.createObjectURL(new Blob([b], { type: MIME[p.split(".").pop().toLowerCase()] || "application/octet-stream" }));
+    if (c) URL.revokeObjectURL(c.url); URLS.set(n, { key, url: u }); return u; }
+  /* the address to really load for a picture; "" = keep the page's own (not a file:/// one) */
+  function picSrc(u) { const p = pathOfUrl(u); if (!p) return ""; const b = blobFor(p); if (b) return b;
+    if (b === null) { const r = rootOf(p); return r && r.kind !== "bundle" ? BLANK : ""; }   // not on disk in a folder the toolbox may use: blank (the page says "not found" itself)
+    loadBytes(p).then(() => picsIn(p), () => { }); return BLANK; }
+  function picsIn(p) { const n = norm(p); for (const w of [...WINS]) { let alive = false; try { alive = !!(w.document && (w === W || w.frameElement && w.frameElement.isConnected)); } catch (e) { }
+      if (!alive) { WINS.delete(w); continue; }
+      for (const im of w.document.querySelectorAll("img[data-ltsrc]")) { const q = pathOfUrl(im.getAttribute("data-ltsrc")); if (q && norm(q) === n) { const b = blobFor(q); if (b) { if (im.__ltSet) im.__ltSet(b); else im.src = b; im.removeAttribute("data-ltsrc"); } } } } }
+  const FILEIMG = /(<img\b[^>]*?\bsrc\s*=\s*)(["'])(file:[^"']*)\2/gi, IFR = /(<iframe\b[^>]*?\s)src(\s*=\s*)(["'])([^"']*)\3/gi;
+  /* HTML the pages write: file:/// pictures -> the bridge's copy; <iframe src="tabs/x.html"> -> the bundled page (no load from file:/// first) */
+  function htmlPics(h, rel) { if (typeof h !== "string") return h;
+    if (h.indexOf("file:") >= 0) h = h.replace(FILEIMG, (m, pre, q, u) => { const raw = u.replace(/&amp;/g, "&"), s = picSrc(raw); if (!s) return m; return pre + q + s + q + (s === BLANK ? " data-ltsrc=" + q + u + q : ""); });
+    if (rel != null && /<iframe/i.test(h)) h = h.replace(IFR, (m, pre, eq, q, u) => BUNDLE && BUNDLE[resolve(rel, u.replace(/&amp;/g, "&"))] != null ? pre + "data-ltifr" + eq + q + u + q : m);
+    return h; }
+  /* The hooks go on the prototypes the page's nodes really use. Edge can give a frame's parsed nodes the prototypes of another
+     realm than its window's (seen with srcdoc frames), so each node's own prototype chain is hooked too, once (DONE). */
+  const DONE = new WeakSet();
+  const protoWith = (o, k) => { for (let p = o && Object.getPrototypeOf(o); p; p = Object.getPrototypeOf(p)) if (Object.prototype.hasOwnProperty.call(p, k)) return p; return null; };
+  function hookProto(p, kind, win, rel, fix) {
+    if (!p || DONE.has(p)) return; DONE.add(p);
+    if (kind === "img") { const sd = Object.getOwnPropertyDescriptor(p, "src");
+      Object.defineProperty(p, "__ltSet", { value: function (v) { sd.set.call(this, v); }, configurable: true });
+      Object.defineProperty(p, "src", { configurable: true, enumerable: true, get() { return sd.get.call(this); },
+        set(v) { const s = picSrc(v); if (s === BLANK) this.setAttribute("data-ltsrc", v); else this.removeAttribute("data-ltsrc"); sd.set.call(this, s || v); } }); return; }
+    if (kind === "ifr") { const fd = Object.getOwnPropertyDescriptor(p, "src");   /* a frame's page: straight from the bundle (the browser never tries file:///C:/.../tabs/x.html) */
+      Object.defineProperty(p, "src", { configurable: true, enumerable: true,
+        get() { const s = this.getAttribute("data-ltifr"); return s ? new win.URL(s, win.__ltHref).href : fd.get.call(this); },
+        set(v) { if (BUNDLE && BUNDLE[resolve(rel, "" + v)] != null) { this.setAttribute("data-ltifr", "" + v); fix(this); } else fd.set.call(this, v); } }); return; }
+    /* Element: HTML written by the page, and setAttribute("src") */
+    const sa = p.setAttribute; p.setAttribute = function (k, v) { if (/^src$/i.test(k) && /^(IMG|IFRAME)$/.test(this.tagName)) { hookNode(this, win, rel, fix); this.src = v; return; } return sa.call(this, k, v); };
+    for (const k of ["innerHTML", "outerHTML"]) { const d = Object.getOwnPropertyDescriptor(p, k); if (d) Object.defineProperty(p, k, { configurable: true, enumerable: true, get() { return d.get.call(this); }, set(v) { d.set.call(this, htmlPics(v, rel)); } }); }
+    const ia = p.insertAdjacentHTML; if (ia) p.insertAdjacentHTML = function (w, h) { return ia.call(this, w, htmlPics(h, rel)); };
+  }
+  function hookNode(n, win, rel, fix) { if (!n || n.nodeType !== 1) return; hookProto(protoWith(n, "innerHTML"), "el", win, rel, fix);
+    if (n.tagName === "IMG") hookProto(protoWith(n, "src"), "img", win, rel, fix); else if (n.tagName === "IFRAME") hookProto(protoWith(n, "src"), "ifr", win, rel, fix); }
+  function picHooks(win, rel, fix) {
+    WINS.add(win);
+    hookProto(win.HTMLImageElement.prototype, "img", win, rel, fix); hookProto(win.HTMLIFrameElement.prototype, "ifr", win, rel, fix); hookProto(win.Element.prototype, "el", win, rel, fix);
+    hookNode(win.document.documentElement, win, rel, fix);
+    const dw = win.document.write; win.document.write = function () { return dw.apply(this, [...arguments].map(x => htmlPics(x, rel))); };
+    /* a link to a file: opened by the bridge (Edge can't follow file:/// links from here) */
+    win.document.addEventListener("click", e => { const a = e.target && e.target.closest && e.target.closest("a[href]"); if (!a) return; const p = pathOfUrl(a.getAttribute("href")); if (!p) return; e.preventDefault(); FB.open(p); }, true);
+  }
   function makeShell(win) { return {
     BrowseForFolder: (h, title) => { const p = pickSync(win, title || "Pick a folder", "folder"); return p ? { Self: { Path: p } } : null; },
     ShellExecute: (p, args) => { if (/explorer(\.exe)?$/i.test("" + p)) { const m = /\/select,"?([^"]+)"?/i.exec(args || ""); FB.explore(m ? m[1] : ""); return; } FB.open("" + p); },
@@ -435,10 +489,12 @@
     win.VBArray = function (a) { const d = (a && a.__dims) || [(a || []).length]; this.toArray = () => win.Array.from(a || []); this.ubound = i => (d[(i || 1) - 1] || 1) - (d.length > 1 ? 0 : 1); this.lbound = () => (d.length > 1 ? 1 : 0); this.dimensions = () => d.length; this.getItem = (i, j) => (d.length > 1 ? a[(j - 1) * d[0] + (i - 1)] : a[i]); };
     win.clipboardData = { setData: (k, t) => { copy("" + t); return true; }, getData: () => W.__clip || "" };
     /* <iframe src="tabs/x.html"> -> the bundled page (srcdoc keeps it the same origin, like the HTA) */
-    const fix = f => { const src = f.getAttribute("src"); if (!src || f.__ltSrc === src) return; const r = resolve(rel, src); if (BUNDLE[r] == null) return; f.__ltSrc = src; f.srcdoc = page(r); };
-    const mo = new win.MutationObserver(ms => { for (const m of ms) { if (m.type === "attributes") fix(m.target); else for (const n of m.addedNodes) { if (n.tagName === "IFRAME") fix(n); else if (n.querySelectorAll) n.querySelectorAll("iframe[src]").forEach(fix); } } });
-    mo.observe(win.document, { childList: true, subtree: true, attributes: true, attributeFilter: ["src"] });
-    win.addEventListener("DOMContentLoaded", () => win.document.querySelectorAll("iframe[src]").forEach(fix));
+    const fix = f => { const src = f.getAttribute("data-ltifr") || f.getAttribute("src"); if (!src || f.__ltSrc === src) return; const r = resolve(rel, src); if (BUNDLE[r] == null) return; f.__ltSrc = src; f.srcdoc = page(r); };
+    picHooks(win, rel, fix);
+    const mo = new win.MutationObserver(ms => { for (const m of ms) { if (m.type === "attributes") fix(m.target); else for (const n of m.addedNodes) { if (n.nodeType !== 1) continue; hookNode(n, win, rel, fix);
+      if (n.tagName === "IFRAME") fix(n); else if (n.querySelectorAll) { n.querySelectorAll("img,iframe").forEach(x => hookNode(x, win, rel, fix)); n.querySelectorAll("iframe[src],iframe[data-ltifr]").forEach(fix); } } } });
+    mo.observe(win.document, { childList: true, subtree: true, attributes: true, attributeFilter: ["src", "data-ltifr"] });
+    win.addEventListener("DOMContentLoaded", () => win.document.querySelectorAll("iframe[src],iframe[data-ltifr]").forEach(fix));
   }
   function afterCore(win) {   // the HTA's own pickers -> the bridge's
     const L = win.LT; if (!L) return;
@@ -455,6 +511,7 @@
     t = t.replace(/<script\s+src="([^"]+)"\s*><\/script>/gi, (m, s) => { const r = resolve(rel, s); if (BUNDLE[r] == null) return m;
       return "<script>" + BUNDLE[r].replace(/<\/script/gi, "<\\/script") + "\n<\/script>" + (/core\/lt-core\.js$/.test(r) ? "<script>top.__ltBridge.afterCore(window)<\/script>" : ""); });
     t = t.replace(/<link\s+rel="stylesheet"\s+href="([^"]+)"\s*\/?>/gi, (m, s) => { const r = resolve(rel, s); return BUNDLE[r] == null ? m : "<style>" + BUNDLE[r] + "</style>"; });
+    t = t.replace(IFR, (m, pre, eq, q, u) => BUNDLE[resolve(rel, u.replace(/&amp;/g, "&"))] != null ? pre + "data-ltifr" + eq + q + u + q : m);   /* frames in the page itself: no file:/// load first */
     const pre = "<script>top.__ltBridge.install(window," + JSON.stringify(rel) + ")<\/script>";
     return /<head[^>]*>/i.test(t) ? t.replace(/<head[^>]*>/i, h => h + pre) : pre + t;
   }
@@ -582,5 +639,5 @@
   }
 
   W.__ltBridge = { install, afterCore, page, start, open, pickData, allow, addRoot, addRootAsk, retry, idle, pick, pickSync, ui, kvSet, kvGet, ENV, FB, WAIT,
-    get APP() { return APP; }, get DATA() { return DATA; }, F, D, ROOTS, Q, get qErr() { return qErr; }, loadBytes, xlPrepare, XL, enc16, dec16, norm };
+    get APP() { return APP; }, get DATA() { return DATA; }, picSrc, htmlPics, pathOfUrl, F, D, ROOTS, Q, get qErr() { return qErr; }, loadBytes, xlPrepare, XL, enc16, dec16, norm };
 })();

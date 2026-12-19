@@ -529,6 +529,11 @@ One list of every drawing in a project, kept up to date from the MIDP. One regis
 - No finish date yet? It still draws your actual progress and asks for the date
 - **Export (CSV)** – week by week, planned and issued, to make your own chart in Excel
 
+## Toolbox in Edge – complete (2026.12.86)
+- Also working in Edge now: Coordination and Present pictures from your folders, Present references (PDF/pictures/HTML in a tab, others = path copied), Task folders + close-out pack, Delegate task packs (a folder, no zip), Transmittal end to end
+- Transmittal Excel: column A wider (17) so the labels aren't cut
+- Settings › Pin to taskbar in Edge: Edge's ··· › More tools › Pin to taskbar
+
 ## Toolbox in Edge – Excel (2026.12.85)
 - In Edge the toolbox reads and writes Excel itself – no Excel needed: MIDP load, models, Delegate / Coordination replies, Launcher import; every export (Register, Transmittal, Delegate, Coordination, Check, Submission) keeps its formatting
 - Old `.xls` / `.xlsb` and password-protected files can't be read in Edge – it tells you to Save As `.xlsx`

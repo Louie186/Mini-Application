@@ -914,8 +914,13 @@ var LT = (function () {
     return o; };
 
   /* ---------- version + "What's new" (shown once after an update; newest first) ---------- */
-  L.VERSION = "2026.12.85";
+  L.VERSION = "2026.12.86";
   L.WHATS_NEW = [
+    { v: "2026.12.86", items: [
+      "\ud83c\udf10 Toolbox in Edge - the rest: Coordination and Present show their pictures from your folders, Present opens references, Task folders and close-out packs, Delegate task packs (a folder - no zip) and Transmittal all work on disk in Edge.",
+      "\ud83d\udccb Transmittal Excel sheet: the first column is wider, so Attention, Purpose of issue and Issued by are no longer cut off (HTA and Edge).",
+      "\ud83d\udccc Settings > Pin to taskbar: in Edge it says how to pin Edge's window (... menu > More tools > Pin to taskbar)."
+    ] },
     { v: "2026.12.85", items: [
       "\ud83c\udf10 Toolbox in Edge: Excel works with no Excel needed - reading the MIDP (hidden sheets skipped, links kept), models, Delegate replies, Coordination replies (with their pictures) and the Launcher import.",
       "\ud83d\udcca In Edge, every Excel export comes out formatted like the HTA's: Register lists, Transmittal, Delegate task plan, Coordination (plain + Consultant layout), Check and Submission reports.",

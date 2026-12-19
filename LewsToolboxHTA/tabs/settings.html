@@ -212,6 +212,7 @@ LT.$("bTr").onclick = function () {
 LT.$("bTrOff").onclick = function () { save(function (s) { s.trackerFolder = ""; }); };
 /* pin to the taskbar: the user makes the shortcut by hand; we only show their paths (nothing is made or changed here) */
 function pinFill() {
+  if (LT.web) { LT.$("pinBox").innerHTML = '<div class="muted">In Edge there is no shortcut to make. To pin it: in Edge open the <b>&middot;&middot;&middot;</b> menu &rsaquo; <b>More tools</b> &rsaquo; <b>Pin to taskbar</b> (or <b>Pin to Start</b>). Edge then opens the Toolbox from that icon.</div>'; return; }
   var hta = ""; try { hta = LT.pathFromUrl(top.location.href); } catch (e) { } if (!/\.hta$/i.test(hta)) hta = LT.appDir() + "\\LewsToolbox.hta";
   var dir = hta.substring(0, hta.lastIndexOf("\\")), win = "C:\\Windows"; try { win = LT.env("%WINDIR%") || win; } catch (e2) { }
   var r = LT.iconSetup(); LT.$("icoAt").innerHTML = LT.esc(LT.ICON_FILE);

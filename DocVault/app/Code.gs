@@ -4,8 +4,8 @@
  *
  * Security model
  *  - Web app runs as you and only your Google account can open it (see appsscript.json)
- *  - A second lock: 6-digit app PIN, hashed, 5 wrong tries = 15 min lock-out + email alert
- *  - Every action needs a short-lived session (10 min), the screen auto-locks when idle
+ *  - Optional 6-digit app PIN (off until you switch it on in Settings): hashed, 5 wrong tries = 15 min lock-out + email alert
+ *  - Every action needs a session issued by the server (6 hours)
  *  - Files are kept private; a daily check removes any public link or unknown person
  */
 
@@ -15,7 +15,7 @@ const CFG = {
   PENDING: '_Pending',
   INBOX: '00_Inbox',
   ARCHIVE: '99_Archive',
-  SESSION_MIN: 10,
+  SESSION_MIN: 360,
   MAX_TRIES: 5,
   LOCK_MIN: 15,
   MAX_MB: 25,
@@ -62,11 +62,24 @@ const COLS = ['Id', 'Title', 'Person', 'Folder', 'Subfolder', 'DocDate', 'Expiry
 /* ------------------------------------------------------------------ */
 
 function doGet() {
+  ownerGuard_();
   if (props_().getProperty('SETUP_DONE') !== '1') setup();
-  return HtmlService.createHtmlOutputFromFile('Index')
+  const p = props_();
+  const pinOn = pinOn_();
+  const boot = {
+    token: pinOn ? '' : newToken_(),          // PIN switched off: open straight away
+    pinOn: pinOn,
+    hasPin: !!p.getProperty('PIN_HASH'),
+    lockedUntil: Number(p.getProperty('LOCKED_UNTIL') || 0),
+    prefs: prefs_()
+  };
+  const t = HtmlService.createTemplateFromFile('Index');
+  t.boot = JSON.stringify(boot).replace(/</g, '\\u003c');
+  return t.evaluate()
     .setTitle('DocVault')
     .addMetaTag('viewport', 'width=device-width, initial-scale=1, viewport-fit=cover')
-    .addMetaTag('apple-mobile-web-app-capable', 'yes');
+    .addMetaTag('apple-mobile-web-app-capable', 'yes')
+    .addMetaTag('theme-color', '#0F172A');
 }
 
 /** Run once from the editor: makes folders, index sheet and the daily job. Safe to run again. */
@@ -91,10 +104,17 @@ function setup() {
 /* Lock: PIN + sessions                                                */
 /* ------------------------------------------------------------------ */
 
+/** The PIN is off until you switch it on in Settings (PIN_ON = 1). */
+function pinOn_() {
+  const p = props_();
+  return p.getProperty('PIN_ON') === '1' && !!p.getProperty('PIN_HASH');
+}
+
 function appStatus() {
   ownerGuard_();
   const p = props_();
   return {
+    pinOn: pinOn_(),
     hasPin: !!p.getProperty('PIN_HASH'),
     lockedUntil: Number(p.getProperty('LOCKED_UNTIL') || 0),
     now: Date.now(),
@@ -106,9 +126,9 @@ function createPin(pin) {
   ownerGuard_();
   validPin_(pin);
   const p = props_();
-  if (p.getProperty('PIN_HASH')) throw new Error('A PIN is already set.');
+  if (pinOn_()) throw new Error('A PIN is already set.');
   const salt = Utilities.getUuid();
-  p.setProperties({ PIN_SALT: salt, PIN_HASH: hash_(String(pin), salt), FAILS: '0' });
+  p.setProperties({ PIN_SALT: salt, PIN_HASH: hash_(String(pin), salt), FAILS: '0', PIN_ON: '1' });
   log_('PIN created', '');
   return { token: newToken_() };
 }
@@ -150,6 +170,13 @@ function unlock(pin) {
   }
 }
 
+/** With the PIN off, the app asks for a fresh session when an old one runs out. */
+function openSession() {
+  ownerGuard_();
+  if (pinOn_()) throw new Error('LOCKED');
+  return { token: newToken_() };
+}
+
 /** Every app action goes through here: checks owner + live session first. */
 function api(token, method, args) {
   ownerGuard_();
@@ -161,6 +188,9 @@ function api(token, method, args) {
 
 const API_ = {
   list: () => listDocs_(),
+  file: id => getFile_(id),
+  prefs: p => savePrefs_(p),
+  pinOff: () => { props_().setProperty('PIN_ON', '0'); log_('PIN switched off', ''); return true; },
   analyze: f => analyze_(f),
   save: (tempId, d) => save_(tempId, d),
   cancel: tempId => cancelPending_(tempId),
@@ -186,6 +216,34 @@ function changePin_(oldPin, newPin) {
   log_('PIN changed', '');
   alert_('DocVault: PIN changed', 'Your DocVault PIN was changed (' + new Date() + '). If this was not you, change your Google password now.');
   return true;
+}
+
+function prefs_() {
+  try { return JSON.parse(props_().getProperty('PREFS') || '{}'); } catch (e) { return {}; }
+}
+
+function savePrefs_(p) {
+  const cur = prefs_();
+  if (p && ['slate', 'sandstone', 'midnight', 'graphite'].indexOf(p.theme) >= 0) cur.theme = p.theme;
+  if (p && typeof p.motion === 'boolean') cur.motion = p.motion;
+  props_().setProperty('PREFS', JSON.stringify(cur));
+  return cur;
+}
+
+/** Sends the file itself to the app, so it can be shown and downloaded without opening Google Drive. */
+function getFile_(id) {
+  const row = findRow_(id);
+  const file = DriveApp.getFileById(row.Id);
+  let blob = file.getBlob();
+  let mime = blob.getContentType();
+  if (/^application\/vnd\.google-apps/.test(file.getMimeType())) {
+    blob = file.getAs('application/pdf');
+    mime = 'application/pdf';
+  }
+  const bytes = blob.getBytes();
+  if (bytes.length > CFG.MAX_MB * 1024 * 1024) throw new Error('File too big to show here. Use "Open in Drive".');
+  log_('Viewed', row.Title);
+  return { name: row.FileName, mime: mime, data: Utilities.base64Encode(bytes) };
 }
 
 function validPin_(pin) {
@@ -237,8 +295,11 @@ function listDocs_() {
     people: PEOPLE,
     singleCurrent: SINGLE_CURRENT,
     inbox: CFG.INBOX,
-    rootUrl: getRoot_().getUrl(),
-    indexUrl: SpreadsheetApp.openById(props_().getProperty('INDEX_ID')).getUrl(),
+    owner: Session.getEffectiveUser().getEmail(),
+    // authuser makes Drive open in THIS account, even when several Google accounts are signed in
+    rootUrl: withUser_(getRoot_().getUrl()),
+    indexUrl: withUser_(SpreadsheetApp.openById(props_().getProperty('INDEX_ID')).getUrl()),
+    pinOn: pinOn_(),
     hasGemini: !!props_().getProperty('GEMINI_API_KEY')
   };
 }
@@ -566,6 +627,10 @@ function tidy_() {
 /* ------------------------------------------------------------------ */
 /* Drive + Sheet helpers                                               */
 /* ------------------------------------------------------------------ */
+
+function withUser_(url) {
+  return url + (url.indexOf('?') >= 0 ? '&' : '?') + 'authuser=' + encodeURIComponent(Session.getEffectiveUser().getEmail());
+}
 
 function props_() { return PropertiesService.getScriptProperties(); }
 function tz_() { return Session.getScriptTimeZone() || 'Europe/London'; }

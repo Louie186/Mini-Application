@@ -57,13 +57,25 @@ Scan, file, find and send your family's documents from your phone or PC, with no
   - iPhone: Share → **Add to Home Screen**
   - Android: ⋮ → **Add to Home screen**
 - **PC:** open the URL in Chrome or Edge, then bookmark it or pin it to the taskbar
-- **First open:** create your 6-number PIN
+- **First open:** a short intro plays, then your documents appear. There's no PIN until you switch it on in **Settings**
 - If you see "Sorry, unable to open the file", you're signed in to more than one Google account in that browser
-  - Use a browser profile with only this account
+  - Use the link with **/u/1/** after `/macros/` (try /u/2/ if 1 doesn't work) and bookmark the one that opens
+  - Or use a browser profile with only this account
+  - Once the app is open, **View** and **Download** work inside the app, so they always use the right account
 
 ### Updating the app later
-- Paste in the new code → **Deploy** → **Manage deployments** → ✏ → **Version: New version** → **Deploy**
-- The URL stays the same
+- Paste in the new code (all 3 files) → 💾 **Save**
+- **Deploy** → **Manage deployments** → ✏ → **Version: New version** → **Deploy**
+- The URL stays the same. Close and reopen the app on your phone to get the new version
+
+### Using the app
+- **Bottom bar (phone) / left menu (PC):** Home · All files · **+** (scan or upload) · Alerts · Settings
+- **All files:** every document in one list. Filter by person and folder, search, sort, group by person or folder, and switch on **Old copies** to see archived versions
+- **View:** opens the document inside the app (PDF pages and photos), with zoom
+- **Download:** saves the file straight to your phone or PC. The file starts loading as soon as you open a document, so it's quick
+- **Send:** your phone's apps (WhatsApp, Mail), email as an attachment, or time-limited access
+- **Settings:** 4 themes (Slate, Sandstone, Midnight, Graphite), animations on/off, app PIN on/off
+- **PC:** you can drag a file onto the window to add it
 
 ---
 
@@ -116,7 +128,7 @@ DocVault/
 |---|---|
 | Someone else opens the app link | It's set to **Only myself**, so Google refuses anyone who isn't signed in as you |
 | Someone gets into your Google account | **2-Step Verification or a passkey** (step 1) |
-| Someone picks up your unlocked phone or PC | **App PIN**. The app locks after 5 minutes without use, or 1 minute in the background, and the screen blurs when you switch apps |
+| Someone picks up your unlocked phone or PC | Your phone/PC screen lock. **App PIN** is optional: switch it on in Settings and DocVault asks for it every time it opens (it's off for now, while testing) |
 | Someone guesses the PIN | 5 wrong tries locks the app for 15 minutes, and you get an **email alert** |
 | A file is shared by mistake or made public | **Daily privacy check** (7 am): removes any public link or unknown person and emails you |
 | A share is forgotten | Shares are for one named Google account and **end on their own** (1–30 days) |
@@ -132,7 +144,7 @@ DocVault/
   - Otherwise the daily check removes them
 
 **Forgot your PIN?**
-- Apps Script → ⚙ Project Settings → Script Properties → delete `PIN_HASH`
+- Apps Script → ⚙ Project Settings → Script Properties → set `PIN_ON` to `0` (or delete `PIN_HASH`)
 - The next time you open the app, it asks you to create a new PIN
 - Only you can do this, because it needs your Google login
 
@@ -144,13 +156,14 @@ DocVault/
 
 ## Test checklist
 
-- [ ] Create PIN → home screen shows 6 folders
+- [ ] Intro plays → home screen shows the family and 7 folders
 - [ ] Phone: **Scan** → take 2 photos → **Done** → Gemini fills in the details → **Save**
 - [ ] The file appears in Drive under the right folder, with the right name, and as a new row in the sheet
 - [ ] **Upload file** from the PC (a PDF)
 - [ ] Search finds it by a word in the name or tags
-- [ ] Open it → **View**, **Download**, **Email** (send to yourself), **Share** (1 day)
+- [ ] Open it → **View** shows the pages inside the app → **Download** saves it → **Send** → Email (send to yourself)
+- [ ] **All files** → filter by Melliea, then by Career → only her CVs show
+- [ ] **Settings** → try each theme
 - [ ] **Edit / move** it to a different folder, then check Drive
 - [ ] Scan a new CSCS card → the old one moves to `99_Archive`
-- [ ] Enter a wrong PIN 5 times → app locks, alert email arrives
-- [ ] Leave the app for 5 minutes → it locks
+- [ ] Later, when you want it: **Settings → App PIN** on → close and reopen → it asks for the PIN

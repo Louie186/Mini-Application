@@ -9,7 +9,7 @@ No install, no build step.
 2. Keep these together in one folder:
    - `LewsToolbox.hta` – double-click this to open
    - `LewsToolbox.ico`
-   - `core\` and `tabs\` folders
+   - `core\`, `tabs\` and `yard\` folders
 3. Optional: ⚙ Settings → **Make taskbar shortcut**, then pin that shortcut
 
 - Your work is saved in `LewsToolbox-data` next to it (Settings → Data folder to move it, e.g. to OneDrive)
@@ -23,6 +23,7 @@ No install, no build step.
 | 🚀 Launcher | Your full QuickLaunch, inside the Toolbox |
 | 📁 Bulk Files | Rename / copy / move with preview, Excel, multi-select, lock and Undo |
 | 🗂 Tracker | Your work list: Today / Week / Overdue / Board, repeats, timer |
+| 🚚 Live yard | Your Tracker as a 3D truck yard in Edge / Chrome – trucks move when you change a task |
 | 📋 Delegate | Tasks to people: Excel sheet / HTML task pack out, replies back, Team view |
 | 📘 Drawing Register | Load each new MIDP: new / removed / retitled drawings, and every drawing's Tower / Typology / Model |
 | ✅ Submission Check | Folder vs your list: missing, wrong revision, missing type, extra files |
@@ -83,6 +84,30 @@ Three steps on screen. Nothing changes on disk until you click **▶ Preview and
 - **Time:** right-click → Start timer (shown at the top), or Add time (`1.5` or `0:45`)
 - **Export ▾:** copy this week's summary for email / Teams, or CSV for Excel
 - Delegated tasks (from the Delegate tab) show with 📋 as "Waiting on <name>"
+
+## Live yard
+
+Your Tracker tasks as trucks in a 3D yard. Opens in **Edge or Chrome** (the HTA engine is too old for 3D).
+
+| Tracker status | Truck |
+|---|---|
+| To do, Waiting | Parked in the yellow bays |
+| Doing | Backed into a loading dock D1–D4 (more than 4 queue next to the warehouse) |
+| Done | Drives out through the gate (the 6 most recent stay on the road) |
+
+1. Click **🚚 Live yard** in the side menu → **▶ Open the Live yard**
+   - **Open with ▾** → Edge or Chrome, if your default browser is something else
+   - **Copy link** → paste into the browser and bookmark it
+2. Leave the yard open. Change a task in the Tracker (or tick it done) → its truck drives to the new spot within a few seconds
+- Late tasks get a **red ring**. Delegated tasks park as "Waiting on <name>"
+- Click a truck's tag or a task in the list to see where it is and what it's doing
+- **Read-only:** change tasks in the Tracker, not in the yard
+- Space for 10 parked, 9 in progress, 6 done. Extra tasks are still in the list, marked *not in the yard*
+- Follows the Toolbox look (dark looks → night yard with street lights)
+- Slow PC? **Simple view** (bottom of the task list) turns shadows off
+- Works with no internet: the 3D library (`yard\three.min.js`) is in the folder
+
+**How it's connected:** every Tracker / Delegate save writes `yard-feed.js` in your data folder, and `yard\yard-where.js` says where that is. The yard checks the feed every 3 seconds. Opened on its own (no feed), it shows sample tasks with an auto demo.
 
 ## Delegate
 
@@ -252,4 +277,5 @@ The folder comes first – "what's in here?"
   and talks to others only through the main window: `LT.main().send("files", "open-folder", path)`
 - Plain JavaScript (ES5) only – the HTA engine is Internet Explorer 11
 - `tabs\launcher.html` is made from QuickLaunch's code: `python3 LewsToolboxHTA/tools/build_launcher.py`
+- `yard\yard.html` is a normal browser page (modern JavaScript, Three.js r128). It only reads `yard-feed.js`, written by `LT.writeYardFeed()` in the core
 - `tests\` runs the pages in Chromium with a pretend Windows (`tests/mock-windows.js`); not shipped in the zip

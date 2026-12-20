@@ -73,6 +73,7 @@ var LT = (function () {
     if (fso.FileExists(p)) fso.CopyFile(p, p + ".backup", true);
     fso.CopyFile(tmp, p, true);
     fso.DeleteFile(tmp);
+    if (/\\(tracker|delegate-feed)\.json$/i.test(p)) L.writeYardFeed();
   };
 
   /* ---------- settings (per PC) + data folder ---------- */
@@ -83,7 +84,8 @@ var LT = (function () {
     if (!s.userName) { try { s.userName = L.env("%USERNAME%"); } catch (e) { } }
     return s;
   };
-  L.saveSettings = function (s) { try { L.saveJson(L.settingsFile(), s); } catch (e) { } };
+  var yardTheme = null;
+  L.saveSettings = function (s) { try { L.saveJson(L.settingsFile(), s); } catch (e) { } if (s && s.theme !== yardTheme) { yardTheme = s.theme; L.writeYardFeed(); } };
   L.dataDir = function () { var s = L.settings(); return s.dataFolder || (L.appDir() + "\\LewsToolbox-data"); };
   L.dataPath = function (name) { return L.dataDir() + "\\" + name; };
   L.exportsDir = function () { return L.dataDir() + "\\exports"; };
@@ -461,6 +463,48 @@ var LT = (function () {
       if (e.ctrlKey && e.keyCode == 219 && L.main() && L.main().toggleRail) { L.main().toggleRail(); if (e.preventDefault) e.preventDefault(); e.returnValue = false; return false; }
     };
     if (document.attachEvent) document.attachEvent("onkeydown", h); else document.addEventListener("keydown", h, false);
+  };
+
+  /* ---------- Live yard (yard\yard.html, opened in Edge / Chrome) ----------
+     The yard can't read tracker.json itself, so every Tracker / Delegate save (and a theme change) writes
+     "yard-feed.js" in the data folder: yardFeed({ updated, theme, tasks: [ { id, name, who, project, due, st, late, high, doneOn } ] })
+     st: "idle" = To do / Waiting (parked), "loading" = Doing (at a dock), "deliver" = Done (on the road).
+     "yard\yard-where.js" tells the yard page where that file is (the data folder can be moved in Settings). */
+  L.yardStatus = function (s) { return s == "Doing" ? "loading" : s == "Done" ? "deliver" : "idle"; };
+  L.fileUrl = function (p) {
+    p = ("" + p).replace(/\\/g, "/");
+    return (/^\/\//.test(p) ? "file:" : "file:///") + encodeURI(p).replace(/#/g, "%23").replace(/\?/g, "%3F");
+  };
+  L.yardTasks = function () {
+    var tr = L.readJson(L.dataPath("tracker.json"), null) || {}, a = tr.tasks || [], out = [], done = [], today = L.today(), me = L.settings().userName || "";
+    for (var i = 0; i < a.length; i++) {
+      var t = a[i], st = L.yardStatus(t.status), o = { id: "" + t.id, name: t.title || "(no title)", who: t.status == "Waiting" && t.waitingOn ? t.waitingOn : me,
+        waitOn: t.status == "Waiting" ? (t.waitingOn || "someone") : "", project: t.project || "", due: t.due || "", st: st,
+        late: st != "deliver" && !!t.due && t.due < today, high: t.priority == "High", doneOn: t.doneOn || "" };
+      (st == "deliver" ? done : out).push(o);
+    }
+    done.sort(function (x, y) { return x.doneOn < y.doneOn ? 1 : x.doneOn > y.doneOn ? -1 : 0; });
+    L._yardDone = done.length; out = out.concat(done.slice(0, 20));
+    var fd = L.readJson(L.dataPath("delegate-feed.json"), []) || [];
+    for (var j = 0; j < fd.length; j++) {
+      var f = fd[j], fs = f.status || f.Status || ""; if (fs == "Done" || fs == "Completed") continue;
+      var who = f.who || f.Who || "", due = f.due || f.Due || "";
+      out.push({ id: "feed:" + (f.id || f.Id || j), name: f.title || f.Title || "", who: who, waitOn: who || "someone", project: f.project || f.Project || "", due: due, st: "idle", late: !!due && due < today, high: false, doneOn: "", delegated: true });
+    }
+    return out;
+  };
+  L.writeYardFeed = function () {
+    try {
+      var dir = L.appDir() + "\\yard"; if (!fso.FolderExists(dir)) return null;
+      var s = L.settings(), th = L.THEMES[s.theme] || L.THEMES.light, dark = /^(dark|blueprint|retro|slate)$/.test(s.theme || "");
+      var feed = { v: 1, updated: (new Date()).getTime(), theme: dark ? "dark" : "light", accent: th.accent, user: s.userName || "", tasks: L.yardTasks(), doneTotal: L._yardDone || 0 };
+      var p = L.dataPath("yard-feed.js");
+      L.writeUtf8(p, "/* Written by Lew's Toolbox for the Live yard - changes here are overwritten */\nyardFeed(" + J.stringify(feed) + ");\n");
+      var where = 'window.YARD_FEED = "' + L.fileUrl(p).replace(/"/g, "%22") + '";\n', wp = dir + "\\yard-where.js", old = "";
+      try { if (fso.FileExists(wp)) old = L.readText(wp); } catch (e) { }
+      if (old != where) L.writeUtf8(wp, where);
+      return feed;
+    } catch (e) { return null; }
   };
   return L;
 })();

@@ -25,5 +25,8 @@ module.exports = async ({ page, out }) => {
   await f.click('#edgeTab'); const e2 = await f.evaluate(() => LT.$('edgeTarget').innerText);
   ok(/^"C:\\Program Files( \(x86\))?\\Microsoft\\Edge\\Application\\msedge\.exe" ".+\\LewsToolbox-Web\.html"$/.test(e2), 'Edge tab: both paths in straight quotes: ' + e2);
   ok(await f.evaluate(() => /LewsToolbox\.ico$/.test(LT.$('edgeIco').innerText) && /greyed out/.test(LT.$('pinBox').innerText)), 'Edge icon + why Edge\'s own Pin is greyed out');
+  { const b = require('fs').readFileSync(require('path').join(__dirname, '..', 'LewsToolbox.ico')), n = b.readUInt16LE(4), got = [];
+    for (let i = 0; i < n; i++) { const e = 6 + 16 * i, o = b.readUInt32LE(e + 12); got.push((b[e] || 256) + (b.slice(o, o + 4).toString('hex') == '89504e47' ? '' : '!')); }
+    ok(['16', '24', '32', '48', '64', '256'].every(x => got.indexOf(x) >= 0), 'icon file has every size as a picture: ' + got.join(',')); }
   await f.evaluate(() => { LT.$('edgeApp').click(); LT.$('edgeState').scrollIntoView(); window.scrollBy(0, -40); }); await page.screenshot({ path: out + '/pin_edge.png' });
 };

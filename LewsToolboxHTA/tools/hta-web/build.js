@@ -29,7 +29,14 @@ const forbidden = new RegExp("\\beval\\s*\\(|new\\s+Function|\\bfetch\\s*\\(|XML
 for (const [n, t] of [["bridge.js", bridge], ["xl.js", xl], ["xlsx.js", xlsx]]) if (/<\/script/i.test(t)) throw new Error(n + " has a closing script tag in it - write it as <\\/script");
 for (const [n, t] of [["bridge.js", bridge], ["xl.js", xl], ["loader.html", loader], ["xlsx.js", xlsx]]) if (forbidden.test(t)) throw new Error("Safe Edition: " + n + " has a forbidden word: " + forbidden.exec(t)[0]);
 
+/* the toolbox icon inside the page (.91): Edge shows the page's own icon on the window / taskbar button - without it, Edge's icon.
+   LewsToolbox.ico holds PNG pictures (16..256 px): each becomes a <link rel="icon"> (data: address - nothing is downloaded) */
+const ico = fs.readFileSync(path.join(APP, "LewsToolbox.ico")), icons = [];
+for (let i = 0, n = ico.readUInt16LE(4); i < n; i++) { const e = 6 + 16 * i, w = ico[e] || 256, size = ico.readUInt32LE(e + 8), off = ico.readUInt32LE(e + 12), png = ico.subarray(off, off + size);
+  if (png[0] === 0x89 && png[1] === 0x50) icons.push('<link rel="icon" type="image/png" sizes="' + w + 'x' + w + '" href="data:image/png;base64,' + png.toString("base64") + '">'); }
+if (!icons.length) throw new Error("LewsToolbox.ico: no PNG pictures found for the page icon");
 const html = loader
+  .replace("<title>Lew's Toolbox</title>", () => "<title>Lew's Toolbox</title>\n" + icons.join("\n") + '\n<link rel="apple-touch-icon" href="' + /href="([^"]+)"/.exec(icons[icons.length - 1])[1] + '">')
   .replace("<!--SCRIPTS-->", () => "<script>\n" + xlsx + "\n</script>\n<script>\n" + xl + "\n</script>\n<script>\n" + bridge + "\n</script>\n<script type=\"application/json\" id=\"ltBundle\">" + json + "</script>");
 fs.writeFileSync(OUT, html);
-console.log("LewsToolbox-Web.html: " + (html.length / 1048576).toFixed(2) + " MB, " + Object.keys(files).length + " files bundled; location rewrites: " + JSON.stringify(rewrites));
+console.log("LewsToolbox-Web.html: " + (html.length / 1048576).toFixed(2) + " MB, " + icons.length + " icon sizes, " + Object.keys(files).length + " files bundled; location rewrites: " + JSON.stringify(rewrites));

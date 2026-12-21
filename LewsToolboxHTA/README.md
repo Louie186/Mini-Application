@@ -529,6 +529,21 @@ One list of every drawing in a project, kept up to date from the MIDP. One regis
 - No finish date yet? It still draws your actual progress and asks for the date
 - **Export (CSV)** – week by week, planned and issued, to make your own chart in Excel
 
+## 🔷 New Toolbox icon (2026.12.92)
+- `LewsToolbox.ico` redrawn: white / light-blue BIM cube on a navy rounded tile (was a pixel toolbox)
+- 6 sizes inside (16, 24, 32, 48, 64, 256 px); the grid on the cube's top only from 48 px up, so the small sizes stay sharp
+- Made by `tools/make_icon.py` (Pillow) – run it with the path of the `.ico` to write
+- The HTA copies the new icon to `C:\Users\Public\Documents\LewsToolbox\` by itself (the file size changed); `build.js` puts it into the Edge version
+- Windows keeps old icons in a cache: Unpin + pin again, or sign out / in
+- Test: t66 checks the icon has every size
+
+## 🖼 Toolbox icon in the Edge version (2026.12.91)
+- `LewsToolbox-Web.html` carries the toolbox icon (the PNG pictures inside `LewsToolbox.ico`, 16–256 px, as `<link rel="icon">` data addresses – nothing downloaded); `build.js` adds them
+- Why: once the window is open, Edge shows the **page's** icon on the window / taskbar button – the page had none, so it showed Edge's
+- **Own window** (`--app`) shows the Toolbox icon; **Edge tab** joins Edge's button and keeps Edge's icon
+- After updating: close the Edge toolbox windows, Unpin the old button, pin the shortcut again; still old? sign out / in (Windows icon cache)
+- Test: test-spike "Edge page icon"
+
 ## 📌 Pin the Edge version (2026.12.90)
 - Settings › Pin to the taskbar / Start › **C. Pin the Edge version**: shortcut location filled in (`"…\msedge.exe" --app="file:///…/LewsToolbox-Web.html"` = own window, or `"…\msedge.exe" "…\LewsToolbox-Web.html"` = Edge tab), name and icon – all with **Copy**
 - Edge's ··· › More tools › Pin to taskbar is greyed out for a file on the PC (it only pins websites) – that's why

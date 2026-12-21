@@ -916,8 +916,15 @@ var LT = (function () {
     return o; };
 
   /* ---------- version + "What's new" (shown once after an update; newest first) ---------- */
-  L.VERSION = "2026.12.90";
+  L.VERSION = "2026.12.92";
   L.WHATS_NEW = [
+    { v: "2026.12.92", items: [
+      "\ud83d\udd37 New, cleaner Toolbox icon - a BIM cube on a navy tile, sharp at every size from the taskbar (16 px) to the desktop. Used by the HTA, your shortcuts and the Edge version. If Windows still shows the old one: Unpin, pin again, or sign out and in."
+    ] },
+    { v: "2026.12.91", items: [
+      "\ud83d\uddbc The Edge version now has the Toolbox icon built in - pinned as Own window, the taskbar button and window show the Toolbox icon instead of Edge's. Unpin the old button and pin it again once.",
+      "\ud83d\udccc Settings > Pin, part C says which choice shows the icon (Own window) and what to do if Windows still shows the old one."
+    ] },
     { v: "2026.12.90", items: [
       "\ud83d\udccc Settings > Pin to the taskbar / Start: now also C. Pin the Edge version - your own paths filled in, Own window (looks like a program) or Edge tab, with Copy buttons. Edge's own Pin to taskbar is greyed out for a page on your PC, so this shortcut is the way.",
       "\ud83d\udccb The shortcut names (Lew's Toolbox / Lew's Toolbox (Edge)) have Copy buttons too."

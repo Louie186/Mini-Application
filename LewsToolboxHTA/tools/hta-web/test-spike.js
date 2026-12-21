@@ -541,6 +541,11 @@ function opfsPicker() { if (window !== window.top) return; window.__pickQ = []; 
       ok(ys2 === "loading", "Live yard in Edge: a task set to Doing moves to a dock within a few seconds: " + ys2);
       await page.screenshot({ path: "/home/user/web87-yard.png" });
       await shell.evaluate(() => { const p = LT.dataPath("tracker.json"), tr = LT.readJson(p, {}); tr.tasks = tr.tasks.filter(t => !/^Yard /.test(t.title || "")); LT.saveJson(p, tr); }); }
+    // --- the page's own icon (.91): Edge puts it on the window / taskbar button instead of Edge's icon
+    { const ic = await page.evaluate(async () => { const L = [...document.querySelectorAll('link[rel="icon"]')]; const big = L.find(l => l.sizes && l.sizes.value === "256x256");
+        const w = big ? await new Promise(r => { const im = new Image(); im.onload = () => r(im.naturalWidth); im.onerror = () => r(0); im.src = big.href; }) : 0;
+        return { n: L.length, w, local: L.every(l => /^data:image\/png;base64,/.test(l.href)) }; });
+      ok(ic.n >= 5 && ic.w === 256 && ic.local, "Edge page icon: the toolbox icon in " + ic.n + " sizes (256 px loads), built into the page - nothing downloaded: " + JSON.stringify(ic)); }
     // --- HTA engine (.89): with the HTA's engine on, Edge hands "open a drawing" / Outlook drafts to it (job ticket in the data folder) and shows its answer
     { const eng = await page.evaluate(async () => {
         const B = window.__ltBridge, R = B.ROOTS.filter(r => r.kind === "disk" && "C:\\LT\\LewsToolbox-data".toLowerCase().startsWith(r.n)).sort((a, b) => b.n.length - a.n.length)[0];

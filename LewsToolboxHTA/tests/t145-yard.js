@@ -34,4 +34,25 @@ module.exports = async ({ page, out }) => {
   // theme change writes the feed again
   await page.evaluate(() => { var s = LT.settings(); s.theme = 'slate'; LT.saveSettings(s); });
   ok((await feed()).theme == 'dark', 'Slate look -> dark yard');
+  ok(await page.evaluate(() => { var a = LT.yardTasks(); return a.length > 0 && a.every(x => 'code' in x && 'status' in x); }), 'feed carries the task code + status for the truck card (.95)');
+  // .95: click a truck in the 3D yard - even while it is driving / backing in - and its card opens
+  const yp = await page.context().newPage(); await yp.setViewportSize({ width: 1300, height: 800 });
+  await yp.goto('file://' + require('path').join(__dirname, '..', 'yard', 'yard.html')); await yp.waitForTimeout(3500);
+  await yp.evaluate(() => { __yard.setView('docks'); }); await yp.waitForTimeout(2500);
+  let hit = null;
+  for (let k = 0; k < 40 && !hit; k++) {
+    hit = await yp.evaluate(() => { const r = document.getElementById('cv').getBoundingClientRect(), v = new THREE.Vector3();
+      for (const t of __yard.tasks) { if (!t.g.visible) continue; v.set(t.g.position.x, 1.8, t.g.position.z); const cam = window.__yardCam; if (!cam) return null; v.project(cam);
+        const x = r.left + (v.x + 1) / 2 * r.width, y = r.top + (1 - v.y) / 2 * r.height; if (x < r.left + 330 || x > r.right - 330 || y < r.top + 80 || y > r.bottom - 60) continue;
+        if (__yard.hitTruck(x, y) === t) return { id: t.id, x, y, moving: (t.path && t.path.length > 0) || t.cruise }; } return null; });
+    if (!hit) await yp.waitForTimeout(250); }
+  ok(!!hit, 'a truck can be found under the mouse');
+  if (hit) { await yp.mouse.click(hit.x, hit.y); await yp.waitForTimeout(400);
+    const c = await yp.evaluate(() => ({ sel: __yard.sel, on: document.getElementById('card').classList.contains('on'), txt: document.getElementById('card').innerText }));
+    ok(c.sel == hit.id && c.on && /Speed/.test(c.txt) && /Waiting[\s\S]*In progress[\s\S]*Done/.test(c.txt), 'clicking the truck opens its card: status steps, spot, live speed (' + (hit.moving ? 'it was moving' : 'parked') + ')');
+    await yp.screenshot({ path: out + '/h_yard_card.png' });
+    await yp.keyboard.press('Escape'); await yp.waitForTimeout(300);
+    ok(await yp.evaluate(() => !__yard.sel && !document.getElementById('card').classList.contains('on')), 'Esc closes the truck card'); }
+  ok(await yp.evaluate(() => /Dock 1/.test(document.getElementById('docks').innerText) && /of 4 in use/.test(document.getElementById('docks').innerText)), 'docks board lists the 4 docks');
+  await yp.close();
 };

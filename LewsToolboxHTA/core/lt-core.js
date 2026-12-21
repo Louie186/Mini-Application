@@ -940,8 +940,12 @@ var LT = (function () {
     return o; };
 
   /* ---------- version + "What's new" (shown once after an update; newest first) ---------- */
-  L.VERSION = "2026.12.94";
+  L.VERSION = "2026.12.95";
   L.WHATS_NEW = [
+    { v: "2026.12.95", items: [
+      "\ud83d\ude9a Live yard: click any truck - parked, driving or backing into a dock - and a blue frame locks onto it and its card opens: task code and name, status steps (Waiting, In progress, Done), who, due, stuck days, spot, live speed.",
+      "Every trailer now carries its task: the code and name are painted on the side.",
+      "Loading docks board (bottom left): what is at Dock 1 to 4, backing up or loading - click one to pick its truck. Follow rides along; Open in Tasks (Edge version) jumps to the task. Esc closes the card."] },
     { v: "2026.12.94", items: [
       "\ud83d\uddd2 Meeting notebook: click \u270e on any meeting line to jot a note, paste a snip (Win+Shift+S then Ctrl+V) or a link / file path. Enter adds it.",
       "Mark a line \u23f3 Review \u2192 task or Keep as note. The \ud83d\uddd2 Notebook button gathers every kept line from all meetings: To review, Not decided, Kept as notes, Made tasks, with a find box.",
@@ -1986,7 +1990,7 @@ var LT = (function () {
     for (var i = 0; i < a.length; i++) {
       var t = a[i], st = L.yardStatus(t.status), o = { id: "" + t.id, name: t.title || "(no title)", who: t.status == "Waiting" && t.waitingOn ? t.waitingOn : me,
         waitOn: t.status == "Waiting" ? (t.waitingOn || "someone") : "", project: t.project || "", due: t.due || "", st: st,
-        late: st != "deliver" && !!t.due && t.due < today, high: t.priority == "High", doneOn: t.doneOn || "", stuck: L.stuckDays(t) };
+        late: st != "deliver" && !!t.due && t.due < today, high: t.priority == "High", doneOn: t.doneOn || "", stuck: L.stuckDays(t), code: t.code || "", status: t.status || "" };
       (st == "deliver" ? done : out).push(o);
     }
     done.sort(function (x, y) { return x.doneOn < y.doneOn ? 1 : x.doneOn > y.doneOn ? -1 : 0; });

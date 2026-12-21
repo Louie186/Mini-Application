@@ -529,6 +529,13 @@ One list of every drawing in a project, kept up to date from the MIDP. One regis
 - No finish date yet? It still draws your actual progress and asks for the date
 - **Export (CSV)** – week by week, planned and issued, to make your own chart in Excel
 
+## 🚚 Live yard: click a truck (2026.12.95)
+- Idea from a dashboard video Lew found – built from scratch here (no outside code, no brands)
+- Click a truck in the 3D yard (raycast `hitTruck`), also while it drives or backs in → blue corner frame + pulsing ring ride along with it (`FR`), card `#card` (code, name, status steps, who, due, stuck days, spot, live speed from its movement, truck brand), Follow, **Open in Tasks** (Edge tab only: `parent.yardOpen` → `LTMain.send("tracker","show-task",code)`), Esc closes
+- Trailer sides are painted per task (`livery()`: brand + task code + name)
+- Docks board `#docks`: Dock 1–4, Backing up / Loading / free; click = pick that truck
+- Feed now has `code` + `status`. Test t145 (real mouse click on a moving truck)
+
 ## 🗒 Meeting notebook + 📅 calendar on every date box (2026.12.94)
 - **Tasks › Meetings:** ✎ on a line opens its notebook (under the line): jot box (Enter adds; a web address or file path becomes a link), 📷 Paste snip / Latest screenshot / Picture file, links open with one click
 - Each line can be marked **⏳ Review → task** or **Keep as note**; badges on the line show 📝 notes, 📷 snips, 🔗 links

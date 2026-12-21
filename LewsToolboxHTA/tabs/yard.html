@@ -112,6 +112,7 @@ if (LT.web) {
   LT.$("yFr").onload = function () { WEB.last = ""; webPush(true); };
   LT.$("yFr").src = "../yard/yard.html";   /* only in Edge: the HTA (IE11) can't run the 3D page */
   LT.$("bWebUp").onclick = function () { WEB.last = ""; webPush(true); };
+  window.yardOpen = function (id) { var c = ""; try { var a = LT.yardTasks(); for (var i = 0; i < a.length; i++) if (a[i].id == id) c = a[i].code; } catch (e) { } if (c) LTMain.send("tracker", "show-task", c); };   /* the truck card's Open in Tasks (2026.12.95) */
   window.yardFull = function (on) { LT.$("webBar").style.display = on ? "none" : "flex"; };   /* the yard's Expand: the yard gets the whole tab */
   setInterval(function () { webPush(false); }, 3000);
   ltShown = function () { webPush(false); }; ltTheme = function () { LT.applyLook(); WEB.last = ""; webPush(true); }; ltReload = function () { WEB.last = ""; webPush(true); };

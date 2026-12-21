@@ -83,6 +83,29 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--bink);outline-o
 .note{font-size:12.5px;color:var(--mut);margin:10px 0 0;flex:none}
 .btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;flex:none}
 [hidden]{display:none!important}
+/* 2026.12.95: click a truck (even while it moves) = its card; docks board */
+.card{position:absolute;right:10px;top:10px;width:300px;max-height:calc(100% - 70px);overflow-y:auto;background:rgba(255,255,255,.97);color:#121826;border-radius:14px;box-shadow:0 8px 28px rgba(15,25,50,.22);padding:12px 14px;font-size:13px;transform:translateX(16px);opacity:0;pointer-events:none;transition:opacity .25s,transform .25s}
+.card.on{opacity:1;transform:none;pointer-events:auto}
+.card .ch{display:flex;align-items:center;gap:10px}.card .ico{width:38px;height:38px;border-radius:10px;display:grid;place-items:center;font-size:20px;flex:none;background:#eef2fb}
+.card .ch b{display:block;font-size:14.5px;line-height:1.25}.card .ch small{color:#5b6476;font-size:12px}.card .ch .sp{flex:1}
+.card .x{border:0;background:#f1f3f8;width:28px;height:28px;border-radius:8px;font-size:14px;flex:none}
+.card .now{display:flex;align-items:center;gap:8px;margin:10px 0 4px;font-weight:600}.card .now .pill{flex:none}
+.card .bar{height:6px;border-radius:4px;background:#e8ecf3;overflow:hidden;margin:6px 0 2px}.card .bar i{display:block;height:100%;border-radius:4px;transition:width .4s}
+.card dl{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:10px 0}.card dt{color:#5b6476}.card dd{margin:0;text-align:right;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.card dd.late{color:var(--late)}
+.steps{display:flex;align-items:flex-start;margin:8px 0 4px}.steps div{flex:1;text-align:center;font-size:11px;color:#8a93a6;position:relative}
+.steps div i{display:block;width:22px;height:22px;margin:0 auto 3px;border-radius:50%;background:#e8ecf3;border:2px solid #e8ecf3;position:relative;z-index:1;font-style:normal;font-size:11px;line-height:18px;color:#fff}
+.steps div:not(:first-child)::before{content:"";position:absolute;top:10px;right:50%;width:100%;height:2px;background:#e8ecf3}
+.steps div.ok i,.steps div.ok:not(:first-child)::before{background:var(--blue);border-color:var(--blue)}.steps div.ok{color:#121826}
+.steps div.cur i{background:#fff;border-color:var(--blue);box-shadow:0 0 0 4px rgba(47,91,211,.18)}.steps div.cur{color:#121826;font-weight:700}
+.card .acts{display:flex;gap:6px;margin-top:10px}.card .acts button{flex:1;height:34px;border-radius:9px;border:1px solid #e3e7ef;background:#fff;font-size:12.5px;font-weight:600}.card .acts button.pri{background:#121826;color:#fff;border-color:#121826}
+.docks{position:absolute;left:10px;bottom:44px;width:290px;background:rgba(255,255,255,.95);color:#121826;border-radius:12px;box-shadow:0 4px 16px rgba(15,25,50,.16);padding:8px 10px;font-size:12px}
+.docks h3{margin:0 0 4px;font-size:12.5px;display:flex;justify-content:space-between}.docks h3 span{color:#5b6476;font-weight:500}
+.docks button{display:flex;align-items:center;gap:8px;width:100%;border:0;background:none;padding:4px 2px;border-radius:7px;text-align:left;font-size:12px}
+.docks button:hover{background:#f1f3f8}.docks button b{flex:none;width:46px}.docks button span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.docks button em{font-style:normal;font-size:11px;padding:1px 7px;border-radius:999px;background:#e8ecf3;white-space:nowrap}
+.docks button em.mv{background:#fdf0d8;color:#8a5a00}.docks button em.ld{background:#dbe6ff;color:#1d3a94}.docks .free{color:#8a93a6}
+body.nodocks .docks{display:none}
+@media(max-width:700px){.docks{display:none}.card{width:calc(100% - 20px)}}
 
 /* Expand: the yard only, the whole window */
 body.full .band,body.full .panel,body.full #live{display:none}
@@ -111,6 +134,8 @@ body.notasks .panel{display:none}
 <div id="tags"></div>
 <div class="views" id="views" role="group" aria-label="Camera view"><span class="cam" aria-hidden="true">&#127909;</span><button data-v="over" aria-pressed="true" title="The whole yard (Home)">Overview</button><button data-v="docks" aria-pressed="false" title="Close up on the warehouse and its loading docks (the core)">Docks</button><button data-v="gate" aria-pressed="false" title="The gate and the road out">Gate</button><button data-v="city" aria-pressed="false" title="The highway behind the warehouse">Highway</button><button data-v="follow" aria-pressed="false" title="The camera rides along with the picked truck (pick a task first)">Follow</button><button data-v="tour" aria-pressed="false" title="Moves through the views by itself">Tour</button></div>
 <div class="vname" id="vname"></div>
+<div class="card" id="card" role="dialog" aria-label="Truck details"></div>
+<div class="docks" id="docks" aria-label="Loading docks"></div>
 <p class="hint" id="hint">Drag to turn &middot; wheel to zoom &middot; right-drag to slide</p>
 <div class="tools"><button id="play" aria-label="Pause animation">❚❚</button><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button><button id="zre" aria-label="Reset view" title="Back to the overview">⟲</button><button id="bTasks" aria-label="Show or hide the task list" aria-pressed="true" title="Task list on / off">☰</button><button id="bFull" aria-label="Expand the yard to the whole window" aria-pressed="false" title="Expand: the yard fills the window (Esc to go back)">⤢</button></div>
 </div>
@@ -335,6 +360,13 @@ const sideTex=b=>tex(512,256,(g,w,h)=>{g.fillStyle='#f7f8fb';g.fillRect(0,0,w,h)
  g.beginPath();g.moveTo(w-200,h-46);g.lineTo(w-130,h-46);g.lineTo(w-60,0);g.lineTo(w-130,0);g.closePath();g.globalAlpha=.18;g.fill();g.globalAlpha=1;
  g.font='700 62px '+FONT;g.textBaseline='middle';g.fillText(b.n,40,h/2-16);g.font='500 24px '+FONT;g.fillStyle='#5b6476';g.fillText('Freight and logistics',42,h/2+30)});
 const sideMats=BR.map(b=>new T.MeshLambertMaterial({map:sideTex(b)}));
+/* each trailer carries its own task: brand stripe, task code and name (2026.12.95) */
+const sideFor=(b,code,name)=>tex(512,256,(g,w,h)=>{g.fillStyle='#f7f8fb';g.fillRect(0,0,w,h);g.fillStyle=b.c;g.fillRect(0,h-46,w,46);
+ g.beginPath();g.moveTo(w-200,h-46);g.lineTo(w-130,h-46);g.lineTo(w-60,0);g.lineTo(w-130,0);g.closePath();g.globalAlpha=.18;g.fill();g.globalAlpha=1;
+ g.textBaseline='middle';g.font='800 30px '+FONT;g.fillText('/// '+b.n.toUpperCase(),36,40);
+ g.fillStyle='#121826';g.font='700 58px '+FONT;g.fillText(code||'',36,h/2+6,w-72);
+ g.font='500 26px '+FONT;g.fillStyle='#3d4658';g.fillText(name.length>30?name.slice(0,29)+'…':name,38,h/2+50,w-76);
+ g.fillStyle='#fff';g.font='600 20px '+FONT;g.fillText('Lew\u2019s Toolbox · task freight',36,h-23)});
 const trailerEnd=M(0xeef1f6),trailerTop=M(0xd9dee7),trailerBot=M(0x2b2f3a);
 function axle(x,dual){const a=new T.Group(),k=kit();a.position.set(x,0.45,0);
  [1,-1].forEach(s=>{k.cyl(0.45,0.45,0.3,0x1b1f29,0,0,s*0.92,Math.PI/2,0,18);k.cyl(0.24,0.24,0.32,0xb8c0cc,0,0,s*0.93,Math.PI/2,0,12);k.box(0.4,0.07,0.34,0x8a93a6,0,0,s*0.93);
@@ -342,7 +374,7 @@ function axle(x,dual){const a=new T.Group(),k=kit();a.position.set(x,0.45,0);
  k.done(a);return a}
 function truck(bi){const b=BR[bi],g=new T.Group(),k=kit(),cab=b.cab,acc=cab===0xf4f6fa?0x159a8c:0x1d3a94;
  /* trailer */
- const body=new T.Mesh(BG(4.9,2.35,2.1),[trailerEnd,trailerEnd,trailerTop,trailerBot,sideMats[bi],sideMats[bi]]);body.position.set(-0.95,1.95,0);body.castShadow=body.receiveShadow=true;g.add(body);
+ const body=new T.Mesh(BG(4.9,2.35,2.1),[trailerEnd,trailerEnd,trailerTop,trailerBot,sideMats[bi],sideMats[bi]]);body.position.set(-0.95,1.95,0);body.castShadow=body.receiveShadow=true;g.add(body);g.body=body;g.brand=b;
  [3.1,0.8].forEach(y=>k.box(4.92,0.08,2.14,0xcfd5df,-0.95,y,0));
  k.box(0.04,2.2,2.0,0xe6e9ef,-3.42,1.95,0);k.box(0.05,2.2,0.04,0x8a93a6,-3.44,1.95,0);
  [-0.75,-0.35,0.35,0.75].forEach(z=>k.box(0.05,2.1,0.05,CHROME,-3.45,1.95,z));
@@ -402,7 +434,7 @@ const ST={idle:{l:'Waiting',c:'var(--wait)',bg:'light-dark(#eceff4,#232c42)',fg:
 const NEXT={idle:'loading',loading:'deliver',deliver:'idle'};
 const DEMO=[['TSK-101','Level 5 MEP model','Ana','idle'],['TSK-102','Door schedule update','Raj','idle'],['TSK-103','Fire rating check','Mia','idle'],['TSK-104','Sheet set issue','Leo','idle'],['TSK-105','Family cleanup','Sam','idle'],
 ['TSK-106','Clash test level 3','Ana','loading'],['TSK-107','IFC export tower B','Raj','loading'],['TSK-108','Model audit','Mia','loading'],['TSK-109','Drawing issue rev C','Leo','deliver'],['TSK-110','Coordination model','Sam','deliver']];
-const demoList=()=>DEMO.map(d=>({id:d[0],name:d[1],who:d[2],st:d[3],project:'Sample',due:'',late:false,high:false,doneOn:''}));
+const demoList=()=>DEMO.map(d=>({id:d[0],code:d[0],name:d[1],who:d[2],st:d[3],project:'Sample',due:'',late:false,high:false,doneOn:''}));
 /* how many trucks fit: 10 bays; 4 docks + 5 queue spots; the latest done on the road */
 const CAP={idle:10,loading:9,deliver:6};
 let all=[],tasks=[],mode='',lastUpd=null,doneTotal=0;
@@ -410,9 +442,11 @@ const hash=s=>{let h=0;for(const c of String(s))h=(h*31+c.charCodeAt(0))|0;retur
 const short=s=>s.length>24?s.slice(0,23)+'…':s;
 const find=id=>tasks.find(t=>t.id===id);
 
+function livery(t){const k=(t.code||'')+'|'+t.name;if(t.livK===k)return;t.livK=k;const old=t.liv;
+ t.liv=new T.MeshLambertMaterial({map:sideFor(t.g.brand,t.code||'',t.name||'')});const m=t.g.body.material;m[4]=m[5]=t.liv;if(old){old.map.dispose();old.dispose()}}
 function addTruck(d){const t={id:d.id,g:truck(hash(d.id)%3),path:[],cruise:false,delay:0,wait:0,tx:null,tz:null,road:false,slot:'',tagTxt:''};
  const b=document.createElement('button');b.className='tag';b.innerHTML='<i></i><span></span><em></em>';b.onclick=()=>select(t.id,true);tagsEl.appendChild(b);t.tag=b;return t}
-function dropTruck(t){if(holder===t)holder=null;const k=queue.indexOf(t);if(k>=0)queue.splice(k,1);sc.remove(t.g);
+function dropTruck(t){if(holder===t)holder=null;const k=queue.indexOf(t);if(k>=0)queue.splice(k,1);sc.remove(t.g);if(t.liv){t.liv.map.dispose();t.liv.dispose()}if(sel===t.id)closeCard();
  const shared=new Set(Object.values(geos));t.g.traverse(o=>{if(o.geometry&&!shared.has(o.geometry))o.geometry.dispose()});t.tag.remove()}
 
 /* new task list in: decide which tasks get a truck, add / remove trucks, then let the traffic rules move them */
@@ -427,7 +461,7 @@ function sync(list,snap){
  tasks.filter(t=>!keep.has(t.id)).forEach(dropTruck);tasks=tasks.filter(t=>keep.has(t.id));
  list.forEach(d=>{d.truck=keep.has(d.id);if(!d.truck)return;let t=old.get(d.id);
   if(!t){t=addTruck(d);tasks.push(t);if(!snap){t.at={road:true,kind:'deliver'};t.cruise=true;t.g.visible=false;t.wait=Math.random()*2}}
-  t.name=d.name;t.who=d.who||'';t.waitOn=d.waitOn||'';t.late=!!d.late;t.stuck=d.stuck||0;t.st=d.st;
+  t.name=d.name;t.code=d.code||'';t.project=d.project||'';t.due=d.due||'';t.status=d.status||'';t.high=!!d.high;livery(t);t.who=d.who||'';t.waitOn=d.waitOn||'';t.late=!!d.late;t.stuck=d.stuck||0;t.st=d.st;
   t.tag.querySelector('span').textContent=short(d.name);t.tag.classList.toggle('late',t.late)});
  layout(!!snap)}
 
@@ -511,6 +545,13 @@ addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=
  if(drag.pan){const s=(cam.right-cam.left)/(stage.clientWidth||1),c=Math.cos(CV.yaw),n=Math.sin(CV.yaw);const mx=-dx*s,mz=-dy*s/Math.max(0.3,Math.sin(CV.el));
   GO.x+=mx*c+mz*n;GO.z+=-mx*n+mz*c;CV.x=GO.x;CV.z=GO.z}
  else{GO.yaw-=dx*0.006;CV.yaw=GO.yaw;GO.el=Math.max(0.22,Math.min(1.25,GO.el+dy*0.004));CV.el=GO.el}placeCam()});
+/* a click (not a drag) on a truck picks it - also while it drives or backs into a dock */
+let down=null;cv.addEventListener('pointerdown',e=>{down={x:e.clientX,y:e.clientY}},true);
+const ray=new T.Raycaster(),ndc=new T.Vector2();
+function hitTruck(cx,cy){const r=cv.getBoundingClientRect();ndc.set((cx-r.left)/r.width*2-1,-(cy-r.top)/r.height*2+1);ray.setFromCamera(ndc,cam);
+ const vis=tasks.filter(t=>t.g.visible),h=ray.intersectObjects(vis.map(t=>t.g),true)[0];if(!h)return null;let o=h.object;while(o&&!vis.some(t=>t.g===o))o=o.parent;return o?vis.find(t=>t.g===o):null}
+cv.addEventListener('pointerup',e=>{if(!down||Math.hypot(e.clientX-down.x,e.clientY-down.y)>5)return;down=null;const t=hitTruck(e.clientX,e.clientY);if(t)select(t.id,true);else if(sel)closeCard()});
+cv.addEventListener('pointermove',e=>{if(drag)return;cv.style.cursor=hitTruck(e.clientX,e.clientY)?'pointer':''});
 addEventListener('pointerup',()=>drag=null);addEventListener('pointercancel',()=>drag=null);
 stage.addEventListener('wheel',e=>{e.preventDefault();GO.zoom=Math.max(0.55,Math.min(5,GO.zoom*(e.deltaY<0?1.12:0.89)))},{passive:false});
 $('zin').onclick=()=>{GO.zoom=Math.min(5,GO.zoom*1.25)};$('zout').onclick=()=>{GO.zoom=Math.max(0.55,GO.zoom/1.25)};$('zre').onclick=()=>{tour=false;setView('over')};
@@ -524,6 +565,7 @@ const listOn=()=>narrow()?document.body.classList.contains('tasks'):!document.bo
 $('bFull').onclick=()=>setFull(!document.body.classList.contains('full'));
 $('bTasks').onclick=()=>setList(!listOn());$('pClose').onclick=()=>setList(false);
 addEventListener('keydown',e=>{if(e.target&&/INPUT|TEXTAREA/.test(e.target.tagName))return;
+ if(e.key==='Escape'&&sel&&$('card').classList.contains('on'))return;   /* Esc closes the truck card first */
  if(e.key==='Escape'&&document.body.classList.contains('full'))setFull(false);else if(e.key==='Escape'&&tour){tour=false;markViews()}
  else if(e.key==='Home')setView('over');else if(e.key==='f'||e.key==='F')setFull(!document.body.classList.contains('full'))});
 if(store.get('lt-yard-list')==='0')document.body.classList.add('notasks');
@@ -544,6 +586,38 @@ function applySimple(){R.setPixelRatio(simple?1:Math.min(2,devicePixelRatio));R.
  sc.traverse(o=>{if(o.material)[].concat(o.material).forEach(m=>m.needsUpdate=true)});size();
  const b=$('simple');b.textContent='Simple view: '+(simple?'on':'off');b.setAttribute('aria-pressed',simple)}
 $('simple').onclick=()=>{simple=!simple;store.set('lt-yard-simple',simple?'1':'0');applySimple()};
+/* ---------------- picked truck: blue corner frame + ring that ride along with it, and its card ---------------- */
+const FR=new T.Group();{const m=G(0x2f6bff),L=1.1,W=0.12,X=3.75,Y=3.35,Z=1.45,k=[];
+ [[1,1],[1,-1],[-1,1],[-1,-1]].forEach(([sx,sz])=>[0.05,Y].forEach(y=>{const sy=y>1?-1:1;
+  k.push([L,W,W,sx*(X-L/2),y,sz*Z],[W,W,L,sx*X,y,sz*(Z-L/2)],[W,L,W,sx*X,y+sy*L/2,sz*Z])}));
+ k.forEach(a=>{const b=new T.Mesh(BG(a[0],a[1],a[2]),m);b.position.set(a[3]-0.2,a[4],a[5]);FR.add(b)});
+ const ring=new T.Mesh(new T.RingGeometry(4.2,4.55,48),new T.MeshBasicMaterial({color:0x2f6bff,transparent:true,opacity:.45,side:T.DoubleSide}));ring.rotation.x=-Math.PI/2;ring.position.y=0.04;FR.add(ring);FR.ring=ring}
+FR.visible=false;
+const STEPS=[['idle','Waiting','1'],['loading','In progress','2'],['deliver','Done','3']];
+function phase(t){if(!t)return'';if(queue.includes(t))return'Queued for a clear lane';if(t===holder){if(t.goal.road)return'Leaving the yard';if(t.path.length===1&&t.goal.dock!=null)return'Backing into D'+(t.goal.dock+1);if(t.path.length===1)return'Backing into its bay';return'Driving to '+(t.goal.dock!=null?'D'+(t.goal.dock+1):'parking')}
+ if(t.st==='deliver')return t.g.visible?'On the road':'Delivered';if(t.st==='loading')return t.dock!=null?'Loading at D'+(t.dock+1):'Queued for a dock';return'Parked · '+(t.slot||'').replace('Parked ','')}
+const kmh=t=>Math.round((t.spd||0)*3.6);
+function closeCard(){sel=null;$('card').classList.remove('on');FR.visible=false;if(FR.parent)FR.parent.remove(FR);renderAll()}
+function drawCard(){const c=$('card'),t=sel&&find(sel),d=sel&&all.find(x=>x.id===sel);if(!d){c.classList.remove('on');return}
+ const s=ST[d.st],i=STEPS.findIndex(x=>x[0]===d.st),pct=d.st==='deliver'?100:d.st==='loading'?60:20,canOpen=(()=>{try{return!!parent.yardOpen&&parent!==window}catch(e){return false}})();
+ c.innerHTML=`<div class="ch"><div class="ico">&#128666;</div><div class="sp"><small>${esc(d.code||d.id)}${d.project?' · '+esc(d.project):''}</small><b>${d.high?'❗ ':''}${esc(d.name)}</b></div><button class="x" data-c="x" aria-label="Close">✕</button></div>
+ <div class="now"><span class="pill" style="background:${s.bg};color:${s.fg}">${s.l}</span><span id="cPh">${esc(t?phase(t):'Not in the yard (lot full)')}</span></div>
+ <div class="bar"><i style="width:${pct}%;background:${s.c}"></i></div>
+ <div class="steps">${STEPS.map((x,j)=>`<div class="${j<i?'ok':j===i?'cur ok':''}"><i>${j<i?'✓':''}</i>${x[1]}</div>`).join('')}</div>
+ <dl><dt>Status</dt><dd>${esc(d.status||s.l)}</dd><dt>Who</dt><dd>${esc(d.waitOn?'Waiting on '+d.waitOn:d.who||'–')}</dd>
+ <dt>Due</dt><dd class="${d.late?'late':''}">${d.due?esc(nice(d.due))+(d.late?' · late':''):'–'}</dd>${d.stuck&&d.st!=='deliver'?`<dt>No change</dt><dd class="late">⏳ ${d.stuck} days</dd>`:''}
+ <dt>Spot</dt><dd id="cSpot">${esc(t?t.slot||'':'–')}</dd><dt>Speed</dt><dd id="cSpd">${t?kmh(t)+' km/h':'–'}</dd><dt>Truck</dt><dd>${esc(t?t.g.brand.n:'–')}</dd></dl>
+ <div class="acts"><button class="pri" data-c="follow">&#127909; Follow</button>${canOpen?'<button data-c="open">Open in Tasks</button>':''}</div>`;
+ c.classList.add('on');
+ if(t){if(FR.parent!==t.g){if(FR.parent)FR.parent.remove(FR);t.g.add(FR)}FR.visible=true}else{FR.visible=false;if(FR.parent)FR.parent.remove(FR)}}
+$('card').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const a=b.dataset.c;
+ if(a==='x')closeCard();else if(a==='follow')setView('follow');else if(a==='open')try{parent.yardOpen(sel)}catch(x){}});
+function drawDocks(){const el=$('docks'),occ=[0,1,2,3].map(i=>tasks.find(t=>t.g.visible&&((t.st==='loading'&&t.dock===i&&t!==holder)||(t===holder&&t.goal&&t.goal.dock===i))));
+ el.innerHTML=`<h3>Loading docks <span>${occ.filter(Boolean).length} of 4 in use</span></h3>`+occ.map((t,i)=>t?`<button data-id="${esc(t.id)}"><b>Dock ${i+1}</b><span>${esc((t.code?t.code+' · ':'')+t.name)}</span><em class="${t===holder?'mv':'ld'}">${t===holder?'Backing up':'Loading'}</em></button>`:`<button disabled><b>Dock ${i+1}</b><span class="free">free</span></button>`).join('')}
+$('docks').addEventListener('click',e=>{const b=e.target.closest('button[data-id]');if(b)select(b.dataset.id,true)});
+let cardT=0;function tickCard(dt){cardT+=dt;if(FR.visible){FR.ring.scale.setScalar(1+0.05*Math.sin(time*4));FR.ring.material.opacity=.3+.2*Math.sin(time*4)}
+ if(cardT<0.25)return;cardT=0;const t=sel&&find(sel);if(t&&$('card').classList.contains('on')){const p=$('cPh'),sp=$('cSpd'),so=$('cSpot');if(p)p.textContent=phase(t);if(sp)sp.textContent=kmh(t)+' km/h';if(so)so.textContent=t.slot||''}drawDocks()}
+
 /* ---------------- side panel ---------------- */
 let filter='all',sel=null;const list=$('list'),live=$('live');
 const nice=iso=>{const m=/^(\d{4})-(\d\d)-(\d\d)/.exec(iso||'');return m?new Date(+m[1],+m[2]-1,+m[3]).toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'}):''};
@@ -558,7 +632,7 @@ function renderAll(){const c=counts(),done=mode==='live'?doneTotal:c.deliver;
   const sub=[d.project,d.waitOn?'Waiting on '+d.waitOn:d.who,d.st==='deliver'?(d.doneOn?'done '+nice(d.doneOn):''):d.due?(d.late?'<span class="late">late · '+esc(nice(d.due))+'</span>':'due '+esc(nice(d.due))):'',d.stuck&&d.st!=='deliver'?'⏳ '+d.stuck+' days no change':'',d.truck?'':'not in the yard (lot full)'].filter(Boolean).map(x=>/^<span/.test(x)?x:esc(x)).join(' · ');
   return `<div class="row${d.id===sel?' on':''}" data-id="${esc(d.id)}"><button class="pick" data-a="pick"><b>${d.high?'❗ ':''}${esc(d.name)}</b><small>${sub}</small></button><span class="pill" style="background:${s.bg};color:${s.fg}">${s.l}</span>${demo?`<button class="next" data-a="next" aria-label="Move ${esc(d.id)} to the next stage">Next</button>`:''}</div>`}).join('')||'<p class="note">'+(all.length?'No tasks match.':'No tasks yet – add some in the Tracker.')+'</p>';
  tasks.forEach(t=>{t.tag.querySelector('i').style.background=ST[t.st].c;t.tag.classList.toggle('on',t.id===sel);t.tag.classList.toggle('dot',t.st==='idle'&&t.id!==sel)})}
-function select(id,fromTag){sel=sel===id&&!fromTag?null:id;renderAll();if(fromTag){const r=list.querySelector(`[data-id="${CSS.escape(id)}"]`);r&&r.scrollIntoView({block:'nearest',behavior:'smooth'})}
+function select(id,fromTag){sel=sel===id&&!fromTag?null:id;renderAll();if(sel)drawCard();else closeCard();if(fromTag){const r=list.querySelector(`[data-id="${CSS.escape(id)}"]`);r&&r.scrollIntoView({block:'nearest',behavior:'smooth'})}
  const d=all.find(x=>x.id===id);if(sel&&d)live.textContent=`${d.name}: ${ST[d.st].l.toLowerCase()}`+(d.truck?'':' (not in the yard – the lot is full)')}
 /* demo only: the live yard is read-only (change tasks in the Tracker) */
 function advance(id,quiet){const d=all.find(x=>x.id===id),t=find(id);if(!d||!t)return;d.st=t.st=NEXT[d.st];layout(false);if(quiet){renderAll();return}sel=id;renderAll();live.textContent=`${d.name} moved to ${ST[d.st].l.toLowerCase()}`;
@@ -584,9 +658,9 @@ function srcLine(on,txt){$('src').classList.toggle('on',on);$('src').lastChild.t
 window.yardFeed=f=>{if(!f||!Array.isArray(f.tasks)||f.updated===lastUpd)return;const first=lastUpd===null||mode!=='live';lastUpd=f.updated;
  if(f.theme==='dark'||f.theme==='light')document.documentElement.dataset.theme=f.theme;
  doneTotal=+f.doneTotal||f.tasks.filter(d=>d.st==='deliver').length;
- const list=f.tasks.filter(d=>d&&d.id!=null&&ST[d.st]).map(d=>({id:String(d.id),name:String(d.name||''),who:d.who||'',waitOn:d.waitOn||'',project:d.project||'',due:d.due||'',st:d.st,late:!!d.late,high:!!d.high,doneOn:d.doneOn||'',stuck:+d.stuck||0}));
+ const list=f.tasks.filter(d=>d&&d.id!=null&&ST[d.st]).map(d=>({id:String(d.id),name:String(d.name||''),who:d.who||'',waitOn:d.waitOn||'',project:d.project||'',due:d.due||'',st:d.st,late:!!d.late,high:!!d.high,doneOn:d.doneOn||'',stuck:+d.stuck||0,code:String(d.code||''),status:String(d.status||'')}));
  const before=new Map(all.map(d=>[d.id,d.st]));
- setMode('live');sync(list,first);renderAll();
+ setMode('live');sync(list,first);renderAll();if(sel&&$('card').classList.contains('on'))drawCard();
  srcLine(true,`Live from Lew's Toolbox${f.user?' · '+f.user:''} · updated ${new Date(f.updated).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})}`);
  if(!first){const moved=list.filter(d=>before.has(d.id)&&before.get(d.id)!==d.st),added=list.filter(d=>!before.has(d.id));
   if(moved.length)live.textContent=moved.map(d=>`${d.name} moved to ${ST[d.st].l.toLowerCase()}`).join('. ');else if(added.length)live.textContent=`New: ${added.map(d=>d.name).join(', ')}`}};
@@ -609,9 +683,9 @@ function loop(now){const dt=Math.min(0.05,(now-last)/1000);last=now;time+=dt;
   drive(npcs,i=>lanes[i],dt);drive(peds,i=>pedLanes[i],dt);placeNpcs();peds.forEach(p=>{p.ph+=dt*p.v*5;p.g.position.y=p.v>0.1?Math.abs(Math.sin(p.ph))*0.05:0});
   turbines.forEach((h,i)=>h.rotation.z-=dt*(0.6+i*0.07));
   /* wheels turn with the distance the truck moved */
-  tasks.forEach(t=>{const p=t.g.position;if(t.lx!=null){const d=Math.hypot(p.x-t.lx,p.z-t.lz);if(d>0&&d<5){const fwd=Math.cos(t.g.rotation.y)*(p.x-t.lx)-Math.sin(t.g.rotation.y)*(p.z-t.lz)>=0?1:-1;t.g.axles.forEach(a=>a.rotation.z-=fwd*d/0.45)}}t.lx=p.x;t.lz=p.z});
+  tasks.forEach(t=>{const p=t.g.position;if(t.lx!=null){const d=Math.hypot(p.x-t.lx,p.z-t.lz);t.spd=(t.spd||0)+((d<5&&dt>0?d/dt:0)-(t.spd||0))*Math.min(1,dt*4);if(d>0&&d<5){const fwd=Math.cos(t.g.rotation.y)*(p.x-t.lx)-Math.sin(t.g.rotation.y)*(p.z-t.lz)>=0?1:-1;t.g.axles.forEach(a=>a.rotation.z-=fwd*d/0.45)}}t.lx=p.x;t.lz=p.z});
   if(tour){tourT+=dt;if(tourT>8){tourT=0;tourI=(tourI+1)%TOUR.length;setView(TOUR[tourI],true)}}}
- glide(dt);
+ glide(dt);tickCard(dt);
  const occ=DX.map((x,i)=>tasks.some(t=>t!==holder&&t.at&&!t.at.road&&t.at.dock===i&&t.st==='loading'));
  doors.forEach((d,i)=>{const s=d.scale.y+((occ[i]?0.12:1)-d.scale.y)*Math.min(1,dt*3);d.scale.y=s;d.position.y=3.25-1.3*s;dockLights[i].material=G(occ[i]?0x22a06b:0xe5484d);
   const c=crates[i];c.visible=occ[i]&&motion;if(c.visible)c.position.z=-0.2+0.75*Math.sin(time*1.6+i)});
@@ -628,7 +702,8 @@ const pb=$('play');function setPlay(){pb.textContent=motion?'❚❚':'▶';pb.se
 pb.onclick=()=>{motion=!motion;setPlay();if(motion)layout(false);live.textContent=motion?'Animation playing':'Animation paused'};
 /* picking a task while Follow is on: the camera moves to that truck */
 const _sel=select;select=function(id,fromTag){_sel(id,fromTag);if(view==='follow'){const t=find(id);if(t&&t.g.visible){followId=id;showName('Follow – '+t.name)}}};
-window.__yard={get tasks(){return tasks},get all(){return all},get mode(){return mode},get queue(){return queue},get holder(){return holder},get view(){return view},get npcs(){return npcs},get draw(){return{calls:R.info.render.calls,tris:R.info.render.triangles}},get peds(){return peds},cam:CV,setView,
+addEventListener('keydown',e=>{if(e.key==='Escape'&&sel&&$('card').classList.contains('on')){closeCard()}});
+window.__yardCam=cam;window.__yard={get tasks(){return tasks},get all(){return all},get mode(){return mode},get queue(){return queue},get holder(){return holder},get view(){return view},get npcs(){return npcs},get draw(){return{calls:R.info.render.calls,tris:R.info.render.triangles}},get peds(){return peds},cam:CV,setView,select,hitTruck,get sel(){return sel},
  /* the closest any two vehicles / people on the same lane ever got (test kit: must stay above 0) */
  minGap(){let m=1e9;[[npcs,i=>lanes[i]],[peds,i=>pedLanes[i]]].forEach(([L,lo])=>{const by={};L.forEach(c=>(by[c.lane]=by[c.lane]||[]).push(c));
   Object.keys(by).forEach(k=>{const A=by[k],span=lo(+k).max-lo(+k).min;for(let i=0;i<A.length;i++)for(let j=0;j<A.length;j++)if(i!==j){let d=Math.abs(A[i].x-A[j].x);d=Math.min(d,span-d)-(A[i].len+A[j].len)/2;if(d<m)m=d}})});return m}};

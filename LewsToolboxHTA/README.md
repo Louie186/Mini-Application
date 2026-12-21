@@ -529,6 +529,15 @@ One list of every drawing in a project, kept up to date from the MIDP. One regis
 - No finish date yet? It still draws your actual progress and asks for the date
 - **Export (CSV)** – week by week, planned and issued, to make your own chart in Excel
 
+## 🗒 Meeting notebook + 📅 calendar on every date box (2026.12.94)
+- **Tasks › Meetings:** ✎ on a line opens its notebook (under the line): jot box (Enter adds; a web address or file path becomes a link), 📷 Paste snip / Latest screenshot / Picture file, links open with one click
+- Each line can be marked **⏳ Review → task** or **Keep as note**; badges on the line show 📝 notes, 📷 snips, 🔗 links
+- **🗒 Notebook** button (shows "N to review"): every kept line from all meetings, filters To review / Not decided / Kept as notes / Made tasks / All + find box; Make task, Keep as note, Attach…, Open the meeting
+- Make task / Attach carry the line's notes (task notes), links (references) and snips (task snips)
+- Data: `meeting.items[lineKey] = {line, at, n:[notes], l:[links], s:[snips], rv}`
+- **Calendar on every date box (core):** `LT.isDateBox` picks boxes by `data-date`, a dd/mm/yyyy or YYYY-MM-DD hint, ids ending Date/Due/Start/End, `sD/iD/dt` classes; `data-nodate` opts out. Reads dd/mm/yyyy, YYYY-MM-DD, "25 Dec 2026", "Fri 25 Dec"; writes back in the box's own format and fires change. Opens on click or Tab; Today / Tomorrow / Friday / +1 week / Clear, « » = a year
+- Test t148
+
 ## ✨ Map inside Tasks + 🚚 Live yard upgrade (2026.12.93)
 - **Map:** moved from the side menu into Tasks – `tabs/map.html` → `tabs/parts/map.html`; Tasks header button `#bMap` (✨ Map ⇄ ☰ List, Esc goes back), pane `#mapPane` / `#mapFr`
   - The Map reads Tasks' own data in memory (`window.mapHost` in tracker: `data`, `setStatus`, `open`, `close`) – no file read; every Tasks `save()` refreshes an open Map (`mapPush`)

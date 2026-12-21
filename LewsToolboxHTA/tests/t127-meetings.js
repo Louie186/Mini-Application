@@ -15,7 +15,7 @@ module.exports = async ({ page, out }) => {
   const notes = ['Attendees: Lew, Sam, Akram', '- ACTION: @Sam update wall types T1 by Fri after: TL-001', 'ACTION: Akram to check the door schedule by 15/12',
     'ACTION: @Bob send the RFI by next week', 'action: issue the drawings', 'DECISION: keep the 200 block on T2', 'INFO: client review on the 18th', 'Just a comment line'].join('\n');
   await t.fill('#mtTx', notes); await page.waitForTimeout(600);
-  const rows = () => t.evaluate(() => [...document.querySelectorAll('#mtRes .mtrw:not(.pl)')].map(r => r.innerText.replace(/\s+/g, ' ')));
+  const rows = () => t.evaluate(() => [...document.querySelectorAll('#mtRes .mtrw:not(.pl)')].map(r => { var c = r.cloneNode(true); [...c.querySelectorAll('.mtit')].forEach(x => x.remove()); document.body.appendChild(c); var s = c.innerText.replace(/\s+/g, ' '); c.remove(); return s; }));
   let r = await rows();
   ok(r.length == 6, '6 marked lines read (4 actions, 1 decision, 1 info) (the comment and the attendees line go under Other lines, .88) (' + r.length + ')');
   ok(/ACTION Sam Update wall types T1 Fri 11 Dec TL-001/.test(r[0]), 'line 1: ACTION · Sam · "Update wall types T1" · Fri 11 Dec · waits for TL-001 (' + r[0] + ')');

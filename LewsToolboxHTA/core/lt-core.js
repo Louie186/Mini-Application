@@ -560,11 +560,11 @@ var LT = (function () {
     "table.grid th .rz{position:absolute;right:-3px;top:0;bottom:0;width:8px;cursor:col-resize;z-index:3}table.grid th .rz:hover{background:{accent}}",
     "#toast .undo{display:inline-block;margin-left:14px;padding:1px 10px;cursor:pointer;text-decoration:underline}",
     ".scroll{overflow:auto}",
-    "#datePop{display:none;position:fixed;z-index:35;width:236px;padding:8px;background:{panel};border:{bw}px solid {line};border-radius:{r}px;box-shadow:{big}}",
+    "#datePop{display:none;position:fixed;z-index:35;width:268px;padding:8px;background:{panel};border:{bw}px solid {line};border-radius:{r}px;box-shadow:{big}}",
     ".dpH{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}.dpB{cursor:pointer;padding:3px 8px;border-radius:{r}px;font-weight:bold}.dpB:hover{background:{hover}}",
     ".dpT{width:100%;border-collapse:collapse}.dpT th{font-size:.75em;color:{muted};padding:2px 0;text-align:center}.dpT td{text-align:center;padding:4px 0;cursor:pointer;border-radius:{r}px}",
     ".dpT td.dpD:hover{background:{hover}}.dpT td.dpN{color:{accent};font-weight:bold}.dpT td.dpS{background:{accent};color:{accText};font-weight:bold}",
-    ".dpF{display:flex;justify-content:space-between;margin-top:6px;border-top:1px solid {line};padding-top:5px;font-size:.9em}",
+    ".dpF{display:flex;justify-content:space-between;margin-top:6px;border-top:1px solid {line};padding-top:5px;font-size:.85em;white-space:nowrap}.dpF .dpB{padding:3px 5px}",
     "a{color:{accent}}"
   ];
   /* Smooth mode (Settings, on by default): no animations, lighter shadows, nothing that repaints the whole window - the old HTA engine draws in software */
@@ -671,20 +671,30 @@ var LT = (function () {
      L.datePicker(test): a click in any text box where test(input) is true opens a small calendar under it.
      Typing still works. Works for rows added later too (one handler on the page). */
   var dp = null, dpIn = null, dpM = null;
-  function dpParse(s) { var m = /^\s*(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{2,4})\s*$/.exec(s || ""); if (!m) return null; var y = +m[3]; if (y < 100) y += 2000; var d = new Date(y, +m[2] - 1, +m[1]); return isNaN(d.getTime()) ? null : d; }
+  /* reads 25/12/2026, 25/12, 2026-12-25, 25 Dec 2026, Fri 25 Dec (2026.12.94) */
+  var DPMON = { jan: 0, feb: 1, mar: 2, apr: 3, may: 4, jun: 5, jul: 6, aug: 7, sep: 8, oct: 9, nov: 10, dec: 11 };
+  function dpParse(s) { s = ("" + (s || "")).replace(/^\s+|\s+$/g, ""); var m, y, d, now = new Date();
+    if ((m = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(s))) d = new Date(+m[1], +m[2] - 1, +m[3]);
+    else if ((m = /^(\d{1,2})[\/.\-](\d{1,2})(?:[\/.\-](\d{2,4}))?$/.exec(s))) { y = m[3] ? +m[3] : now.getFullYear(); if (y < 100) y += 2000; d = new Date(y, +m[2] - 1, +m[1]); }
+    else if ((m = /^(?:[a-z]{3,9},?\s+)?(\d{1,2})\s+([a-z]{3})[a-z]*\.?(?:\s+(\d{4}))?$/i.exec(s)) && DPMON[m[2].toLowerCase()] != null) d = new Date(m[3] ? +m[3] : now.getFullYear(), DPMON[m[2].toLowerCase()], +m[1]);
+    return d && !isNaN(d.getTime()) ? d : null; }
   function dpDraw() {
     var sel = dpParse(dpIn.value), t = new Date(), y = dpM.getFullYear(), mo = dpM.getMonth(), first = new Date(y, mo, 1), start = (first.getDay() + 6) % 7, days = new Date(y, mo + 1, 0).getDate();
-    var h = '<div class="dpH"><span class="dpB" data-dp="-1">&#9664;</span><b>' + ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"][mo] + " " + y + '</b><span class="dpB" data-dp="1">&#9654;</span></div><table class="dpT"><tr>';
+    var h = '<div class="dpH"><span class="dpB" data-dp="-12" title="A year back">&laquo;</span><span class="dpB" data-dp="-1" title="Month back">&#9664;</span><b>' + ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"][mo] + " " + y + '</b><span class="dpB" data-dp="1" title="Next month">&#9654;</span><span class="dpB" data-dp="12" title="A year on">&raquo;</span></div><table class="dpT"><tr>';
     var wd = ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"]; for (var w = 0; w < 7; w++) h += "<th>" + wd[w] + "</th>"; h += "</tr><tr>";
     for (var b = 0; b < start; b++) h += "<td></td>";
     for (var d = 1; d <= days; d++) {
       var c = "dpD"; if (sel && sel.getFullYear() == y && sel.getMonth() == mo && sel.getDate() == d) c += " dpS"; else if (t.getFullYear() == y && t.getMonth() == mo && t.getDate() == d) c += " dpN";
       h += '<td class="' + c + '" data-day="' + d + '">' + d + "</td>"; if ((start + d) % 7 == 0 && d < days) h += "</tr><tr>";
     }
-    h += '</tr></table><div class="dpF"><span class="dpB" data-dp="today">Today</span><span class="dpB" data-dp="week">+1 week</span><span class="dpB" data-dp="clear">Clear</span></div>';
+    h += '</tr></table><div class="dpF"><span class="dpB" data-dp="today">Today</span><span class="dpB" data-dp="tmw">Tomorrow</span><span class="dpB" data-dp="fri">Friday</span><span class="dpB" data-dp="week">+1 week</span><span class="dpB" data-dp="clear">Clear</span></div>';
     dp.innerHTML = h;
   }
-  function dpSet(d) { dpIn.value = d ? L.pad(d.getDate()) + "/" + L.pad(d.getMonth() + 1) + "/" + d.getFullYear() : ""; try { if (dpIn.onchange) dpIn.onchange(); } catch (e) { } L.hideDate(); }
+  /* writes the date the way the box expects it (YYYY-MM-DD boxes stay ISO), then tells the page like typing + leaving the box would */
+  function dpSet(d) { var inp = dpIn, iso = /yyyy-mm-dd/i.test(inp.getAttribute("placeholder") || "") || /^\d{4}-\d\d-\d\d$/.test(inp.value);
+    inp.value = d ? (iso ? d.getFullYear() + "-" + L.pad(d.getMonth() + 1) + "-" + L.pad(d.getDate()) : L.pad(d.getDate()) + "/" + L.pad(d.getMonth() + 1) + "/" + d.getFullYear()) : ""; L.hideDate();
+    try { if (inp.onchange) inp.onchange(); else if (document.createEvent) { var ev = document.createEvent("HTMLEvents"); ev.initEvent("change", true, true); inp.dispatchEvent(ev); } else if (inp.fireEvent) inp.fireEvent("onchange"); } catch (e) { }
+    try { if (document.createEvent) { var ev2 = document.createEvent("HTMLEvents"); ev2.initEvent("input", true, true); inp.dispatchEvent(ev2); } } catch (e2) { } }
   L.hideDate = function () { if (dp) dp.style.display = "none"; dpIn = null; };
   L.showDate = function (inp) {
     if (!dp) {
@@ -695,7 +705,8 @@ var LT = (function () {
         var el = (e || window.event).target || (e || window.event).srcElement, b = L.up(el, "data-dp"), dd = L.up(el, "data-day");
         if (dd) dpSet(new Date(dpM.getFullYear(), dpM.getMonth(), +dd.getAttribute("data-day")));
         else if (b) { var a = b.getAttribute("data-dp"), n = new Date(); n = new Date(n.getFullYear(), n.getMonth(), n.getDate());
-          if (a == "today") dpSet(n); else if (a == "week") dpSet(new Date(n.getFullYear(), n.getMonth(), n.getDate() + 7)); else if (a == "clear") dpSet(null);
+          if (a == "today") dpSet(n); else if (a == "tmw") dpSet(new Date(n.getFullYear(), n.getMonth(), n.getDate() + 1)); else if (a == "fri") dpSet(new Date(n.getFullYear(), n.getMonth(), n.getDate() + ((12 - n.getDay()) % 7 || 7)));
+          else if (a == "week") dpSet(new Date(n.getFullYear(), n.getMonth(), n.getDate() + 7)); else if (a == "clear") dpSet(null);
           else { dpM = new Date(dpM.getFullYear(), dpM.getMonth() + (+a), 1); dpDraw(); } }
       };
     }
@@ -703,15 +714,28 @@ var LT = (function () {
     var r = inp.getBoundingClientRect(), W = document.documentElement.clientWidth, H = document.documentElement.clientHeight, w = dp.offsetWidth, h = dp.offsetHeight;
     dp.style.left = Math.max(4, Math.min(r.left, W - w - 4)) + "px"; dp.style.top = (r.bottom + h + 4 > H && r.top - h - 2 > 0 ? r.top - h - 2 : r.bottom + 2) + "px";
   };
+  /* one set of listeners per page; each call adds its own test (the core one covers every date box) */
+  var DPT = [];
+  function dpIs(t) { if (!t || t.tagName != "INPUT") return false; for (var i = 0; i < DPT.length; i++) { try { if (DPT[i](t)) return true; } catch (e) { } } return false; }
   L.datePicker = function (test) {
+    DPT.push(test); if (DPT.length > 1) return;
     var h = function (e) {
       e = e || window.event; var t = e.target || e.srcElement;
-      if (t && t.tagName == "INPUT" && test(t)) { if (dpIn != t) L.showDate(t); return; }
+      if (dpIs(t)) { if (dpIn != t) L.showDate(t); return; }
       if (dp && dp.style.display == "block") { var x = t; while (x) { if (x == dp) return; x = x.parentNode; } L.hideDate(); }
     };
     var k = function (e) { e = e || window.event; if (dpIn && (e.keyCode == 27 || e.keyCode == 9)) L.hideDate(); };
-    if (document.attachEvent) { document.attachEvent("onclick", h); document.attachEvent("onkeydown", k); } else { document.addEventListener("click", h, false); document.addEventListener("keydown", k, false); }
+    var f = function (e) { e = e || window.event; var t = e.target || e.srcElement; if (dpIs(t) && dpIn != t) L.showDate(t); };   /* Tab into a date box opens it too */
+    if (document.attachEvent) { document.attachEvent("onclick", h); document.attachEvent("onkeydown", k); document.attachEvent("onfocusin", f); } else { document.addEventListener("click", h, false); document.addEventListener("keydown", k, false); document.addEventListener("focusin", f, false); }
   };
+  /* every date box in every tab gets the calendar (2026.12.94, Lew): a box is a date box when it says so (data-date),
+     its hint is dd/mm/yyyy or YYYY-MM-DD, or its name ends in Date / Due / Start / End (or the known short names). data-nodate = never */
+  L.parseAnyDate = dpParse;
+  L.isDateBox = function (i) { if (!i || i.tagName != "INPUT" || i.readOnly || i.disabled) return false; var ty = (i.getAttribute("type") || "text").toLowerCase(); if (ty != "text" && ty != "date" && ty != "search") return false;
+    if (i.getAttribute("data-nodate") != null) return false; if (ty == "date") return false; if (i.getAttribute("data-date") != null) return true;
+    if (/dd\/mm|yyyy/i.test(i.getAttribute("placeholder") || "") || i.getAttribute("data-ckf") == "due") return true;
+    return /[a-z](Date|Due|Start|End)$/.test(i.id || "") || /^(dFrom|dTo|scS|scF|mD)$/.test(i.id || "") || /(^| )(sD|iD|dt)( |$)/.test(i.className || ""); };
+  L.datePicker(L.isDateBox);
 
   /* ---------- Drawing Register (made in the Drawing Register tab), for other tabs to look drawings up ----------
      L.register() gives null, or { name, find(numberOrFileName) -> { number, title, cat, tower, typo, model } or null } */
@@ -916,8 +940,13 @@ var LT = (function () {
     return o; };
 
   /* ---------- version + "What's new" (shown once after an update; newest first) ---------- */
-  L.VERSION = "2026.12.93";
+  L.VERSION = "2026.12.94";
   L.WHATS_NEW = [
+    { v: "2026.12.94", items: [
+      "\ud83d\uddd2 Meeting notebook: click \u270e on any meeting line to jot a note, paste a snip (Win+Shift+S then Ctrl+V) or a link / file path. Enter adds it.",
+      "Mark a line \u23f3 Review \u2192 task or Keep as note. The \ud83d\uddd2 Notebook button gathers every kept line from all meetings: To review, Not decided, Kept as notes, Made tasks, with a find box.",
+      "Make task from a line takes its notes, links and snips with it; Attach adds them to a task you already have.",
+      "\ud83d\udcc5 Every date box in every tab now pops a calendar: click or Tab into it. Quick picks Today, Tomorrow, Friday, +1 week; \u00ab \u00bb jump a year. Typing still works."] },
     { v: "2026.12.93", items: [
       "\u2728 The Map now lives inside Tasks: the \u2728 Map button at the top of Tasks swaps the list for the star map (click again or Esc to go back). It's no longer in the side menu. It reads your tasks straight from Tasks, so a change shows on the Map at once.",
       "\ud83d\ude9a Live yard upgrade: fills the window (\u2922 = the yard only), a bigger warehouse with an office, more detailed trucks with turning wheels, cars, vans and buses on the roads, forklifts and people around the yard (each keeps its own lane, nothing bumps), containers, a crane, trees, a town and wind turbines. Windows and lamps light up in the dark theme.",

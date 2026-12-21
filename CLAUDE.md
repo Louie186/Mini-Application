@@ -48,12 +48,14 @@
 - **No blue text when picking (Lew, .72):** call `LT.noSelect("<list selectors>")` in any page with row picking (blocks text selection + clears it on Shift/Ctrl click; inputs still work). Used in tracker, delegate, transmittal, find; Folder Check views already block selection in `parts/core.html`. Test t132
 - File operations: **check first (a plan), then Run**; never overwrite silently; old revisions → `_Superseded`; **Undo** + CSV log
 
-## Where things stand (2026.12.86)
+## Where things stand (2026.12.87)
 - **Details of every feature, id and decision are in `HISTORY.md`** – open it (search the tab / element id) only when a task touches that feature
 - **Main path to HTML = the HTA in Edge (Lew, 15 Dec):** `LewsToolboxHTA/tools/hta-web/` – `build.js` bundles the HTA into `LewsToolbox-Web.html` (copied into the zip), `bridge.js` = Windows stand-ins over Edge folder access, `xl.js` = Excel read/write without Excel, `test-spike.js` = Edge tests (104 pass). All tabs work in Edge (rounds 1–5 done, .84–.86)
   - Use `LT.pickFolderCb(title, fn, start, noNew)` for any new folder picker (HTA asks at once)
   - Browser can't: Outlook (text copied + mailto), open dwg/rvt/Office/Explorer (path copied), zip (folder instead), set file dates; delete = `_Deleted\<date>` + Undo; `LT.web` = true in Edge
   - Not done: running the 140 HTA tests through the bridge (skipped to save tokens – the HTA tests run in Chromium already, the bridge is covered by test-spike); no Undo for Check fix names / move old / Collect and Project Folders (HTA has none either); Edge IT policy not yet checked on Lew's PC
+- **🚚 Live yard (Lew, 21 Dec, .87 – ported from branch `claude/kind-gates-4v4d93`, old base):** tab `tabs/yard.html` (order 3.5), page `yard/yard.html` + `yard/three.min.js` (Three.js r128, **download code switched off** – keep it that way if Three is ever updated, t63 scans it). Core: `LT.yardTasks/yardStatus/yardFeedObj/yardDark/writeYardFeed/fileUrl`; `saveJson` of tracker / delegate-feed + a theme change write `yard-feed.js` (HTA only; `L.web` skips). HTA: opens the page with `LT.open` (the branch's `cmd start msedge` removed – Safe Edition). **Edge version: the yard shows inside the tab** (`#webY` / `#yFr`, src set only when `LT.web`), the tab pushes `yardFeed(LT.yardFeedObj())` every 3 s; the page sees `PUSHED` and doesn't poll. Tests t145 (HTA), test-spike "Live yard in Edge". Ideas not built: docks named after people, QA/QC failed-check truck, register tags, "stuck for X days", write status back
+- **Lew uses the HTML file (`LewsToolbox-Web.html`) again (21 Dec) – no loops**
 - **On hold (Lew, 19 Dec): Edge → HTA link** (Edge asks, the HTA opens files / Launcher items / Explorer / Outlook). Lew: it could weaken security (a web page asking, the HTA allowing). Don't build or suggest it again unless Lew asks
 - **Web core `LewsToolbox-Core.html`** (`tools/core-web/`, sphere / Task / Folder Check redesign) is kept but on hold – Lew: "the HTA is amazing, the HTML file isnt useful"
 - **Every tool that changes files must call `LT.accGuard` first**; Folder Check scans use `LT.skipDir`; Excel paths use `LT.xlBase`

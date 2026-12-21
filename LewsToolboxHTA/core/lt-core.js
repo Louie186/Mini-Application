@@ -85,6 +85,7 @@ var LT = (function () {
     if (fso.FileExists(p)) fso.CopyFile(p, p + ".backup", true);
     fso.CopyFile(tmp, p, true);
     fso.DeleteFile(tmp);
+    if (/\\(tracker|delegate-feed)\.json$/i.test(p)) L.writeYardFeed();
   };
 
   /* ---------- settings (per PC) + data folder ---------- */
@@ -95,13 +96,14 @@ var LT = (function () {
     if (!s.userName) { try { s.userName = L.env("%USERNAME%"); } catch (e) { } }
     return s;
   };
-  L.saveSettings = function (s) { try { L.saveJson(L.settingsFile(), s); } catch (e) { } };
+  var yardTheme = null;
+  L.saveSettings = function (s) { try { L.saveJson(L.settingsFile(), s); } catch (e) { } if (s && s.theme !== yardTheme) { yardTheme = s.theme; L.writeYardFeed(); } };
   L.dataDir = function () { var s = L.settings(); return s.dataFolder || (L.appDir() + "\\LewsToolbox-data"); };
   /* ---------- backups of the data folder: <data>\Backups\<date> (daily) / "<date> <time> (manual)" ---------- */
   L.backupDir = function () { return L.dataDir() + "\\Backups"; };
   /* copies a folder, file by file (Backups and exports are left out at the top: no backups of backups) */
   /* lean: leave out the spare copies (*.backup = the version before the last save, *.tmp, Office ~$ files) - a backup doesn't need them */
-  var SPARE = /(\.backup|\.tmp)$|^~\$/i;
+  var SPARE = /(\.backup|\.tmp)$|^~\$|^yard-feed\.js$/i;   /* spares + the Live yard feed (rebuilt from tracker.json) are never backed up */
   function copyTree(src, dst, top, lean) {
     L.mkdirs(dst); var fo = fso.GetFolder(src), n = 0, e = new Enumerator(fo.Files);
     for (; !e.atEnd(); e.moveNext()) { var f = e.item(); if (lean && SPARE.test("" + f.Name)) continue; try { fso.CopyFile("" + f.Path, dst + "\\" + f.Name, true); n++; } catch (x) { } }
@@ -914,8 +916,13 @@ var LT = (function () {
     return o; };
 
   /* ---------- version + "What's new" (shown once after an update; newest first) ---------- */
-  L.VERSION = "2026.12.86";
+  L.VERSION = "2026.12.87";
   L.WHATS_NEW = [
+    { v: "2026.12.87", items: [
+      "\ud83d\ude9a New tab Live yard: every Tracker task is a truck in a 3D yard - parked = To do / Waiting, at a dock = Doing, on the road = Done. Late tasks get a red ring; delegated tasks park as Waiting on <name>.",
+      "\ud83c\udf10 In the Edge version the yard shows right inside the tab and moves within a few seconds of a Tracker change. In the HTA it opens in your browser (Open the Live yard / Copy link).",
+      "\ud83d\udd12 Safe Edition: the yard's 3D library has its download parts switched off, and the tab never starts a browser by name."
+    ] },
     { v: "2026.12.86", items: [
       "\ud83c\udf10 Toolbox in Edge - the rest: Coordination and Present show their pictures from your folders, Present opens references, Task folders and close-out packs, Delegate task packs (a folder - no zip) and Transmittal all work on disk in Edge.",
       "\ud83d\udccb Transmittal Excel sheet: the first column is wider, so Attention, Purpose of issue and Issued by are no longer cut off (HTA and Edge).",
@@ -1907,5 +1914,51 @@ var LT = (function () {
   for (var ti = 0; ti < TRN.length; ti++) (function (nm) {
     L[nm] = function () { if (!trSaid) { trSaid = true; try { alert("Lew's Toolbox couldn't load core\\lt-transmittal.js.\n\nPlease replace the whole LewsToolboxHTA folder from the latest zip (not single files). If the file is there, your antivirus or IT may be blocking it - ask IT."); } catch (x) { } } throw new Error("core\\lt-transmittal.js didn't load (" + nm + ")"); };
   })(TRN[ti]);
+  /* ---------- Live yard (yard\\yard.html): Tracker tasks as trucks in a 3D yard ----------
+     HTA: the yard opens in Edge / Chrome and reads "yard-feed.js" (data folder), written on every Tracker / Delegate save and theme change;
+     "yard\\yard-where.js" says where that file is. Edge version (LT.web): the Live yard tab shows the yard itself and hands it the feed (no files).
+     st: "idle" = To do / Waiting (parked), "loading" = Doing (at a dock), "deliver" = Done (on the road). */
+  L.yardStatus = function (s) { return s == "Doing" ? "loading" : s == "Done" ? "deliver" : "idle"; };
+  L.fileUrl = function (p) {
+    p = ("" + p).replace(/\\/g, "/");
+    return (/^\/\//.test(p) ? "file:" : "file:///") + encodeURI(p).replace(/#/g, "%23").replace(/\?/g, "%3F");
+  };
+  L.yardTasks = function () {
+    var tr = L.readJson(L.dataPath("tracker.json"), null) || {}, a = tr.tasks || [], out = [], done = [], today = L.today(), me = L.settings().userName || "";
+    for (var i = 0; i < a.length; i++) {
+      var t = a[i], st = L.yardStatus(t.status), o = { id: "" + t.id, name: t.title || "(no title)", who: t.status == "Waiting" && t.waitingOn ? t.waitingOn : me,
+        waitOn: t.status == "Waiting" ? (t.waitingOn || "someone") : "", project: t.project || "", due: t.due || "", st: st,
+        late: st != "deliver" && !!t.due && t.due < today, high: t.priority == "High", doneOn: t.doneOn || "" };
+      (st == "deliver" ? done : out).push(o);
+    }
+    done.sort(function (x, y) { return x.doneOn < y.doneOn ? 1 : x.doneOn > y.doneOn ? -1 : 0; });
+    L._yardDone = done.length; out = out.concat(done.slice(0, 20));
+    var fd = L.readJson(L.dataPath("delegate-feed.json"), []) || [];
+    for (var j = 0; j < fd.length; j++) {
+      var f = fd[j], fs = f.status || f.Status || ""; if (fs == "Done" || fs == "Completed") continue;
+      var who = f.who || f.Who || "", due = f.due || f.Due || "";
+      out.push({ id: "feed:" + (f.id || f.Id || j), name: f.title || f.Title || "", who: who, waitOn: who || "someone", project: f.project || f.Project || "", due: due, st: "idle", late: !!due && due < today, high: false, doneOn: "", delegated: true });
+    }
+    return out;
+  };
+  /* dark look = a dark page background (works for every theme, old and new) */
+  L.yardDark = function (th) { var m = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})/i.exec((th && th.bg) || ""); if (!m) return false;
+    return (0.299 * parseInt(m[1], 16) + 0.587 * parseInt(m[2], 16) + 0.114 * parseInt(m[3], 16)) < 110; };
+  L.yardFeedObj = function () {
+    var s = L.settings(), th = L.THEMES[s.theme] || L.THEMES.ember;
+    return { v: 1, updated: (new Date()).getTime(), theme: L.yardDark(th) ? "dark" : "light", accent: th.accent, user: s.userName || "", tasks: L.yardTasks(), doneTotal: L._yardDone || 0 };
+  };
+  L.writeYardFeed = function () {
+    try {
+      if (L.web) return null;   /* Edge: the Live yard tab hands the feed to the yard itself */
+      var dir = L.appDir() + "\\yard"; if (!fso.FolderExists(dir)) return null;
+      var feed = L.yardFeedObj(), p = L.dataPath("yard-feed.js");
+      L.writeUtf8(p, "/* Written by Lew's Toolbox for the Live yard - changes here are overwritten */\nyardFeed(" + J.stringify(feed) + ");\n");
+      var where = 'window.YARD_FEED = "' + L.fileUrl(p).replace(/"/g, "%22") + '";\n', wp = dir + "\\yard-where.js", old = "";
+      try { if (fso.FileExists(wp)) old = L.readText(wp); } catch (e) { }
+      if (old != where) L.writeUtf8(wp, where);
+      return feed;
+    } catch (e) { return null; }
+  };
   return L;
 })();

@@ -525,6 +525,21 @@ function opfsPicker() { if (window !== window.top) return; window.__pickQ = []; 
     // --- Settings: Pin to taskbar - in Edge a plain "how to pin Edge's window" note, nothing made
     { const st = await tab("settings"); const pin = await st.evaluate(() => { try { pinFill(); } catch (e) { return "ERR " + e.message; } return LT.$("pinBox").innerText; });
       ok(/More tools/.test(pin) && /Pin to taskbar/.test(pin), "Settings > Pin to taskbar: in Edge a plain how-to (Edge menu > More tools > Pin to taskbar), nothing made: " + pin.slice(0, 80)); }
+    // --- Live yard: in Edge the 3D yard shows right inside the tab, fed from tracker.json (no feed file)
+    { const n0 = errors.length;
+      await shell.evaluate(() => { const p = LT.dataPath("tracker.json"), tr = LT.readJson(p, {}) || {}; tr.tasks = (tr.tasks || []).filter(t => !/^Yard /.test(t.title || ""));
+        tr.tasks.push({ id: "y1", title: "Yard A", status: "To do" }, { id: "y2", title: "Yard B", status: "Doing" }, { id: "y3", title: "Yard C", status: "Done", doneOn: "2026-12-20" }); LT.saveJson(p, tr); });
+      const yt = await tab("yard"); await page.waitForTimeout(2500);
+      const yf = page.frames().find(f => { try { return f.parentFrame() === yt && f !== yt; } catch (e) { return false; } });
+      const ys = yf ? await yf.evaluate(() => { const Y = window.__yard; return Y ? { mode: Y.mode, n: Y.all.length, a: Y.all.filter(d => /^Yard /.test(d.name)).map(d => d.name + ":" + d.st).sort(), trucks: Y.tasks.length, three: !!window.THREE } : null; }) : null;
+      ok(!!ys && ys.mode === "live" && ys.three && JSON.stringify(ys.a) === JSON.stringify(["Yard A:idle", "Yard B:loading", "Yard C:deliver"]) && ys.trucks > 0 && errors.length === n0,
+        "Live yard in Edge: the 3D yard shows inside the tab, live from the Tracker (To do parked, Doing at a dock, Done on the road), no errors: " + JSON.stringify(ys));
+      await yt.evaluate(() => { const p = LT.dataPath("tracker.json"), tr = LT.readJson(p, {}); tr.tasks.find(t => t.id === "y1").status = "Doing"; LT.saveJson(p, tr); });
+      await page.waitForTimeout(3600);
+      const ys2 = yf ? await yf.evaluate(() => window.__yard.all.find(d => d.name === "Yard A").st) : null;
+      ok(ys2 === "loading", "Live yard in Edge: a task set to Doing moves to a dock within a few seconds: " + ys2);
+      await page.screenshot({ path: "/home/user/web87-yard.png" });
+      await shell.evaluate(() => { const p = LT.dataPath("tracker.json"), tr = LT.readJson(p, {}); tr.tasks = tr.tasks.filter(t => !/^Yard /.test(t.title || "")); LT.saveJson(p, tr); }); }
     // --- Delegate: send a task - Excel plan, simple Excel, HTML task pack, its references copied, and a transmittal per person
     const dg = await tab("delegate");
     const dres = await dg.evaluate(() => { const t = { id: LT.uid("d"), code: "D901", title: "Check the L03 ceilings", who: "Sam", due: "2026-12-22", status: "Not started", priority: "", notes: "See the brief", group: "", project: "Akala", subs: [{ code: "D901.1", title: "Grid C", who: "Sam", status: "Not started" }], refs: [{ kind: "file", value: "P:\\Jobs\\Ref4\\Brief L03.pdf" }], history: [] };

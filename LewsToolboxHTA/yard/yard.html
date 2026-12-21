@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Live yard – Lew's Toolbox</title>
+<!--
+  Lew's Toolbox - Live yard. Every Tracker task is a truck:
+    parked in the bays = To do / Waiting, backed into a dock = Doing, out on the road = Done.
+  Runs in Edge / Chrome (the HTA engine can't do 3D). Reads "yard-feed.js", which the Toolbox writes in its
+  data folder every time the Tracker or Delegate saves; "yard-where.js" (also written by the Toolbox) says where
+  that file is. Checked every 3 seconds. Read-only: tasks are changed in the Tracker.
+  No feed found = sample tasks with an auto demo.
+  Three.js r128 (MIT) is kept next to this page, so it works without the internet.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0c1220);--ink:light-dark(#121826,#e9edf5);--mut:light-dark(#5b6476,#9aa4b8);--line:light-dark(#e3e7ef,#25304a);--card:light-dark(#f4f6fb,#151d31);--blue:#2f5bd3;--band:light-dark(#2f5bd3,#1b3488);--bink:light-dark(#2f5bd3,#9db8ff);--wait:#8a93a6;--load:#f5a524;--go:#22a06b;--late:#e5484d}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,"Segoe UI",system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Inter Tight",Inter,"Segoe UI",sans-serif;line-height:1.05;margin:0}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:2px solid var(--bink);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 16px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+.band{background:var(--band);color:#fff;padding:28px 0 22px}
+.band h1{font-size:clamp(32px,6vw,48px)}
+.band p{margin:8px 0 0;color:#dfe7ff;max-width:62ch}
+.band .src{font-size:14px;margin-top:6px;display:flex;align-items:center;gap:8px}
+.band .src i{width:8px;height:8px;border-radius:50%;background:#9fb4ff;display:inline-block}
+.band .src.on i{background:#4ee39a;box-shadow:0 0 0 3px rgba(78,227,154,.25)}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:20px}
+@media(max-width:700px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.kpi{background:#fff;color:#121826;border-radius:12px;padding:12px 14px}
+.kpi span{display:flex;align-items:center;gap:6px;font-size:13px;color:#5b6476}
+.kpi i{width:10px;height:10px;border-radius:3px;display:inline-block}
+.kpi b{display:block;font:700 30px/1.1 "Inter Tight","Segoe UI",sans-serif;margin-top:4px}
+.kpi small{font-size:13px;color:#5b6476}
+
+.main{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:16px;padding-top:16px;padding-bottom:32px}
+@media(max-width:900px){.main{grid-template-columns:minmax(0,1fr)}}
+.stage{position:relative;height:clamp(420px,68vh,640px);border-radius:16px;overflow:hidden;background:light-dark(#e4e9f2,#0f1524);touch-action:pan-y}
+#cv{display:block;width:100%;height:100%}
+#tags{position:absolute;inset:0;pointer-events:none}
+.tag{position:absolute;left:0;top:0;pointer-events:auto;display:flex;align-items:center;gap:6px;padding:4px 9px;border:0;border-radius:999px;background:#fff;color:#121826;font-size:12px;font-weight:600;white-space:nowrap;box-shadow:0 2px 8px rgba(15,25,50,.18);transform:translate(-50%,-100%)}
+.tag i{width:8px;height:8px;border-radius:50%;flex:none}
+.tag em{font-style:normal;font-weight:500;color:#5b6476;display:none}
+.tag.dot{padding:5px}.tag.dot span{display:none}.tag.on{background:#121826;color:#fff;z-index:2}.tag.on em{display:inline;color:#c9d3e6}
+.tag.late i{box-shadow:0 0 0 2px #fff,0 0 0 4px var(--late)}.tag.late.dot{padding:7px}
+.tools{position:absolute;right:10px;bottom:10px;display:flex;gap:6px}
+.tools button{width:44px;height:44px;border-radius:10px;border:0;background:#fff;color:#121826;font-size:20px;box-shadow:0 2px 8px rgba(15,25,50,.15)}
+.hint{position:absolute;left:12px;bottom:12px;font-size:13px;color:light-dark(#5b6476,#9aa4b8);margin:0}
+
+.panel{background:var(--card);border-radius:16px;padding:16px;align-self:start}
+.panel h2{font-size:22px}
+#q{width:100%;height:44px;margin-top:12px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:16px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.chips button{height:36px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:var(--bg);font-size:14px}
+.chips button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+#list{max-height:min(60vh,560px);overflow-y:auto;margin:0 -4px;padding:0 4px}
+.row{display:flex;align-items:center;gap:8px;padding:8px;border-radius:12px;border:1px solid transparent}
+.row.on{background:var(--bg);border-color:var(--bink)}
+.pick{flex:1;display:block;text-align:left;border:0;background:none;padding:4px;min-height:44px}
+.pick b{display:block;font-size:15px;font-weight:600}
+.pick small{color:var(--mut);font-size:13px}
+.pick small .late{color:var(--late);font-weight:600}
+.pill{font-size:12px;font-weight:600;padding:3px 9px;border-radius:999px;white-space:nowrap}
+.next{height:36px;padding:0 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);font-size:13px;white-space:nowrap}
+.note{font-size:13px;color:var(--mut);margin:12px 0 0}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+<h1>Live yard</h1>
+<p>Every task is a truck. Parked means waiting, backed into a dock means in progress, out on the road means done.</p>
+<p class="src" id="src"><i></i><span>Looking for your Tracker&hellip;</span></p>
+<div class="kpis">
+<div class="kpi"><span><i style="background:var(--wait)"></i>Waiting</span><b id="k-idle">0</b><small>To do and Waiting</small></div>
+<div class="kpi"><span><i style="background:var(--load)"></i>In progress</span><b id="k-loading">0</b><small id="k-docks">docks in use</small></div>
+<div class="kpi"><span><i style="background:var(--go)"></i>Done</span><b id="k-deliver">0</b><small id="k-done">out on the road</small></div>
+<div class="kpi"><span><i style="background:var(--late)"></i>Late</span><b id="k-late">0</b><small id="k-all">open tasks</small></div>
+</div>
+</div></header>
+
+<div class="wrap main">
+<div>
+<div class="stage" id="stage">
+<canvas id="cv" role="img" aria-label="3D yard with trucks for each task"></canvas>
+<div id="tags"></div>
+<p class="hint">Drag to turn the yard</p>
+<div class="tools"><button id="play" aria-label="Pause animation">❚❚</button><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button><button id="zre" aria-label="Reset view">⟲</button></div>
+</div>
+<p id="live" aria-live="polite" aria-atomic="true" style="font-size:14px;color:var(--mut);margin:10px 2px 0;min-height:1.5em"></p>
+</div>
+
+<aside class="panel">
+<h2>Tasks</h2>
+<label for="q" style="position:absolute;left:-9999px">Search tasks</label>
+<input id="q" type="search" placeholder="Search task, project or person" autocomplete="off">
+<div class="chips" id="chips">
+<button data-f="all" aria-pressed="true">All</button><button data-f="idle" aria-pressed="false">Waiting</button><button data-f="loading" aria-pressed="false">In progress</button><button data-f="deliver" aria-pressed="false">Done</button>
+</div>
+<div id="list"></div>
+<p class="note" id="note"></p>
+<div class="btns"><button id="auto" class="next" aria-pressed="false" hidden>Auto demo: off</button><button id="replay" class="next" hidden>Replay from start</button><button id="simple" class="next" aria-pressed="false">Simple view: off</button></div>
+</aside>
+</div>
+
+<script src="three.min.js"></script>
+<script>/* where the Toolbox's feed file is - not needed inside the Toolbox in Edge (the tab hands the feed over) */
+(function(){var inT=false;try{inT=parent!==window&&!!(parent.LT&&parent.LT.web)}catch(e){}if(!inT)document.write('<script src="yard-where.js" onerror="void 0"><\/script>')})();</script>
+<script>
+{
+if(!window.THREE){document.getElementById('src').lastChild.textContent='three.min.js is missing – keep it in the "yard" folder next to yard.html.'}
+const T=THREE,$=id=>document.getElementById(id);
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;let motion=!RM,seen=false,auto=false,autoT=0;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const stage=$('stage'),cv=$('cv'),tagsEl=$('tags');
+
+/* ---------------- scene (from the prototype) ---------------- */
+const R=new T.WebGLRenderer({canvas:cv,antialias:true,alpha:true,preserveDrawingBuffer:true});
+R.setPixelRatio(Math.min(2,devicePixelRatio));R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap;
+const sc=new T.Scene(),cam=new T.OrthographicCamera(-1,1,1,-1,1,400);
+const hemi=new T.HemisphereLight(0xffffff,0xb8c2d6,0.75);sc.add(hemi);
+const sun=new T.DirectionalLight(0xffffff,0.75);sun.position.set(-25,45,30);sun.castShadow=true;
+sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-50,right:50,top:45,bottom:-45,near:1,far:140});sun.shadow.bias=-0.0006;sc.add(sun);
+
+const mats={},M=c=>mats[c]||(mats[c]=new T.MeshLambertMaterial({color:c}));
+function box(w,h,d,c,x,y,z,p,cast){const m=new T.Mesh(new T.BoxGeometry(w,h,d),typeof c==='number'?M(c):c);m.position.set(x,y,z);m.castShadow=cast!==false;m.receiveShadow=true;(p||sc).add(m);return m}
+function tex(w,h,draw,rx,ry){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new T.CanvasTexture(c);t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(rx||1,ry||1);t.anisotropy=4;return t}
+
+const outerMat=new T.MeshLambertMaterial({color:0xd6deeb}),yardMat=new T.MeshLambertMaterial({color:0xf5f7fb});
+const ground=new T.Mesh(new T.PlaneGeometry(160,110),outerMat);ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;sc.add(ground);
+const yard=new T.Mesh(new T.PlaneGeometry(82,32),yardMat);yard.rotation.x=-Math.PI/2;yard.position.set(-2,0.01,3);yard.receiveShadow=true;sc.add(yard);
+box(100,0.04,3.4,0x3a4152,0,0.02,20,sc,false);
+for(let x=-48;x<50;x+=3)box(1.4,0.05,0.15,0xffffff,x,0.045,20,sc,false);
+[18.4,21.6].forEach(z=>box(100,0.05,0.12,0xdfe3ea,0,0.045,z,sc,false));
+const AMB=0xf5a524;
+for(let i=0;i<=10;i++)box(0.12,0.05,7.4,AMB,-35+i*3.2,0.03,5,sc,false);
+box(32.1,0.05,0.12,AMB,-19,0.03,1.3,sc,false);
+
+const wallTex=tex(64,64,(g,w,h)=>{g.fillStyle='#2f5bd3';g.fillRect(0,0,w,h);for(let x=0;x<w;x+=8){g.fillStyle='#2750c2';g.fillRect(x,0,3,h)}},14,1);
+const wallMat=new T.MeshLambertMaterial({map:wallTex});
+const roofTex=tex(64,64,(g,w,h)=>{g.fillStyle='#3d6be6';g.fillRect(0,0,w,h);for(let x=0;x<w;x+=8){g.fillStyle='#3360da';g.fillRect(x,0,3,h)}},26,1);
+const roofMat=new T.MeshLambertMaterial({map:roofTex});
+box(18,6,12,wallMat,8,3,-6);box(18.2,0.7,12.2,0x1d3a94,8,0.35,-6);
+const gs=new T.Shape();gs.moveTo(-6,0);gs.lineTo(6,0);gs.lineTo(0,2.5);gs.closePath();
+const gg=new T.ExtrudeGeometry(gs,{depth:18,bevelEnabled:false});gg.rotateY(Math.PI/2);
+const gable=new T.Mesh(gg,wallMat);gable.position.set(-1,6,-6);gable.castShadow=true;sc.add(gable);
+const ang=Math.atan2(2.5,6);
+[1,-1].forEach(s=>{const r=box(18.8,0.25,6.95,roofMat,8,7.35,-6+s*3.2);r.rotation.x=s*ang;
+ if(s===1){const disc=new T.Mesh(new T.CircleGeometry(1.5,40),M(0xffffff));disc.rotation.x=-Math.PI/2;disc.position.set(0,0.14,0);r.add(disc);
+ const ic=box(1.1,0.1,0.8,0x2f5bd3,0,0.18,0,r,false);ic.rotation.y=0.5;
+ const lt=tex(256,64,(g)=>{g.fillStyle='#ffffff';g.font='700 44px Inter Tight, Segoe UI, sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('WH-01',128,34)});
+ const lp=new T.Mesh(new T.PlaneGeometry(4,1),new T.MeshLambertMaterial({map:lt,transparent:true}));lp.rotation.x=-Math.PI/2;lp.position.set(5.5,0.14,0.5);r.add(lp)}});
+
+const DX=[1.5,5.5,9.5,13.5];
+box(18,1,0.9,0xc9cfdb,8,0.5,0.45);
+const doorTex=tex(64,64,(g,w,h)=>{g.fillStyle='#dfe4ec';g.fillRect(0,0,w,h);for(let y=0;y<h;y+=8){g.fillStyle='#b9c1ce';g.fillRect(0,y,w,2)}},1,3);
+const doors=[],crates=[];
+DX.forEach((x,i)=>{box(2.6,2.7,0.05,0x0d1220,x,1.95,0.02,sc,false);
+ const d=box(2.5,2.6,0.12,new T.MeshLambertMaterial({map:doorTex}),x,1.95,0.08);doors.push(d);
+ box(3.3,0.18,1.3,0x1d3a94,x,3.7,0.55);
+ [-1.15,1.15].forEach(o=>box(0.28,0.55,0.3,0x1b1f29,x+o,0.85,1));
+ const st=tex(128,64,(g)=>{g.fillStyle='#121826';g.fillRect(0,0,128,64);g.fillStyle='#fff';g.font='700 40px Inter Tight, Segoe UI, sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('D'+(i+1),64,34)});
+ const sp=new T.Mesh(new T.PlaneGeometry(1,0.5),new T.MeshBasicMaterial({map:st}));sp.position.set(x,4.35,0.03);sc.add(sp);
+ for(let k=0;k<2;k++)box(0.1,0.05,6.6,0xc5ccd8,x+(k?1.95:-1.95),0.03,5,sc,false);
+ const c=box(0.95,0.85,0.95,0xc8964f,x,1.45,0);c.visible=false;crates.push(c)});
+
+function pallet(x,z,h){box(1.3,0.18,1.3,0xa07850,x,0.09,z);for(let k=0;k<h;k++)box(1.15,0.75,1.15,k%2?0xd2a462:0xc8964f,x,0.56+k*0.76,z)}
+[[19,-3,3],[20.5,-3,2],[22,-3,3],[19,-4.6,2],[20.5,-4.6,3],[22,-4.6,1],[-2.5,-9,2],[-2.5,-10.6,3]].forEach(a=>pallet(...a));
+
+function forklift(){const g=new T.Group();box(1.5,0.8,1.1,0xf5b700,0,0.7,0,g);box(0.7,0.5,1,0x2b2f3a,-0.55,1.3,0,g);
+ [[0.55,0.45],[0.55,-0.45],[-0.55,0.45],[-0.55,-0.45]].forEach(([a,b])=>box(0.08,1.2,0.08,0x2b2f3a,a*0.6-0.1,1.65,b,g));box(1,0.08,1,0x2b2f3a,-0.1,2.25,0,g);
+ box(0.12,2.3,0.9,0x3a4152,0.85,1.15,0,g);[0.3,-0.3].forEach(z=>box(1,0.06,0.14,0x3a4152,1.35,0.3,z,g));
+ const load=box(0.95,0.8,0.95,0xc8964f,1.4,0.75,0,g);
+ [[0.45,0.58],[0.45,-0.58],[-0.45,0.58],[-0.45,-0.58]].forEach(([a,b])=>{const w=new T.Mesh(new T.CylinderGeometry(0.28,0.28,0.2,12),M(0x1b1f29));w.rotation.x=Math.PI/2;w.position.set(a,0.28,b);g.add(w)});
+ sc.add(g);return{g,load}}
+const fls=[{...forklift(),a:{x:17.6,z:1.9},b:{x:21.5,z:1.9},t:0},{...forklift(),a:{x:18.4,z:-1.4},b:{x:23,z:-1.4},t:2}];
+
+function worker(x,z){const g=new T.Group();box(0.35,0.7,0.25,0x2b2f3a,0,0.35,0,g);box(0.5,0.6,0.32,0xff7a1a,0,0.98,0,g);
+ const h=new T.Mesh(new T.SphereGeometry(0.2,12,10),M(0xe0b48f));h.position.y=1.45;h.castShadow=true;g.add(h);box(0.44,0.14,0.44,0xffcf2e,0,1.65,0,g);g.position.set(x,0,z);sc.add(g);return g}
+const wks=[{g:worker(16.5,8),a:16.5,b:20,ax:'x',t:0},{g:worker(-1.5,9.5),a:-1.5,b:-1.5,ax:'x',t:1},{g:worker(31,16),a:15.5,b:17.2,ax:'z',t:3}];
+
+box(1.8,2.4,1.8,0xeef1f6,29.5,1.2,16.4);box(2.3,0.2,2.3,0x2f5bd3,29.5,2.5,16.4);box(1.82,0.6,1.2,0x1d2433,29.5,1.6,16.6,sc,false);
+const gatePivot=new T.Group();gatePivot.position.set(28.2,1.1,18.2);sc.add(gatePivot);
+const armTex=tex(64,16,(g)=>{for(let i=0;i<8;i++){g.fillStyle=i%2?'#ffffff':'#e5484d';g.fillRect(i*8,0,8,16)}},1,5);
+box(0.2,0.2,5,new T.MeshLambertMaterial({map:armTex}),0,0,2.5,gatePivot);
+box(0.3,1.1,0.3,0x3a4152,28.2,0.55,18.2);
+
+function tree(x,z,s){box(0.35,1.4*s,0.35,0x7a5a3a,x,0.7*s,z);const m=new T.Mesh(new T.SphereGeometry(1.2*s,14,12),M(0x3f9b5b));m.position.set(x,1.9*s,z);m.castShadow=true;sc.add(m)}
+[[-31,-12,1],[-27,-13.5,1.2],[-20,-13,0.9],[-12,-14,1.1],[24,-12,1],[29,-9,1.3],[40,-2,1],[40,6,1.1],[-45,0,1.2],[-45,10,1],[36,24,1.1],[-20,25,1],[-6,24.5,1.2],[10,25,0.9]].forEach(a=>tree(...a));
+const lamps=[];
+[[-16,10.5],[-3,10.5],[16,10.5],[26,10.5]].forEach(([x,z])=>{box(0.18,6,0.18,0x3a4152,x,3,z);box(1.2,0.18,0.4,0x3a4152,x+0.5,6,z);
+ const l=new T.PointLight(0xffd9a0,0,18,2);l.position.set(x+0.9,5.6,z);sc.add(l);lamps.push(l)});
+
+/* made-up haulage brands (no real companies) */
+const BR=[{n:'Northline',cab:0x2f5bd3,c:'#2f5bd3'},{n:'Harbor & Co',cab:0xf4f6fa,c:'#159a8c'},{n:'Pinecrest',cab:0xe2542f,c:'#e2542f'}];
+const sideTex=b=>tex(512,256,(g,w,h)=>{g.fillStyle='#f7f8fb';g.fillRect(0,0,w,h);g.fillStyle=b.c;g.fillRect(0,h-46,w,46);
+ g.beginPath();g.moveTo(w-200,h-46);g.lineTo(w-130,h-46);g.lineTo(w-60,0);g.lineTo(w-130,0);g.closePath();g.globalAlpha=.18;g.fill();g.globalAlpha=1;
+ g.font='700 62px Inter Tight, Segoe UI, sans-serif';g.textBaseline='middle';g.fillText(b.n,40,h/2-16);g.font='500 24px Inter, Segoe UI, sans-serif';g.fillStyle='#5b6476';g.fillText('Freight and logistics',42,h/2+30)});
+const sideMats=BR.map(b=>new T.MeshLambertMaterial({map:sideTex(b)}));
+const wheelGeo=new T.CylinderGeometry(0.45,0.45,0.32,16);
+function truck(bi){const b=BR[bi],g=new T.Group(),wm=M(0xf4f6fa);
+ box(4.8,2.3,2.1,[wm,wm,wm,wm,sideMats[bi],sideMats[bi]],-0.9,1.9,0,g);
+ box(6.6,0.35,1.7,0x2b2f3a,-0.1,0.6,0,g);
+ box(1.7,1.9,2.1,b.cab,2.45,1.6,0,g);box(0.9,0.2,2.14,b.cab===0xf4f6fa?0x159a8c:0x1d3a94,2.45,1.05,0,g);
+ box(0.08,0.8,1.8,0x1d2433,3.31,2,0,g);box(0.8,0.6,2.14,0x1d2433,2.75,2.05,0,g);
+ box(0.14,0.35,2.1,0x2b2f3a,3.36,0.75,0,g);[0.7,-0.7].forEach(z=>box(0.06,0.18,0.35,0xfff4c7,3.43,1.05,z,g,false));
+ box(0.06,2.2,2,0xdfe3ea,-3.32,1.9,0,g);
+ [2.5,-1.9,-2.85].forEach(x=>[1,-1].forEach(s=>{const w=new T.Mesh(wheelGeo,M(0x1b1f29));w.rotation.x=Math.PI/2;w.position.set(x,0.45,s*0.92);w.castShadow=true;g.add(w)}));
+ sc.add(g);return g}
+
+/* ---------------- tasks ---------------- */
+const ST={idle:{l:'Waiting',c:'var(--wait)',bg:'light-dark(#eceff4,#232c42)',fg:'light-dark(#4a5366,#c3cbdb)'},loading:{l:'In progress',c:'var(--load)',bg:'light-dark(#fdf0d8,#3a2c10)',fg:'light-dark(#8a5a00,#ffcf7a)'},deliver:{l:'Done',c:'var(--go)',bg:'light-dark(#ddf3e8,#0f3324)',fg:'light-dark(#13704a,#7fe0b1)'}};
+const NEXT={idle:'loading',loading:'deliver',deliver:'idle'};
+const DEMO=[['TSK-101','Level 5 MEP model','Ana','idle'],['TSK-102','Door schedule update','Raj','idle'],['TSK-103','Fire rating check','Mia','idle'],['TSK-104','Sheet set issue','Leo','idle'],['TSK-105','Family cleanup','Sam','idle'],
+['TSK-106','Clash test level 3','Ana','loading'],['TSK-107','IFC export tower B','Raj','loading'],['TSK-108','Model audit','Mia','loading'],['TSK-109','Drawing issue rev C','Leo','deliver'],['TSK-110','Coordination model','Sam','deliver']];
+const demoList=()=>DEMO.map(d=>({id:d[0],name:d[1],who:d[2],st:d[3],project:'Sample',due:'',late:false,high:false,doneOn:''}));
+/* how many trucks fit: 10 bays; 4 docks + 5 queue spots; the latest done on the road */
+const CAP={idle:10,loading:9,deliver:6};
+let all=[],tasks=[],mode='',lastUpd=null,doneTotal=0;
+const hash=s=>{let h=0;for(const c of String(s))h=(h*31+c.charCodeAt(0))|0;return Math.abs(h)};
+const short=s=>s.length>24?s.slice(0,23)+'…':s;
+const find=id=>tasks.find(t=>t.id===id);
+
+function addTruck(d){const t={id:d.id,g:truck(hash(d.id)%3),path:[],cruise:false,delay:0,wait:0,tx:null,tz:null,road:false,slot:'',tagTxt:''};
+ const b=document.createElement('button');b.className='tag';b.innerHTML='<i></i><span></span><em></em>';b.onclick=()=>select(t.id,true);tagsEl.appendChild(b);t.tag=b;return t}
+function dropTruck(t){if(holder===t)holder=null;const k=queue.indexOf(t);if(k>=0)queue.splice(k,1);sc.remove(t.g);
+ t.g.traverse(o=>{if(o.geometry&&o.geometry!==wheelGeo)o.geometry.dispose()});t.tag.remove()}
+
+/* new task list in: decide which tasks get a truck, add / remove trucks, then let the traffic rules move them */
+function sync(list,snap){
+ all=list;const old=new Map(tasks.map(t=>[t.id,t])),byId=new Map(list.map(d=>[d.id,d]));
+ // trucks still standing in a bay / dock they are about to leave keep that space busy
+ const held={idle:0,loading:0};tasks.forEach(t=>{const d=byId.get(t.id),k=t.at&&t.at.kind;if(d&&k&&k!=='deliver'&&d.st!==k)held[k]++});
+ const keep=new Set(),cmp=(a,b)=>a<b?-1:a>b?1:0;
+ ['idle','loading','deliver'].forEach(st=>{const has=d=>{const t=old.get(d.id);return t&&t.st===st?0:1};
+  const c=list.filter(d=>d.st===st).sort((a,b)=>st==='deliver'?(cmp(b.doneOn||'',a.doneOn||'')||has(a)-has(b)):(has(a)-has(b)||(b.late-a.late)||(b.high-a.high)||cmp(a.due||'9',b.due||'9')));
+  c.slice(0,Math.max(0,CAP[st]-(held[st]||0))).forEach(d=>keep.add(d.id))});
+ tasks.filter(t=>!keep.has(t.id)).forEach(dropTruck);tasks=tasks.filter(t=>keep.has(t.id));
+ list.forEach(d=>{d.truck=keep.has(d.id);if(!d.truck)return;let t=old.get(d.id);
+  if(!t){t=addTruck(d);tasks.push(t);if(!snap){t.at={road:true,kind:'deliver'};t.cruise=true;t.g.visible=false;t.wait=Math.random()*2}}
+  t.name=d.name;t.who=d.who||'';t.waitOn=d.waitOn||'';t.late=!!d.late;t.st=d.st;
+  t.tag.querySelector('span').textContent=short(d.name);t.tag.classList.toggle('late',t.late)});
+ layout(!!snap)}
+
+/* ---------------- traffic rules (unchanged from the tested prototype) ---------------- */
+const LANE=12,ROADZ=20,EXITX=18,ENTRYX=-37.5;
+const park=i=>({x:-33.4+(i%10)*3.2,z:5,slot:'Parked P'+(i+1),kind:'idle'});
+const dockT=i=>i<4?{x:DX[i],z:4.2,slot:'Loading at D'+(i+1),dock:i,kind:'loading'}:{x:23+(i-4)*3.2,z:5,slot:'Queued for a dock',kind:'loading'};
+function turn(g,h,k){let a=h-g.rotation.y;a=Math.atan2(Math.sin(a),Math.cos(a));g.rotation.y+=a*Math.min(1,k)}
+
+let holder=null;const queue=[],SPD=9;
+const same=(a,b)=>!!(a&&b&&(a.road?b.road:(!b.road&&a.x===b.x&&a.z===b.z)));
+function place(t){const tg=t.tg,g=t.g;t.path=[];g.visible=true;g.scale.setScalar(1);
+ if(tg.road){g.position.set(-30+tg.i*14,0,ROADZ);g.rotation.y=0;t.cruise=true;t.wait=0}else{g.position.set(tg.x,0,tg.z);g.rotation.y=-Math.PI/2;t.cruise=false}t.at=tg}
+function layout(snap){const used={idle:new Set(),loading:new Set(),deliver:new Set()};
+ tasks.forEach(t=>{if(t.si!=null&&t.sst===t.st&&!used[t.st].has(t.si))used[t.st].add(t.si);else t.si=null});
+ const spot=(st,i)=>st==='idle'?park(i):st==='loading'?dockT(i):null;
+ const busy=(t,st,i)=>{const p=spot(st,i);return p&&tasks.some(b=>b!==t&&(Math.hypot(b.g.position.x-p.x,b.g.position.z-p.z)<1.5||(b===holder&&b.goal&&!b.goal.road&&b.goal.x===p.x&&b.goal.z===p.z)))};
+ tasks.forEach(t=>{if(t.si==null){let i=0;while(used[t.st].has(i)||(!snap&&busy(t,t.st,i)))i++;used[t.st].add(i);t.si=i;t.sst=t.st}});
+ tasks.forEach(t=>{if(t.st==='loading'&&t.si>=4&&t!==holder){for(let d=0;d<4;d++)if(!used.loading.has(d)&&(snap||!busy(t,'loading',d))){used.loading.delete(t.si);used.loading.add(d);t.si=d;break}}});
+ tasks.forEach(t=>{const i=t.si,tg=t.st==='idle'?park(i):t.st==='loading'?dockT(i):{road:true,slot:'On route',i,kind:'deliver'};
+  t.tg=tg;t.slot=tg.slot;t.dock=tg.dock;
+  if(snap||!motion){if(t===holder)holder=null;place(t);const k=queue.indexOf(t);if(k>=0)queue.splice(k,1);return}
+  if(t===holder||same(t.at,tg)){const k=queue.indexOf(t);if(k>=0&&t!==holder)queue.splice(k,1);return}
+  if(!queue.includes(t))queue.push(t)})}
+function plan(t){const g=t.g,p=g.position,tg=t.tg,pts=[];let sx=p.x;
+ if(t.at&&t.at.road){g.visible=true;g.scale.setScalar(1);p.set(-47,0,ROADZ);g.rotation.y=0;t.cruise=false;t.wait=0;pts.push({x:ENTRYX,z:ROADZ});sx=ENTRYX}
+ const gx=tg.road?EXITX:tg.x;pts.push({x:sx,z:LANE},{x:gx,z:LANE});
+ if(tg.road)pts.push({x:EXITX,z:ROADZ,merge:true});else pts.push({x:tg.x,z:tg.z,rev:true});
+ return pts}
+const spawnBusy=t=>tasks.some(b=>b!==t&&b.g.visible&&b.g.position.z>17&&b.g.position.x<-36);
+function grant(){if(holder||!queue.length)return;
+ const k=queue.findIndex(t=>!(t.at&&t.at.road)||(!t.g.visible&&!spawnBusy(t)));if(k<0)return;
+ const t=queue.splice(k,1)[0];if(same(t.at,t.tg))return;holder=t;t.goal=t.tg;t.path=plan(t);t.at=null}
+function blockedBy(t,ux,uz){const p=t.g.position;for(const b of tasks){if(b===t||!b.g.visible)continue;const q=b.g.position,rx=q.x-p.x,rz=q.z-p.z,ahead=rx*ux+rz*uz;if(ahead<=0)continue;
+ const side=Math.abs(rx*uz-rz*ux),hx=Math.cos(b.g.rotation.y),hz=-Math.sin(b.g.rotation.y),hu=Math.abs(hx*ux+hz*uz),hp=Math.abs(hx*uz-hz*ux);
+ if(ahead<3.4+hu*3.4+hp*1.05+2&&side<1.05+hp*3.4+hu*1.05+0.4)return b}return null}
+function step(t,dt){const g=t.g;
+ if(t.path.length){const q=t.path[0],dx=q.x-g.position.x,dz=q.z-g.position.z,d=Math.hypot(dx,dz),s=SPD*dt;
+  if(q.merge&&g.position.z<LANE+0.5&&tasks.some(b=>b!==t&&b.cruise&&b.g.visible&&b.g.position.x>EXITX-16&&b.g.position.x<EXITX+5))return;
+  if(d>0.05){let h=Math.atan2(-dz,dx);if(q.rev)h+=Math.PI;turn(g,h,dt*7);let er=h-g.rotation.y;er=Math.abs(Math.atan2(Math.sin(er),Math.cos(er)));if(er>0.2)return;
+   if(g.position.z>17&&blockedBy(t,dx/d,dz/d))return}
+  if(d<=s){g.position.x=q.x;g.position.z=q.z;t.path.shift();
+   if(!t.path.length){t.at=t.goal;if(t.at.road)t.cruise=true;if(t===holder){holder=null;if(!same(t.at,t.tg)&&!queue.includes(t))queue.push(t)}}}
+  else{g.position.x+=dx/d*s;g.position.z+=dz/d*s}}
+ else if(t.cruise){if(!g.visible){if(queue.includes(t))return;t.wait-=dt;if(t.wait<=0){if(spawnBusy(t)){t.wait=0.5;return}g.visible=true;g.position.x=-46;g.position.z=ROADZ;g.rotation.y=0}return}
+  if(blockedBy(t,1,0))return;g.position.x+=SPD*dt;turn(g,0,dt*6);if(g.position.x>46){g.visible=false;t.wait=2+Math.random()*4}}
+ else turn(g,-Math.PI/2,dt*6)}
+
+function statusText(t){if(queue.includes(t))return 'Waiting for a clear lane';
+ if(t===holder)return t.goal.road?'Leaving the yard':t.goal.dock==null&&t.st==='idle'?'Heading to parking':(t.path.length===1?'Backing up':'Heading to '+(t.goal.dock!=null?'D'+(t.goal.dock+1):'parking'));
+ if(t.st==='deliver')return 'On route';return (t.late?'Late · ':'')+(t.waitOn?'Waiting on '+t.waitOn+' · ':'')+t.slot}
+
+/* ---------------- camera, controls, theme ---------------- */
+let zoom=1.15,yaw=-0.55;const EL=0.62,TGT=new T.Vector3(-6,0,8);
+function placeCam(){const w=stage.clientWidth,h=stage.clientHeight,asp=w/h;const half=Math.max(14,(asp<1?21:30)/asp)/zoom;
+ cam.left=-half*asp;cam.right=half*asp;cam.top=half;cam.bottom=-half;cam.updateProjectionMatrix();
+ cam.position.set(TGT.x+Math.sin(yaw)*Math.cos(EL)*120,Math.sin(EL)*120,TGT.z+Math.cos(yaw)*Math.cos(EL)*120);cam.lookAt(TGT)}
+function size(){R.setSize(stage.clientWidth,stage.clientHeight,false);placeCam()}
+new ResizeObserver(size).observe(stage);
+let drag=null;cv.addEventListener('pointerdown',e=>{drag=e.clientX});
+addEventListener('pointermove',e=>{if(drag===null)return;yaw-=(e.clientX-drag)*0.006;yaw=Math.max(-1.4,Math.min(1.4,yaw));drag=e.clientX;placeCam()});
+addEventListener('pointerup',()=>drag=null);addEventListener('pointercancel',()=>drag=null);
+stage.addEventListener('wheel',e=>{e.preventDefault();zoom=Math.max(0.7,Math.min(3,zoom*(e.deltaY<0?1.1:0.9)));placeCam()},{passive:false});
+$('zin').onclick=()=>{zoom=Math.min(3,zoom*1.25);placeCam()};$('zout').onclick=()=>{zoom=Math.max(0.7,zoom/1.25);placeCam()};$('zre').onclick=()=>{zoom=1.15;yaw=-0.55;placeCam()};
+
+function theme(){const a=document.documentElement.dataset.theme,d=a?a==='dark':matchMedia('(prefers-color-scheme: dark)').matches;
+ outerMat.color.setHex(d?0x0f1524:0xd6deeb);yardMat.color.setHex(d?0x1a2236:0xf5f7fb);
+ hemi.intensity=d?0.4:0.75;hemi.groundColor.setHex(d?0x1a2236:0xb8c2d6);sun.intensity=d?0.3:0.75;sun.color.setHex(d?0x9fb4ff:0xffffff);lamps.forEach(l=>l.intensity=d?1.4:0)}
+theme();new MutationObserver(theme).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});matchMedia('(prefers-color-scheme: dark)').addEventListener('change',theme);
+
+/* Simple view: no shadows, lower resolution - for older work PCs. Remembered in this browser */
+const store={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}};
+let simple=store.get('lt-yard-simple')==='1';
+function applySimple(){R.setPixelRatio(simple?1:Math.min(2,devicePixelRatio));R.shadowMap.enabled=!simple;sun.castShadow=!simple;
+ sc.traverse(o=>{if(o.material)[].concat(o.material).forEach(m=>m.needsUpdate=true)});size();
+ const b=$('simple');b.textContent='Simple view: '+(simple?'on':'off');b.setAttribute('aria-pressed',simple)}
+$('simple').onclick=()=>{simple=!simple;store.set('lt-yard-simple',simple?'1':'0');applySimple()};
+
+/* ---------------- side panel ---------------- */
+let filter='all',sel=null;const list=$('list'),live=$('live');
+const nice=iso=>{const m=/^(\d{4})-(\d\d)-(\d\d)/.exec(iso||'');return m?new Date(+m[1],+m[2]-1,+m[3]).toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'}):''};
+function counts(){const c={idle:0,loading:0,deliver:0,late:0};all.forEach(d=>{c[d.st]++;if(d.late)c.late++});return c}
+function renderAll(){const c=counts(),done=mode==='live'?doneTotal:c.deliver;
+ $('k-idle').textContent=c.idle;$('k-loading').textContent=c.loading;$('k-deliver').textContent=done;$('k-late').textContent=c.late;
+ $('k-docks').textContent=Math.min(4,c.loading)+' of 4 docks in use';$('k-done').textContent=mode==='live'?'latest '+Math.min(CAP.deliver,c.deliver)+' on the road':'out on the road';
+ $('k-all').textContent=(c.idle+c.loading)+' open tasks';
+ cv.setAttribute('aria-label',`3D yard: ${c.idle} trucks parked waiting, ${c.loading} at loading docks, ${c.deliver} out delivering`);
+ const q=$('q').value.trim().toLowerCase(),demo=mode==='demo';
+ list.innerHTML=all.map(d=>{if(filter!=='all'&&d.st!==filter)return'';if(q&&!(d.id+' '+d.name+' '+(d.who||'')+' '+(d.project||'')).toLowerCase().includes(q))return'';const s=ST[d.st];
+  const sub=[d.project,d.waitOn?'Waiting on '+d.waitOn:d.who,d.st==='deliver'?(d.doneOn?'done '+nice(d.doneOn):''):d.due?(d.late?'<span class="late">late · '+esc(nice(d.due))+'</span>':'due '+esc(nice(d.due))):'',d.truck?'':'not in the yard (lot full)'].filter(Boolean).map(x=>/^<span/.test(x)?x:esc(x)).join(' · ');
+  return `<div class="row${d.id===sel?' on':''}" data-id="${esc(d.id)}"><button class="pick" data-a="pick"><b>${d.high?'❗ ':''}${esc(d.name)}</b><small>${sub}</small></button><span class="pill" style="background:${s.bg};color:${s.fg}">${s.l}</span>${demo?`<button class="next" data-a="next" aria-label="Move ${esc(d.id)} to the next stage">Next</button>`:''}</div>`}).join('')||'<p class="note">'+(all.length?'No tasks match.':'No tasks yet – add some in the Tracker.')+'</p>';
+ tasks.forEach(t=>{t.tag.querySelector('i').style.background=ST[t.st].c;t.tag.classList.toggle('on',t.id===sel);t.tag.classList.toggle('dot',t.st==='idle'&&t.id!==sel)})}
+function select(id,fromTag){sel=sel===id&&!fromTag?null:id;renderAll();if(fromTag){const r=list.querySelector(`[data-id="${CSS.escape(id)}"]`);r&&r.scrollIntoView({block:'nearest',behavior:'smooth'})}
+ const d=all.find(x=>x.id===id);if(sel&&d)live.textContent=`${d.name}: ${ST[d.st].l.toLowerCase()}`+(d.truck?'':' (not in the yard – the lot is full)')}
+/* demo only: the live yard is read-only (change tasks in the Tracker) */
+function advance(id,quiet){const d=all.find(x=>x.id===id),t=find(id);if(!d||!t)return;d.st=t.st=NEXT[d.st];layout(false);if(quiet){renderAll();return}sel=id;renderAll();live.textContent=`${d.name} moved to ${ST[d.st].l.toLowerCase()}`;
+ const b=list.querySelector(`[data-id="${CSS.escape(id)}"] .next`);b&&b.focus()}
+list.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const id=b.closest('.row').dataset.id;b.dataset.a==='next'?advance(id):select(id)});
+$('chips').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;filter=b.dataset.f;[...$('chips').children].forEach(x=>x.setAttribute('aria-pressed',x===b));renderAll()});
+$('q').addEventListener('input',renderAll);
+
+/* replay (demo): everyone starts parked, then drives to where they belong */
+function resetAll(){holder=null;queue.length=0;const keep=tasks.map(t=>t.st);tasks.forEach(t=>{t.st='idle';t.si=null});layout(true);tasks.forEach((t,i)=>t.st=keep[i]);tasks.forEach(t=>{if(t.st!=='idle')t.si=null});layout(false)}
+$('replay').onclick=()=>{const l=demoList();all.forEach(d=>{const s=l.find(x=>x.id===d.id);if(s)d.st=s.st});tasks.forEach(t=>{const d=all.find(x=>x.id===t.id);t.st=d.st});sel=null;resetAll();renderAll();live.textContent='Replaying from the start'};
+$('auto').onclick=e=>{auto=!auto;e.currentTarget.setAttribute('aria-pressed',auto);e.currentTarget.textContent='Auto demo: '+(auto?'on':'off');autoT=0};
+
+/* ---------------- data: the Toolbox's feed, or sample tasks ---------------- */
+const FEED=window.YARD_FEED||'../LewsToolbox-data/yard-feed.js';
+/* inside the Toolbox in Edge, the Live yard tab hands the feed over itself (yardFeed) - no feed file to read */
+const PUSHED=(()=>{try{return parent!==window&&!!(parent.LT&&parent.LT.web)}catch(e){return false}})();
+function setMode(m){if(mode===m)return;mode=m;const demo=m==='demo';
+ $('auto').hidden=$('replay').hidden=!demo;auto=demo&&!RM;$('auto').setAttribute('aria-pressed',auto);$('auto').textContent='Auto demo: '+(auto?'on':'off');
+ $('note').textContent=demo?'Sample tasks. Open this yard from the Toolbox (Live yard tab) to see your own Tracker tasks. Next moves a task yourself.'
+  :'Your Tracker tasks, checked every few seconds. Change a task in the Toolbox\u2019s Tracker and its truck drives to its new spot. Tap a task to find its truck.'}
+function srcLine(on,txt){$('src').classList.toggle('on',on);$('src').lastChild.textContent=txt}
+window.yardFeed=f=>{if(!f||!Array.isArray(f.tasks)||f.updated===lastUpd)return;const first=lastUpd===null||mode!=='live';lastUpd=f.updated;
+ if(f.theme==='dark'||f.theme==='light')document.documentElement.dataset.theme=f.theme;
+ doneTotal=+f.doneTotal||f.tasks.filter(d=>d.st==='deliver').length;
+ const list=f.tasks.filter(d=>d&&d.id!=null&&ST[d.st]).map(d=>({id:String(d.id),name:String(d.name||''),who:d.who||'',waitOn:d.waitOn||'',project:d.project||'',due:d.due||'',st:d.st,late:!!d.late,high:!!d.high,doneOn:d.doneOn||''}));
+ const before=new Map(all.map(d=>[d.id,d.st]));
+ setMode('live');sync(list,first);renderAll();
+ srcLine(true,`Live from Lew's Toolbox${f.user?' · '+f.user:''} · updated ${new Date(f.updated).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})}`);
+ if(!first){const moved=list.filter(d=>before.has(d.id)&&before.get(d.id)!==d.st),added=list.filter(d=>!before.has(d.id));
+  if(moved.length)live.textContent=moved.map(d=>`${d.name} moved to ${ST[d.st].l.toLowerCase()}`).join('. ');else if(added.length)live.textContent=`New: ${added.map(d=>d.name).join(', ')}`}};
+let tries=0;
+function poll(){const s=document.createElement('script');s.src=FEED+(FEED.includes('?')?'&':'?')+'t='+Date.now();
+ s.onload=s.onerror=()=>{s.remove();tries++;if(!mode&&tries>=1){setMode('demo');sync(demoList(),true);resetAll();renderAll();srcLine(false,'Sample tasks – no Toolbox feed found next to this page')}};
+ document.head.appendChild(s)}
+
+/* ---------------- animation loop ---------------- */
+const v=new T.Vector3();let last=performance.now(),time=0,relT=0;
+function loop(now){const dt=Math.min(0.05,(now-last)/1000);last=now;time+=dt;
+ if(motion&&seen){tasks.forEach(t=>step(t,dt));
+  grant();autoT+=dt;relT+=dt;if(relT>1&&!holder&&!queue.length){relT=0;if(tasks.some(t=>t.st==='loading'&&t.si>=4))layout(false)}   // a truck queued for a dock moves up when one is free
+  if(auto&&mode==='demo'&&!holder&&!queue.length&&autoT>1.5){autoT=0;const free=tasks.filter(t=>!t.path.length);if(free.length)advance(free[Math.floor(Math.random()*free.length)].id,true)}
+  fls.forEach(f=>{f.t+=dt;const k=(1-Math.cos(f.t*0.7))/2,fw=Math.sin(f.t*0.7)>=0;f.g.position.set(f.a.x+(f.b.x-f.a.x)*k,0,f.a.z+(f.b.z-f.a.z)*k);
+   const dx=f.b.x-f.a.x,dz=f.b.z-f.a.z;f.g.rotation.y=Math.atan2(-dz,dx)+(fw?0:Math.PI);f.load.visible=fw});
+  wks.forEach(w=>{w.t+=dt;const k=(1-Math.cos(w.t*0.5))/2;if(w.ax==='x')w.g.position.x=w.a+(w.b-w.a)*k;else w.g.position.z=w.a+(w.b-w.a)*k;w.g.rotation.y=Math.sin(w.t*0.5)>=0?0:Math.PI})}
+
+ const occ=DX.map((x,i)=>tasks.some(t=>t!==holder&&t.at&&!t.at.road&&t.at.dock===i&&t.st==='loading'));
+ doors.forEach((d,i)=>{const s=d.scale.y+((occ[i]?0.12:1)-d.scale.y)*Math.min(1,dt*3);d.scale.y=s;d.position.y=3.25-1.3*s;
+  const c=crates[i];c.visible=occ[i]&&motion;if(c.visible)c.position.z=-0.2+0.75*Math.sin(time*1.6+i)});
+ const near=tasks.some(t=>t.g.visible&&Math.abs(t.g.position.x-28)<6&&Math.abs(t.g.position.z-ROADZ)<2);
+ gatePivot.rotation.x+=((near?-1.35:0)-gatePivot.rotation.x)*Math.min(1,dt*4);
+ const w=stage.clientWidth,h=stage.clientHeight;
+ tasks.forEach(t=>{const g=t.g;v.set(g.position.x,4,g.position.z).project(cam);const x=(v.x+1)/2*w,y=(1-v.y)/2*h;
+  const show=g.visible&&x>-40&&x<w+40&&y>0&&y<h+20;t.tag.style.display=show?'':'none';if(show)t.tag.style.transform=`translate(${x}px,${y}px) translate(-50%,-100%)`;
+  const s=statusText(t);if(s!==t.tagTxt){t.tagTxt=s;t.tag.querySelector('em').textContent=s;t.tag.setAttribute('aria-label',`${t.name}, ${s}`)}});
+ R.render(sc,cam);requestAnimationFrame(loop)}
+
+const io=new IntersectionObserver(es=>{if(es.some(e=>e.isIntersecting)){seen=true;io.disconnect()}},{threshold:0.3});io.observe(stage);
+const pb=$('play');function setPlay(){pb.textContent=motion?'❚❚':'▶';pb.setAttribute('aria-label',motion?'Pause animation':'Play animation')}setPlay();
+pb.onclick=()=>{motion=!motion;setPlay();if(motion)layout(false);live.textContent=motion?'Animation playing':'Animation paused'};
+window.__yard={get tasks(){return tasks},get all(){return all},get mode(){return mode},get queue(){return queue},get holder(){return holder}};   // read-only look for the test kit
+size();applySimple();renderAll();if(!PUSHED){poll();setInterval(poll,3000)}requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>

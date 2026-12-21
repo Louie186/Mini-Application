@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta http-equiv="x-ua-compatible" content="ie=edge">
+<meta charset="utf-8">
+<title>Live yard</title>
+<meta name="lt-order" content="3.5">
+<meta name="lt-icon" content="&#128666;">
+<meta name="lt-desc" content="Your Tracker as a 3D truck yard: parked = to do, at a dock = doing, on the road = done. Opens in Edge or Chrome and moves by itself when you change a task.">
+<!--
+  Lew's Toolbox - Live yard: opens yard\yard.html in Edge / Chrome.
+  The 3D yard can't run inside the HTA engine (Internet Explorer 11), so it runs in the browser (in the Toolbox in Edge, it shows right inside this tab)
+  and reads "yard-feed.js" from the data folder. LT.writeYardFeed() (core) writes that file every time
+  the Tracker or Delegate saves, so the yard follows within a few seconds. This tab only reads.
+-->
+<style>
+#wrap{height:100%;overflow:auto;padding:18px 22px}
+#lead{margin:2px 0 14px;max-width:760px;line-height:1.5}
+#kp{display:flex;flex-wrap:wrap;margin:0 -6px 10px}
+.k{flex:1 1 150px;min-width:140px;margin:0 6px 12px;padding:12px 14px}
+.k span{display:block;font-size:.85em}
+.k b{display:block;font-size:2em;line-height:1.15}
+.k i{display:inline-block;width:10px;height:10px;margin-right:6px}
+#acts{margin-bottom:14px}
+.box{max-width:760px;padding:12px 14px;margin-bottom:14px;line-height:1.55}
+.box h3{font-size:1em;margin-bottom:6px}
+.box li{margin-left:18px}
+#msg{min-height:1.5em;margin-bottom:8px}
+</style>
+<script src="../core/lt-core.js"></script>
+<script src="../core/lt-transmittal.js"></script>
+</head>
+<body>
+<div id="webY" style="display:none;height:100%;flex-direction:column"><div id="webBar" style="padding:8px 14px;display:flex;align-items:center"><b>&#128666; Live yard</b><span class="muted" id="webMsg" style="margin-left:12px;flex:1 1 0px;width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis">Your Tracker tasks &ndash; change a task in the Tracker and its truck moves</span><button class="btn" id="bWebUp">Update now</button></div><iframe id="yFr" style="flex:1 1 0px;height:0;width:100%;border:0"></iframe></div>
+<div id="wrap">
+  <h2>&#128666; Live yard</h2>
+  <div id="lead" class="muted">Every Tracker task is a truck in a 3D yard. It opens in Edge or Chrome and keeps itself up to date: change a task here in the Tracker and its truck drives to its new spot within a few seconds.</div>
+  <div id="kp">
+    <div class="k"><span class="muted"><i style="background:#8a93a6"></i>Waiting (To do / Waiting)</span><b id="kIdle">0</b><span class="muted">parked</span></div>
+    <div class="k"><span class="muted"><i style="background:#f5a524"></i>In progress (Doing)</span><b id="kLoad">0</b><span class="muted" id="kDocks">at the docks</span></div>
+    <div class="k"><span class="muted"><i style="background:#22a06b"></i>Done</span><b id="kDone">0</b><span class="muted">latest shown on the road</span></div>
+  </div>
+  <div id="acts">
+    <button class="btn primary" id="bOpen">&#9654; Open the Live yard</button>
+    <button class="btn" id="bWith">Open with &#9662;</button>
+    <button class="btn" id="bCopy">Copy link</button>
+    <button class="btn" id="bRefresh">Update now</button>
+  </div>
+  <div id="msg" class="muted"></div>
+  <div class="box">
+    <h3>How it works</h3>
+    <ul>
+      <li><b>To do</b> and <b>Waiting</b> &rarr; parked in the yellow bays (10 bays)</li>
+      <li><b>Doing</b> &rarr; backed into a loading dock D1&ndash;D4; more than 4 wait in a queue next to the warehouse</li>
+      <li><b>Done</b> &rarr; drives out through the gate; the 6 most recent stay on the road</li>
+      <li>Late tasks get a red ring. Delegated tasks park as "Waiting on &lt;name&gt;"</li>
+      <li>The yard only shows your tasks &ndash; change them in the <span class="go" style="text-decoration:underline;cursor:pointer" id="goTracker">Tracker</span></li>
+    </ul>
+  </div>
+  <div class="box">
+    <h3>Good to know</h3>
+    <ul>
+      <li>Needs <b>Edge or Chrome</b>. The first time, Windows may ask which app to use &ndash; pick Edge</li>
+      <li>Keep the Toolbox open while you work: it writes <b>yard-feed.js</b> in your data folder each time you save</li>
+      <li>Bookmark the yard in your browser to open it any time</li>
+      <li>Slow PC? Use <b>Simple view</b> at the bottom of the yard's task list</li>
+    </ul>
+  </div>
+</div>
+<script>
+var fso = LT.fso, look = LT.applyLook([".k,.box{background:{panel};border:{bw}px solid {line};border-radius:{r2}px}", ".k i{border-radius:3px}"]);
+function page() { return LT.appDir() + "\\yard\\yard.html"; }
+function say(t) { LT.$("msg").innerHTML = t; }
+function refresh(quiet) {
+  var f = LT.writeYardFeed();
+  if (!f) { say('<span class="bad">The "yard" folder is missing. Keep LewsToolbox.hta together with its "core", "tabs" and "yard" folders.</span>'); return; }
+  var c = { idle: 0, loading: 0, deliver: 0 }, tr = LT.readJson(LT.dataPath("tracker.json"), null) || {}, a = tr.tasks || [];
+  for (var i = 0; i < f.tasks.length; i++) if (f.tasks[i].st != "deliver") c[f.tasks[i].st]++;
+  for (var j = 0; j < a.length; j++) if (a[j].status == "Done") c.deliver++;
+  LT.$("kIdle").innerHTML = c.idle; LT.$("kLoad").innerHTML = c.loading; LT.$("kDone").innerHTML = c.deliver;
+  LT.$("kDocks").innerHTML = Math.min(4, c.loading) + " of 4 docks in use";
+  if (!quiet) say("Updated " + LT.pad(new Date().getHours()) + ":" + LT.pad(new Date().getMinutes()) + ". An open yard picks it up within a few seconds.");
+}
+function openIn(app) {
+  if (!fso.FileExists(page())) { refresh(); return; }
+  try {
+    LT.open(page());
+    say("Opening the Live yard&hellip; (if it opens in another program, use Copy link and paste it into Edge)");
+  } catch (e) { say('<span class="bad">Couldn\'t open the browser. Use Copy link and paste it into Edge or Chrome.</span>'); }
+}
+LT.$("bOpen").onclick = function () { refresh(true); openIn(""); };
+LT.$("bWith").onclick = function (e) {
+  e = e || window.event; var r = (e.target || e.srcElement).getBoundingClientRect();
+  LT.menu(r.left, r.bottom + 2, [{ label: "Default browser", fn: function () { openIn(""); } }, { label: "Copy link (paste into Edge or Chrome)", fn: function () { LT.$("bCopy").onclick(); } }, "-",
+    { label: "Show the yard folder", fn: function () { LT.showInFolder(page()); } }, { label: "Show the feed file", fn: function () { LT.showInFolder(LT.dataPath("yard-feed.js")); } }]);
+};
+LT.$("bCopy").onclick = function () { LT.copyText(LT.fileUrl(page())) ? LT.toast("Link copied - paste it into Edge or Chrome") : say(LT.esc(LT.fileUrl(page()))); };
+LT.$("bRefresh").onclick = function () { refresh(); };
+LT.$("goTracker").onclick = function () { if (LT.main()) LT.main().show("tracker"); };
+/* the main window calls these: tab shown again, theme changed, data folder changed */
+function ltShown() { refresh(true); }
+function ltTheme() { LT.applyLook(); refresh(true); }
+function ltReload() { refresh(true); }
+/* Edge version: show the yard inside this tab and hand it the feed every 3 s (no files written) */
+var WEB = { last: "" };
+function webPush(force) { try { var w = LT.$("yFr").contentWindow; if (!w || !w.yardFeed) return; var f = LT.yardFeedObj(), k = JSON.stringify(f.tasks) + f.theme;
+  if (!force && k == WEB.last) return; WEB.last = k; w.yardFeed(f); } catch (e) { } }
+if (LT.web) {
+  LT.$("wrap").style.display = "none"; LT.$("webY").style.display = "flex";
+  LT.$("yFr").onload = function () { WEB.last = ""; webPush(true); };
+  LT.$("yFr").src = "../yard/yard.html";   /* only in Edge: the HTA (IE11) can't run the 3D page */
+  LT.$("bWebUp").onclick = function () { WEB.last = ""; webPush(true); };
+  setInterval(function () { webPush(false); }, 3000);
+  ltShown = function () { webPush(false); }; ltTheme = function () { LT.applyLook(); WEB.last = ""; webPush(true); }; ltReload = function () { WEB.last = ""; webPush(true); };
+}
+LT.tabKeys();
+if (!LT.web) refresh(true);
+</script>
+</body>
+</html>

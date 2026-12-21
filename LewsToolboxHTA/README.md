@@ -529,6 +529,15 @@ One list of every drawing in a project, kept up to date from the MIDP. One regis
 - No finish date yet? It still draws your actual progress and asks for the date
 - **Export (CSV)** – week by week, planned and issued, to make your own chart in Excel
 
+## 🚚 Live yard (2026.12.87)
+- New tab after Delegate: every Tracker task is a truck in a 3D yard (`yard\yard.html`, Three.js r128 kept locally in `yard\three.min.js`)
+  - To do / Waiting = parked in the 10 yellow bays · Doing = backed into docks D1–D4 (more queue next to the warehouse) · Done = drives out; the 6 latest stay on the road
+  - Late = red ring on the tag; delegated tasks park as "Waiting on <name>"; the yard only reads – change tasks in the Tracker
+- **HTA:** *Open the Live yard* opens the page in your default browser (Edge / Chrome); *Copy link* if it opens in another program. The Toolbox writes `yard-feed.js` in the data folder each time the Tracker or Delegate saves; the yard checks it every 3 s
+- **Edge version (`LewsToolbox-Web.html`):** the yard shows inside the tab and updates within a few seconds – no feed file
+- Keep the `yard` folder next to `LewsToolbox.hta`. Slow PC: *Simple view* under the yard's task list
+- Ctrl+number shortcuts from Transmittal onwards move up by 1 (the new tab sits after Delegate)
+
 ## Toolbox in Edge – complete (2026.12.86)
 - Also working in Edge now: Coordination and Present pictures from your folders, Present references (PDF/pictures/HTML in a tab, others = path copied), Task folders + close-out pack, Delegate task packs (a folder, no zip), Transmittal end to end
 - Transmittal Excel: column A wider (17) so the labels aren't cut

@@ -48,11 +48,20 @@ scrambling) and fails if any of them appears.
   It holds JSON data files, backups and exports.
 - **Folders the user chooses:** task folders, transmittal folders, copies of drawings, and exports (Excel, CSV, HTML).
 - **One icon file:** `C:\Users\Public\Documents\LewsToolbox\LewsToolbox.ico` (a copy of its own icon, for the taskbar).
+- **Live yard feed:** `yard-feed.js` (the user's Tracker tasks as plain data, in the data folder) and `yard\yard-where.js` (one line: where that file is), rewritten when the Tracker saves. They are read only by the Live yard page.
 - **Nothing** in system folders, Program Files or the registry. There are no temporary scripts.
 - **ACC (Autodesk Desktop Connector) folders:** the Toolbox never talks to ACC or Autodesk servers. When the user copies into a
   Desktop Connector folder it is a plain Windows file copy; Desktop Connector does the upload. In those folders the Toolbox asks first,
   never makes "(2)" duplicate copies, copies over a same-name file so ACC keeps a new version, skips paths over 240 characters and file
   types Desktop Connector won't upload, and copies in batches with a pause (Settings › ACC folders).
+
+## Live yard (3D view of the user's tasks)
+
+- `yard\yard.html` is a local web page that shows the Tracker tasks as trucks in a 3D yard. It opens in the user's default browser
+  (Edge / Chrome) from the Live yard tab, or inside the tab in the Edge version of the Toolbox. It only reads; it changes nothing.
+- It uses **Three.js r128** (MIT licence), a 3D drawing library, kept as a local file `yard\three.min.js`. The library's own
+  file-download functions are switched off in this copy (they throw "Safe Edition: no downloads"); the yard never downloads anything.
+- The Toolbox opens the page with the normal "open with the default app" call. It never starts a browser by name or uses the command line.
 
 ## Things that run by themselves
 

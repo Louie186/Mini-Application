@@ -17,7 +17,7 @@ const add = rel => {
   files[rel] = t;
 };
 add("LewsToolbox.hta");
-for (const d of ["core", "tabs", "tabs/parts"]) for (const n of fs.readdirSync(path.join(APP, d)).sort()) if (/\.(js|css|html)$/.test(n)) add(d + "/" + n);
+for (const d of ["core", "tabs", "tabs/parts", "yard"]) for (const n of fs.readdirSync(path.join(APP, d)).sort()) if (/\.(js|css|html)$/.test(n)) add(d + "/" + n);
 if (!files["core/lt-core.js"] || !/window\.__ltHref\|\|location\.href/.test(files["core/lt-core.js"])) throw new Error("lt-core.js: L.appDir no longer reads location.href - check the rewrite");
 
 /* only "</" and "<!--" are escaped (enough to keep the JSON inside its script tag) */

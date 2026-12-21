@@ -20,8 +20,15 @@ table{border-collapse:collapse;width:100%;margin:8px 0}th,td{border:1px solid #d
 <li><b>Its data folder.</b> By default this is <code>LewsToolbox-data</code> next to the program, or a folder the user picks in Settings. It holds JSON data files, backups and exports.</li>
 <li><b>Folders the user chooses:</b> task folders, transmittal folders, copies of drawings, and exports (Excel, CSV, HTML).</li>
 <li><b>One icon file:</b> <code>C:\Users\Public\Documents\LewsToolbox\LewsToolbox.ico</code> (a copy of its own icon, for the taskbar).</li>
+<li><b>Live yard feed:</b> <code>yard-feed.js</code> (the user's Tracker tasks as plain data, in the data folder) and <code>yard\yard-where.js</code> (one line: where that file is), rewritten when the Tracker saves. They are read only by the Live yard page.</li>
 <li><b>Nothing</b> in system folders, Program Files or the registry. There are no temporary scripts.</li>
 <li><b>ACC (Autodesk Desktop Connector) folders:</b> the Toolbox never talks to ACC or Autodesk servers. Copying into a Desktop Connector folder is a plain Windows file copy; Desktop Connector does the upload. In those folders the Toolbox asks first, never makes "(2)" duplicate copies, copies over a same-name file so ACC keeps a new version, skips paths over 240 characters and file types Desktop Connector won't upload, and copies in batches with a pause (Settings &rsaquo; ACC folders).</li>
+</ul>
+<h2>Live yard (3D view of the user's tasks)</h2>
+<ul>
+<li><code>yard\yard.html</code> is a local web page that shows the Tracker tasks as trucks in a 3D yard. It opens in the user's default browser (Edge / Chrome) from the Live yard tab, or inside the tab in the Edge version of the Toolbox. It only reads; it changes nothing.</li>
+<li>It uses <b>Three.js r128</b> (MIT licence), a 3D drawing library, kept as a local file <code>yard\three.min.js</code>. The library's own file-download functions are switched off in this copy (they throw "Safe Edition: no downloads"); the yard never downloads anything.</li>
+<li>The Toolbox opens the page with the normal "open with the default app" call. It never starts a browser by name or uses the command line.</li>
 </ul>
 <h2>Things that run by themselves</h2>
 <ul>

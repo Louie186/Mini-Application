@@ -108,7 +108,7 @@ var LT = (function () {
     L.mkdirs(dst); var fo = fso.GetFolder(src), n = 0, e = new Enumerator(fo.Files);
     for (; !e.atEnd(); e.moveNext()) { var f = e.item(); if (lean && SPARE.test("" + f.Name)) continue; try { fso.CopyFile("" + f.Path, dst + "\\" + f.Name, true); n++; } catch (x) { } }
     var s = new Enumerator(fo.SubFolders);
-    for (; !s.atEnd(); s.moveNext()) { var d = s.item(), nm = "" + d.Name; if (top && /^(backups|exports)$/i.test(nm)) continue; n += copyTree("" + d.Path, dst + "\\" + nm, false, lean); }
+    for (; !s.atEnd(); s.moveNext()) { var d = s.item(), nm = "" + d.Name; if (top && /^(backups|exports|engine)$/i.test(nm)) continue; n += copyTree("" + d.Path, dst + "\\" + nm, false, lean); }
     return n;
   }
   L.copyTree = copyTree;
@@ -916,8 +916,13 @@ var LT = (function () {
     return o; };
 
   /* ---------- version + "What's new" (shown once after an update; newest first) ---------- */
-  L.VERSION = "2026.12.88";
+  L.VERSION = "2026.12.89";
   L.WHATS_NEW = [
+    { v: "2026.12.89", items: [
+      "\u2699 HTA engine: use LewsToolbox-Web.html in Edge as your screen and keep the HTA open in the background - Edge hands it the jobs a browser can't do: open a drawing / document, show a file or folder in Explorer, make an Outlook draft.",
+      "\ud83d\udd12 Switch it on in the HTA: Settings > HTA engine. Ask me first is on: the HTA flashes in the taskbar with OK / Cancel for each job. Only files that exist and only document types - never programs, scripts, shortcuts or web links. Every job is logged in exports\\engine-log.csv.",
+      "\ud83d\udfe2 Edge shows \u2699 HTA engine on / off in the bottom-left corner. Off = Edge copies the path, as before."
+    ] },
     { v: "2026.12.88", items: [
       "\u2728 New tab Map: you in the middle, each project (and Personal) a glowing planet, each task a star. Light travels along the beams, late tasks pulse red. Click a planet to zoom in with cards (Open / Doing / Late / Done / Checklist); click a star to see the task and set To do / Doing / Done.",
       "\ud83c\udfe0 Work + personal on one map: give a task the project Personal (or tick Personal on a meeting) and it goes on your Personal planet. All / Work / Personal buttons at the top.",
@@ -1974,5 +1979,63 @@ var LT = (function () {
       return feed;
     } catch (e) { return null; }
   };
+
+  /* ---------- HTA engine for the Edge version (Lew, 21 Dec, .89) ----------
+     The Edge toolbox can't open drawings, show a folder in Explorer or make an Outlook draft. When Settings > HTA engine is on,
+     the HTA (open in the background) does those three jobs for it:
+       Edge writes a "job ticket" engine\requests\<id>.json in the shared data folder -> the HTA reads it, deletes it, checks it,
+       asks Lew (unless "Ask first" is off), does it with the same calls it uses itself, writes engine\done\<id>.json + a log line.
+     Never: programs, scripts, shortcuts, web links, command lines. Only files / folders that exist, only document types (ENGINE_OK).
+     engine\alive.json = "the engine is on" (written every few seconds while it runs; Edge shows the engine as on when it's fresh). */
+  L.ENGINE_KINDS = { open: 1, explore: 1, mail: 1 };
+  L.ENGINE_OK = /\.(pdf|dwg|dxf|dwf|dwfx|dgn|rvt|rfa|rte|rft|nwd|nwc|nwf|ifc|skp|3dm|xlsx|xlsm|xls|xlsb|csv|docx|doc|pptx|ppt|txt|msg|eml|png|jpe?g|gif|bmp|tiff?|zip)$/i;
+  L.engineDir = function (sub) { return L.dataDir() + "\\engine" + (sub ? "\\" + sub : ""); };
+  L.engineOn = function () { return L.settings().engine === true; };
+  /* checks one ticket: returns { ok, why, job } - nothing is done here */
+  L.engineCheck = function (j, nowMs) {
+    var bad = function (w) { return { ok: false, why: w, job: j }; };
+    if (!j || typeof j != "object") return bad("not a job ticket");
+    if (!/^[a-z0-9]{6,40}$/.test("" + j.id)) return bad("bad ticket id");
+    if (!L.ENGINE_KINDS[j.kind]) return bad("this job isn't allowed: " + j.kind);
+    if (!(+j.at > 0) || Math.abs((nowMs || new Date().getTime()) - +j.at) > 120000) return bad("too old (more than 2 minutes)");
+    if (j.kind == "mail") { if (("" + (j.to || "")).length > 500 || ("" + (j.subject || "")).length > 300 || ("" + (j.body || "")).length > 20000) return bad("email too long"); return { ok: true, job: j }; }
+    var p = "" + (j.path || "");
+    if (!p || p.length > 400) return bad("no path");
+    if (/^[a-z][a-z0-9+.-]*:(?![\\\/])/i.test(p) || /^(https?|ftp|file|mailto|www\.)/i.test(p)) return bad("web links don't open from Edge");
+    if (!/^([a-z]:\\|\\\\[^\\]+\\)/i.test(p)) return bad("not a full Windows path");
+    if (/[<>"|?*]/.test(p.replace(/^\\\\\?\\/, ""))) return bad("odd characters in the path");
+    if (fso.FolderExists(p)) return { ok: true, job: j, folder: true };
+    if (!fso.FileExists(p)) return bad("not found: " + p);
+    if (j.kind == "open" && !L.ENGINE_OK.test(p)) return bad("this type of file isn't opened for Edge (programs and scripts never are)");
+    return { ok: true, job: j };
+  };
+  L.engineSay = function (j) { return j.kind == "mail" ? "make an Outlook draft to " + (j.to || "(nobody)") + (j.subject ? ' - "' + j.subject + '"' : "") : (j.kind == "explore" ? "show in Explorer: " : "open: ") + j.path; };
+  L.engineDo = function (c) { var j = c.job; if (j.kind == "mail") return L.mail(j.to, j.subject, j.body) ? "draft open in Outlook" : "Outlook isn't available";
+    if (j.kind == "explore") { L.showInFolder(j.path); return "shown in Explorer"; }
+    if (c.folder) { L.shell().Explore(j.path); return "folder opened"; } L.open(j.path); return "opened"; };
+  /* one tick (the shell calls it every 2 s while the engine is on); ask(text) -> true/false. Returns the number of tickets handled */
+  L.engineTick = function (ask) {
+    if (!L.engineOn() || L.web) return 0;
+    var now = new Date().getTime(), rq = L.engineDir("requests"), dn = L.engineDir("done"), n = 0;
+    try { if (!L._engAlive || now - L._engAlive > 4000) { L.writeUtf8(L.engineDir("alive.json"), J.stringify({ at: now, v: L.VERSION, ask: L.settings().engineAsk !== false })); L._engAlive = now; } } catch (e) { }
+    if (!fso.FolderExists(rq)) return 0;
+    var list = [], e = new Enumerator(fso.GetFolder(rq).Files); for (; !e.atEnd(); e.moveNext()) list.push("" + e.item().Path);
+    for (var i = 0; i < list.length && i < 10; i++) {
+      var p = list[i], j = null; if (!/\.json$/i.test(p)) { try { fso.DeleteFile(p, true); } catch (x0) { } continue; }
+      try { j = J.parse(L.readText(p)); } catch (x1) { } try { fso.DeleteFile(p, true); } catch (x2) { continue; }
+      var c = L.engineCheck(j, now), res = { id: j && j.id, ok: false, msg: "" };
+      if (!c.ok) res.msg = "Not done - " + c.why;
+      else if (L.settings().engineAsk !== false && !ask("The Edge toolbox asks the HTA to\n\n" + L.engineSay(c.job) + "\n\nOK = do it   Cancel = no")) res.msg = "You said no in the HTA";
+      else { try { res.msg = L.engineDo(c); res.ok = true; } catch (x3) { res.msg = "Windows said no: " + (x3.message || x3); } }
+      n++;
+      try { if (res.id && /^[a-z0-9]{6,40}$/.test("" + res.id)) L.writeUtf8(dn + "\\" + res.id + ".json", J.stringify(res)); } catch (x4) { }
+      try { var lg = L.exportsDir() + "\\engine-log.csv", line = [L.runNow(), j ? j.kind : "?", j ? (j.path || j.to || "") : "", res.ok ? "done" : "not done", res.msg].map(L.csvCell).join(",") + "\r\n";
+        L.writeText(lg, (fso.FileExists(lg) ? L.readText(lg) : "When,Job,What,Result,Note\r\n") + line); } catch (x5) { }
+    }
+    /* old answers Edge didn't pick up: cleared after 10 minutes */
+    try { if (fso.FolderExists(dn)) { var e2 = new Enumerator(fso.GetFolder(dn).Files); for (; !e2.atEnd(); e2.moveNext()) { var f2 = e2.item(); if (now - new Date(f2.DateLastModified).getTime() > 600000) try { f2.Delete(true); } catch (x6) { } } } } catch (x7) { }
+    return n;
+  };
+  L.engineStop = function () { try { var a = L.engineDir("alive.json"); if (fso.FileExists(a)) fso.DeleteFile(a, true); } catch (e) { } L._engAlive = 0; };
   return L;
 })();

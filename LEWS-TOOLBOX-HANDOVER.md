@@ -12,8 +12,8 @@
 | Repo | `louie186/mini-application` (GitHub may redirect to `Louie186/Mini-Application`) |
 | Branch | `claude/elegant-feynman-pnnxi0` (started from `7ff8dbd`) |
 | Previous final | `claude/stoic-hawking-c3twup` @ `7ff8dbd` (2026.12.87) – never push there |
-| Zip | `LewsToolboxHTA_2026.12.88_SafeEdition.zip` |
-| Version | `2026.12.88` |
+| Zip | `LewsToolboxHTA_2026.12.89_SafeEdition.zip` |
+| Version | `2026.12.89` |
 
 **Starting an upgrade in a new chat**
 1. Clone the repo and check out the latest commit on `claude/elegant-feynman-pnnxi0`
@@ -47,7 +47,7 @@
 - Lew uses the toolbox **only with IT approval** – never help get round IT
 - **No Copilot** – nothing that connects to Copilot, no "ask Copilot then copy-paste"
 - **No pull request** unless Lew asks
-- **Edge → HTA link is ON HOLD** (Edge asks, HTA opens files). Lew: it could weaken security. Don't build or suggest it unless Lew asks
+- **Edge → HTA link = the HTA engine (.89)** – 3 jobs only, off by default, ask first. Never widen it
 - **Find stays read-only** – no move / rename / delete there; no Drawings view in Find
 - Every tool that changes files must call **`LT.accGuard`** first
 - File operations: **check first (a plan), then Run**; never overwrite silently; old revisions → `_Superseded`; **Undo** + CSV log
@@ -166,6 +166,8 @@ HISTORY.md                 every feature, id and decision in detail
 
 ## 10. Recent features (latest first)
 
+- **2026.12.89 – ⚙ HTA engine:** Edge = screen, HTA (Settings › HTA engine, off by default) = engine for 3 jobs: open a document / folder, show in Explorer, Outlook draft. Job tickets in `engine\` of the data folder, ask first, document types only, logged. Tests t147 + Edge 112/112
+
 - **2026.12.88 – ✨ Map + meeting notes:** tab `tabs/map.html` – star map (you in the middle, a planet per project + Personal + Meetings + Delegated, tasks as stars), night-sky look, zoom-in cards, task card with status buttons (handed to Tasks)
   - Tasks › Meetings: Attendees, Notes by, Personal tick, any line → task, 📎 Attach to a task (note reference with Undo)
   - ⏳ stuck for X days (`LT.stuckDays`) on the Map and in the Live yard
@@ -188,7 +190,7 @@ Full detail of every feature: **`HISTORY.md`**
 ## 11. Pending / ideas (not built)
 
 - **IT check (21 Dec):** the Windows Security blocks (8 Nov, 18 Nov) came from the old exe build (csc.exe), `WScript.Shell.Run`, shortcuts and hidden PowerShell zipping – all removed in the Safe Edition. Never bring them back
-- **Flagged, not built:** "HTML = interface, HTA = engine that runs its commands" – same risk as the Edge → HTA link (on hold). Only with written IT approval
+- **Built small (.89):** HTML = interface, HTA = engine – only 3 jobs, documents only, ask first. Don't widen it to programs / scripts / command lines
 - **t134** clicks a fixed date (14 Dec) – fails since 21 Dec; test needs a date fix, not the app
 
 - **Lew to do:** try 2026.12.87 on the work PC (Live yard in HTA + Edge); check Edge IT policy allows folder access

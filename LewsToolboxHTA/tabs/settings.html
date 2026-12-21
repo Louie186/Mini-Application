@@ -26,6 +26,11 @@
   <div class="muted">Switch it off to get the sliding, fading and counting animations back (nicer on a fast PC, slower on others).</div>
   <div class="muted" style="margin-top:6px">Safe Edition: the Toolbox changes no Windows settings (the old &ldquo;graphics acceleration&rdquo; switch is gone). If you turned it on with an older version, IT can remove it: <span style="font-family:Consolas,monospace">HKCU\Software\Microsoft\Internet Explorer\Main\FeatureControl\FEATURE_GPU_RENDERING</span> &gt; mshta.exe.</div>
 
+  <div class="h">HTA engine (for the Edge version)</div>
+  <label><input type="checkbox" id="engine" style="height:auto"> <b>Let the Edge version ask this HTA to open files</b> &ndash; keep the HTA open (minimised is fine) and use <b>LewsToolbox-Web.html</b> in Edge as your screen</label>
+  <label style="display:block;margin:6px 0 0 22px"><input type="checkbox" id="engineAsk" style="height:auto"> <b>Ask me first</b> every time (recommended) &ndash; the HTA flashes in the taskbar with OK / Cancel</label>
+  <div class="muted" id="engineNote" style="margin-top:6px">Only three jobs: open a drawing / document, show a file or folder in Explorer, make an Outlook draft (never sent). Only files that exist; never programs, scripts, shortcuts or web links. Every job goes in <b>exports\engine-log.csv</b>. Off = Edge copies the path, as before.</div>
+
   <div class="h">Hover tips</div>
   <label><input type="checkbox" id="tips" style="height:auto"> Show what each tab does when the mouse is over it in the side menu</label>
 
@@ -134,7 +139,7 @@ function refresh() {
   LT.$("autoRep").checked = !!S.autoReport; LT.$("autoDay").value = "" + (S.autoReportDay || 5);
   LT.$("lhPath").innerHTML = S.launcherHome ? LT.esc(S.launcherHome + "\\QuickLaunch-data") + ' <span class="muted">(shared with QuickLaunch.hta)</span>' : LT.esc(LT.dataDir() + "\\QuickLaunch-data") + ' <span class="muted">(the Toolbox\'s own list)</span>';
   LT.$("trPath").innerHTML = S.trackerFolder ? LT.esc(S.trackerFolder) : '<span class="muted">Not linked</span>';
-  LT.$("tips").checked = S.tips !== false; LT.$("smooth").checked = S.smooth !== false; LT.$("coreMove").checked = S.coreMove === true; LT.$("coreMotion").checked = S.coreMotion !== false; 
+  LT.$("tips").checked = S.tips !== false; LT.$("smooth").checked = S.smooth !== false; LT.$("coreMove").checked = S.coreMove === true; LT.$("engine").checked = S.engine === true; LT.$("engineAsk").checked = S.engineAsk !== false; if (LT.web) { LT.$("engine").disabled = true; LT.$("engineNote").innerHTML += " <b>(Switch it on in the HTA window, not here.)</b>"; } LT.$("coreMotion").checked = S.coreMotion !== false; 
   LT.$("remind").checked = S.remind !== false;
   LT.$("askLog").checked = S.askLog !== false; var off = []; for (var ak in (S.askLogOff || {})) if (S.askLogOff.hasOwnProperty(ak)) off.push(ak); LT.$("askOffN").innerHTML = off.length ? "Not asking for: " + LT.esc(off.join(", ")) : "";
   var tl = LT.main() ? LT.main().tabList() : [], th = "";
@@ -224,6 +229,8 @@ LT.$("pinBox").onclick = function (e) { var b = LT.up((e || window.event).target
 window.ltReceive = function (what) { if (what == "pin") { try { LT.$("pinH").scrollIntoView(); } catch (e) { } } };
 
 /* ---------- speed ---------- */
+LT.$("engine").onclick = function () { var on = this.checked; save(function (s) { s.engine = on; }); if (!on) LT.engineStop(); LT.toast(on ? "HTA engine on - keep this window open while you work in Edge" : "HTA engine off"); };
+LT.$("engineAsk").onclick = function () { var on = this.checked; save(function (s) { s.engineAsk = on; }); LT.toast(on ? "The HTA asks before each job" : "The HTA does Edge's jobs without asking (documents only)"); };
 LT.$("coreMove").onclick = function () { var on = this.checked; save(function (s) { s.coreMove = on; }); if (LT.main()) LT.main().themeChanged(window); LT.toast(on ? "The Core moves, also in Smooth mode" : "The Core is still in Smooth mode"); };
 LT.$("coreMotion").onclick = function () { var on = this.checked; save(function (s) { s.coreMotion = on; }); if (LT.main()) LT.main().themeChanged(window); LT.toast(on ? "The Core can move" : "The Core never moves"); };
 LT.$("smooth").onclick = function () { var on = this.checked; save(function (s) { s.smooth = on; }); look(); if (LT.main()) LT.main().themeChanged(window); LT.toast(on ? "Smooth mode on" : "Smooth mode off - animations are back"); };

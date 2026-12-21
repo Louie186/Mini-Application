@@ -540,6 +540,30 @@ function opfsPicker() { if (window !== window.top) return; window.__pickQ = []; 
       ok(ys2 === "loading", "Live yard in Edge: a task set to Doing moves to a dock within a few seconds: " + ys2);
       await page.screenshot({ path: "/home/user/web87-yard.png" });
       await shell.evaluate(() => { const p = LT.dataPath("tracker.json"), tr = LT.readJson(p, {}); tr.tasks = tr.tasks.filter(t => !/^Yard /.test(t.title || "")); LT.saveJson(p, tr); }); }
+    // --- HTA engine (.89): with the HTA's engine on, Edge hands "open a drawing" / Outlook drafts to it (job ticket in the data folder) and shows its answer
+    { const eng = await page.evaluate(async () => {
+        const B = window.__ltBridge, R = B.ROOTS.filter(r => r.kind === "disk" && "C:\\LT\\LewsToolbox-data".toLowerCase().startsWith(r.n)).sort((a, b) => b.n.length - a.n.length)[0];
+        const dir = async (rel, c) => { let h = R.handle; const rest = ("C:\\LT\\LewsToolbox-data\\" + rel).substring(R.path.length).split("\\").filter(Boolean); for (const q of rest) h = await h.getDirectoryHandle(q, { create: !!c }); return h; };
+        const write = async (rel, txt) => { const parts = rel.split("\\"), n = parts.pop(), w = await (await (await dir(parts.join("\\"), true)).getFileHandle(n, { create: true })).createWritable(); await w.write(txt); await w.close(); };
+        const list = async rel => { const o = []; try { for await (const [n] of (await dir(rel)).entries()) o.push(n); } catch (e) { } return o; };
+        const read = async rel => { const parts = rel.split("\\"), n = parts.pop(); return (await (await (await dir(parts.join("\\"))).getFileHandle(n)).getFile()).text(); };
+        const out = {};
+        B.FB.last = null; await B.FB.open("C:\\LT\\nope.dwg"); out.off = B.FB.last && B.FB.last.kind;   // engine off -> copied, as before
+        await write("engine\\alive.json", JSON.stringify({ at: Date.now(), ask: true }));
+        B.FB.last = null; const pr = B.FB.open("P:\\Jobs\\A-100.dwg");
+        let tk = []; for (let i = 0; i < 30 && !tk.length; i++) { await new Promise(r => setTimeout(r, 200)); tk = (await list("engine\\requests")).filter(n => /\.json$/.test(n)); }
+        out.ticket = tk.length ? JSON.parse(await read("engine\\requests\\" + tk[0])) : null;
+        if (out.ticket) { await write("engine\\done\\" + out.ticket.id + ".json", JSON.stringify({ id: out.ticket.id, ok: true, msg: "opened" })); await (await dir("engine\\requests")).removeEntry(tk[0]); }
+        await pr; out.last = B.FB.last; out.left = await list("engine\\done");
+        B.FB.mail("sam@x.com", "Drawings", "Hi Sam"); let tm = []; for (let i = 0; i < 30 && !tm.length; i++) { await new Promise(r => setTimeout(r, 200)); tm = (await list("engine\\requests")).filter(n => /\.json$/.test(n)); }
+        out.mail = tm.length ? JSON.parse(await read("engine\\requests\\" + tm[0])) : null; if (tm.length) await (await dir("engine\\requests")).removeEntry(tm[0]);
+        out.pill = (document.getElementById("ltEngine") || {}).textContent || "";
+        await (await dir("engine")).removeEntry("alive.json"); return out; });
+      ok(eng.off === "copied", "HTA engine off: Edge copies the path as before: " + JSON.stringify(eng).slice(0, 300));
+      ok(eng.ticket && eng.ticket.kind === "open" && eng.ticket.path === "P:\\Jobs\\A-100.dwg" && /^[a-z0-9]{6,40}$/.test(eng.ticket.id) && eng.ticket.at > 0, "HTA engine on: opening a drawing writes a job ticket in engine\\requests: " + JSON.stringify(eng.ticket));
+      ok(eng.last && eng.last.kind === "engine" && eng.last.res.ok && eng.left.length === 0, "the HTA's answer shows in Edge (\u2714 HTA: opened) and the answer file is cleared");
+      ok(eng.mail && eng.mail.kind === "mail" && eng.mail.to === "sam@x.com" && eng.mail.subject === "Drawings" && eng.mail.body === "Hi Sam", "an Outlook draft goes to the HTA too (to, subject, text)");
+      ok(/HTA engine (on|off)/.test(eng.pill), "Edge shows whether the HTA engine is on: " + eng.pill); }
     // --- Delegate: send a task - Excel plan, simple Excel, HTML task pack, its references copied, and a transmittal per person
     const dg = await tab("delegate");
     const dres = await dg.evaluate(() => { const t = { id: LT.uid("d"), code: "D901", title: "Check the L03 ceilings", who: "Sam", due: "2026-12-22", status: "Not started", priority: "", notes: "See the brief", group: "", project: "Akala", subs: [{ code: "D901.1", title: "Grid C", who: "Sam", status: "Not started" }], refs: [{ kind: "file", value: "P:\\Jobs\\Ref4\\Brief L03.pdf" }], history: [] };

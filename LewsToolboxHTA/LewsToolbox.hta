@@ -531,6 +531,10 @@ function taskbarShortcut() {
   tabs = findTabs(); tipsOn = LT.settings().tips !== false;
   window.setTimeout(function () { try { LT.dailyBackup(); } catch (e) { } }, 1500);   // once a day: a copy of the data folder in Backups\<date>
   window.setTimeout(background, 5000); window.setInterval(background, 10 * 60000);   // every 10 minutes: watched folders, the weekly report
+  /* HTA engine for the Edge version (.89): every 2 s, only when Settings > HTA engine is on */
+  window.setInterval(function () { try { LT.engineTick(function (t) { try { window.focus(); } catch (x) { } return window.confirm(t); }); } catch (e) { } }, 2000);
+  window.onunload = function () { try { LT.engineStop(); } catch (e) { } };
+
   dataHereWarning();
   LT.$("tabs").onmouseover = function (e) { var b = LT.up(e.target || e.srcElement, "data-k"); if (b) showTip(b); else hideTip(); };
   LT.$("tabs").onmouseout = function (e) { var to = e.relatedTarget || e.toElement; if (!to || !LT.up(to, "data-k")) hideTip(); };

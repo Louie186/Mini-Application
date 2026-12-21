@@ -63,6 +63,15 @@ scrambling) and fails if any of them appears.
   file-download functions are switched off in this copy (they throw "Safe Edition: no downloads"); the yard never downloads anything.
 - The Toolbox opens the page with the normal "open with the default app" call. It never starts a browser by name or uses the command line.
 
+## Edge ↔ HTA link ("HTA engine", 2026.12.89) – OFF unless the user switches it on
+
+- Purpose: the user works in the Edge version (`LewsToolbox-Web.html`); for three jobs a browser can't do, it asks the HTA, which is open on the same PC.
+- How: the Edge page writes a small JSON "job ticket" into the user's own data folder (`engine\requests\`). The HTA checks that folder every 2 seconds **only when Settings › HTA engine is ticked**, deletes each ticket, checks it and (by default) asks the user OK / Cancel.
+- Allowed jobs, nothing else: open an existing document or folder with its normal program (the same Windows "open" call the HTA already uses), show it in Explorer, make an Outlook draft that the user sends themselves.
+- Refused without asking: any other job, programs and scripts (only a fixed list of document types opens: pdf, dwg, dxf, dwf, dgn, rvt, rfa, rte, rft, nwd, nwc, nwf, ifc, skp, 3dm, Office files, csv, txt, msg, eml, pictures, zip), web links, relative or odd paths, files that don't exist, tickets older than 2 minutes.
+- No command line, no PowerShell, no scripts are started; no network; nothing is hidden. Every job (done or refused) is written to `exports\engine-log.csv`.
+- The HTA writes `engine\alive.json` (a time stamp) while the engine is on, so Edge knows it can hand jobs over. Switched off / closed = Edge copies the path instead.
+
 ## Map (2026.12.88)
 
 - `tabs\map.html` draws the user's tasks as a picture (HTML canvas) inside the Toolbox. It reads `tracker.json` and `delegate-feed.json` only.

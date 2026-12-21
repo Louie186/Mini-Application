@@ -30,6 +30,15 @@ table{border-collapse:collapse;width:100%;margin:8px 0}th,td{border:1px solid #d
 <li>It uses <b>Three.js r128</b> (MIT licence), a 3D drawing library, kept as a local file <code>yard\three.min.js</code>. The library's own file-download functions are switched off in this copy (they throw "Safe Edition: no downloads"); the yard never downloads anything.</li>
 <li>The Toolbox opens the page with the normal "open with the default app" call. It never starts a browser by name or uses the command line.</li>
 </ul>
+<h2>Edge &harr; HTA link ("HTA engine", 2026.12.89) &ndash; OFF unless the user switches it on</h2>
+<ul>
+<li>Purpose: the user works in the Edge version (<code>LewsToolbox-Web.html</code>); for three jobs a browser can't do, it asks the HTA, which is open on the same PC.</li>
+<li>How: the Edge page writes a small JSON "job ticket" into the user's own data folder (<code>engine\requests\</code>). The HTA checks that folder every 2 seconds <b>only when Settings &rsaquo; HTA engine is ticked</b>, deletes each ticket, checks it and (by default) asks the user OK / Cancel.</li>
+<li>Allowed jobs, nothing else: open an existing document or folder with its normal program (the same Windows "open" call the HTA already uses), show it in Explorer, make an Outlook draft that the user sends themselves.</li>
+<li>Refused without asking: any other job, programs and scripts (only a fixed list of document types opens: pdf, dwg, dxf, dwf, dgn, rvt, rfa, rte, rft, nwd, nwc, nwf, ifc, skp, 3dm, Office files, csv, txt, msg, eml, pictures, zip), web links, relative or odd paths, files that don't exist, tickets older than 2 minutes.</li>
+<li>No command line, no PowerShell, no scripts are started; no network; nothing is hidden. Every job (done or refused) is written to <code>exports\engine-log.csv</code>.</li>
+<li>The HTA writes <code>engine\alive.json</code> (a time stamp) while the engine is on, so Edge knows it can hand jobs over. Switched off / closed = Edge copies the path instead.</li>
+</ul>
 <h2>Map (2026.12.88)</h2>
 <ul>
 <li><code>tabs\map.html</code> draws the user's tasks as a picture (HTML canvas) inside the Toolbox. It reads <code>tracker.json</code> and <code>delegate-feed.json</code> only.</li>

@@ -339,6 +339,40 @@
                                          original date, so its "same file" checks still work
      - free disk space                -> unknown: the answer is "plenty" so nothing is blocked
      ========================================================================================= */
+  /* ---------------- the HTA engine (.89): jobs Edge can't do, handed to the HTA when Lew has it open with Settings > HTA engine on ----------------
+     Edge writes engine\requests\<id>.json in the data folder; the HTA checks it, asks Lew, does it and answers in engine\done\<id>.json.
+     Only open / explore / mail. If the HTA isn't running (engine\alive.json older than 15 s), Edge does what it did before (copies the path). */
+  const ENG = { on: false, at: 0, ask: true, pill: null };
+  const engDir = sub => DATA ? DATA + "\\engine" + (sub ? "\\" + sub : "") : "";
+  async function engRead(p) { const f = await (await fileHandle(p)).getFile(); return (await f.text()).replace(/^\ufeff/, ""); }
+  async function engPoll() {
+    let on = false;
+    try { const a = JSON.parse(await engRead(engDir() + "\\alive.json")); on = Date.now() - (+a.at || 0) < 15000; ENG.ask = a.ask !== false; } catch (e) { }
+    ENG.on = on; ENG.at = Date.now();
+    if (!ENG.pill && document.body) { ENG.pill = document.createElement("div"); ENG.pill.id = "ltEngine"; ENG.pill.style.cssText = "position:fixed;left:12px;bottom:10px;z-index:9999;font:12px Segoe UI,sans-serif;padding:3px 10px;border-radius:12px;pointer-events:none;opacity:.85"; document.body.appendChild(ENG.pill); }
+    if (ENG.pill) { ENG.pill.textContent = on ? "\u2699 HTA engine on" : "\u2699 HTA engine off"; ENG.pill.style.background = on ? "#1f7a55" : "#555"; ENG.pill.style.color = "#fff"; ENG.pill.title = on ? "Drawings, folders and Outlook drafts go to the HTA" : "Open the HTA and tick Settings > HTA engine to open drawings from here"; }
+    return on;
+  }
+  async function engSend(job, fallback) {
+    if (!ENG.on || Date.now() - ENG.at > 4000) await engPoll();   /* "off" is never trusted from memory: switching the HTA on works at once */
+    if (!ENG.on) { fallback(); return; }
+    const id = (Date.now().toString(36) + Math.random().toString(36).slice(2, 8)).replace(/[^a-z0-9]/g, "");
+    job.id = id; job.at = Date.now(); job.from = "edge";
+    try { const w = await (await fileHandle(engDir("requests") + "\\" + id + ".json", true)).createWritable(); await w.write(JSON.stringify(job)); await w.close(); }
+    catch (e) { fallback(); return; }
+    ui.toast(ENG.ask ? "Sent to the HTA - click OK there (it flashes in the taskbar)" : "Sent to the HTA\u2026");
+    const done = engDir("done") + "\\" + id + ".json", t0 = Date.now();
+    while (Date.now() - t0 < 60000) {
+      await new Promise(r => setTimeout(r, 700));
+      let res = null; try { res = JSON.parse(await engRead(done)); } catch (e) { continue; }
+      try { await (await dirHandle(engDir("done"))).removeEntry(id + ".json"); } catch (e) { }
+      FB.last = { kind: "engine", job, res }; ui.toast((res.ok ? "\u2714 HTA: " : "HTA: ") + res.msg); return;
+    }
+    FB.last = { kind: "engine-timeout", job }; fallback(); ui.toast("The HTA didn't answer in a minute - path copied instead");
+  }
+  setInterval(() => { if (DATA) engPoll(); }, 5000);
+  W.__ltEngine = ENG;
+
   const VIEW = /\.(pdf|png|jpe?g|gif|bmp|svg|txt|csv|html?|json|log)$/i;
   const MIME = { pdf: "application/pdf", png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", gif: "image/gif", bmp: "image/bmp", svg: "image/svg+xml", txt: "text/plain", csv: "text/plain", log: "text/plain", json: "text/plain", htm: "text/html", html: "text/html" };
   const FB = {
@@ -348,11 +382,14 @@
       if (/^(https?:|www\.)/i.test(p)) { copy(p); ui.toast("Web links don't open from the toolbox (Safe Edition). Copied: " + p); return; }
       if (D.has(norm(p))) { FB.explore(p); return; }
       if (F.has(norm(p)) && VIEW.test(p)) { const f = await loadBytes(p); const b = f.text != null ? utf8(f.text) : f.bytes; const u = URL.createObjectURL(new Blob([b], { type: MIME[p.split(".").pop().toLowerCase()] || "application/octet-stream" })); W.open(u, "_blank"); setTimeout(() => URL.revokeObjectURL(u), 60000); FB.last = { kind: "tab", path: p }; return; }
-      copy(p); FB.last = { kind: "copied", path: p }; ui.toast("Edge can't open this kind of file. Path copied - paste it in Explorer: " + nameOf(p));
+      return engSend({ kind: "open", path: p }, () => { copy(p); FB.last = { kind: "copied", path: p }; ui.toast("Edge can't open this kind of file. Path copied - paste it in Explorer: " + nameOf(p)); });
     },
-    explore(p) { p = clean(p); copy(p); FB.last = { kind: "copied", path: p }; ui.toast((D.has(norm(p)) ? "Folder" : "File") + " path copied - paste it in Explorer's address bar: " + p); },
+    explore(p) { p = clean(p); return engSend({ kind: "explore", path: p }, () => { copy(p); FB.last = { kind: "copied", path: p }; ui.toast((D.has(norm(p)) ? "Folder" : "File") + " path copied - paste it in Explorer's address bar: " + p); }); },
     mailto(url) { const a = document.createElement("a"); a.href = url; a.style.display = "none"; document.body.appendChild(a); try { a.click(); } catch (e) { } a.remove(); FB.last = { kind: "mailto", url }; },
     mail(to, subject, body) {
+      engSend({ kind: "mail", to: to || "", subject: subject || "", body: body || "" }, () => FB.mailOld(to, subject, body)); return true;
+    },
+    mailOld(to, subject, body) {
       copy((subject ? subject + "\r\n\r\n" : "") + (body || ""));
       FB.mailto("mailto:" + encodeURIComponent(to || "").replace(/%40/g, "@").replace(/%3B/g, ";") + "?subject=" + encodeURIComponent(subject || ""));
       ui.toast("The email text is copied - your mail program opens: paste it in (Ctrl+V), check it and press Send");

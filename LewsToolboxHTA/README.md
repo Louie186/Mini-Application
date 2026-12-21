@@ -529,6 +529,19 @@ One list of every drawing in a project, kept up to date from the MIDP. One regis
 - No finish date yet? It still draws your actual progress and asks for the date
 - **Export (CSV)** – week by week, planned and issued, to make your own chart in Excel
 
+## ⚙ HTA engine for the Edge version (2026.12.89)
+- **Idea:** `LewsToolbox-Web.html` in Edge = your screen; `LewsToolbox.hta` open in the background = the engine for the 3 jobs a browser can't do
+- **Set up (once):**
+  1. Open `LewsToolbox.hta` → **Settings › HTA engine** → tick **Let the Edge version ask this HTA to open files** (Ask me first stays ticked)
+  2. Open `LewsToolbox-Web.html` in Edge with **the same data folder** as the HTA
+  3. Bottom-left in Edge: **⚙ HTA engine on** (green)
+- **Use:** open a drawing / show in folder / email in Edge → "Sent to the HTA" → the HTA flashes in the taskbar → **OK** → done; Edge shows "✔ HTA: opened"
+- **Jobs:** open a file (pdf, dwg, dxf, dwf, dgn, rvt, rfa, nwd, nwc, ifc, skp, Office, csv, txt, msg, pictures, zip) or folder · show in Explorer · Outlook draft (never sent)
+- **Never:** programs, scripts (.exe .bat .cmd .js .vbs .hta .ps1 .lnk .msi …), web links, command lines, files that don't exist, tickets older than 2 minutes
+- **How it works:** Edge writes `engine\requests\<id>.json` in the data folder → the HTA (every 2 s, only when switched on) reads + deletes it, checks it, asks, does it with the same calls it always uses, answers in `engine\done\<id>.json`, logs `exports\engine-log.csv`. `engine\alive.json` = the engine is on (Edge treats it as off after 15 s). Backups skip `engine`
+- HTA not open / switched off / no answer in 1 minute → Edge copies the path, as before
+- Tests t147 (HTA) + test-spike "HTA engine" (Edge)
+
 ## ✨ Map + meeting notes (2026.12.88)
 - **Map** tab (after Tasks): a star map of your tasks – you in the middle, one planet per project, **Personal** planet for tasks with the project "Personal", a **Meetings** planet (dashed lines to the tasks made from / attached to each meeting), a **Delegated** planet (waiting on others)
   - Planet ring = % done · star colour = To do / Doing / Waiting / Late / Done · small number = open checklist items · ⏳ = no change for 5+ days (Settings value `stuckDays`)

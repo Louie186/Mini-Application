@@ -246,7 +246,7 @@ function sync(list,snap){
  tasks.filter(t=>!keep.has(t.id)).forEach(dropTruck);tasks=tasks.filter(t=>keep.has(t.id));
  list.forEach(d=>{d.truck=keep.has(d.id);if(!d.truck)return;let t=old.get(d.id);
   if(!t){t=addTruck(d);tasks.push(t);if(!snap){t.at={road:true,kind:'deliver'};t.cruise=true;t.g.visible=false;t.wait=Math.random()*2}}
-  t.name=d.name;t.who=d.who||'';t.waitOn=d.waitOn||'';t.late=!!d.late;t.st=d.st;
+  t.name=d.name;t.who=d.who||'';t.waitOn=d.waitOn||'';t.late=!!d.late;t.stuck=d.stuck||0;t.st=d.st;
   t.tag.querySelector('span').textContent=short(d.name);t.tag.classList.toggle('late',t.late)});
  layout(!!snap)}
 
@@ -297,7 +297,7 @@ function step(t,dt){const g=t.g;
 
 function statusText(t){if(queue.includes(t))return 'Waiting for a clear lane';
  if(t===holder)return t.goal.road?'Leaving the yard':t.goal.dock==null&&t.st==='idle'?'Heading to parking':(t.path.length===1?'Backing up':'Heading to '+(t.goal.dock!=null?'D'+(t.goal.dock+1):'parking'));
- if(t.st==='deliver')return 'On route';return (t.late?'Late · ':'')+(t.waitOn?'Waiting on '+t.waitOn+' · ':'')+t.slot}
+ if(t.st==='deliver')return 'On route';return (t.late?'Late · ':'')+(t.stuck?'⏳ '+t.stuck+' days no change · ':'')+(t.waitOn?'Waiting on '+t.waitOn+' · ':'')+t.slot}
 
 /* ---------------- camera, controls, theme ---------------- */
 let zoom=1.15,yaw=-0.55;const EL=0.62,TGT=new T.Vector3(-6,0,8);
@@ -336,7 +336,7 @@ function renderAll(){const c=counts(),done=mode==='live'?doneTotal:c.deliver;
  cv.setAttribute('aria-label',`3D yard: ${c.idle} trucks parked waiting, ${c.loading} at loading docks, ${c.deliver} out delivering`);
  const q=$('q').value.trim().toLowerCase(),demo=mode==='demo';
  list.innerHTML=all.map(d=>{if(filter!=='all'&&d.st!==filter)return'';if(q&&!(d.id+' '+d.name+' '+(d.who||'')+' '+(d.project||'')).toLowerCase().includes(q))return'';const s=ST[d.st];
-  const sub=[d.project,d.waitOn?'Waiting on '+d.waitOn:d.who,d.st==='deliver'?(d.doneOn?'done '+nice(d.doneOn):''):d.due?(d.late?'<span class="late">late · '+esc(nice(d.due))+'</span>':'due '+esc(nice(d.due))):'',d.truck?'':'not in the yard (lot full)'].filter(Boolean).map(x=>/^<span/.test(x)?x:esc(x)).join(' · ');
+  const sub=[d.project,d.waitOn?'Waiting on '+d.waitOn:d.who,d.st==='deliver'?(d.doneOn?'done '+nice(d.doneOn):''):d.due?(d.late?'<span class="late">late · '+esc(nice(d.due))+'</span>':'due '+esc(nice(d.due))):'',d.stuck&&d.st!=='deliver'?'⏳ '+d.stuck+' days no change':'',d.truck?'':'not in the yard (lot full)'].filter(Boolean).map(x=>/^<span/.test(x)?x:esc(x)).join(' · ');
   return `<div class="row${d.id===sel?' on':''}" data-id="${esc(d.id)}"><button class="pick" data-a="pick"><b>${d.high?'❗ ':''}${esc(d.name)}</b><small>${sub}</small></button><span class="pill" style="background:${s.bg};color:${s.fg}">${s.l}</span>${demo?`<button class="next" data-a="next" aria-label="Move ${esc(d.id)} to the next stage">Next</button>`:''}</div>`}).join('')||'<p class="note">'+(all.length?'No tasks match.':'No tasks yet – add some in the Tracker.')+'</p>';
  tasks.forEach(t=>{t.tag.querySelector('i').style.background=ST[t.st].c;t.tag.classList.toggle('on',t.id===sel);t.tag.classList.toggle('dot',t.st==='idle'&&t.id!==sel)})}
 function select(id,fromTag){sel=sel===id&&!fromTag?null:id;renderAll();if(fromTag){const r=list.querySelector(`[data-id="${CSS.escape(id)}"]`);r&&r.scrollIntoView({block:'nearest',behavior:'smooth'})}
@@ -365,7 +365,7 @@ function srcLine(on,txt){$('src').classList.toggle('on',on);$('src').lastChild.t
 window.yardFeed=f=>{if(!f||!Array.isArray(f.tasks)||f.updated===lastUpd)return;const first=lastUpd===null||mode!=='live';lastUpd=f.updated;
  if(f.theme==='dark'||f.theme==='light')document.documentElement.dataset.theme=f.theme;
  doneTotal=+f.doneTotal||f.tasks.filter(d=>d.st==='deliver').length;
- const list=f.tasks.filter(d=>d&&d.id!=null&&ST[d.st]).map(d=>({id:String(d.id),name:String(d.name||''),who:d.who||'',waitOn:d.waitOn||'',project:d.project||'',due:d.due||'',st:d.st,late:!!d.late,high:!!d.high,doneOn:d.doneOn||''}));
+ const list=f.tasks.filter(d=>d&&d.id!=null&&ST[d.st]).map(d=>({id:String(d.id),name:String(d.name||''),who:d.who||'',waitOn:d.waitOn||'',project:d.project||'',due:d.due||'',st:d.st,late:!!d.late,high:!!d.high,doneOn:d.doneOn||'',stuck:+d.stuck||0}));
  const before=new Map(all.map(d=>[d.id,d.st]));
  setMode('live');sync(list,first);renderAll();
  srcLine(true,`Live from Lew's Toolbox${f.user?' · '+f.user:''} · updated ${new Date(f.updated).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})}`);

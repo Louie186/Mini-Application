@@ -529,6 +529,18 @@ One list of every drawing in a project, kept up to date from the MIDP. One regis
 - No finish date yet? It still draws your actual progress and asks for the date
 - **Export (CSV)** – week by week, planned and issued, to make your own chart in Excel
 
+## ✨ Map + meeting notes (2026.12.88)
+- **Map** tab (after Tasks): a star map of your tasks – you in the middle, one planet per project, **Personal** planet for tasks with the project "Personal", a **Meetings** planet (dashed lines to the tasks made from / attached to each meeting), a **Delegated** planet (waiting on others)
+  - Planet ring = % done · star colour = To do / Doing / Waiting / Late / Done · small number = open checklist items · ⏳ = no change for 5+ days (Settings value `stuckDays`)
+  - Drag to move, mouse wheel / + − to zoom, ◉ or Home = fit · **All / Work / Personal** · ✔ Done shows done tasks · ❚❚ motion off · 🌌 night-sky look on/off · Find box lights up matches (Enter = go)
+  - Click a planet → zooms in, cards Open / Doing / Late / Done / Checklist, click a card for its list · click a star → task card: status buttons (Tasks does the change, same rules), attached meeting notes, **Open in Tasks**
+  - Bottom strip: Open · Due in 7 days · Late · Done this week (click = light them up)
+  - Plain canvas, works in the HTA (IE11) and in Edge; writes nothing itself (only if Tasks isn't open, a status change saves `tracker.json` like Tasks does)
+- **Tasks › Meetings:** **Attendees** + **Notes by** (minutes from someone else) + **Personal** tick; lines without a marker are listed under *Other lines* and can be picked – any picked line becomes a task; **📎 Attach to a task…** adds the picked lines (none picked = whole notes) to an existing task as a note reference (`mtg` = meeting id), paperclip + task code on the line, Undo, never twice
+- **Live yard:** ⏳ days with no change in the task list / truck status
+- Ctrl+number shortcuts after Tasks move up by 1 (Map sits after Tasks)
+- Test t146; t127 reads only marked rows now
+
 ## 🚚 Live yard (2026.12.87)
 - New tab after Delegate: every Tracker task is a truck in a 3D yard (`yard\yard.html`, Three.js r128 kept locally in `yard\three.min.js`)
   - To do / Waiting = parked in the 10 yellow bays · Doing = backed into docks D1–D4 (more queue next to the warehouse) · Done = drives out; the 6 latest stay on the road

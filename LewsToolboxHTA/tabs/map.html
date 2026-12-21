@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta http-equiv="x-ua-compatible" content="ie=edge">
+<meta charset="utf-8">
+<title>Map</title>
+<meta name="lt-order" content="2.5">
+<meta name="lt-group" content="Work">
+<meta name="lt-icon" content="&#10024;">
+<meta name="lt-desc" content="Your work and personal tasks as a glowing star map: you in the middle, each project (and Personal) a planet, each task a star. Click a planet to zoom in, click a star to see the task and change its status. Meeting notes link to the tasks made from them.">
+<!--
+  Lew's Toolbox - Map (2026.12.88). Reads tracker.json (tasks + meetings) and delegate-feed.json. Plain ES5 + canvas 2D, runs in the HTA (IE11) and in Edge.
+  Writes nothing itself: status buttons ask the Tasks tab (LTMain.post "set-status"); only if Tasks isn't open it saves tracker.json the same way Tasks does.
+  Personal = a task whose Project is "Personal" (or t.personal). Everything else is Work, one planet per project.
+-->
+<style>
+html,body{height:100%;margin:0;overflow:hidden}
+#mw{position:relative;height:100%;overflow:hidden}
+#cv{position:absolute;left:0;top:0;width:100%;height:100%;display:block;cursor:grab}
+#cv.drag{cursor:grabbing}#cv.hand{cursor:pointer}
+#brand{position:absolute;left:16px;top:12px;line-height:1.25;pointer-events:none}
+#brand b{display:block;font-size:15px;letter-spacing:.02em}#brand span{font-size:11px;opacity:.7}
+#tb{position:absolute;top:10px;left:50%;margin-left:-300px;width:600px;text-align:center;white-space:nowrap}
+.tg{display:inline-block;vertical-align:middle;margin:0 3px;padding:3px}
+.tg button{border:0;background:transparent;min-width:30px;height:28px;padding:0 8px;cursor:pointer;font:inherit;font-size:13px;border-radius:7px}
+.tg button.on{font-weight:600}
+#q{height:26px;width:150px;padding:0 10px;font:inherit;font-size:12.5px;vertical-align:middle}
+#rt{position:absolute;right:14px;top:12px;white-space:nowrap}
+#strip{position:absolute;left:50%;bottom:16px;width:720px;margin-left:-360px;display:flex}
+.st{flex:1 1 0px;width:0;padding:10px 14px 9px;overflow:hidden;cursor:pointer}
+.st span{display:block;font-size:11px;opacity:.75;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.st b{display:block;font-size:21px;line-height:1.2;margin-top:2px}
+.st i{display:block;height:3px;border-radius:2px;margin-top:6px;overflow:hidden}.st i u{display:block;height:3px}
+#side{position:absolute;right:14px;top:56px;width:300px;display:none;padding:14px 16px 12px;max-height:70%;overflow:auto}
+#side h3{margin:2px 0 4px;font-size:15px;line-height:1.3}
+#side .row{margin:5px 0;font-size:12.5px}#side .row em{font-style:normal;opacity:.65;display:inline-block;width:78px}
+#side .bar{height:5px;border-radius:3px;margin:6px 0 2px;overflow:hidden}#side .bar u{display:block;height:5px}
+#side .acts{margin-top:10px}#side .acts .btn{margin:0 4px 6px 0}
+#side .x{float:right;cursor:pointer;opacity:.6;font-size:16px;line-height:1}
+.mnote{font-size:12px;padding:6px 8px;margin:5px 0;line-height:1.35}
+#focus{position:absolute;right:30px;top:90px;width:330px;display:none}
+.fc{position:relative;display:block;margin:0 0 12px;padding:12px 16px 11px 18px;cursor:pointer;overflow:hidden}
+.fc b{font-size:24px;line-height:1.1}.fc span{display:block;font-size:12px;opacity:.8;margin-top:2px}
+.fc .ic{float:left;width:30px;font-size:17px;line-height:28px}
+.fc.on{outline:2px solid #f3e27a}
+#fList{max-height:260px;overflow:auto;margin-top:4px;padding:4px 0}
+.fr{padding:6px 12px;cursor:pointer;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#fHead{position:absolute;left:8%;top:70px;display:none;text-align:center;width:300px;pointer-events:none}
+#fHead b{display:block;font-size:20px}#fHead span{display:block;font-size:13px;opacity:.8;margin-top:3px}
+#back{position:absolute;left:16px;top:56px;display:none}
+#tip{position:absolute;display:none;pointer-events:none;padding:6px 10px;font-size:12px;max-width:280px;z-index:5;line-height:1.35}
+#empty{position:absolute;left:50%;top:44%;width:420px;margin-left:-210px;text-align:center;display:none;line-height:1.6}
+#legend{position:absolute;left:16px;bottom:18px;font-size:11px;line-height:1.7}
+#legend i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+</style>
+<script src="../core/lt-core.js"></script>
+<script src="../core/lt-transmittal.js"></script>
+<script src="../core/lt-refs.js"></script>
+</head>
+<body>
+<div id="mw">
+  <canvas id="cv"></canvas>
+  <div id="brand"><b>&#10024; My map</b><span id="brSub">work + personal</span></div>
+  <div id="tb">
+    <span class="tg pnl" id="tgShow"><button data-f="all" class="on" title="Every task">All</button><button data-f="work" title="Work only">Work</button><button data-f="personal" title="Personal only">Personal</button></span>
+    <span class="tg pnl"><button id="zIn" title="Zoom in (or the mouse wheel)">+</button><button id="zOut" title="Zoom out">&minus;</button><button id="zFit" title="Fit everything (Home key)">&#9673;</button></span>
+    <span class="tg pnl"><button id="bDone" title="Show tasks that are done">&#10004; Done</button><button id="bMove" title="Motion on / off (off = lighter on a slow PC)">&#10074;&#10074;</button><button id="bSpace" title="Night-sky look on / off (off = follow your theme)">&#127756;</button></span>
+    <input type="text" id="q" placeholder="Find a task&hellip;" title="Type to light up matching tasks. Enter = go to the first one">
+  </div>
+  <div id="rt"><button class="btn small" id="bTasks" title="Open the Tasks tab">Tasks &rarr;</button></div>
+  <button class="btn small" id="back">&larr; Whole map</button>
+  <div id="fHead"><b id="fhT"></b><span id="fhS"></span></div>
+  <div id="focus"><div id="fCards"></div><div class="pnl" id="fList"></div></div>
+  <div id="side" class="pnl"></div>
+  <div id="strip"></div>
+  <div id="legend" class="muted"></div>
+  <div id="empty" class="muted"></div>
+  <div id="tip" class="pnl"></div>
+</div>
+<script>
+var $ = LT.$, esc = LT.esc;
+var RULES = [
+  ".pnl,.st,.mnote{background:{panel};border:{bw}px solid {line};border-radius:{r2}px}",
+  ".tg button{color:{text}}.tg button.on{background:{accSoft};color:{accText}}.tg button:hover{background:{chip}}",
+  "#q{background:{panel};border:{bw}px solid {line};border-radius:{r}px;color:{text}}",
+  ".st i,#side .bar{background:{chip}}.st i u,#side .bar u{background:{accent}}",
+  ".fr:hover{background:{chip}}.fr.on{background:{accSoft}}",
+  "#tip{color:{text}}",
+  /* Space look (default): the map stays dark like a night sky whatever the theme; the panels become dark glass */
+  "body.space{color:#e6f1f1}body.space .pnl,body.space .st,body.space .mnote{background:rgba(12,24,27,.74);border:1px solid rgba(160,220,220,.14);border-radius:12px;box-shadow:0 8px 30px rgba(0,0,0,.35);color:#e6f1f1}",
+  "body.space .tg button{color:#cfe3e3}body.space .tg button.on{background:rgba(64,214,200,.18);color:#7ff0e2}body.space .tg button:hover{background:rgba(255,255,255,.08)}",
+  "body.space #q{background:rgba(12,24,27,.74);border:1px solid rgba(160,220,220,.14);border-radius:9px;color:#e6f1f1}",
+  "body.space .muted,body.space #legend{color:#9fb6b8}body.space .st i,body.space #side .bar{background:rgba(255,255,255,.08)}body.space .st i u,body.space #side .bar u{background:linear-gradient(90deg,#3fd6b0,#7ff0e2)}",
+  "body.space .fr:hover{background:rgba(255,255,255,.07)}body.space #tip{color:#e6f1f1}body.space #brand b{color:#f4dca0}",
+  "body.space .btn{background:rgba(255,255,255,.06);border-color:rgba(160,220,220,.2);color:#e6f1f1}body.space .btn.primary{background:#2fbfa6;border-color:#2fbfa6;color:#06201c}",
+  "body.space .fc b{color:#ffffff}body.space .st b{color:#ffffff;text-shadow:0 0 12px rgba(127,240,226,.35)}"
+], look = LT.applyLook(RULES);
+/* ---------- colours ---------- */
+var COL = { todo: "#a99bff", doing: "#f5a524", wait: "#5fd4f4", done: "#46d39a", late: "#ff5d73", meet: "#f3d47a", hub: "#f4c46a" };
+var PCOL = ["#b48cff", "#ff7aa8", "#6fb8ff", "#ff9f6b", "#c38bff", "#ff8fc7", "#7fd1c7", "#a7a0ff"], PERS = "#3fd6b0", MEETC = "#f3d47a";
+var DARK = true;
+var SPACE = true;
+function themeNow() { var s = LT.settings(), th = LT.THEMES[s.theme] || LT.THEMES.ember; SPACE = s.mapSpace !== false; DARK = SPACE || LT.yardDark(th); document.body.className = SPACE ? "space" : ""; return th; }
+/* ---------- data ---------- */
+var D = { tasks: [], meets: [], feed: [] }, M = { nodes: [], links: [], hub: null, br: {} }, VIEW = { f: "all", done: false, q: "" }, SEL = null, FOC = null;
+function S() { return LT.settings(); }
+function isPersonal(t) { return !!t.personal || /^\s*personal\s*$/i.test(t.project || ""); }
+function stOf(t, td) { if (t.status == "Done") return "done"; if (t.due && t.due < td) return "late"; if (t.status == "Doing") return "doing"; if (t.status == "Waiting") return "wait"; return "todo"; }
+function openSubs(t) { var n = 0, s = t.subs || []; for (var i = 0; i < s.length; i++) if (s[i].status != "Done" && s[i].status != "Completed" && !s[i].listGone && LT.trim(s[i].title || "")) n++; return n; }
+function stuckDays(t) { return LT.stuckDays ? LT.stuckDays(t) : 0; }
+function load() {
+  var tr = LT.readJson(LT.dataPath("tracker.json"), null) || {};
+  D.tasks = tr.tasks || []; D.meets = tr.meets || [];
+  D.feed = LT.readJson(LT.dataPath("delegate-feed.json"), []) || [];
+}
+function meetOfTask(t) { var o = [], i; if (t.meet && t.meet.id) o.push(t.meet.id); var r = t.refs || []; for (i = 0; i < r.length; i++) if (r[i].mtg && o.indexOf(r[i].mtg) < 0) o.push(r[i].mtg); return o; }
+function hash(s) { var h = 0; s = "" + s; for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return Math.abs(h); }
+/* ---------- build the map (world coordinates, hub at 0,0) ---------- */
+function build() {
+  var td = LT.today(), groups = {}, order = [], i, t, k;
+  M.nodes = []; M.links = []; M.br = {};
+  var hub = { kind: "hub", x: 0, y: 0, r: 34, label: S().userName || "Me", col: COL.hub, ph: 0 };
+  M.hub = hub; M.nodes.push(hub);
+  for (i = 0; i < D.tasks.length; i++) { t = D.tasks[i]; var pers = isPersonal(t);
+    if (VIEW.f == "work" && pers) continue; if (VIEW.f == "personal" && !pers) continue;
+    k = pers ? "\u0001Personal" : (LT.trim(t.project || "") || "No project");
+    if (!groups[k]) { groups[k] = { key: k, tasks: [], pers: pers }; order.push(k); } groups[k].tasks.push(t); }
+  var feedOpen = []; for (i = 0; i < D.feed.length; i++) { var f = D.feed[i], fs = f.status || f.Status || ""; if (fs != "Done" && fs != "Completed") feedOpen.push(f); }
+  if (feedOpen.length && VIEW.f != "personal") { groups["\u0002Delegated"] = { key: "\u0002Delegated", tasks: [], feed: feedOpen }; order.push("\u0002Delegated"); }
+  var meets = VIEW.f == "personal" ? [] : D.meets.slice(-24);
+  if (meets.length) { groups["\u0003Meetings"] = { key: "\u0003Meetings", tasks: [], meets: meets }; order.push("\u0003Meetings"); }
+  order.sort(function (a, b) { return a < b ? -1 : a > b ? 1 : 0; });
+  var n = order.length, R1 = 230 + Math.max(0, n - 4) * 34, pc = 0, mIdx = {};
+  for (var g = 0; g < n; g++) {
+    var G = groups[order[g]], ang = -Math.PI / 2 + g * 2 * Math.PI / Math.max(n, 1) + (n == 2 ? 0.35 : 0), name = G.key.replace(/^[\u0001-\u0003]/, "");
+    var col = G.meets ? MEETC : G.feed ? COL.wait : G.pers ? PERS : PCOL[pc++ % PCOL.length];
+    var tot = 0, dn = 0, late = 0, open = 0;
+    for (i = 0; i < G.tasks.length; i++) { var s0 = stOf(G.tasks[i], td); tot++; if (s0 == "done") dn++; else { open++; if (s0 == "late") late++; } }
+    var B = { kind: "br", key: G.key, label: name, x: Math.cos(ang) * R1, y: Math.sin(ang) * R1, r: 15 + Math.min(14, Math.sqrt(open + 1) * 3.2), col: col, ang: ang,
+      pct: tot ? Math.round(dn * 100 / tot) : 0, tot: tot, done: dn, open: open, late: late, pers: !!G.pers, meetBr: !!G.meets, feedBr: !!G.feed, ph: hash(G.key) % 628 / 100, tasks: G.tasks };
+    M.br[G.key] = B; M.nodes.push(B); M.links.push({ a: hub, b: B, kind: "beam", col: col });
+    /* children: tasks / delegated / meetings, in a fan pointing away from the hub (golden-angle spiral) */
+    var kids = [];
+    if (G.meets) for (i = 0; i < G.meets.length; i++) kids.push({ kind: "meet", m: G.meets[i] });
+    else if (G.feed) for (i = 0; i < G.feed.length; i++) kids.push({ kind: "feed", f: G.feed[i] });
+    else for (i = 0; i < G.tasks.length; i++) { var st = stOf(G.tasks[i], td); if (st == "done" && !VIEW.done) continue; kids.push({ kind: "task", t: G.tasks[i], st: st }); }
+    for (var c = 0; c < kids.length; c++) {
+      var K = kids[c], a2 = ang + (c % 2 ? 1 : -1) * Math.ceil(c / 2) * 0.42 / Math.max(1, Math.sqrt(kids.length) / 2.2), rr = B.r + 46 + Math.sqrt(c) * 20 + (c % 3) * 8;
+      if (kids.length > 14) a2 = ang + (c * 2.39996) % (2 * Math.PI);
+      var N = { kind: K.kind, x: B.x + Math.cos(a2) * rr, y: B.y + Math.sin(a2) * rr, par: B, ph: hash(c + G.key) % 628 / 100 };
+      if (K.kind == "task") { var T = K.t; N.t = T; N.id = T.id; N.st = K.st; N.col = COL[K.st]; N.label = T.title || "(no title)"; N.code = T.code || ""; N.badge = openSubs(T); N.r = T.priority == "High" ? 8.5 : 6.5; N.stuck = stuckDays(T); if (K.st == "done") N.r = 5; }
+      else if (K.kind == "feed") { var F = K.f; N.f = F; N.id = "feed:" + (F.id || F.Id || c); N.st = "wait"; N.col = COL.wait; N.label = F.title || F.Title || ""; N.who = F.who || F.Who || ""; N.due = F.due || F.Due || ""; N.r = 6; if (N.due && N.due < td) { N.st = "late"; N.col = COL.late; } }
+      else { var Mt = K.m; N.m = Mt; N.id = "m:" + Mt.id; N.col = COL.meet; N.label = Mt.title || "Meeting"; N.r = 6.5; mIdx[Mt.id] = N; N.badge = mtCount(Mt); }
+      M.nodes.push(N); M.links.push({ a: B, b: N, kind: "twig", col: N.col });
+    }
+  }
+  /* meeting -> task links (made from / attached) */
+  for (i = 0; i < M.nodes.length; i++) { var Nn = M.nodes[i]; if (Nn.kind != "task") continue; var ms = meetOfTask(Nn.t); for (var j = 0; j < ms.length; j++) if (mIdx[ms[j]]) M.links.push({ a: mIdx[ms[j]], b: Nn, kind: "mlink", col: COL.meet }); }
+  for (i = 0; i < M.nodes.length; i++) { var q0 = M.nodes[i]; q0.hit = VIEW.q ? (("" + (q0.label || "")) + " " + (q0.code || "")).toLowerCase().indexOf(VIEW.q.toLowerCase()) >= 0 : false; }
+  stars(); strip(); legend();
+  var none = !D.tasks.length && !D.meets.length;
+  $("empty").style.display = none ? "block" : "none";
+  if (none) $("empty").innerHTML = "<b>Nothing on the map yet.</b><br>Add tasks in <a href='#' id='goT'>Tasks</a> &ndash; each project becomes a planet, each task a star.<br>Give a task the project <b>Personal</b> to put it on your Personal planet.";
+  if (none && $("goT")) $("goT").onclick = function () { goTasks(); return false; };
+  if (SEL) { var keep = null; for (i = 0; i < M.nodes.length; i++) if (M.nodes[i].id && M.nodes[i].id == SEL.id) keep = M.nodes[i]; SEL = keep; side(); }
+  if (FOC) { FOC = M.br[FOC.key] || null; if (FOC) focusPanel(); else unfocus(); }
+}
+function mtCount(m) { var L = ("" + (m.text || "")).split(/\r?\n/), n = 0; for (var i = 0; i < L.length; i++) if (LT.trim(L[i])) n++; return n; }
+/* ---------- camera ---------- */
+var cv = $("cv"), cx = cv.getContext("2d"), W = 0, H = 0, PR = 1, CAM = { x: 0, y: 0, z: 1 }, GO = null;
+function size() { var r = cv.getBoundingClientRect(); PR = Math.min(window.devicePixelRatio || 1, 2); W = Math.max(1, Math.round(r.width)); H = Math.max(1, Math.round(r.height)); cv.width = W * PR; cv.height = H * PR; stars(); }
+function fitBox() { var x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (var i = 0; i < M.nodes.length; i++) { var n = M.nodes[i]; x0 = Math.min(x0, n.x - 60); y0 = Math.min(y0, n.y - 40); x1 = Math.max(x1, n.x + 60); y1 = Math.max(y1, n.y + 40); }
+  var z = Math.min((W - 60) / Math.max(1, x1 - x0), (H - 190) / Math.max(1, y1 - y0)); return { x: (x0 + x1) / 2, y: (y0 + y1) / 2 + 20 / Math.max(z, .2), z: Math.max(.25, Math.min(1.6, z)) }; }
+function fly(to, ms) { GO = { from: { x: CAM.x, y: CAM.y, z: CAM.z }, to: to, t0: now(), ms: ms || 700 }; kick(); }
+function now() { return (new Date()).getTime(); }
+function sx(x) { return (x - CAM.x) * CAM.z + W / 2; }
+function sy(y) { return (y - CAM.y) * CAM.z + H / 2; }
+/* ---------- glow sprites (drawn once, then stamped: fast in IE11) ---------- */
+var SPR = {};
+function sprite(col, kind) {
+  var key = col + kind + (DARK ? "d" : "l"); if (SPR[key]) return SPR[key];
+  var s = 128, c = document.createElement("canvas"); c.width = c.height = s; var g = c.getContext("2d"), m = s / 2, gr;
+  if (kind == "glow") { gr = g.createRadialGradient(m, m, 0, m, m, m); gr.addColorStop(0, rgba(col, DARK ? .55 : .35)); gr.addColorStop(.35, rgba(col, DARK ? .18 : .12)); gr.addColorStop(1, rgba(col, 0)); g.fillStyle = gr; g.fillRect(0, 0, s, s); }
+  else { gr = g.createRadialGradient(m * .72, m * .66, 2, m, m, m * .5); gr.addColorStop(0, "#ffffff"); gr.addColorStop(.25, mix(col, "#ffffff", .45)); gr.addColorStop(.75, col); gr.addColorStop(1, mix(col, "#000000", .45));
+    g.fillStyle = gr; g.beginPath(); g.arc(m, m, m * .5, 0, Math.PI * 2); g.fill();
+    g.strokeStyle = "rgba(255,255,255,.35)"; g.lineWidth = 2; g.beginPath(); g.arc(m, m, m * .5 - 1, 0, Math.PI * 2); g.stroke(); }
+  SPR[key] = c; return c; }
+function hex(c) { var m = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})/i.exec(c); return m ? [parseInt(m[1], 16), parseInt(m[2], 16), parseInt(m[3], 16)] : [200, 200, 200]; }
+function rgba(c, a) { var h = hex(c); return "rgba(" + h[0] + "," + h[1] + "," + h[2] + "," + a + ")"; }
+function mix(a, b, k) { var x = hex(a), y = hex(b), o = []; for (var i = 0; i < 3; i++) o.push(Math.round(x[i] + (y[i] - x[i]) * k)); return "rgb(" + o.join(",") + ")"; }
+/* background: soft vignette + far stars, drawn once per size / theme */
+var BG = null;
+function stars() { if (!W) return; BG = document.createElement("canvas"); BG.width = W; BG.height = H; var g = BG.getContext("2d"), th = themeNow();
+  var base = DARK ? "#0b1416" : (th.bg || "#f3f4f7"); g.fillStyle = base; g.fillRect(0, 0, W, H);
+  var gr = g.createRadialGradient(W * .5, H * .45, 10, W * .5, H * .5, Math.max(W, H) * .75);
+  gr.addColorStop(0, DARK ? "rgba(52,92,96,.55)" : "rgba(255,255,255,.9)"); gr.addColorStop(.55, DARK ? "rgba(20,40,44,.35)" : "rgba(230,234,242,.4)"); gr.addColorStop(1, DARK ? "rgba(0,0,0,.6)" : "rgba(200,205,220,.35)");
+  g.fillStyle = gr; g.fillRect(0, 0, W, H);
+  var n = Math.round(W * H / 5200), r = 7; for (var i = 0; i < n; i++) { r = (r * 9301 + 49297) % 233280; var x = r / 233280 * W; r = (r * 9301 + 49297) % 233280; var y = r / 233280 * H; r = (r * 9301 + 49297) % 233280; var a = r / 233280;
+    g.fillStyle = DARK ? "rgba(200,240,240," + (.08 + a * .35) + ")" : "rgba(90,100,130," + (.05 + a * .15) + ")"; g.fillRect(x, y, a > .92 ? 2 : 1, a > .92 ? 2 : 1); } }
+/* ---------- draw ---------- */
+var MOVE = true, T0 = now(), RAF = null, HOV = null;
+function pos(n, tt) { if (!MOVE || n.kind == "hub") return { x: n.x, y: n.y }; var a = n.kind == "br" ? 5 : 3.2; return { x: n.x + Math.sin(tt * .0006 + n.ph) * a, y: n.y + Math.cos(tt * .0005 + n.ph * 1.3) * a }; }
+function draw() {
+  RAF = null; if (!cv.offsetWidth) return;
+  if (cv.offsetWidth != W || cv.offsetHeight != H) size();
+  var tt = now() - T0, i, n, z = CAM.z;
+  if (GO) { var k = Math.min(1, (now() - GO.t0) / GO.ms), e = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2; CAM.x = GO.from.x + (GO.to.x - GO.from.x) * e; CAM.y = GO.from.y + (GO.to.y - GO.from.y) * e; CAM.z = GO.from.z + (GO.to.z - GO.from.z) * e; z = CAM.z; if (k >= 1) GO = null; }
+  cx.setTransform(PR, 0, 0, PR, 0, 0); cx.globalCompositeOperation = "source-over"; cx.globalAlpha = 1;
+  if (BG) cx.drawImage(BG, 0, 0, W, H);
+  var P = {}; for (i = 0; i < M.nodes.length; i++) { n = M.nodes[i]; var p = pos(n, tt); n.px = sx(p.x); n.py = sy(p.y); }
+  var dim = function (nd) { if (FOC && nd !== FOC && nd.par !== FOC && nd.kind != "hub") return .18; if (VIEW.q && !nd.hit && nd.kind != "hub" && nd.kind != "br") return .22; return 1; };
+  /* links */
+  cx.lineCap = "round";
+  for (i = 0; i < M.links.length; i++) { var L = M.links[i], a = L.a, b = L.b, al = Math.min(dim(a), dim(b));
+    if (L.kind == "beam") { var gr = cx.createLinearGradient(a.px, a.py, b.px, b.py); gr.addColorStop(0, rgba(COL.hub, .75 * al)); gr.addColorStop(1, rgba(L.col, .45 * al)); cx.strokeStyle = gr; cx.lineWidth = Math.max(1, 2.2 * z); cx.beginPath(); cx.moveTo(a.px, a.py); cx.lineTo(b.px, b.py); cx.stroke();
+      cx.strokeStyle = rgba(COL.hub, .12 * al); cx.lineWidth = Math.max(3, 9 * z); cx.beginPath(); cx.moveTo(a.px, a.py); cx.lineTo(b.px, b.py); cx.stroke(); }
+    else if (L.kind == "mlink") { if (cx.setLineDash) cx.setLineDash([3, 5]); cx.strokeStyle = rgba(COL.meet, .45 * al); cx.lineWidth = 1; cx.beginPath(); cx.moveTo(a.px, a.py); var mx = (a.px + b.px) / 2 + (b.py - a.py) * .2, my = (a.py + b.py) / 2 - (b.px - a.px) * .2; cx.quadraticCurveTo(mx, my, b.px, b.py); cx.stroke(); if (cx.setLineDash) cx.setLineDash([]); }
+    else { cx.strokeStyle = DARK ? rgba("#cfe9ef", .22 * al) : rgba("#55607a", .25 * al); cx.lineWidth = 1; cx.beginPath(); cx.moveTo(a.px, a.py); cx.lineTo(b.px, b.py); cx.stroke(); } }
+  /* light travelling along the beams */
+  if (MOVE) { cx.globalCompositeOperation = DARK ? "lighter" : "source-over";
+    for (i = 0; i < M.links.length; i++) { var L2 = M.links[i]; if (L2.kind != "beam" && L2.kind != "mlink") continue; var al2 = Math.min(dim(L2.a), dim(L2.b)); if (al2 < .5) continue;
+      for (var q = 0; q < (L2.kind == "beam" ? 2 : 1); q++) { var f = ((tt / (L2.kind == "beam" ? 2600 : 3400)) + q * .5 + (L2.b.ph || 0) / 6.28) % 1, gx = L2.a.px + (L2.b.px - L2.a.px) * f, gy = L2.a.py + (L2.b.py - L2.a.py) * f, gs = (L2.kind == "beam" ? 22 : 12) * Math.max(.6, z);
+        cx.globalAlpha = Math.sin(f * Math.PI) * .9; cx.drawImage(sprite(L2.kind == "beam" ? COL.hub : COL.meet, "glow"), gx - gs / 2, gy - gs / 2, gs, gs); } }
+    cx.globalAlpha = 1; cx.globalCompositeOperation = "source-over"; }
+  /* nodes: glow, then ball */
+  for (i = 0; i < M.nodes.length; i++) { n = M.nodes[i]; var al3 = dim(n), r = n.r * Math.max(.55, z), pulse = 1;
+    if (n.kind == "hub" && MOVE) pulse = 1 + Math.sin(tt * .002) * .06;
+    if (n.st == "late" && MOVE) pulse = 1 + Math.sin(tt * .005 + n.ph) * .18;
+    cx.globalAlpha = al3; cx.globalCompositeOperation = DARK ? "lighter" : "source-over";
+    var gs2 = r * (n.kind == "hub" ? 7 : n.kind == "br" ? 5 : 4.2) * pulse; cx.drawImage(sprite(n.col, "glow"), n.px - gs2 / 2, n.py - gs2 / 2, gs2, gs2);
+    cx.globalCompositeOperation = "source-over"; cx.drawImage(sprite(n.col, "ball"), n.px - r * 2, n.py - r * 2, r * 4, r * 4);
+    if (n.kind == "hub") hubRings(n, r, tt, al3);
+    if (n.kind == "br") ring(n, r, al3);
+    if (n === SEL || n === HOV || n.hit) { cx.strokeStyle = n.hit && n !== SEL ? "rgba(243,226,122,.9)" : DARK ? "rgba(255,255,255,.85)" : "rgba(30,40,60,.8)"; cx.lineWidth = 1.5; cx.beginPath(); cx.arc(n.px, n.py, r + 5, 0, Math.PI * 2); cx.stroke(); }
+    if (n.stuck && n.st != "done") { cx.fillStyle = COL.doing; cx.font = "bold 10px Segoe UI, sans-serif"; cx.fillText("\u23F3" + n.stuck + "d", n.px + r + 3, n.py + r + 9); }
+    if (n.badge && n.kind != "br" && z > .55) { cx.font = "10px Segoe UI, sans-serif"; var bw = cx.measureText("" + n.badge).width + 8, bx = n.px + r * .7, by = n.py - r * 1.6 - 6;
+      cx.fillStyle = DARK ? "rgba(10,20,22,.85)" : "rgba(255,255,255,.9)"; rr(bx, by, bw, 13, 6); cx.fill(); cx.fillStyle = DARK ? "#e9f3f3" : "#333"; cx.fillText("" + n.badge, bx + 4, by + 10); }
+    cx.globalAlpha = 1; }
+  /* labels */
+  cx.textBaseline = "alphabetic";
+  for (i = 0; i < M.nodes.length; i++) { n = M.nodes[i]; var al4 = dim(n); if (al4 < .5 && n !== SEL) continue; var r2 = n.r * Math.max(.55, z);
+    if (n.kind == "hub") { label(n.label, n.px, n.py + r2 + 22, 15, true, "center"); continue; }
+    if (n.kind == "br" && n === FOC) continue;
+    if (n.kind == "br") { var lx = n.px + r2 + 12, ly = n.py - 2, right = n.px >= sx(0) - 5; if (!right) lx = n.px - r2 - 12;
+      label(n.label, lx, ly, 14, true, right ? "left" : "right");
+      var sub = n.meetBr ? n.tasks.length + "" : n.feedBr ? "" : n.pct + "%"; if (n.meetBr) sub = ""; if (sub) { cx.font = "11px Segoe UI, sans-serif"; var sw = cx.measureText(sub).width + 12, sxp = right ? lx : lx - sw; cx.fillStyle = DARK ? "rgba(255,255,255,.12)" : "rgba(0,0,0,.07)"; rr(sxp, ly + 6, sw, 16, 4); cx.fill(); cx.fillStyle = DARK ? "#dfeeee" : "#333"; cx.fillText(sub, sxp + 6, ly + 18); }
+      continue; }
+    if (z > .8 || n === SEL || n === HOV || n.hit || (FOC && n.par === FOC)) label(short(n.label, 34), n.px + n.r * z + 8, n.py + 4, 11.5, false, "left"); }
+  if (MOVE || GO) kick();
+}
+function hubRings(n, r, tt, al) { var a0 = MOVE ? tt * .0004 : 0; cx.globalAlpha = al;
+  for (var k = 0; k < 3; k++) { var rr0 = r * (1.45 + k * .32); if (cx.setLineDash) cx.setLineDash(k == 1 ? [2, 6] : [1, 3]);
+    cx.strokeStyle = rgba(COL.hub, .55 - k * .13); cx.lineWidth = k == 1 ? 2 : 1; cx.beginPath(); cx.arc(n.px, n.py, rr0, a0 * (k % 2 ? -1 : 1) * (1 + k * .4), a0 * (k % 2 ? -1 : 1) * (1 + k * .4) + Math.PI * 2); cx.stroke(); }
+  if (cx.setLineDash) cx.setLineDash([]); cx.globalAlpha = 1; }
+function ring(n, r, al) { if (!n.tot) return; cx.globalAlpha = al; cx.lineWidth = 2.5; cx.strokeStyle = DARK ? "rgba(255,255,255,.12)" : "rgba(0,0,0,.08)"; cx.beginPath(); cx.arc(n.px, n.py, r + 7, 0, Math.PI * 2); cx.stroke();
+  cx.strokeStyle = n.col; cx.beginPath(); cx.arc(n.px, n.py, r + 7, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * n.pct / 100); cx.stroke(); cx.globalAlpha = 1; }
+function rr(x, y, w, h, r) { cx.beginPath(); cx.moveTo(x + r, y); cx.lineTo(x + w - r, y); cx.arcTo(x + w, y, x + w, y + r, r); cx.lineTo(x + w, y + h - r); cx.arcTo(x + w, y + h, x + w - r, y + h, r); cx.lineTo(x + r, y + h); cx.arcTo(x, y + h, x, y + h - r, r); cx.lineTo(x, y + r); cx.arcTo(x, y, x + r, y, r); cx.closePath(); }
+function label(s, x, y, px, bold, al) { cx.font = (bold ? "600 " : "") + px + "px Segoe UI, sans-serif"; cx.textAlign = al; cx.lineWidth = 3; cx.strokeStyle = DARK ? "rgba(6,14,16,.75)" : "rgba(255,255,255,.85)"; cx.strokeText(s, x, y); cx.fillStyle = DARK ? "#eef7f7" : "#1f2533"; cx.fillText(s, x, y); cx.textAlign = "left"; }
+function short(s, n) { s = "" + (s || ""); return s.length > n ? s.substring(0, n - 1) + "\u2026" : s; }
+function kick() { if (RAF) return; var f = window.requestAnimationFrame || function (cb) { return window.setTimeout(cb, 33); }; RAF = f(draw); }
+/* ---------- bottom strip (count up) ---------- */
+function strip() {
+  var td = LT.today(), wk = LT.iso(new Date(now() + 7 * 864e5)), wk0 = LT.iso(new Date(now() - 7 * 864e5)), o = 0, due = 0, late = 0, dw = 0, tot = 0, dn = 0, pers = 0, i;
+  for (i = 0; i < D.tasks.length; i++) { var t = D.tasks[i], p = isPersonal(t); if (VIEW.f == "work" && p) continue; if (VIEW.f == "personal" && !p) continue; tot++;
+    if (t.status == "Done") { dn++; if ((t.doneOn || "") >= wk0) dw++; continue; } o++; if (p) pers++; if (t.due && t.due < td) late++; else if (t.due && t.due <= wk) due++; }
+  var C = [["Open tasks", o, o + dn ? Math.round(dn * 100 / (o + dn)) : 0, "open", (pers ? pers + " personal · " : "") + Math.round(tot ? dn * 100 / tot : 0) + "% done overall"], ["Due in 7 days", due, 0, "due", "not late yet"], ["Late", late, 0, "late", late ? "click to light them up" : "nothing late"], ["Done this week", dw, 0, "dw", "last 7 days"]];
+  var h = []; for (i = 0; i < C.length; i++) h.push('<div class="st pnl" data-k="' + C[i][3] + '" title="' + esc(C[i][4]) + '" style="margin:0 6px"><span>' + C[i][0] + '</span><b data-n="' + C[i][1] + '">' + (MOVE ? 0 : C[i][1]) + "</b>" + (i == 0 ? '<i><u style="width:' + C[i][2] + '%"></u></i>' : '<span>' + esc(C[i][4]) + "</span>") + "</div>");
+  $("strip").innerHTML = h.join(""); if (MOVE) countUp();
+}
+function countUp() { var B = $("strip").getElementsByTagName("b"), t0 = now(); (function go() { var k = Math.min(1, (now() - t0) / 700); for (var i = 0; i < B.length; i++) B[i].innerHTML = Math.round(+B[i].getAttribute("data-n") * (1 - Math.pow(1 - k, 3))); if (k < 1) window.setTimeout(go, 30); })(); }
+function legend() { var L = [["todo", "To do"], ["doing", "Doing"], ["wait", "Waiting"], ["late", "Late"], ["done", "Done"], ["meet", "Meeting"]], h = [];
+  for (var i = 0; i < L.length; i++) h.push('<div><i style="background:' + COL[L[i][0]] + ';box-shadow:0 0 6px ' + COL[L[i][0]] + '"></i>' + L[i][1] + "</div>"); h.push("<div>\u23F3 = no change for " + stuckLimit() + "+ days</div>"); $("legend").innerHTML = h.join(""); }
+function stuckLimit() { return +(S().stuckDays || 5); }
+/* ---------- picking ---------- */
+function nodeAt(x, y) { var b = null, bd = 1e9; for (var i = M.nodes.length - 1; i >= 0; i--) { var n = M.nodes[i], r = Math.max(9, n.r * Math.max(.55, CAM.z) + 5), d = (n.px - x) * (n.px - x) + (n.py - y) * (n.py - y); if (d < r * r && d < bd) { bd = d; b = n; } } return b; }
+function mxy(e) { var r = cv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
+var DRG = null;
+cv.onmousedown = function (e) { e = e || window.event; var p = mxy(e); DRG = { x: p.x, y: p.y, cx: CAM.x, cy: CAM.y, moved: false }; GO = null; };
+document.onmousemove = function (e) { e = e || window.event; var p = mxy(e);
+  if (DRG) { if (e.buttons === 0) { DRG = null; return; } var dx = p.x - DRG.x, dy = p.y - DRG.y; if (Math.abs(dx) + Math.abs(dy) > 3) { DRG.moved = true; cv.className = "drag"; } CAM.x = DRG.cx - dx / CAM.z; CAM.y = DRG.cy - dy / CAM.z; kick(); return; }
+  if ((e.target || e.srcElement) !== cv) { if (HOV) { HOV = null; $("tip").style.display = "none"; kick(); } return; }
+  var n = nodeAt(p.x, p.y); if (n !== HOV) { HOV = n; cv.className = n ? "hand" : ""; tip(n, p); kick(); } else if (n) tip(n, p); };
+document.onmouseup = function (e) { e = e || window.event; if (!DRG) return; var d = DRG; DRG = null; cv.className = HOV ? "hand" : ""; if (d.moved) return; var p = mxy(e), n = nodeAt(p.x, p.y); pick(n); };
+function wheel(e) { e = e || window.event; var d = e.deltaY != null ? e.deltaY : -(e.wheelDelta || 0), p = mxy(e), k = d > 0 ? 1 / 1.15 : 1.15; zoomAt(p.x, p.y, k); if (e.preventDefault) e.preventDefault(); e.returnValue = false; return false; }
+if (cv.addEventListener) cv.addEventListener("wheel", wheel, false); else cv.onmousewheel = wheel;
+function zoomAt(x, y, k) { var wx = (x - W / 2) / CAM.z + CAM.x, wy = (y - H / 2) / CAM.z + CAM.y; CAM.z = Math.max(.2, Math.min(3.5, CAM.z * k)); CAM.x = wx - (x - W / 2) / CAM.z; CAM.y = wy - (y - H / 2) / CAM.z; GO = null; kick(); }
+function tip(n, p) { var t = $("tip"); if (!n || DRG) { t.style.display = "none"; return; } var h = "";
+  if (n.kind == "hub") h = "<b>" + esc(n.label) + "</b><br>" + D.tasks.length + " tasks on the map";
+  else if (n.kind == "br") h = "<b>" + esc(n.label) + "</b><br>" + (n.meetBr ? n.tasks.length + " meetings" : n.feedBr ? "delegated, waiting on others" : n.open + " open &middot; " + n.done + " done &middot; " + n.pct + "%" + (n.late ? ' &middot; <span class="bad">' + n.late + " late</span>" : "")) + "<br><span class='muted'>Click to zoom in</span>";
+  else if (n.kind == "task") h = "<b>" + esc((n.code ? n.code + "  " : "") + n.label) + "</b><br>" + stName(n.st) + (n.t.due ? " &middot; due " + esc(LT.fmtDate(n.t.due)) : "") + (n.badge ? " &middot; " + n.badge + " checklist item" + (n.badge == 1 ? "" : "s") + " open" : "") + (n.stuck ? "<br>\u23F3 no change for " + n.stuck + " days" : "");
+  else if (n.kind == "feed") h = "<b>" + esc(n.label) + "</b><br>Waiting on " + esc(n.who || "someone") + (n.due ? " &middot; due " + esc(LT.fmtDate(n.due)) : "");
+  else h = "<b>" + esc(n.label) + "</b><br>" + (n.m.date ? esc(LT.fmtDate(n.m.date)) + " &middot; " : "") + n.badge + " lines of notes";
+  t.innerHTML = h; t.style.display = "block"; var x = p.x + 16, y = p.y + 14; if (x + 290 > W) x = p.x - 290; if (y + 90 > H) y = p.y - 80; t.style.left = x + "px"; t.style.top = y + "px"; }
+function stName(s) { return { todo: "To do", doing: "Doing", wait: "Waiting", late: '<span class="bad">Late</span>', done: "Done" }[s] || s; }
+function pick(n) { $("tip").style.display = "none";
+  if (!n) { if (SEL) { SEL = null; side(); kick(); } return; }
+  if (n.kind == "hub") { unfocus(); return; }
+  if (n.kind == "br") { focus(n); return; }
+  SEL = n; side(); kick(); }
+/* ---------- focus one planet (zoom in + cards) ---------- */
+var FCARD = "open";
+function focus(B) { FOC = B; SEL = null; side(); FCARD = B.meetBr ? "meet" : B.feedBr ? "feed" : B.late ? "late" : "open";
+  var ex = 0; for (var i = 0; i < M.nodes.length; i++) if (M.nodes[i].par === B) ex = Math.max(ex, Math.sqrt((M.nodes[i].x - B.x) * (M.nodes[i].x - B.x) + (M.nodes[i].y - B.y) * (M.nodes[i].y - B.y)));
+  var z = Math.max(.6, Math.min(2.2, (Math.min(W * .55, H - 200) / 2) / Math.max(80, ex + 40))); fly({ x: B.x + (W * .2) / z, y: B.y + 10 / z, z: z }, 800); focusPanel(); }
+function unfocus() { FOC = null; $("strip").style.display = $("legend").style.display = ""; $("focus").style.display = "none"; $("fHead").style.display = "none"; $("back").style.display = "none"; fly(fitBox(), 700); }
+function focusPanel() { var B = FOC; if (!B) return; var td = LT.today(), c = { open: [], doing: [], late: [], done: [], wait: [] }, subsOpen = 0, mt = 0, i;
+  for (i = 0; i < B.tasks.length; i++) { var t = B.tasks[i], s = stOf(t, td); if (s == "done") c.done.push(t); else { c.open.push(t); if (s == "late") c.late.push(t); if (s == "doing") c.doing.push(t); if (s == "wait") c.wait.push(t); subsOpen += openSubs(t); if (t.meet || meetOfTask(t).length) mt++; } }
+  var cards = B.meetBr ? [["meet", "&#128221;", B.tasks.length, "Meetings with notes"]] : B.feedBr ? [["feed", "&#128101;", fNodes(B).length, "Waiting on others"]] :
+    [["open", "&#128203;", c.open.length, "Open tasks"], ["doing", "&#9881;", c.doing.length, "Doing now"], ["late", "&#9888;", c.late.length, "Late"], ["done", "&#10004;", c.done.length, "Done"], ["items", "&#9745;", subsOpen, "Checklist items open"]];
+  if (B.meetBr) cards[0][2] = fNodes(B).length;
+  var h = []; for (i = 0; i < cards.length; i++) h.push('<div class="fc pnl' + (FCARD == cards[i][0] ? " on" : "") + '" data-c="' + cards[i][0] + '" style="background-image:' + cardBg(i, cards[i][0]) + '"><span class="ic">' + cards[i][1] + "</span><b>" + cards[i][2] + "</b><span>" + cards[i][3] + "</span></div>");
+  $("fCards").innerHTML = h.join("");
+  var rows = [], L = FCARD == "items" ? c.open : FCARD == "meet" || FCARD == "feed" ? fNodes(B) : c[FCARD] || [];
+  for (i = 0; i < L.length; i++) { var x = L[i]; if (x.kind) rows.push('<div class="fr" data-id="' + esc(x.id) + '">' + (x.kind == "meet" ? "&#128221; " + esc((x.m.date ? LT.fmtDate(x.m.date) + " \u00b7 " : "") + x.label) : "&#128101; " + esc(x.label + (x.who ? " \u2013 " + x.who : ""))) + "</div>");
+    else if (FCARD != "items" || openSubs(x)) rows.push('<div class="fr" data-id="' + esc(x.id) + '"><span style="color:' + COL[stOf(x, td)] + '">\u25CF</span> ' + esc((x.code ? x.code + "  " : "") + (x.title || "")) + (FCARD == "items" ? ' <span class="muted">(' + openSubs(x) + ")</span>" : x.due ? ' <span class="muted">' + esc(LT.fmtDate(x.due)) + "</span>" : "") + "</div>"); }
+  $("fList").innerHTML = rows.length ? rows.join("") : '<div class="muted" style="padding:8px 12px">Nothing here &ndash; nice.</div>';
+  $("fhT").innerHTML = esc(B.label); $("fhS").innerHTML = B.meetBr ? "Meeting notes" : B.feedBr ? "Delegated work" : B.pct + "% done \u00b7 " + B.open + " open" + (B.late ? " \u00b7 " + B.late + " late" : "");
+  $("focus").style.display = "block"; $("fHead").style.display = "block"; $("back").style.display = "inline-block"; $("strip").style.display = $("legend").style.display = "none"; }
+function fNodes(B) { var o = []; for (var i = 0; i < M.nodes.length; i++) if (M.nodes[i].par === B) o.push(M.nodes[i]); return o; }
+function cardBg(i, k) { var c = k == "late" ? "255,93,115" : k == "done" ? "70,211,154" : k == "doing" ? "245,165,36" : "64,214,200"; return "linear-gradient(100deg, rgba(" + c + ",0) 35%, rgba(" + c + "," + (DARK ? .28 : .18) + ") 100%)"; }
+$("fCards").onclick = function (e) { e = e || window.event; var c = LT.up(e.target || e.srcElement, "data-c"); if (!c) return; FCARD = c.getAttribute("data-c"); focusPanel(); };
+$("fList").onclick = function (e) { e = e || window.event; var r = LT.up(e.target || e.srcElement, "data-id"); if (!r) return; var id = r.getAttribute("data-id"); for (var i = 0; i < M.nodes.length; i++) if (M.nodes[i].id && "" + M.nodes[i].id == id) { SEL = M.nodes[i]; side(); kick(); } };
+$("back").onclick = function () { unfocus(); };
+/* ---------- the side card: a task / meeting ---------- */
+function side() { var n = SEL, el = $("side"); if (!n) { el.style.display = "none"; return; } var h = ['<span class="x" id="sX" title="Close">&times;</span>'];
+  if (n.kind == "task") { var t = n.t, ns = (t.subs || []).length, no = openSubs(t), pc = ns ? Math.round((ns - no) * 100 / ns) : (t.status == "Done" ? 100 : 0);
+    h.push('<div class="muted small">' + esc(t.code || "") + (isPersonal(t) ? " &middot; Personal" : t.project ? " &middot; " + esc(t.project) : "") + "</div><h3>" + esc(t.title || "(no title)") + "</h3>");
+    h.push('<div class="row"><em>Status</em><b style="color:' + COL[n.st] + '">' + stName(n.st) + "</b>" + (n.stuck ? ' &nbsp;<span title="No change for ' + n.stuck + ' days">\u23F3 ' + n.stuck + " days</span>" : "") + "</div>");
+    if (t.due) h.push('<div class="row"><em>Due</em>' + esc(LT.fmtDate(t.due)) + "</div>"); if (t.who) h.push('<div class="row"><em>Who</em>' + esc(t.who) + "</div>"); if (t.priority == "High") h.push('<div class="row"><em>Priority</em><span class="bad">High</span></div>');
+    if (ns) h.push('<div class="row"><em>Checklist</em>' + (ns - no) + " of " + ns + ' done</div><div class="bar"><u style="width:' + pc + '%"></u></div>');
+    var ms = notesOf(t); if (ms.length) { h.push('<div class="row" style="margin-top:9px"><b>&#128221; Meeting notes</b></div>'); for (var i = 0; i < ms.length; i++) h.push('<div class="mnote" title="' + esc(ms[i].full) + '"><b>' + esc(ms[i].head) + "</b><br>" + esc(short(ms[i].text, 160)) + "</div>"); }
+    h.push('<div class="acts">'); var S2 = ["To do", "Doing", "Done"]; for (var j = 0; j < S2.length; j++) h.push('<button class="btn small' + (t.status == S2[j] ? " primary" : "") + '" data-st="' + S2[j] + '">' + S2[j] + "</button>");
+    h.push('<br><button class="btn small" id="sOpen">Open in Tasks</button></div>'); }
+  else if (n.kind == "meet") { var m = n.m;
+    h.push('<div class="muted small">Meeting' + (m.date ? " &middot; " + esc(LT.fmtDate(m.date)) : "") + "</div><h3>" + esc(m.title || "Meeting") + "</h3>");
+    if (m.who) h.push('<div class="row"><em>Attendees</em>' + esc(m.who) + "</div>"); if (m.by) h.push('<div class="row"><em>Notes by</em>' + esc(m.by) + "</div>");
+    var lk = 0; for (var k2 = 0; k2 < M.links.length; k2++) if (M.links[k2].kind == "mlink" && M.links[k2].a === n) lk++;
+    h.push('<div class="row"><em>Linked</em>' + lk + " task" + (lk == 1 ? "" : "s") + "</div>"); h.push('<div class="mnote" style="white-space:pre-wrap;max-height:160px;overflow:auto">' + esc(short(m.text || "", 900)) + "</div>");
+    h.push('<div class="acts"><button class="btn small primary" id="sMeet">Open the notes</button></div>'); }
+  else { h.push('<div class="muted small">Delegated</div><h3>' + esc(n.label) + '</h3><div class="row"><em>Waiting on</em>' + esc(n.who || "someone") + "</div>" + (n.due ? '<div class="row"><em>Due</em>' + esc(LT.fmtDate(n.due)) + "</div>" : "") + '<div class="acts"><button class="btn small" id="sDel">Open Delegate</button></div>'); }
+  el.innerHTML = h.join(""); el.style.display = "block";
+  $("sX").onclick = function () { SEL = null; side(); kick(); };
+  if ($("sOpen")) $("sOpen").onclick = function () { var m0 = LT.main(); if (m0) m0.send("tracker", "open-task", "" + n.t.id); };
+  if ($("sMeet")) $("sMeet").onclick = function () { var m0 = LT.main(); if (m0) m0.send("tracker", "open-meeting", "" + n.m.id); };
+  if ($("sDel")) $("sDel").onclick = function () { var m0 = LT.main(); if (m0) m0.send("delegate", "view", ""); };
+  var bs = el.getElementsByTagName("button"); for (var b = 0; b < bs.length; b++) if (bs[b].getAttribute("data-st")) bs[b].onclick = function () { setSt(n.t.id, this.getAttribute("data-st")); };
+}
+function notesOf(t) { var o = [], r = t.refs || [], i; if (t.meet && t.meet.id) { var m = mById(t.meet.id); o.push({ head: "Made from: " + (m ? m.title + (m.date ? " (" + LT.fmtDate(m.date) + ")" : "") : "a meeting"), text: t.meet.line || "", full: t.meet.line || "" }); }
+  for (i = 0; i < r.length; i++) if (r[i].kind == "note" && r[i].mtg) o.push({ head: r[i].label || "Meeting note", text: r[i].value || "", full: r[i].value || "" }); return o; }
+function mById(id) { for (var i = 0; i < D.meets.length; i++) if (D.meets[i].id == id) return D.meets[i]; return null; }
+/* status from the map: the Tasks tab does it (same rules as a click there); if Tasks isn't open, saved here the same way */
+function setSt(id, st) { var m0 = LT.main(), live = false;
+  try { var f = window.top.document.getElementById("f_tracker"), w = f && f.contentWindow; live = !!(w && w.ltReceive && w.document.readyState == "complete"); } catch (e) { }
+  if (live && m0) m0.post("tracker", "set-status", id + "|" + st);
+  else { var p = LT.dataPath("tracker.json"), tr = LT.readJson(p, null); if (!tr) return; for (var i = 0; i < (tr.tasks || []).length; i++) { var t = tr.tasks[i]; if ("" + t.id != "" + id || t.status == st || t.fromDelegate) continue;
+      if (LT.taskEvent) LT.taskEvent(t, st == "Done" ? "Done" : "Status: " + st); t.status = st; t.doneOn = st == "Done" ? LT.today() : ""; } LT.saveJson(p, tr); }
+  load(); build(); kick(); LT.toast(st == "Done" ? "\u2714 Done - nice one" : "Moved to " + st); }
+/* ---------- toolbar ---------- */
+$("tgShow").onclick = function (e) { e = e || window.event; var b = e.target || e.srcElement; if (!b.getAttribute || !b.getAttribute("data-f")) return; VIEW.f = b.getAttribute("data-f"); var B = this.getElementsByTagName("button"); for (var i = 0; i < B.length; i++) B[i].className = B[i] === b ? "on" : ""; FOC = null; unfocus(); build(); CAM = fitBox(); kick(); saveV(); };
+$("zIn").onclick = function () { zoomAt(W / 2, H / 2, 1.25); }; $("zOut").onclick = function () { zoomAt(W / 2, H / 2, .8); }; $("zFit").onclick = function () { unfocus(); };
+$("bDone").onclick = function () { VIEW.done = !VIEW.done; this.className = VIEW.done ? "on" : ""; build(); kick(); saveV(); };
+$("bMove").onclick = function () { MOVE = !MOVE; var s = S(); s.mapMove = MOVE; LT.saveSettings(s); this.innerHTML = MOVE ? "&#10074;&#10074;" : "&#9654;"; this.title = MOVE ? "Motion on - click to keep the map still" : "Still - click to bring the map to life"; kick(); };
+$("bSpace").onclick = function () { var s = S(); s.mapSpace = !(s.mapSpace !== false); LT.saveSettings(s); SPR = {}; themeNow(); stars(); this.className = SPACE ? "on" : ""; build(); kick(); };
+$("q").onkeyup = function (e) { e = e || window.event; VIEW.q = LT.trim(this.value); for (var i = 0; i < M.nodes.length; i++) { var n = M.nodes[i]; n.hit = VIEW.q ? (("" + (n.label || "")) + " " + (n.code || "")).toLowerCase().indexOf(VIEW.q.toLowerCase()) >= 0 : false; }
+  if (e.keyCode == 13) { for (var j = 0; j < M.nodes.length; j++) if (M.nodes[j].hit && M.nodes[j].kind != "br" && M.nodes[j].kind != "hub") { SEL = M.nodes[j]; side(); fly({ x: SEL.x, y: SEL.y, z: Math.max(CAM.z, 1.3) }, 600); break; } }
+  if (e.keyCode == 27) { this.value = ""; VIEW.q = ""; for (var k = 0; k < M.nodes.length; k++) M.nodes[k].hit = false; } kick(); };
+$("strip").onclick = function (e) { e = e || window.event; var c = LT.up(e.target || e.srcElement, "data-k"); if (!c) return; var k = c.getAttribute("data-k"), td = LT.today(), wk = LT.iso(new Date(now() + 7 * 864e5));
+  for (var i = 0; i < M.nodes.length; i++) { var n = M.nodes[i]; n.hit = n.kind == "task" && (k == "late" ? n.st == "late" : k == "due" ? n.st != "done" && n.st != "late" && n.t.due && n.t.due <= wk : k == "dw" ? n.st == "done" : n.st != "done"); }
+  if (k == "dw" && !VIEW.done) { VIEW.done = true; $("bDone").className = "on"; build(); for (var j = 0; j < M.nodes.length; j++) M.nodes[j].hit = M.nodes[j].kind == "task" && M.nodes[j].st == "done"; }
+  VIEW.q = " "; kick(); window.setTimeout(function () { VIEW.q = LT.trim($("q").value); if (!VIEW.q) for (var q = 0; q < M.nodes.length; q++) M.nodes[q].hit = false; kick(); }, 2600); };
+$("bTasks").onclick = goTasks;
+function goTasks() { var m0 = LT.main(); if (m0) m0.send("tracker", "view", "open"); }
+function saveV() { var s = S(); s.mapView = { f: VIEW.f, done: VIEW.done }; LT.saveSettings(s); }
+document.onkeydown = function (e) { e = e || window.event; var tg = e.target || e.srcElement; if (tg && /INPUT|TEXTAREA/.test(tg.tagName)) return; if (e.keyCode == 36 || e.keyCode == 27) { if (FOC || e.keyCode == 36) unfocus(); else if (SEL) { SEL = null; side(); kick(); } } if (e.keyCode == 107 || e.keyCode == 187) zoomAt(W / 2, H / 2, 1.2); if (e.keyCode == 109 || e.keyCode == 189) zoomAt(W / 2, H / 2, 1 / 1.2); };
+window.onresize = function () { size(); kick(); };
+/* ---------- the shell talks to us ---------- */
+window.ltShown = function () { load(); build(); kick(); };
+window.ltReload = function () { load(); build(); kick(); };
+window.ltTheme = function () { look = LT.applyLook(RULES); SPR = {}; themeNow(); stars(); build(); kick(); };
+window.ltReceive = function (what) { if (what == "reload") { load(); build(); kick(); } };
+/* ---------- start ---------- */
+(function () { var s = S(); MOVE = s.mapMove !== false; if (s.mapView) { VIEW.f = s.mapView.f || "all"; VIEW.done = !!s.mapView.done; }
+  var B = $("tgShow").getElementsByTagName("button"); for (var i = 0; i < B.length; i++) B[i].className = B[i].getAttribute("data-f") == VIEW.f ? "on" : "";
+  $("bDone").className = VIEW.done ? "on" : ""; $("bSpace").className = s.mapSpace !== false ? "on" : ""; $("bMove").innerHTML = MOVE ? "&#10074;&#10074;" : "&#9654;";
+  themeNow(); size(); load(); build(); CAM = fitBox(); CAM.z *= .6; fly(fitBox(), 900); kick(); })();
+</script>
+</body>
+</html>

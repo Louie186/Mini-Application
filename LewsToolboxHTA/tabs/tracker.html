@@ -309,6 +309,12 @@ table.cal td.busy .ev{display:inline-block;margin-right:3px;max-width:100%}.evc{
   <textarea id="mtAcTx" style="width:100%;height:42vh" readonly></textarea>
   <div class="acts"><span class="lbl small muted">Select all + copy into your minutes, or add them to these notes as INFO lines.</span><span class="sp"></span><button class="btn" id="mtAcNo">Close</button><button class="btn primary" id="mtAcAdd">Add to these notes</button></div>
 </div></div>
+<div class="ov" id="mtAt"><div class="card" style="width:640px;max-width:96%">
+  <h3>&#128206; Attach to a task</h3><div class="muted" id="mtAtLead" style="margin:-4px 0 8px"></div>
+  <input type="text" id="mtAtQ" placeholder="Find a task (code or words)&hellip;" style="width:100%;margin-bottom:6px">
+  <div id="mtAtL" style="height:40vh;overflow:auto;border-radius:6px"></div>
+  <div class="acts"><span class="lbl small muted">Click a task. The note goes into its references (and its task pack when delegated).</span><span class="sp"></span><button class="btn" id="mtAtNo">Cancel</button></div>
+</div></div>
 <!-- a snip, big -->
 <div class="ov" id="sv"><div class="card" style="width:1100px;max-width:96%">
   <h3 id="svH"></h3>
@@ -2454,7 +2460,7 @@ function mtRead(line, td, ppl) { var o = { raw: line, key: mtKey(line), kind: ""
   o.what = LT.trim(s0.replace(/\s+/g, " ").replace(/^[,;:\-–\s]+|[,;\-–\s]+$/g, "")); if (o.what) o.what = o.what.charAt(0).toUpperCase() + o.what.substring(1); else o.warn.push("what is the action?");
   return o; }
 function mtLines(m) { var L = ("" + (m.text || "")).split(/\r?\n/), o = [], td = D(LT.today()), ppl = people(); for (var i = 0; i < L.length; i++) { var r = mtRead(L[i], td, ppl); if (r) { r.n = i + 1; r.made = m.made[r.key] ? byId(m.made[r.key]) : null; r.decd = !!m.dec[r.key]; o.push(r); } } return o; }
-function mtTodo(m, R0) { var R = R0 || mtLines(m), k = keys(MT.sel), o = [], i; if (k.length) { for (i = 0; i < R.length; i++) if (MT.sel[R[i].n] && R[i].kind == "a" && !R[i].made) o.push(R[i]); return o; } for (i = 0; i < R.length; i++) if (R[i].kind == "a" && !R[i].made && !R[i].warn.length) o.push(R[i]); return o; }
+function mtTodo(m, R0) { var R = R0 || mtLines(m), k = keys(MT.sel), o = [], i; if (k.length) { for (i = 0; i < R.length; i++) if (MT.sel[R[i].n] && !R[i].made && R[i].what) o.push(R[i]); return o; } for (i = 0; i < R.length; i++) if (R[i].kind == "a" && !R[i].made && !R[i].warn.length) o.push(R[i]); return o; }
 function mtPrev(m) { var M = meets(), b = null; for (var i = 0; i < M.length; i++) { var x = M[i]; if (x === m) continue; if ((x.date || "") <= (m.date || "") && (!b || (x.date || "") >= (b.date || ""))) b = x; } return b; }
 function mtView() { var m = mtCur(), M = meets(), h = [], i;
   if (!m) { $("main").innerHTML = '<div class="ckbar"><button class="btn primary" id="mtNew">+ New meeting</button></div><div class="muted" style="padding:30px">No meeting notes yet. <b>+ New meeting</b>, then type or paste your notes &ndash; mark the lines <b>ACTION:</b> / <b>DECISION:</b> / <b>INFO:</b>.</div>'; $("hint").innerHTML = ""; $("mtNew").onclick = function () { mtNew(); render(); }; return; }
@@ -2462,28 +2468,31 @@ function mtView() { var m = mtCur(), M = meets(), h = [], i;
   for (i = 0; i < ms.length; i++) ot += '<option value="' + esc(ms[i].id) + '"' + (ms[i] === m ? " selected" : "") + ">" + esc((ms[i].date ? LT.fmtDate(ms[i].date) + " · " : "") + ms[i].title) + "</option>";
   h.push('<div class="ckbar"><select id="mtSelM" title="Which meeting">' + ot + '</select> <button class="btn" id="mtNew">+ New meeting</button></div>');
   h.push('<div class="tmwrap"><div class="tmside">');
-  h.push('<div class="sc"><h4><i>1</i>The meeting</h4><div class="fld2"><span>Title</span><input type="text" id="mtTitle" value="' + esc(m.title) + '" style="width:160px;text-align:left"></div><div class="fld2"><span>Date</span><input type="text" id="mtDate" value="' + esc(m.date ? LT.fmtDate(m.date) : "") + '" placeholder="dd/mm/yyyy"></div><button class="btn small" id="mtDel" style="margin-top:6px">Delete this meeting</button></div>');
-  h.push('<div class="sc"><h4><i>2</i>Mark the lines</h4><div class="small mtlg"><div><b>ACTION:</b> @Sam update wall types T1 <b>by Fri</b> <b>after: TL-003</b></div><div><b>DECISION:</b> keep the 200 block on T2</div><div><b>INFO:</b> client review on the 18th</div><div class="muted" style="margin-top:4px">Who: @Name (or &ldquo;Sam to&hellip;&rdquo;) &middot; When: by Fri / by 12/12 / by 12 Dec &middot; Waits for: after: TL-003. Lines without a marker are skipped. Amber = check it; fix the line in the notes &ndash; it reads again as you type.</div></div></div>');
-  h.push('<div class="sc"><h4><i>3</i>Check, then make</h4><button class="btn primary wide" id="mtMake">Create tasks</button><button class="btn wide" id="mtDec">Decisions &rarr; Project Diary</button><button class="btn wide" id="mtLast">&#128203; Actions from the last meeting</button><div class="small muted" id="mtNote" style="margin-top:6px"></div></div>');
+  h.push('<div class="sc"><h4><i>1</i>The meeting</h4><div class="fld2"><span>Title</span><input type="text" id="mtTitle" value="' + esc(m.title) + '" style="width:160px;text-align:left"></div><div class="fld2"><span>Date</span><input type="text" id="mtDate" value="' + esc(m.date ? LT.fmtDate(m.date) : "") + '" placeholder="dd/mm/yyyy"></div><div class="fld2"><span>Attendees</span><input type="text" id="mtWho" value="' + esc(m.who || "") + '" placeholder="Sam, Priya, client" style="width:160px;text-align:left"></div><div class="fld2"><span>Notes by</span><input type="text" id="mtBy" value="' + esc(m.by || "") + '" placeholder="me" title="Who took these notes - you, or someone else (their minutes pasted in)" style="width:160px;text-align:left"></div><label class="small" style="display:block;margin-top:4px" title="A personal meeting (doctor, school, home): tasks made from it go on your Personal planet"><input type="checkbox" id="mtPers"' + (m.personal ? " checked" : "") + '> Personal</label><button class="btn small" id="mtDel" style="margin-top:6px">Delete this meeting</button></div>');
+  h.push('<div class="sc"><h4><i>2</i>Mark the lines</h4><div class="small mtlg"><div><b>ACTION:</b> @Sam update wall types T1 <b>by Fri</b> <b>after: TL-003</b></div><div><b>DECISION:</b> keep the 200 block on T2</div><div><b>INFO:</b> client review on the 18th</div><div class="muted" style="margin-top:4px">Who: @Name (or &ldquo;Sam to&hellip;&rdquo;) &middot; When: by Fri / by 12/12 / by 12 Dec &middot; Waits for: after: TL-003. Plain lines show as NOTE &ndash; pick any line (click, Ctrl, Shift) to make it a task or attach it. Amber = check it; fix the line in the notes &ndash; it reads again as you type.</div></div></div>');
+  h.push('<div class="sc"><h4><i>3</i>Check, then make</h4><button class="btn primary wide" id="mtMake">Create tasks</button><button class="btn wide" id="mtAtt" title="Pick lines (or none = the whole notes), then choose an existing task">&#128206; Attach to a task&hellip;</button><button class="btn wide" id="mtDec">Decisions &rarr; Project Diary</button><button class="btn wide" id="mtLast">&#128203; Actions from the last meeting</button><div class="small muted" id="mtNote" style="margin-top:6px"></div></div>');
   h.push('</div><div class="tmcard tmmid"><div class="tmch"><b>Notes</b><span class="muted small">type or paste (Word, Outlook, Teams&hellip;)</span></div><div class="tmcl" style="padding:0"><textarea id="mtTx" spellcheck="false" placeholder="ACTION: @Sam update wall types T1 by Fri\nDECISION: ...\nINFO: ...">' + esc(m.text || "") + '</textarea></div></div>');
   h.push('<div class="tmcard tmright mtr"><div class="tmch"><b>What it read</b><span class="muted small" id="mtCnt"></span></div><div class="tmcl" id="mtRes"></div></div></div>');
   $("main").innerHTML = h.join(""); $("hint").innerHTML = ""; mtRes(); mtBind(m); }
 function mtRes() { var m = mtCur(); if (!m) return; var R = mtLines(m), h = [], na = 0, nd = 0, ni = 0, nw = 0, nm = 0, i;
   h.push('<div class="mth"><span>Kind</span><span>Who</span><span class="mtw">What</span><span>Due</span><span>Waits for</span></div>');
-  for (i = 0; i < R.length; i++) { var r = R[i]; if (!r.kind) continue; var a = r.kind == "a", bad = a && !r.made && r.warn.length;
-    if (a) { na++; if (r.made) nm++; else if (bad) nw++; } else if (r.kind == "d") nd++; else ni++;
-    h.push('<div class="mtrw' + (MT.sel[r.n] ? " sel" : "") + (r.made ? " made" : "") + (bad ? " am" : "") + (a ? "" : " nota") + '" data-mn="' + r.n + '" title="Line ' + r.n + ": " + esc(r.raw) + '"><span><span class="tmtg ' + (a ? "t-a" : r.kind == "d" ? "t-d" : "t-mu") + '">' + (a ? "ACTION" : r.kind == "d" ? "DECISION" : "INFO") + "</span></span><span>" + (a ? (r.who ? '<span class="' + (/team list/.test(r.warn.join()) ? "amb" : "") + '">' + esc(r.who) + "</span>" : '<span class="muted">me</span>') : "") + '</span><span class="mtw">' + esc(r.what || "") +
-      (r.made ? ' <span class="ok small">&#10004; ' + esc(r.made.code) + " made</span>" : r.decd ? ' <span class="ok small">&#10004; in the Diary</span>' : "") + (bad ? '<div class="amb small">&#9888; ' + esc(r.warn.join(" · ")) + "</div>" : "") + "</span><span>" + (a ? (r.due ? '<span class="' + (/next week/.test(r.warn.join()) ? "amb" : "") + '">' + esc(LT.fmtDate(r.due).replace(/\s\d{4}$/, "")) + "</span>" : '<span class="amb">&ndash;</span>') : "") + "</span><span>" + (r.after ? "<b>" + esc(r.after.code) + "</b>" : r.afterTxt ? '<span class="amb">?</span>' : "") + "</span></div>"); }
+  var att = m.att || {}, RR = [], np = 0; for (i = 0; i < R.length; i++) if (R[i].kind) RR.push(R[i]); for (i = 0; i < R.length; i++) if (!R[i].kind) RR.push(R[i]);
+  for (i = 0; i < RR.length; i++) { var r = RR[i], a = r.kind == "a", bad = a && !r.made && r.warn.length, at = att[r.key] || [], atx = [];
+    for (var q = 0; q < at.length; q++) { var aT = byId(at[q]); if (aT) atx.push(aT.code); }
+    if (a) { na++; if (r.made) nm++; else if (bad) nw++; } else if (r.kind == "d") nd++; else if (r.kind == "i") ni++;
+    else if (!np++) h.push('<div class="small muted" style="padding:10px 6px 2px;font-weight:600">Other lines &ndash; pick to make a task or attach</div>');
+    h.push('<div class="mtrw' + (r.kind ? "" : " pl") + (MT.sel[r.n] ? " sel" : "") + (r.made ? " made" : "") + (bad ? " am" : "") + (a ? "" : " nota") + '" data-mn="' + r.n + '" title="Line ' + r.n + ": " + esc(r.raw) + '"><span><span class="tmtg ' + (a ? "t-a" : r.kind == "d" ? "t-d" : "t-mu") + '">' + (a ? "ACTION" : r.kind == "d" ? "DECISION" : r.kind == "i" ? "INFO" : "NOTE") + "</span></span><span>" + (a ? (r.who ? '<span class="' + (/team list/.test(r.warn.join()) ? "amb" : "") + '">' + esc(r.who) + "</span>" : '<span class="muted">me</span>') : "") + '</span><span class="mtw">' + esc(r.what || "") +
+      (r.made ? ' <span class="ok small">&#10004; ' + esc(r.made.code) + " made</span>" : r.decd ? ' <span class="ok small">&#10004; in the Diary</span>' : "") + (atx.length ? ' <span class="ok small">&#128206; ' + esc(atx.join(", ")) + "</span>" : "") + (bad ? '<div class="amb small">&#9888; ' + esc(r.warn.join(" · ")) + "</div>" : "") + "</span><span>" + (a ? (r.due ? '<span class="' + (/next week/.test(r.warn.join()) ? "amb" : "") + '">' + esc(LT.fmtDate(r.due).replace(/\s\d{4}$/, "")) + "</span>" : '<span class="amb">&ndash;</span>') : "") + "</span><span>" + (r.after ? "<b>" + esc(r.after.code) + "</b>" : r.afterTxt ? '<span class="amb">?</span>' : "") + "</span></div>"); }
   var skip = 0; for (i = 0; i < R.length; i++) if (!R[i].kind) skip++;
-  if (!na && !nd && !ni) h.push('<div class="muted" style="padding:14px">Nothing marked yet. Start lines with <b>ACTION:</b>, <b>DECISION:</b> or <b>INFO:</b>.</div>');
-  if (skip) h.push('<div class="small muted" style="padding:6px 4px">' + skip + " line" + (skip == 1 ? "" : "s") + " without a marker &ndash; skipped.</div>");
+  if (!R.length) h.push('<div class="muted" style="padding:14px">No notes yet. Type or paste them on the left &ndash; start lines with <b>ACTION:</b>, <b>DECISION:</b> or <b>INFO:</b> where you can.</div>');
+  
   $("mtRes").innerHTML = h.join(""); $("mtCnt").innerHTML = na + " action" + (na == 1 ? "" : "s") + " &middot; " + nd + " decision" + (nd == 1 ? "" : "s") + " &middot; " + ni + " info" + (nw ? ' &middot; <span class="amb">' + nw + " to check</span>" : "") + (nm ? " &middot; " + nm + " made" : "");
   var T = mtTodo(m, R), pk = keys(MT.sel).length, ndl = 0; for (i = 0; i < R.length; i++) if (R[i].kind == "d" && !R[i].decd) ndl++;
   $("mtMake").innerHTML = T.length ? "Create " + T.length + " task" + (T.length == 1 ? "" : "s") + (pk ? " (picked)" : "") : "Create tasks"; $("mtMake").disabled = !T.length;
   $("mtDec").innerHTML = "Decisions &rarr; Project Diary" + (ndl ? " (" + ndl + ")" : ""); $("mtDec").disabled = !ndl;
   $("mtNote").innerHTML = pk ? pk + " row" + (pk == 1 ? "" : "s") + " picked &middot; Esc = none" : nw ? "Nothing picked = the " + (na - nm - nw) + " action" + (na - nm - nw == 1 ? "" : "s") + " with nothing to check. Amber ones only when you pick them." : "Nothing picked = every action not made yet."; }
 function mtMake(m) { var T = mtTodo(m), td = LT.today(), made = []; if (!T.length) return;
-  for (var i = 0; i < T.length; i++) { var r = T[i], t = blank(); t.title = r.what || r.raw; t.who = r.who || ""; t.due = r.due || ""; t.created = td; t.notes = "From the meeting: " + m.title + (m.date ? " (" + LT.fmtDate(m.date) + ")" : "") + "\n" + LT.trim(r.raw); t.meet = { id: m.id, line: LT.trim(r.raw) }; addTask(t);
+  for (var i = 0; i < T.length; i++) { var r = T[i], t = blank(); t.title = r.what || r.raw; t.who = r.who || ""; t.due = r.due || ""; t.created = td; t.notes = "From the meeting: " + m.title + (m.date ? " (" + LT.fmtDate(m.date) + ")" : "") + (m.by ? " - notes by " + m.by : "") + "\n" + LT.trim(r.raw); t.meet = { id: m.id, line: LT.trim(r.raw) }; if (m.personal) { t.project = "Personal"; t.personal = true; } addTask(t);
     if (r.after && r.after !== t) { t.after = [r.after.id]; LT.taskEvent(t, "On hold until " + r.after.code + " is done (from the meeting)"); }
     LT.taskEvent(t, "Made from the meeting " + m.title); m.made[r.key] = t.id; made.push(t.code); }
   MT.sel = {}; save(); render(); LT.toast("Made " + made.length + " task" + (made.length == 1 ? "" : "s") + ": " + made.join(", ")); }
@@ -2496,8 +2505,27 @@ function mtLast(m) { var p = mtPrev(m); if (!p) { LT.toast("No earlier meeting")
   MT.ac = L; $("mtAcLead").innerHTML = esc(p.title) + (p.date ? " &middot; " + esc(LT.fmtDate(p.date)) : "") + " &middot; " + nd + " done &middot; " + no + " open &middot; " + (nl ? '<span class="bad">' + nl + " late</span>" : "0 late");
   $("mtAcTx").value = L.map(function (x) { return x.t.code + "  " + x.t.title + (x.t.who ? " (" + x.t.who + ")" : "") + "  -  " + x.s; }).join("\r\n"); $("mtAc").style.display = "block"; }
 $("mtAcNo").onclick = function () { $("mtAc").style.display = "none"; };
+$("mtAtNo").onclick = function () { $("mtAt").style.display = "none"; MT.at = null; };
+$("mtAtQ").onkeyup = function (e) { e = e || window.event; if (e.keyCode == 27) { $("mtAtNo").onclick(); return; } mtAtList(); };
+$("mtAtL").onclick = function (e) { e = e || window.event; var r = LT.up(e.target || e.srcElement, "data-at"); if (!r || !MT.at) return; var t = byId(r.getAttribute("data-at")); if (!t) return; var A = MT.at;
+  $("mtAt").style.display = "none"; MT.at = null; if (!mtAttach(A.m, A.L, t)) return; MT.sel = {}; save(); render();
+  LT.toast("\ud83d\udcce Attached to " + t.code, function () { for (var i = t.refs.length - 1; i >= 0; i--) if (t.refs[i].mtg == A.m.id) { t.refs.splice(i, 1); break; } for (var k in A.m.att) if (A.m.att.hasOwnProperty(k)) { var x = A.m.att[k].indexOf(t.id); if (x >= 0) A.m.att[k].splice(x, 1); } save(); render(); }); };
 $("mtAcAdd").onclick = function () { var m = mtCur(); if (!m || !MT.ac) return; var add = MT.ac.map(function (x) { return "INFO: " + x.t.code + " " + x.t.title + " - " + x.s; }).join("\r\n"); m.text = add + "\r\n" + (m.text || ""); $("mtAc").style.display = "none"; save(); render(); };
-function mtPick(n, e) { var m = mtCur(), R = mtLines(m), V = []; for (var i = 0; i < R.length; i++) if (R[i].kind) V.push(R[i].n);
+/* attach meeting notes to an existing task (Lew, .88): picked lines, or the whole notes when none are picked -> a "note" reference with mtg = meeting id */
+function mtAttText(m) { var R = mtLines(m), k = keys(MT.sel), o = [], i; for (i = 0; i < R.length; i++) if (!k.length || MT.sel[R[i].n]) o.push(R[i]); return o; }
+function mtAttOpen(m) { var L = mtAttText(m); if (!L.length) { LT.toast("These notes are empty"); return; } MT.at = { m: m, L: L };
+  $("mtAtLead").innerHTML = esc(m.title) + (m.date ? " &middot; " + esc(LT.fmtDate(m.date)) : "") + " &middot; " + (keys(MT.sel).length ? L.length + " picked line" + (L.length == 1 ? "" : "s") : "the whole notes (" + L.length + " lines)");
+  $("mtAtQ").value = ""; mtAtList(); $("mtAt").style.display = "block"; try { $("mtAtQ").focus(); } catch (e) { } }
+function mtAtList() { var q = LT.trim($("mtAtQ").value).toLowerCase(), h = [], n = 0, T = data.tasks.slice().sort(function (a, b) { return (a.status == "Done") - (b.status == "Done") || ((b.created || "") > (a.created || "") ? 1 : -1); });
+  for (var i = 0; i < T.length && n < 150; i++) { var t = T[i]; if (t.fromDelegate) continue; if (q && ((t.code || "") + " " + (t.title || "") + " " + (t.project || "")).toLowerCase().indexOf(q) < 0) continue; n++;
+    h.push('<div class="mtrw" data-at="' + esc(t.id) + '" style="cursor:pointer"><span><b>' + esc(t.code || "") + '</b></span><span class="mtw">' + esc(t.title || "") + (t.project ? ' <span class="muted small">' + esc(t.project) + "</span>" : "") + (t.status == "Done" ? ' <span class="muted small">done</span>' : "") + "</span></div>"); }
+  $("mtAtL").innerHTML = h.length ? h.join("") : '<div class="muted" style="padding:12px">No task matches.</div>'; }
+function mtAttach(m, L, t) { var txt = [], i; for (i = 0; i < L.length; i++) txt.push(LT.trim(L[i].raw));
+  var lab = "Meeting: " + m.title + (m.date ? " (" + LT.fmtDate(m.date) + ")" : "") + (m.by ? " - notes by " + m.by : ""), v = txt.join("\n");
+  t.refs = t.refs || []; for (i = 0; i < t.refs.length; i++) if (t.refs[i].kind == "note" && t.refs[i].mtg == m.id && t.refs[i].value == v) { LT.toast("Already attached to " + t.code); return false; }
+  t.refs.push({ kind: "note", value: v, label: lab, mtg: m.id }); LT.taskEvent(t, "Meeting note attached: " + m.title);
+  m.att = m.att || {}; for (i = 0; i < L.length; i++) { var a = m.att[L[i].key] || (m.att[L[i].key] = []); if (a.indexOf(t.id) < 0) a.push(t.id); } return true; }
+function mtPick(n, e) { var m = mtCur(), R = mtLines(m), V = []; for (var i = 0; i < R.length; i++) V.push(R[i].n);
   if (e.shiftKey && MT.last != null && V.indexOf(MT.last) >= 0) { if (!e.ctrlKey) MT.sel = {}; var a = V.indexOf(MT.last), b = V.indexOf(n); for (var q = Math.min(a, b); q <= Math.max(a, b); q++) MT.sel[V[q]] = 1; }
   else if (e.ctrlKey) { if (MT.sel[n]) delete MT.sel[n]; else MT.sel[n] = 1; MT.last = n; } else { MT.sel = {}; MT.sel[n] = 1; MT.last = n; } mtRes(); }
 function mtBind(m) {
@@ -2507,12 +2535,16 @@ function mtBind(m) {
   $("mtDate").onchange = function () { var v = LT.trim(this.value), d = v ? parseDate(v) : ""; if (v && !d) { alert("A date like 10/12/2026"); return; } m.date = d; save(); render(); };
   $("mtDel").onclick = function () { var nm = 0; for (var k in m.made) if (m.made.hasOwnProperty(k)) nm++; if (!confirm("Delete the notes of \"" + m.title + "\"?" + (nm ? "\n(The " + nm + " task(s) made from it stay.)" : ""))) return; var M = meets(); M.splice(M.indexOf(m), 1); data.mtSel = M.length ? M[M.length - 1].id : ""; MT.sel = {}; save(); render(); };
   $("mtTx").oninput = $("mtTx").onpropertychange = function () { if (window.event && window.event.propertyName && window.event.propertyName != "value") return; var v = $("mtTx").value; if (v == m.text) return; m.text = v; if (MT.tm) window.clearTimeout(MT.tm); MT.tm = window.setTimeout(function () { MT.sel = {}; save(); mtRes(); }, 350); };
+  $("mtWho").onchange = function () { m.who = LT.trim(this.value); save(); };
+  $("mtBy").onchange = function () { m.by = LT.trim(this.value); save(); };
+  $("mtPers").onclick = function () { m.personal = this.checked; save(); };
+  $("mtAtt").onclick = function () { mtAttOpen(m); };
   $("mtMake").onclick = function () { mtMake(m); }; $("mtDec").onclick = function () { mtDecs(m); }; $("mtLast").onclick = function () { mtLast(m); };
   $("mtRes").onclick = function (e) { e = e || window.event; var r = LT.up(e.target || e.srcElement, "data-mn"); if (r) mtPick(+r.getAttribute("data-mn"), e); };
 }
 document.addEventListener ? document.addEventListener("keydown", mtKeys, false) : document.attachEvent("onkeydown", mtKeys);
 function mtKeys(e) { e = e || window.event; if (data.view != "mt" || anyOv()) return; var tg = e.target || e.srcElement; if (tg && /INPUT|TEXTAREA|SELECT/.test(tg.tagName)) return; var m = mtCur(); if (!m) return;
-  if (e.ctrlKey && e.keyCode == 65) { MT.sel = {}; var R = mtLines(m); for (var i = 0; i < R.length; i++) if (R[i].kind == "a" && !R[i].made) MT.sel[R[i].n] = 1; mtRes(); if (e.preventDefault) e.preventDefault(); e.returnValue = false; }
+  if (e.ctrlKey && e.keyCode == 65) { MT.sel = {}; var R = mtLines(m); for (var i = 0; i < R.length; i++) if (!R[i].made) MT.sel[R[i].n] = 1; mtRes(); if (e.preventDefault) e.preventDefault(); e.returnValue = false; }
   else if (e.keyCode == 27) { MT.sel = {}; mtRes(); } }
 /* Task manager (2026.12.70, simpler - Lew): 1 time for each item · 2 when will it finish (estimate from my hours a day, or squeeze to a date) · 3 move items to a day (bulk or one, click or drag) */
 function tmPl(t) { if (!t.plan) t.plan = { start: LT.today(), per: 0, byP: false, days: plDaysOn(), at: LT.today(), manual: true }; return t.plan; }
@@ -2926,6 +2958,10 @@ function takeNotes() { var f = LT.dataPath("task-notes.json"), q = LT.readJson(f
   try { LT.saveJson(f, { notes: [] }); } catch (e) { } if (n) { save(); render(); } return n; }
 window.ltReceive = function (what, value) {
   if (what == "task-notes") { takeNotes(); return; }
+  /* from the Map (.88) */
+  if (what == "open-task" && value) { load(); var ot = byId(value); if (ot) { render(); edit(ot); } return; }
+  if (what == "open-meeting" && value) { load(); data.mtSel = value; data.view = "mt"; MT.sel = {}; save(); render(); return; }
+  if (what == "set-status" && value) { var sp = ("" + value).split("|"), stt = byId(sp[0]); if (stt && sp[1]) { setStatus(stt, sp[1]); save(); render(); } return; }
   /* Delegate changed a linked checklist: read it again (the open task window keeps going) */
   if (what == "linked") { var eid = editing && editing.id; load(); if (eid) editing = byId(eid) || editing; render(); return; }
   if (what == "add-task" && value) { var v = data.view; data.view = "today"; $("quick").value = value; quickAdd(); data.view = v; save(); render(); }

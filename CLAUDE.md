@@ -48,7 +48,11 @@
 - **No blue text when picking (Lew, .72):** call `LT.noSelect("<list selectors>")` in any page with row picking (blocks text selection + clears it on Shift/Ctrl click; inputs still work). Used in tracker, delegate, transmittal, find; Folder Check views already block selection in `parts/core.html`. Test t132
 - File operations: **check first (a plan), then Run**; never overwrite silently; old revisions → `_Superseded`; **Undo** + CSV log
 
-## Where things stand (2026.12.87)
+## Where things stand (2026.12.88)
+- **✨ Map + meeting notes (Lew, 21 Dec, .88):** `tabs/map.html` (star map of work + personal tasks, night-sky look, zoom-in cards, status buttons via Tasks) + Tasks › Meetings (Attendees, Notes by, Personal, any line → task, 📎 Attach to a task) + ⏳ stuck days (`LT.stuckDays`, Map + Live yard). Details in `HISTORY.md`. Tests t146 (+ t127 updated)
+- **IT check (21 Dec):** the Windows Security blocks on 8 Nov / 18 Nov came from the old exe build (csc.exe), `WScript.Shell.Run`, shortcuts and hidden PowerShell zipping – all gone since the Safe Edition. Never bring them back
+- **"HTML interface + HTA engine that runs commands" (Lew, 21 Dec): flagged, not built** – same risk as the on-hold Edge → HTA link. Use the Edge version + shared data folder; the HTA does Windows-only jobs when Lew clicks them there
+- **t134 fails since ~21 Dec** (it clicks a fixed date, 14 Dec, in the calendar) – old test, not a bug
 - **Details of every feature, id and decision are in `HISTORY.md`** – open it (search the tab / element id) only when a task touches that feature
 - **Main path to HTML = the HTA in Edge (Lew, 15 Dec):** `LewsToolboxHTA/tools/hta-web/` – `build.js` bundles the HTA into `LewsToolbox-Web.html` (copied into the zip), `bridge.js` = Windows stand-ins over Edge folder access, `xl.js` = Excel read/write without Excel, `test-spike.js` = Edge tests (104 pass). All tabs work in Edge (rounds 1–5 done, .84–.86)
   - Use `LT.pickFolderCb(title, fn, start, noNew)` for any new folder picker (HTA asks at once)

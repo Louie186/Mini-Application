@@ -63,6 +63,11 @@ scrambling) and fails if any of them appears.
   file-download functions are switched off in this copy (they throw "Safe Edition: no downloads"); the yard never downloads anything.
 - The Toolbox opens the page with the normal "open with the default app" call. It never starts a browser by name or uses the command line.
 
+## Map (2026.12.88)
+
+- `tabs\map.html` draws the user's tasks as a picture (HTML canvas) inside the Toolbox. It reads `tracker.json` and `delegate-feed.json` only.
+- No library, no internet, no new files. A status button on the map hands the change to the Tasks tab, which saves it as usual.
+
 ## Things that run by themselves
 
 - **Every 10 minutes while the program is open:** checks the folders the user chose to watch, using

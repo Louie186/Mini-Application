@@ -30,6 +30,11 @@ table{border-collapse:collapse;width:100%;margin:8px 0}th,td{border:1px solid #d
 <li>It uses <b>Three.js r128</b> (MIT licence), a 3D drawing library, kept as a local file <code>yard\three.min.js</code>. The library's own file-download functions are switched off in this copy (they throw "Safe Edition: no downloads"); the yard never downloads anything.</li>
 <li>The Toolbox opens the page with the normal "open with the default app" call. It never starts a browser by name or uses the command line.</li>
 </ul>
+<h2>Map (2026.12.88)</h2>
+<ul>
+<li><code>tabs\map.html</code> draws the user's tasks as a picture (HTML canvas) inside the Toolbox. It reads <code>tracker.json</code> and <code>delegate-feed.json</code> only.</li>
+<li>No library, no internet, no new files. A status button on the map hands the change to the Tasks tab, which saves it as usual.</li>
+</ul>
 <h2>Things that run by themselves</h2>
 <ul>
 <li><b>Every 10 minutes while the program is open:</b> checks the folders the user chose to watch, using <code>FileSystemObject</code> to list files only. If the user turned it on, it also makes the weekly report (an HTML file in the exports folder).</li>

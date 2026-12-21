@@ -916,8 +916,15 @@ var LT = (function () {
     return o; };
 
   /* ---------- version + "What's new" (shown once after an update; newest first) ---------- */
-  L.VERSION = "2026.12.87";
+  L.VERSION = "2026.12.88";
   L.WHATS_NEW = [
+    { v: "2026.12.88", items: [
+      "\u2728 New tab Map: you in the middle, each project (and Personal) a glowing planet, each task a star. Light travels along the beams, late tasks pulse red. Click a planet to zoom in with cards (Open / Doing / Late / Done / Checklist); click a star to see the task and set To do / Doing / Done.",
+      "\ud83c\udfe0 Work + personal on one map: give a task the project Personal (or tick Personal on a meeting) and it goes on your Personal planet. All / Work / Personal buttons at the top.",
+      "\ud83d\udcdd Meetings (Tasks > Meetings): Attendees and Notes by (paste minutes someone else took), plain lines can be picked too - any line can become a task, and \ud83d\udcce Attach to a task adds picked lines (or the whole notes) to an existing task as a note, with Undo.",
+      "\u23f3 Stuck tasks: a task with no change for 5+ days shows an hourglass on the Map and in the Live yard.",
+      "\ud83c\udf0c The Map has its own night-sky look (button at the top to follow your theme instead) and its own motion switch for slow PCs."
+    ] },
     { v: "2026.12.87", items: [
       "\ud83d\ude9a New tab Live yard: every Tracker task is a truck in a 3D yard - parked = To do / Waiting, at a dock = Doing, on the road = Done. Late tasks get a red ring; delegated tasks park as Waiting on <name>.",
       "\ud83c\udf10 In the Edge version the yard shows right inside the tab and moves within a few seconds of a Tracker change. In the HTA it opens in your browser (Open the Live yard / Copy link).",
@@ -1928,7 +1935,7 @@ var LT = (function () {
     for (var i = 0; i < a.length; i++) {
       var t = a[i], st = L.yardStatus(t.status), o = { id: "" + t.id, name: t.title || "(no title)", who: t.status == "Waiting" && t.waitingOn ? t.waitingOn : me,
         waitOn: t.status == "Waiting" ? (t.waitingOn || "someone") : "", project: t.project || "", due: t.due || "", st: st,
-        late: st != "deliver" && !!t.due && t.due < today, high: t.priority == "High", doneOn: t.doneOn || "" };
+        late: st != "deliver" && !!t.due && t.due < today, high: t.priority == "High", doneOn: t.doneOn || "", stuck: L.stuckDays(t) };
       (st == "deliver" ? done : out).push(o);
     }
     done.sort(function (x, y) { return x.doneOn < y.doneOn ? 1 : x.doneOn > y.doneOn ? -1 : 0; });
@@ -1940,6 +1947,13 @@ var LT = (function () {
       out.push({ id: "feed:" + (f.id || f.Id || j), name: f.title || f.Title || "", who: who, waitOn: who || "someone", project: f.project || f.Project || "", due: due, st: "idle", late: !!due && due < today, high: false, doneOn: "", delegated: true });
     }
     return out;
+  };
+  /* days since a task last changed (status, notes, checklist...), only for To do / Doing / Waiting; 0 = fine. Limit: Settings stuckDays (default 5) */
+  L.stuckDays = function (t, lim) {
+    if (!t || t.status == "Done") return 0; lim = lim || +(L.settings().stuckDays || 5);
+    var last = t.created || "", ev = t.events || [], i; for (i = 0; i < ev.length; i++) if ((ev[i].at || "") > last) last = ev[i].at.substring(0, 10);
+    if (t.updated && t.updated > last) last = ("" + t.updated).substring(0, 10);
+    var d = L.parseIso(last); if (!d) return 0; var n = Math.floor((L.parseIso(L.today()) - d) / 864e5); return n >= lim ? n : 0;
   };
   /* dark look = a dark page background (works for every theme, old and new) */
   L.yardDark = function (th) { var m = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})/i.exec((th && th.bg) || ""); if (!m) return false;

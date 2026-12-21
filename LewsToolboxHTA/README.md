@@ -534,7 +534,10 @@ One list of every drawing in a project, kept up to date from the MIDP. One regis
 - Click a truck in the 3D yard (raycast `hitTruck`), also while it drives or backs in → blue corner frame + pulsing ring ride along with it (`FR`), card `#card` (code, name, status steps, who, due, stuck days, spot, live speed from its movement, truck brand), Follow, **Open in Tasks** (Edge tab only: `parent.yardOpen` → `LTMain.send("tracker","show-task",code)`), Esc closes
 - Trailer sides are painted per task (`livery()`: brand + task code + name)
 - Docks board `#docks`: Dock 1–4, Backing up / Loading / free; click = pick that truck
-- Feed now has `code` + `status`. Test t145 (real mouse click on a moving truck)
+- **Clipboard card (Lew's mock-ups, .95):** the card is a paper checklist on a clipboard – stamp (status / LATE / DONE), working on it, due, started, stuck days; one line per subtask (tick, crossed out when done, who + date, late dates red); small grey drawing details (number · tower · typology · model) **only for items on the Drawing Register** (`LT.yardSubs` uses `LT.dwgInfo`); "N of M done" bar; ⤢ = full screen sheet (`setBig`, dimmed yard), Esc = back, Esc = close. Handwriting = Windows' Segoe Print
+- **Warehouse look B:** dark orange walls, charcoal roof + trim, sign LEW'S WAREHOUSE, roof LEW'S
+- **Hero truck:** one random task per session gets the original "Lew's Legend" show truck (deep red cab, gold stripes, roof light bar, tall stacks, dark trailer with gold text). Lew asked for Optimus Prime – not copied (someone else's character); this is an own design
+- Feed now has `code`, `status`, `started`, `subs`. Test t145 (real mouse click on a moving truck)
 
 ## 🗒 Meeting notebook + 📅 calendar on every date box (2026.12.94)
 - **Tasks › Meetings:** ✎ on a line opens its notebook (under the line): jot box (Enter adds; a web address or file path becomes a link), 📷 Paste snip / Latest screenshot / Picture file, links open with one click

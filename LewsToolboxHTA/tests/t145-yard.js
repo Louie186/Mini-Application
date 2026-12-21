@@ -35,6 +35,7 @@ module.exports = async ({ page, out }) => {
   await page.evaluate(() => { var s = LT.settings(); s.theme = 'slate'; LT.saveSettings(s); });
   ok((await feed()).theme == 'dark', 'Slate look -> dark yard');
   ok(await page.evaluate(() => { var a = LT.yardTasks(); return a.length > 0 && a.every(x => 'code' in x && 'status' in x); }), 'feed carries the task code + status for the truck card (.95)');
+  ok(await page.evaluate(() => { var o = LT.yardSubs({ subs: [{ title: 'Not on the register', dwg: 'ZZ-NOT-999', status: 'Done', who: 'Ana', due: '2026-12-24' }] })[0]; return o.t == 'Not on the register' && o.d == 1 && o.no == '' && o.tw == '' && o.who == 'Ana'; }), 'clipboard items: drawing details only when the drawing is on the register (.95)');
   // .95: click a truck in the 3D yard - even while it is driving / backing in - and its card opens
   const yp = await page.context().newPage(); await yp.setViewportSize({ width: 1300, height: 800 });
   await yp.goto('file://' + require('path').join(__dirname, '..', 'yard', 'yard.html')); await yp.waitForTimeout(3500);
@@ -49,10 +50,20 @@ module.exports = async ({ page, out }) => {
   ok(!!hit, 'a truck can be found under the mouse');
   if (hit) { await yp.mouse.click(hit.x, hit.y); await yp.waitForTimeout(400);
     const c = await yp.evaluate(() => ({ sel: __yard.sel, on: document.getElementById('card').classList.contains('on'), txt: document.getElementById('card').innerText }));
-    ok(c.sel == hit.id && c.on && /Speed/.test(c.txt) && /Waiting[\s\S]*In progress[\s\S]*Done/.test(c.txt), 'clicking the truck opens its card: status steps, spot, live speed (' + (hit.moving ? 'it was moving' : 'parked') + ')');
+    ok(c.sel == hit.id && c.on && /km\/h/.test(c.txt) && /WORKING ON IT|WAITING ON/.test(c.txt), 'clicking the truck opens its clipboard: who, live speed (' + (hit.moving ? 'it was moving' : 'parked') + ')');
     await yp.screenshot({ path: out + '/h_yard_card.png' });
     await yp.keyboard.press('Escape'); await yp.waitForTimeout(300);
     ok(await yp.evaluate(() => !__yard.sel && !document.getElementById('card').classList.contains('on')), 'Esc closes the truck card'); }
+  // .95: the clipboard checklist (sample task TSK-106: 5 items, 2 ticked, register details only on register items), full screen, hero truck
+  await yp.evaluate(() => __yard.select('TSK-106', true)); await yp.waitForTimeout(300);
+  const ck = await yp.evaluate(() => { const c = document.getElementById('card'), L = [...c.querySelectorAll('.ck li')]; return { n: L.length, d: c.querySelectorAll('.ck li.d').length, det: L.map(l => !!l.querySelector('small')), done: /2 of 5 done/.test(c.innerText) }; });
+  ok(ck.n == 5 && ck.d == 2 && ck.done && ck.det.join() == 'true,true,true,false,false', 'clipboard: 5 checklist items, 2 ticked, drawing details only on the 3 register items');
+  await yp.click('#card [data-c="big"]'); await yp.waitForTimeout(300);
+  ok(await yp.evaluate(() => document.getElementById('card').classList.contains('big') && document.getElementById('dim').classList.contains('on')), 'full screen sheet opens (yard dimmed behind)');
+  await yp.keyboard.press('Escape'); await yp.waitForTimeout(200);
+  ok(await yp.evaluate(() => !document.getElementById('card').classList.contains('big') && document.getElementById('card').classList.contains('on')), 'Esc: full screen back to the clipboard first');
+  ok(await yp.evaluate(() => { const h = __yard.hero; return !!h && __yard.tasks.filter(t => t.hero).length == 1; }), 'exactly one hero truck in the yard');
+  ok(/LEW\\u2019S  WAREHOUSE/.test(require('fs').readFileSync(require('path').join(__dirname, '..', 'yard', 'yard.html'), 'utf8')) && !/WH-01/.test(require('fs').readFileSync(require('path').join(__dirname, '..', 'yard', 'yard.html'), 'utf8')), 'warehouse sign says LEW\'S WAREHOUSE');
   ok(await yp.evaluate(() => /Dock 1/.test(document.getElementById('docks').innerText) && /of 4 in use/.test(document.getElementById('docks').innerText)), 'docks board lists the 4 docks');
   await yp.close();
 };

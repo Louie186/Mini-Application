@@ -943,9 +943,12 @@ var LT = (function () {
   L.VERSION = "2026.12.95";
   L.WHATS_NEW = [
     { v: "2026.12.95", items: [
-      "\ud83d\ude9a Live yard: click any truck - parked, driving or backing into a dock - and a blue frame locks onto it and its card opens: task code and name, status steps (Waiting, In progress, Done), who, due, stuck days, spot, live speed.",
+      "\ud83d\ude9a Live yard: click any truck - parked, driving or backing into a dock - and a blue frame locks onto it and its card opens, with what it is doing right now and its live speed.",
       "Every trailer now carries its task: the code and name are painted on the side.",
-      "Loading docks board (bottom left): what is at Dock 1 to 4, backing up or loading - click one to pick its truck. Follow rides along; Open in Tasks (Edge version) jumps to the task. Esc closes the card."] },
+      "Loading docks board (bottom left): what is at Dock 1 to 4, backing up or loading - click one to pick its truck. Follow rides along; Open in Tasks (Edge version) jumps to the task. Esc closes the card.",
+      "\ud83d\udccb The card is a clipboard: the task's checklist on paper - ticks, who and date per item, small drawing details (number, tower, typology, model) only for items on the Drawing Register. \u2922 = full screen sheet.",
+      "\ud83c\udfed The warehouse is now dark orange with a charcoal roof: LEW\u2019S WAREHOUSE.",
+      "\u2b50 One random truck each time is the hero truck: Lew\u2019s Legend - deep red, gold stripes, roof light bar, tall chrome stacks."] },
     { v: "2026.12.94", items: [
       "\ud83d\uddd2 Meeting notebook: click \u270e on any meeting line to jot a note, paste a snip (Win+Shift+S then Ctrl+V) or a link / file path. Enter adds it.",
       "Mark a line \u23f3 Review \u2192 task or Keep as note. The \ud83d\uddd2 Notebook button gathers every kept line from all meetings: To review, Not decided, Kept as notes, Made tasks, with a find box.",
@@ -1990,7 +1993,7 @@ var LT = (function () {
     for (var i = 0; i < a.length; i++) {
       var t = a[i], st = L.yardStatus(t.status), o = { id: "" + t.id, name: t.title || "(no title)", who: t.status == "Waiting" && t.waitingOn ? t.waitingOn : me,
         waitOn: t.status == "Waiting" ? (t.waitingOn || "someone") : "", project: t.project || "", due: t.due || "", st: st,
-        late: st != "deliver" && !!t.due && t.due < today, high: t.priority == "High", doneOn: t.doneOn || "", stuck: L.stuckDays(t), code: t.code || "", status: t.status || "" };
+        late: st != "deliver" && !!t.due && t.due < today, high: t.priority == "High", doneOn: t.doneOn || "", stuck: L.stuckDays(t), code: t.code || "", status: t.status || "", started: t.created || "", subs: L.yardSubs(t) };
       (st == "deliver" ? done : out).push(o);
     }
     done.sort(function (x, y) { return x.doneOn < y.doneOn ? 1 : x.doneOn > y.doneOn ? -1 : 0; });
@@ -2013,6 +2016,13 @@ var LT = (function () {
   /* dark look = a dark page background (works for every theme, old and new) */
   L.yardDark = function (th) { var m = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})/i.exec((th && th.bg) || ""); if (!m) return false;
     return (0.299 * parseInt(m[1], 16) + 0.587 * parseInt(m[2], 16) + 0.114 * parseInt(m[3], 16)) < 110; };
+  /* the truck's clipboard (2026.12.95): its checklist; drawing details only when the item is on the Drawing Register (MIDP / deliverables) */
+  L.yardSubs = function (t) {
+    var S = t.subs || [], o = [];
+    for (var i = 0; i < S.length && o.length < 60; i++) { var x = S[i], f = null; if (x.dwg) try { f = L.dwgInfo(x.dwg); } catch (e) { }
+      o.push({ t: x.title || x.dwg || "", d: x.status == "Done" ? 1 : 0, who: x.who || "", due: x.due || "", no: f ? x.dwg : "", tw: f ? f.tower : "", ty: f ? f.typo : "", md: f ? f.model : "" }); }
+    return o;
+  };
   L.yardFeedObj = function () {
     var s = L.settings(), th = L.THEMES[s.theme] || L.THEMES.ember;
     return { v: 1, updated: (new Date()).getTime(), theme: L.yardDark(th) ? "dark" : "light", accent: th.accent, user: s.userName || "", tasks: L.yardTasks(), doneTotal: L._yardDone || 0 };

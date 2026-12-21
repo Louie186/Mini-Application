@@ -105,6 +105,46 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--bink);outline-o
 .docks button:hover{background:#f1f3f8}.docks button b{flex:none;width:46px}.docks button span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.docks button em{font-style:normal;font-size:11px;padding:1px 7px;border-radius:999px;background:#e8ecf3;white-space:nowrap}
 .docks button em.mv{background:#fdf0d8;color:#8a5a00}.docks button em.ld{background:#dbe6ff;color:#1d3a94}.docks .free{color:#8a93a6}
 body.nodocks .docks{display:none}
+/* the truck's clipboard: its checklist on paper (2026.12.95) */
+.card.clip{width:440px;background:none;box-shadow:none;padding:0;overflow:visible;max-height:none}
+.clipb{position:relative;background:linear-gradient(160deg,#a8703f,#8a5730);border-radius:16px;padding:30px 12px 12px;box-shadow:0 14px 34px rgba(20,12,4,.35),inset 0 0 0 2px rgba(255,255,255,.08)}
+.clipb .clamp{position:absolute;left:50%;top:-10px;transform:translateX(-50%);width:120px;height:34px;border-radius:9px 9px 12px 12px;background:linear-gradient(#e9edf3,#a9b1bf);box-shadow:0 3px 6px rgba(0,0,0,.35)}
+.clipb .clamp::before{content:"";position:absolute;left:50%;top:7px;transform:translateX(-50%);width:34px;height:12px;border-radius:7px;background:#6b4423;box-shadow:inset 0 2px 3px rgba(0,0,0,.5)}
+.clipb .cb{position:absolute;top:4px;border:0;background:rgba(255,255,255,.92);color:#121826;width:30px;height:24px;border-radius:7px;font-size:13px;font-weight:700;box-shadow:0 1px 3px rgba(0,0,0,.25)}
+.clipb .cb.x{right:8px}.clipb .cb.fs{right:44px}
+.paper{position:relative;max-height:calc(100vh - 330px);overflow-y:auto;background:#fffdf5;border-radius:3px;padding:14px 14px 12px 34px;color:#1d2433;box-shadow:0 2px 0 #e8e1cf,0 4px 0 #f6f0e0,0 6px 8px rgba(0,0,0,.18);
+ background-image:linear-gradient(90deg,transparent 25px,#f0a8a8 25px,#f0a8a8 26.5px,transparent 26.5px),repeating-linear-gradient(transparent 0 23px,#dce8f5 23px 24px);background-position:0 0,0 10px}
+.paper .hd{display:flex;align-items:flex-start;gap:8px}.paper .hd .sp{flex:1}
+.paper .code{font:700 11px "Segoe UI",sans-serif;letter-spacing:.06em;color:#5b6476}
+.paper h4{margin:1px 0 4px;font:700 17px/1.25 "Segoe Print","Segoe UI",cursive;color:#16213e;word-wrap:break-word}
+.stamp{flex:none;transform:rotate(-8deg);border:2px solid #c2410c;color:#c2410c;font:800 10.5px "Segoe UI",sans-serif;letter-spacing:.08em;padding:2px 6px;border-radius:4px;margin-top:4px;opacity:.85;white-space:nowrap}
+.stamp.late{border-color:#d9363e;color:#d9363e}.stamp.done{border-color:#13704a;color:#13704a}
+.paper .who{display:flex;flex-wrap:wrap;gap:4px 16px;font:600 12.5px "Segoe Print","Segoe UI",cursive;color:#1e3a8a;margin-bottom:6px}
+.paper .who span b{font:600 10px "Segoe UI",sans-serif;color:#8a93a6;letter-spacing:.05em;display:block}.paper .who .late{color:#d9363e}
+.ck{list-style:none;margin:4px 0 0;padding:0}
+.ck li{display:flex;gap:8px;align-items:flex-start;min-height:24px;padding:2px 0}
+.ck .bx{flex:none;width:16px;height:16px;border:1.6px solid #2b2f3a;border-radius:3px;margin-top:3px;position:relative;background:#fff}
+.ck li.d .bx::after{content:"\2713";position:absolute;left:1px;top:-9px;font:700 20px "Segoe Print",cursive;color:#1d4ed8;transform:rotate(-6deg)}
+.ck .t{flex:1;width:0;word-wrap:break-word;font:14px/1.4 "Segoe Print","Segoe UI",cursive;color:#16213e}
+.ck li.d .t{color:#6b7385;text-decoration:line-through;text-decoration-color:#1d4ed8}
+.ck .t small{display:block;font:10.5px "Segoe UI",sans-serif;color:#8a93a6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ck .t small b{color:#5b6476;font-weight:600}
+.ck .wd{flex:none;font:11px/1.6 "Segoe Print",cursive;color:#1e3a8a;text-align:right;white-space:nowrap;padding-top:2px}.ck .wd.late{color:#d9363e}
+.paper .none{font:13px "Segoe Print","Segoe UI",cursive;color:#8a93a6;padding:6px 0}
+.paper .ft{display:flex;align-items:center;gap:8px;margin-top:8px;padding-top:6px;border-top:1.5px dashed #c9cfdb;font:600 12px "Segoe UI",sans-serif}
+.paper .ft .bar{flex:1;height:7px;border-radius:4px;background:#e8ecf3;overflow:hidden}.paper .ft .bar i{display:block;height:100%;background:#1d4ed8;border-radius:4px}
+.clipb .live{display:flex;align-items:center;gap:6px;margin:10px 2px 8px;color:#fff;font:600 12px "Segoe UI",sans-serif}.clipb .live i{width:8px;height:8px;border-radius:50%;background:#4ee39a;box-shadow:0 0 0 3px rgba(78,227,154,.3);flex:none}
+.clipb .live .sp{flex:1}
+.clipb .acts{display:flex;gap:6px}.clipb .acts button{flex:1;height:32px;border-radius:9px;border:0;background:rgba(255,255,255,.92);font:600 12.5px "Segoe UI",sans-serif;color:#121826}.clipb .acts button.pri{background:#121826;color:#fff}
+/* full screen sheet */
+.dim{position:fixed;inset:0;background:rgba(10,16,30,.5);z-index:19;opacity:0;pointer-events:none;transition:opacity .25s}.dim.on{opacity:1;pointer-events:auto}
+.card.clip.big{position:fixed;left:50%;top:50%;right:auto;width:min(980px,calc(100vw - 40px));transform:translate(-50%,-50%);z-index:20}
+.card.clip.big .paper{max-height:calc(100vh - 190px);padding:20px 22px 16px 52px;background-position:0 0,0 14px;background-image:linear-gradient(90deg,transparent 38px,#f0a8a8 38px,#f0a8a8 39.5px,transparent 39.5px),repeating-linear-gradient(transparent 0 31px,#dce8f5 31px 32px)}
+.card.clip.big h4{font-size:24px}.card.clip.big .who{font-size:15px;gap:6px 30px}
+.card.clip.big .ck li{min-height:34px;padding:5px 0}.card.clip.big .ck .t{font-size:16px}.card.clip.big .ck .t small{font-size:12px;white-space:normal}
+.card.clip.big .ck .wd{font-size:13px;min-width:130px}.card.clip.big .ck .bx{width:20px;height:20px}
+@media(max-width:700px){.card.clip{width:calc(100% - 20px)}}
+
 @media(max-width:700px){.docks{display:none}.card{width:calc(100% - 20px)}}
 
 /* Expand: the yard only, the whole window */
@@ -134,7 +174,8 @@ body.notasks .panel{display:none}
 <div id="tags"></div>
 <div class="views" id="views" role="group" aria-label="Camera view"><span class="cam" aria-hidden="true">&#127909;</span><button data-v="over" aria-pressed="true" title="The whole yard (Home)">Overview</button><button data-v="docks" aria-pressed="false" title="Close up on the warehouse and its loading docks (the core)">Docks</button><button data-v="gate" aria-pressed="false" title="The gate and the road out">Gate</button><button data-v="city" aria-pressed="false" title="The highway behind the warehouse">Highway</button><button data-v="follow" aria-pressed="false" title="The camera rides along with the picked truck (pick a task first)">Follow</button><button data-v="tour" aria-pressed="false" title="Moves through the views by itself">Tour</button></div>
 <div class="vname" id="vname"></div>
-<div class="card" id="card" role="dialog" aria-label="Truck details"></div>
+<div class="dim" id="dim"></div>
+<div class="card clip" id="card" role="dialog" aria-label="Truck details - its checklist"></div>
 <div class="docks" id="docks" aria-label="Loading docks"></div>
 <p class="hint" id="hint">Drag to turn &middot; wheel to zoom &middot; right-drag to slide</p>
 <div class="tools"><button id="play" aria-label="Pause animation">❚❚</button><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button><button id="zre" aria-label="Reset view" title="Back to the overview">⟲</button><button id="bTasks" aria-label="Show or hide the task list" aria-pressed="true" title="Task list on / off">☰</button><button id="bFull" aria-label="Expand the yard to the whole window" aria-pressed="false" title="Expand: the yard fills the window (Esc to go back)">⤢</button></div>
@@ -227,33 +268,33 @@ for(let i=0;i<=6;i++)GK.box(0.1,0.04,4.6,0xffffff,-26+i*2.6,0.04,-6.9);for(let i
 GK.done(sc,false);
 
 /* ---------------- the warehouse (bigger: 26 x 18 m, 8 m high) ---------------- */
-const wallTex=tex(64,64,(g,w,h)=>{g.fillStyle='#2f5bd3';g.fillRect(0,0,w,h);for(let x=0;x<w;x+=8){g.fillStyle='#2750c2';g.fillRect(x,0,3,h)}},20,1);
+const wallTex=tex(64,64,(g,w,h)=>{g.fillStyle='#c2410c';g.fillRect(0,0,w,h);for(let x=0;x<w;x+=8){g.fillStyle='#a5370a';g.fillRect(x,0,3,h)}},20,1);
 const wallMat=new T.MeshLambertMaterial({map:wallTex});
-const sideTexW=tex(64,64,(g,w,h)=>{g.fillStyle='#2f5bd3';g.fillRect(0,0,w,h);for(let x=0;x<w;x+=8){g.fillStyle='#2750c2';g.fillRect(x,0,3,h)}},14,1);
+const sideTexW=tex(64,64,(g,w,h)=>{g.fillStyle='#c2410c';g.fillRect(0,0,w,h);for(let x=0;x<w;x+=8){g.fillStyle='#a5370a';g.fillRect(x,0,3,h)}},14,1);
 const wallMatS=new T.MeshLambertMaterial({map:sideTexW});
-const roofTex=tex(64,64,(g,w,h)=>{g.fillStyle='#3d6be6';g.fillRect(0,0,w,h);for(let x=0;x<w;x+=8){g.fillStyle='#3360da';g.fillRect(x,0,3,h)}},30,1);
+const roofTex=tex(64,64,(g,w,h)=>{g.fillStyle='#3a3f4b';g.fillRect(0,0,w,h);for(let x=0;x<w;x+=8){g.fillStyle='#31353f';g.fillRect(x,0,3,h)}},30,1);
 const roofMat=new T.MeshLambertMaterial({map:roofTex});
 const WX=8,WZ=-9,WW=26,WD=18,WH=8;
 box(WW,WH,WD,[wallMatS,wallMatS,wallMat,wallMat,wallMat,wallMat],WX,WH/2,WZ);
-box(WW+0.3,0.8,WD+0.3,0x1d3a94,WX,0.4,WZ);
+box(WW+0.3,0.8,WD+0.3,0x2b2f3a,WX,0.4,WZ);
 const gs=new T.Shape();gs.moveTo(-WD/2,0);gs.lineTo(WD/2,0);gs.lineTo(0,3);gs.closePath();
 const gg=new T.ExtrudeGeometry(gs,{depth:WW,bevelEnabled:false});gg.rotateY(Math.PI/2);
 const gable=new T.Mesh(gg,wallMat);gable.position.set(WX-WW/2,WH,WZ);gable.castShadow=true;sc.add(gable);
 const ang=Math.atan2(3,WD/2),slope=Math.hypot(3,WD/2)+0.5;
 const roofs=[1,-1].map(s=>{const r=box(WW+0.8,0.25,slope,roofMat,WX,WH+1.62,WZ+s*WD/4);r.rotation.x=s*ang;return r});
 {const r=roofs[0];const disc=new T.Mesh(new T.CircleGeometry(2,40),M(0xffffff));disc.rotation.x=-Math.PI/2;disc.position.set(-4,0.14,0);r.add(disc);
- const ic=box(1.4,0.1,1,0x2f5bd3,-4,0.18,0,r,false);ic.rotation.y=0.5;
- const lt=tex(256,64,g=>{g.fillStyle='#ffffff';g.font='700 44px '+FONT;g.textAlign='center';g.textBaseline='middle';g.fillText('WH-01',128,34)});
+ const ic=box(1.4,0.1,1,0xc2410c,-4,0.18,0,r,false);ic.rotation.y=0.5;
+ const lt=tex(256,64,g=>{g.fillStyle='#ffffff';g.font='700 44px '+FONT;g.textAlign='center';g.textBaseline='middle';g.fillText('LEW\u2019S',128,34)});
  const lp=new T.Mesh(new T.PlaneGeometry(6,1.5),new T.MeshLambertMaterial({map:lt,transparent:true}));lp.rotation.x=-Math.PI/2;lp.position.set(2.5,0.14,0.5);r.add(lp);
  /* skylights on the back slope */
  const sk=new T.MeshPhongMaterial({color:0xcfe6ff,specular:0xffffff,shininess:80,transparent:true,opacity:.85});for(let i=0;i<5;i++)box(1.4,0.08,4.2,sk,WX-WW/2+3+i*5,0.15,0,roofs[1],false)}
 /* front sign */
-{const st=tex(1024,192,(g,w,h)=>{g.fillStyle='#121826';g.fillRect(0,0,w,h);g.fillStyle='#f5a524';g.fillRect(0,0,26,h);g.fillStyle='#fff';g.font='700 92px '+FONT;g.textBaseline='middle';g.textAlign='center';g.fillText('WH-01  DISTRIBUTION',w/2+12,h/2+6,w-80)});
+{const st=tex(1024,192,(g,w,h)=>{g.fillStyle='#2b2f3a';g.fillRect(0,0,w,h);g.fillStyle='#c2410c';g.fillRect(0,0,26,h);g.fillStyle='#fff';g.font='700 92px '+FONT;g.textBaseline='middle';g.textAlign='center';g.fillText('LEW\u2019S  WAREHOUSE',w/2+12,h/2+6,w-80)});
  const sp=new T.Mesh(new T.PlaneGeometry(10,1.9),new T.MeshLambertMaterial({map:st}));sp.position.set(WX,6.6,0.03);sc.add(sp)}
 const BK=kit();
 /* roof units, downpipes, office block with windows, dock platform */
 [0,8,16].forEach(x=>{BK.box(2.2,1,1.6,0xc9cfdb,x,WH+3.3,WZ-0.3);BK.cyl(0.55,0.55,0.12,0x5b6476,x,WH+3.86,WZ-0.3)});
-[[-5,0.15],[21,0.15],[-5,-18.15],[21,-18.15]].forEach(([x,z])=>BK.box(0.25,WH,0.25,0x1d3a94,x+(x<0?-0.1:0.1),WH/2,z));
+[[-5,0.15],[21,0.15],[-5,-18.15],[21,-18.15]].forEach(([x,z])=>BK.box(0.25,WH,0.25,0x2b2f3a,x+(x<0?-0.1:0.1),WH/2,z));
 BK.box(WW,1,0.9,0xc9cfdb,WX,0.5,0.45);
 const winTex=tex(128,64,(g,w,h)=>{g.fillStyle='#e9edf3';g.fillRect(0,0,w,h);g.fillStyle='#2a3a5c';for(let x=6;x<w;x+=30)g.fillRect(x,14,22,34)},3,1);
 const winLit=tex(128,64,(g,w,h)=>{g.fillStyle='#000';g.fillRect(0,0,w,h);g.fillStyle='#ffd58a';for(let x=6;x<w;x+=30)g.fillRect(x,14,22,34)},3,1);
@@ -269,7 +310,7 @@ const doors=[],crates=[],dockLights=[];
 const DK=kit();
 DX.forEach((x,i)=>{DK.box(2.6,2.7,0.05,0x0d1220,x,1.95,0.02);
  const d=box(2.5,2.6,0.12,new T.MeshLambertMaterial({map:doorTex}),x,1.95,0.08);doors.push(d);
- DK.box(3.3,0.18,1.3,0x1d3a94,x,3.7,0.55);
+ DK.box(3.3,0.18,1.3,0x2b2f3a,x,3.7,0.55);
  [-1.15,1.15].forEach(o=>DK.box(0.28,0.55,0.3,0x1b1f29,x+o,0.85,1));
  const st=tex(128,64,g=>{g.fillStyle='#121826';g.fillRect(0,0,128,64);g.fillStyle='#fff';g.font='700 40px '+FONT;g.textAlign='center';g.textBaseline='middle';g.fillText('D'+(i+1),64,34)});
  const sp=new T.Mesh(new T.PlaneGeometry(1,0.5),new T.MeshBasicMaterial({map:st}));sp.position.set(x,4.35,0.03);sc.add(sp);
@@ -355,24 +396,26 @@ box(0.3,1.1,0.3,0x3a4152,28.2,0.55,18.2);
 
 /* ---------------- trucks: more detail (cab, glass, grille, lights, mirrors, tanks, stacks) and wheels that turn ---------------- */
 /* made-up haulage brands (no real companies) */
-const BR=[{n:'Northline',cab:0x2f5bd3,c:'#2f5bd3'},{n:'Harbor & Co',cab:0xf4f6fa,c:'#159a8c'},{n:'Pinecrest',cab:0xe2542f,c:'#e2542f'}];
+const BR=[{n:'Northline',cab:0x2f5bd3,c:'#2f5bd3'},{n:'Harbor & Co',cab:0xf4f6fa,c:'#159a8c'},{n:'Pinecrest',cab:0xe2542f,c:'#e2542f'},
+ /* the one hero truck (2026.12.95, Lew): an original show truck - deep red, gold stripes, light bar, tall chrome stacks */
+ {n:'Lew\u2019s Legend',cab:0xa3121c,c:'#d4a017',hero:true}];
 const sideTex=b=>tex(512,256,(g,w,h)=>{g.fillStyle='#f7f8fb';g.fillRect(0,0,w,h);g.fillStyle=b.c;g.fillRect(0,h-46,w,46);
  g.beginPath();g.moveTo(w-200,h-46);g.lineTo(w-130,h-46);g.lineTo(w-60,0);g.lineTo(w-130,0);g.closePath();g.globalAlpha=.18;g.fill();g.globalAlpha=1;
  g.font='700 62px '+FONT;g.textBaseline='middle';g.fillText(b.n,40,h/2-16);g.font='500 24px '+FONT;g.fillStyle='#5b6476';g.fillText('Freight and logistics',42,h/2+30)});
 const sideMats=BR.map(b=>new T.MeshLambertMaterial({map:sideTex(b)}));
 /* each trailer carries its own task: brand stripe, task code and name (2026.12.95) */
-const sideFor=(b,code,name)=>tex(512,256,(g,w,h)=>{g.fillStyle='#f7f8fb';g.fillRect(0,0,w,h);g.fillStyle=b.c;g.fillRect(0,h-46,w,46);
+const sideFor=(b,code,name)=>tex(512,256,(g,w,h)=>{g.fillStyle=b.hero?'#0f1d3a':'#f7f8fb';g.fillRect(0,0,w,h);g.fillStyle=b.c;g.fillRect(0,h-46,w,46);
  g.beginPath();g.moveTo(w-200,h-46);g.lineTo(w-130,h-46);g.lineTo(w-60,0);g.lineTo(w-130,0);g.closePath();g.globalAlpha=.18;g.fill();g.globalAlpha=1;
  g.textBaseline='middle';g.font='800 30px '+FONT;g.fillText('/// '+b.n.toUpperCase(),36,40);
- g.fillStyle='#121826';g.font='700 58px '+FONT;g.fillText(code||'',36,h/2+6,w-72);
- g.font='500 26px '+FONT;g.fillStyle='#3d4658';g.fillText(name.length>30?name.slice(0,29)+'…':name,38,h/2+50,w-76);
+ g.fillStyle=b.hero?'#f4d27a':'#121826';g.font='700 58px '+FONT;g.fillText(code||'',36,h/2+6,w-72);
+ g.font='500 26px '+FONT;g.fillStyle=b.hero?'#dfe3ea':'#3d4658';g.fillText(name.length>30?name.slice(0,29)+'…':name,38,h/2+50,w-76);
  g.fillStyle='#fff';g.font='600 20px '+FONT;g.fillText('Lew\u2019s Toolbox · task freight',36,h-23)});
 const trailerEnd=M(0xeef1f6),trailerTop=M(0xd9dee7),trailerBot=M(0x2b2f3a);
 function axle(x,dual){const a=new T.Group(),k=kit();a.position.set(x,0.45,0);
  [1,-1].forEach(s=>{k.cyl(0.45,0.45,0.3,0x1b1f29,0,0,s*0.92,Math.PI/2,0,18);k.cyl(0.24,0.24,0.32,0xb8c0cc,0,0,s*0.93,Math.PI/2,0,12);k.box(0.4,0.07,0.34,0x8a93a6,0,0,s*0.93);
   if(dual)k.cyl(0.45,0.45,0.28,0x1b1f29,0,0,s*0.62,Math.PI/2,0,18)});
  k.done(a);return a}
-function truck(bi){const b=BR[bi],g=new T.Group(),k=kit(),cab=b.cab,acc=cab===0xf4f6fa?0x159a8c:0x1d3a94;
+function truck(bi){const b=BR[bi],g=new T.Group(),k=kit(),cab=b.cab,acc=b.hero?0xd4a017:cab===0xf4f6fa?0x159a8c:0x1d3a94;
  /* trailer */
  const body=new T.Mesh(BG(4.9,2.35,2.1),[trailerEnd,trailerEnd,trailerTop,trailerBot,sideMats[bi],sideMats[bi]]);body.position.set(-0.95,1.95,0);body.castShadow=body.receiveShadow=true;g.add(body);g.body=body;g.brand=b;
  [3.1,0.8].forEach(y=>k.box(4.92,0.08,2.14,0xcfd5df,-0.95,y,0));
@@ -396,6 +439,13 @@ function truck(bi){const b=BR[bi],g=new T.Group(),k=kit(),cab=b.cab,acc=cab===0x
  k.box(0.06,0.7,1.2,0x2b2f3a,3.33,1.35,0);[1.15,1.35,1.55].forEach(y=>k.box(0.07,0.05,1.15,CHROME,3.35,y,0));
  [0.78,-0.78].forEach(z=>k.box(0.06,0.18,0.32,G(0xfff4c7),3.34,1.05,z));
  k.box(0.22,0.32,2.16,0x3a4152,3.35,0.75,0);
+ if(b.hero){/* show-truck extras */
+  k.box(0.28,0.34,2.3,CHROME,3.42,0.72,0);                                   // big chrome bumper
+  [-0.8,-0.4,0,0.4,0.8].forEach(z=>k.box(0.16,0.12,0.22,G(0xffb020),2.7,3.15,z));k.box(0.5,0.08,2.0,0x2b2f3a,2.65,3.08,0);   // roof light bar
+  k.box(0.35,0.12,2.1,0x1d2433,3.2,2.72,0);                                  // dark sun visor
+  [1,-1].forEach(s=>{k.cyl(0.09,0.09,2.7,CHROME,1.55,2.95,s*0.95,0,0,10);k.box(1.62,0.05,0.02,0xd4a017,2.475,2.05,s*1.06);k.box(1.62,0.05,0.02,0xd4a017,2.475,1.95,s*1.06);   // tall stacks, gold pinstripes
+   k.box(4.9,0.06,0.02,0xd4a017,-0.95,0.95,s*1.07)});
+  [0.55,-0.55].forEach(z=>k.box(0.06,0.14,0.2,G(0xffffff),3.43,1.2,z))}       // extra driving lights
  k.done(g);
  g.axles=[axle(2.7,false),axle(1.0,true),axle(-2.15,true),axle(-2.95,true)];g.axles.forEach(a=>g.add(a));
  sc.add(g);return g}
@@ -434,7 +484,11 @@ const ST={idle:{l:'Waiting',c:'var(--wait)',bg:'light-dark(#eceff4,#232c42)',fg:
 const NEXT={idle:'loading',loading:'deliver',deliver:'idle'};
 const DEMO=[['TSK-101','Level 5 MEP model','Ana','idle'],['TSK-102','Door schedule update','Raj','idle'],['TSK-103','Fire rating check','Mia','idle'],['TSK-104','Sheet set issue','Leo','idle'],['TSK-105','Family cleanup','Sam','idle'],
 ['TSK-106','Clash test level 3','Ana','loading'],['TSK-107','IFC export tower B','Raj','loading'],['TSK-108','Model audit','Mia','loading'],['TSK-109','Drawing issue rev C','Leo','deliver'],['TSK-110','Coordination model','Sam','deliver']];
-const demoList=()=>DEMO.map(d=>({id:d[0],code:d[0],name:d[1],who:d[2],st:d[3],project:'Sample',due:'',late:false,high:false,doneOn:''}));
+const DEMOSUBS={'TSK-106':[{t:'Level 3 plan',d:1,who:'Ana',due:'2026-12-22',no:'A-T1-3BR-101',tw:'Tower 1',ty:'3BR',md:'ARC-T1'},{t:'Level 3 RCP',d:1,who:'Ana',due:'2026-12-23',no:'A-T1-3BR-102',tw:'Tower 1',ty:'3BR',md:'ARC-T1'},
+ {t:'Section A-A through the lobby, core and level 3 transfer slab - update after the structural comments',d:0,who:'Raj',due:'2026-12-24',no:'A-T1-2BR-201',tw:'Tower 1',ty:'2BR',md:'ARC-T1'},{t:'Check door tags with Mia',d:0,who:'Mia',due:'2026-12-25'},{t:'Clash report to MEP consultant',d:0,who:'Ana',due:'2026-12-25'}],
+ 'TSK-107':[{t:'Export IFC tower B',d:1,who:'Raj',due:'2026-12-21'},{t:'Check IFC in viewer',d:0,who:'Raj',due:'2026-12-23'}],
+ 'TSK-101':[{t:'Ducts level 5',d:0,who:'Ana',due:'2026-12-28',no:'M-T2-501',tw:'Tower 2',ty:'Typical',md:'MEP-T2'},{t:'Pipes level 5',d:0,who:'Ana',due:'2026-12-29'}]};
+const demoList=()=>DEMO.map(d=>({id:d[0],code:d[0],name:d[1],who:d[2],st:d[3],project:'Sample',due:'',late:false,high:false,doneOn:'',started:'2026-12-21',subs:DEMOSUBS[d[0]]||[]}));
 /* how many trucks fit: 10 bays; 4 docks + 5 queue spots; the latest done on the road */
 const CAP={idle:10,loading:9,deliver:6};
 let all=[],tasks=[],mode='',lastUpd=null,doneTotal=0;
@@ -444,7 +498,8 @@ const find=id=>tasks.find(t=>t.id===id);
 
 function livery(t){const k=(t.code||'')+'|'+t.name;if(t.livK===k)return;t.livK=k;const old=t.liv;
  t.liv=new T.MeshLambertMaterial({map:sideFor(t.g.brand,t.code||'',t.name||'')});const m=t.g.body.material;m[4]=m[5]=t.liv;if(old){old.map.dispose();old.dispose()}}
-function addTruck(d){const t={id:d.id,g:truck(hash(d.id)%3),path:[],cruise:false,delay:0,wait:0,tx:null,tz:null,road:false,slot:'',tagTxt:''};
+let HERO=null;
+function addTruck(d){if(HERO==null&&Math.random()<0.25)HERO=d.id;const t={id:d.id,hero:d.id===HERO,g:truck(d.id===HERO?3:hash(d.id)%3),path:[],cruise:false,delay:0,wait:0,tx:null,tz:null,road:false,slot:'',tagTxt:''};
  const b=document.createElement('button');b.className='tag';b.innerHTML='<i></i><span></span><em></em>';b.onclick=()=>select(t.id,true);tagsEl.appendChild(b);t.tag=b;return t}
 function dropTruck(t){if(holder===t)holder=null;const k=queue.indexOf(t);if(k>=0)queue.splice(k,1);sc.remove(t.g);if(t.liv){t.liv.map.dispose();t.liv.dispose()}if(sel===t.id)closeCard();
  const shared=new Set(Object.values(geos));t.g.traverse(o=>{if(o.geometry&&!shared.has(o.geometry))o.geometry.dispose()});t.tag.remove()}
@@ -463,6 +518,7 @@ function sync(list,snap){
   if(!t){t=addTruck(d);tasks.push(t);if(!snap){t.at={road:true,kind:'deliver'};t.cruise=true;t.g.visible=false;t.wait=Math.random()*2}}
   t.name=d.name;t.code=d.code||'';t.project=d.project||'';t.due=d.due||'';t.status=d.status||'';t.high=!!d.high;livery(t);t.who=d.who||'';t.waitOn=d.waitOn||'';t.late=!!d.late;t.stuck=d.stuck||0;t.st=d.st;
   t.tag.querySelector('span').textContent=short(d.name);t.tag.classList.toggle('late',t.late)});
+ if(HERO==null&&tasks.length){const h=tasks[Math.floor(Math.random()*tasks.length)];HERO=h.id;const p=h.g.position.clone(),r=h.g.rotation.y,v=h.g.visible;sc.remove(h.g);h.g=truck(3);h.g.position.copy(p);h.g.rotation.y=r;h.g.visible=v;h.hero=true;h.livK=null;livery(h)}
  layout(!!snap)}
 
 /* ---------------- traffic rules (unchanged from the tested prototype) ---------------- */
@@ -597,26 +653,29 @@ const STEPS=[['idle','Waiting','1'],['loading','In progress','2'],['deliver','Do
 function phase(t){if(!t)return'';if(queue.includes(t))return'Queued for a clear lane';if(t===holder){if(t.goal.road)return'Leaving the yard';if(t.path.length===1&&t.goal.dock!=null)return'Backing into D'+(t.goal.dock+1);if(t.path.length===1)return'Backing into its bay';return'Driving to '+(t.goal.dock!=null?'D'+(t.goal.dock+1):'parking')}
  if(t.st==='deliver')return t.g.visible?'On the road':'Delivered';if(t.st==='loading')return t.dock!=null?'Loading at D'+(t.dock+1):'Queued for a dock';return'Parked · '+(t.slot||'').replace('Parked ','')}
 const kmh=t=>Math.round((t.spd||0)*3.6);
-function closeCard(){sel=null;$('card').classList.remove('on');FR.visible=false;if(FR.parent)FR.parent.remove(FR);renderAll()}
-function drawCard(){const c=$('card'),t=sel&&find(sel),d=sel&&all.find(x=>x.id===sel);if(!d){c.classList.remove('on');return}
- const s=ST[d.st],i=STEPS.findIndex(x=>x[0]===d.st),pct=d.st==='deliver'?100:d.st==='loading'?60:20,canOpen=(()=>{try{return!!parent.yardOpen&&parent!==window}catch(e){return false}})();
- c.innerHTML=`<div class="ch"><div class="ico">&#128666;</div><div class="sp"><small>${esc(d.code||d.id)}${d.project?' · '+esc(d.project):''}</small><b>${d.high?'❗ ':''}${esc(d.name)}</b></div><button class="x" data-c="x" aria-label="Close">✕</button></div>
- <div class="now"><span class="pill" style="background:${s.bg};color:${s.fg}">${s.l}</span><span id="cPh">${esc(t?phase(t):'Not in the yard (lot full)')}</span></div>
- <div class="bar"><i style="width:${pct}%;background:${s.c}"></i></div>
- <div class="steps">${STEPS.map((x,j)=>`<div class="${j<i?'ok':j===i?'cur ok':''}"><i>${j<i?'✓':''}</i>${x[1]}</div>`).join('')}</div>
- <dl><dt>Status</dt><dd>${esc(d.status||s.l)}</dd><dt>Who</dt><dd>${esc(d.waitOn?'Waiting on '+d.waitOn:d.who||'–')}</dd>
- <dt>Due</dt><dd class="${d.late?'late':''}">${d.due?esc(nice(d.due))+(d.late?' · late':''):'–'}</dd>${d.stuck&&d.st!=='deliver'?`<dt>No change</dt><dd class="late">⏳ ${d.stuck} days</dd>`:''}
- <dt>Spot</dt><dd id="cSpot">${esc(t?t.slot||'':'–')}</dd><dt>Speed</dt><dd id="cSpd">${t?kmh(t)+' km/h':'–'}</dd><dt>Truck</dt><dd>${esc(t?t.g.brand.n:'–')}</dd></dl>
- <div class="acts"><button class="pri" data-c="follow">&#127909; Follow</button>${canOpen?'<button data-c="open">Open in Tasks</button>':''}</div>`;
+function closeCard(){sel=null;setBig(false);$('card').classList.remove('on');FR.visible=false;if(FR.parent)FR.parent.remove(FR);renderAll()}
+function drawCard(){const c=$('card'),t=sel&&find(sel),d=sel&&all.find(x=>x.id===sel);if(!d){c.classList.remove('on');setBig(false);return}
+ const big=c.classList.contains('big'),S=d.subs||[],n=S.filter(x=>x.d).length,td=new Date().toISOString().slice(0,10),canOpen=(()=>{try{return!!parent.yardOpen&&parent!==window}catch(e){return false}})();
+ const day=iso=>{const v=nice(iso);return big?v:v.replace(/^\w+ /,'')};
+ const st=d.st==='deliver'?'done':d.late?'late':'',stamp=d.st==='deliver'?'DONE':d.late?'LATE':(d.status||ST[d.st].l).toUpperCase();
+ c.innerHTML=`<div class="clipb"><div class="clamp"></div><button class="cb fs" data-c="big" title="${big?'Back to the clipboard':'Full screen'}" aria-label="Full screen">${big?'&#8690;':'&#10530;'}</button><button class="cb x" data-c="x" aria-label="Close" title="Close (Esc)">✕</button>
+ <div class="paper"><div class="hd"><div class="sp"><div class="code">${esc(d.code||d.id)}${d.project?' · '+esc(d.project):''}</div><h4>${d.high?'❗ ':''}${esc(d.name)}</h4></div><div class="stamp ${st}">${esc(stamp)}</div></div>
+ <div class="who"><span><b>${d.waitOn?'WAITING ON':'WORKING ON IT'}</b>${esc(d.waitOn||d.who||'–')}</span><span class="${d.late?'late':''}"><b>DUE</b>${d.due?esc(nice(d.due)):'–'}</span>${d.started?`<span><b>STARTED</b>${esc(nice(d.started))}</span>`:''}${d.stuck&&d.st!=='deliver'?`<span class="late"><b>NO CHANGE</b>⏳ ${d.stuck} days</span>`:''}</div>
+ ${S.length?`<ul class="ck">${S.map(x=>`<li class="${x.d?'d':''}"><span class="bx"></span><span class="t">${esc(x.t)}${x.no?`<small title="On the Drawing Register">&#128209; <b>${esc(x.no)}</b>${[x.tw,x.ty,x.md].filter(Boolean).map(v=>' · '+esc(v)).join('')}</small>`:''}</span><span class="wd${!x.d&&x.due&&x.due<td?' late':''}">${esc(x.who||'')}${x.due?'<br>'+esc(day(x.due)):''}</span></li>`).join('')}</ul>
+ <div class="ft"><span>${n} of ${S.length} done</span><span class="bar"><i style="width:${Math.round(n/S.length*100)}%"></i></span></div>`:'<div class="none">No checklist on this task yet.</div>'}</div>
+ <div class="live"><i></i><span class="sp" id="cPh">${esc(t?phase(t):'Not in the yard (lot full)')}</span><span id="cSpd">${t?kmh(t)+' km/h':''}</span></div>
+ <div class="acts"><button class="pri" data-c="follow">&#127909; Follow</button>${canOpen?'<button data-c="open">Open in Tasks</button>':''}</div></div>`;
  c.classList.add('on');
  if(t){if(FR.parent!==t.g){if(FR.parent)FR.parent.remove(FR);t.g.add(FR)}FR.visible=true}else{FR.visible=false;if(FR.parent)FR.parent.remove(FR)}}
+function setBig(on){$('card').classList.toggle('big',on);$('dim').classList.toggle('on',on)}
+$('dim').onclick=()=>{setBig(false);drawCard()};
 $('card').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const a=b.dataset.c;
- if(a==='x')closeCard();else if(a==='follow')setView('follow');else if(a==='open')try{parent.yardOpen(sel)}catch(x){}});
+ if(a==='big'){setBig(!$('card').classList.contains('big'));drawCard();return}if(a==='x')closeCard();else if(a==='follow'){setBig(false);drawCard();setView('follow')}else if(a==='open')try{parent.yardOpen(sel)}catch(x){}});
 function drawDocks(){const el=$('docks'),occ=[0,1,2,3].map(i=>tasks.find(t=>t.g.visible&&((t.st==='loading'&&t.dock===i&&t!==holder)||(t===holder&&t.goal&&t.goal.dock===i))));
  el.innerHTML=`<h3>Loading docks <span>${occ.filter(Boolean).length} of 4 in use</span></h3>`+occ.map((t,i)=>t?`<button data-id="${esc(t.id)}"><b>Dock ${i+1}</b><span>${esc((t.code?t.code+' · ':'')+t.name)}</span><em class="${t===holder?'mv':'ld'}">${t===holder?'Backing up':'Loading'}</em></button>`:`<button disabled><b>Dock ${i+1}</b><span class="free">free</span></button>`).join('')}
 $('docks').addEventListener('click',e=>{const b=e.target.closest('button[data-id]');if(b)select(b.dataset.id,true)});
 let cardT=0;function tickCard(dt){cardT+=dt;if(FR.visible){FR.ring.scale.setScalar(1+0.05*Math.sin(time*4));FR.ring.material.opacity=.3+.2*Math.sin(time*4)}
- if(cardT<0.25)return;cardT=0;const t=sel&&find(sel);if(t&&$('card').classList.contains('on')){const p=$('cPh'),sp=$('cSpd'),so=$('cSpot');if(p)p.textContent=phase(t);if(sp)sp.textContent=kmh(t)+' km/h';if(so)so.textContent=t.slot||''}drawDocks()}
+ if(cardT<0.25)return;cardT=0;const t=sel&&find(sel);if(t&&$('card').classList.contains('on')){const p=$('cPh'),sp=$('cSpd'),so=$('cSpot');if(p)p.textContent=phase(t);if(sp)sp.textContent=kmh(t)+' km/h'}drawDocks()}
 
 /* ---------------- side panel ---------------- */
 let filter='all',sel=null;const list=$('list'),live=$('live');
@@ -658,7 +717,7 @@ function srcLine(on,txt){$('src').classList.toggle('on',on);$('src').lastChild.t
 window.yardFeed=f=>{if(!f||!Array.isArray(f.tasks)||f.updated===lastUpd)return;const first=lastUpd===null||mode!=='live';lastUpd=f.updated;
  if(f.theme==='dark'||f.theme==='light')document.documentElement.dataset.theme=f.theme;
  doneTotal=+f.doneTotal||f.tasks.filter(d=>d.st==='deliver').length;
- const list=f.tasks.filter(d=>d&&d.id!=null&&ST[d.st]).map(d=>({id:String(d.id),name:String(d.name||''),who:d.who||'',waitOn:d.waitOn||'',project:d.project||'',due:d.due||'',st:d.st,late:!!d.late,high:!!d.high,doneOn:d.doneOn||'',stuck:+d.stuck||0,code:String(d.code||''),status:String(d.status||'')}));
+ const list=f.tasks.filter(d=>d&&d.id!=null&&ST[d.st]).map(d=>({id:String(d.id),name:String(d.name||''),who:d.who||'',waitOn:d.waitOn||'',project:d.project||'',due:d.due||'',st:d.st,late:!!d.late,high:!!d.high,doneOn:d.doneOn||'',stuck:+d.stuck||0,code:String(d.code||''),status:String(d.status||''),started:d.started||'',subs:Array.isArray(d.subs)?d.subs.slice(0,60).map(x=>({t:String(x.t||''),d:x.d?1:0,who:String(x.who||''),due:String(x.due||''),no:String(x.no||''),tw:String(x.tw||''),ty:String(x.ty||''),md:String(x.md||'')})):[]}));
  const before=new Map(all.map(d=>[d.id,d.st]));
  setMode('live');sync(list,first);renderAll();if(sel&&$('card').classList.contains('on'))drawCard();
  srcLine(true,`Live from Lew's Toolbox${f.user?' · '+f.user:''} · updated ${new Date(f.updated).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})}`);
@@ -702,8 +761,8 @@ const pb=$('play');function setPlay(){pb.textContent=motion?'❚❚':'▶';pb.se
 pb.onclick=()=>{motion=!motion;setPlay();if(motion)layout(false);live.textContent=motion?'Animation playing':'Animation paused'};
 /* picking a task while Follow is on: the camera moves to that truck */
 const _sel=select;select=function(id,fromTag){_sel(id,fromTag);if(view==='follow'){const t=find(id);if(t&&t.g.visible){followId=id;showName('Follow – '+t.name)}}};
-addEventListener('keydown',e=>{if(e.key==='Escape'&&sel&&$('card').classList.contains('on')){closeCard()}});
-window.__yardCam=cam;window.__yard={get tasks(){return tasks},get all(){return all},get mode(){return mode},get queue(){return queue},get holder(){return holder},get view(){return view},get npcs(){return npcs},get draw(){return{calls:R.info.render.calls,tris:R.info.render.triangles}},get peds(){return peds},cam:CV,setView,select,hitTruck,get sel(){return sel},
+addEventListener('keydown',e=>{if(e.key==='Escape'&&sel&&$('card').classList.contains('on')){if($('card').classList.contains('big')){setBig(false);drawCard()}else closeCard()}});
+window.__yardCam=cam;window.__yard={get tasks(){return tasks},get all(){return all},get mode(){return mode},get queue(){return queue},get holder(){return holder},get view(){return view},get npcs(){return npcs},get draw(){return{calls:R.info.render.calls,tris:R.info.render.triangles}},get peds(){return peds},cam:CV,setView,select,hitTruck,get sel(){return sel},get hero(){return HERO},
  /* the closest any two vehicles / people on the same lane ever got (test kit: must stay above 0) */
  minGap(){let m=1e9;[[npcs,i=>lanes[i]],[peds,i=>pedLanes[i]]].forEach(([L,lo])=>{const by={};L.forEach(c=>(by[c.lane]=by[c.lane]||[]).push(c));
   Object.keys(by).forEach(k=>{const A=by[k],span=lo(+k).max-lo(+k).min;for(let i=0;i<A.length;i++)for(let j=0;j<A.length;j++)if(i!==j){let d=Math.abs(A[i].x-A[j].x);d=Math.min(d,span-d)-(A[i].len+A[j].len)/2;if(d<m)m=d}})});return m}};

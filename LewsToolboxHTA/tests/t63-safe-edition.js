@@ -11,8 +11,11 @@ module.exports = async ({ page, out }) => {
     [/\beval\s*\(|new Function\s*\(/, 'code built at run time'], [/ExecutionPolicy|\biex\b/i, 'policy bypass'], [/XMLHTTP|WinHttp|fetch\s*\(|XMLHttpRequest/i, 'internet requests'],
     [/https?:\/\/(?!www\.w3\.org)[a-z0-9.-]+\.[a-z]{2,}\/\S*\.(js|exe|ps1|bat|cmd|vbs|dll)\b/i, 'downloads'], [/google\.com\/s2\/favicons/i, 'icons from the internet'],
     [/Word\.Application/i, 'Word in the background'], [/atob\s*\([^)]*\)[^;]*\^/, 'unscrambling'], [/scramble\s*\(/, 'scrambling']];
+  /* .90: the Pin guide only SHOWS Edge's path for Lew's own shortcut (never starts it) - this exact text only, as written and as bundled in LewsToolbox-Web.html */
+  const EDGE_RAW = 'var a = "C:\\\\Program Files (x86)\\\\Microsoft\\\\Edge\\\\Application\\\\msedge.exe", b = "C:\\\\Program Files\\\\Microsoft\\\\Edge\\\\Application\\\\msedge.exe";', EDGE_ESC = JSON.stringify(EDGE_RAW).slice(1, -1);
+  ok(fs.readFileSync(path.join(root, 'tabs', 'settings.html'), 'utf8').indexOf(EDGE_RAW) > 0, 'the one allowed mention of Edge (Pin guide text) is where it should be');
   const hits = [];
-  files.forEach(p => { const s = fs.readFileSync(p, 'utf8').split('\n'); s.forEach((line, i) => { const code = line.replace(/\/\*.*?\*\//g, ''); RULES.forEach(([re, what]) => { if (re.test(code) && !/^\s*(\/\/|\*|\/\*)/.test(code)) hits.push(path.relative(root, p) + ':' + (i + 1) + ' ' + what); }); }); });
+  files.forEach(p => { const s = fs.readFileSync(p, 'utf8').split('\n'); s.forEach((line, i) => { const code = line.replace(/\/\*.*?\*\//g, '').split(EDGE_RAW).join('').split(EDGE_ESC).join(''); RULES.forEach(([re, what]) => { if (re.test(code) && !/^\s*(\/\/|\*|\/\*)/.test(code)) hits.push(path.relative(root, p) + ':' + (i + 1) + ' ' + what); }); }); });
   ok(!hits.length, 'the program has none of: PowerShell, hidden programs, registry, shortcuts, eval / new Function, internet, scrambling' + (hits.length ? '\n   ' + hits.slice(0, 20).join('\n   ') : ''));
   // the HTA never writes its own file
   const hta = fs.readFileSync(path.join(root, 'LewsToolbox.hta'), 'utf8');

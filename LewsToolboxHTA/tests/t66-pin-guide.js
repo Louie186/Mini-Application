@@ -17,4 +17,13 @@ module.exports = async ({ page, out }) => {
   ok(await f.evaluate(() => LT.iconSetup() == 'ok'), '... next time: already there, nothing copied');
   ok(/icon="C:\\Users\\Public\\Documents\\LewsToolbox\\LewsToolbox\.ico"/.test(require('fs').readFileSync(require('path').join(__dirname, '..', 'LewsToolbox.hta'), 'utf8')), 'LewsToolbox.hta points at that fixed place (works wherever the Toolbox folder is)');
   await f.evaluate(() => LT.$('pinH').scrollIntoView()); await page.screenshot({ path: out + '/pin_guide.png' });
+  // .90: the shortcut names can be copied too + the Edge version (own window / tab)
+  await f.click('[data-copy="pinName"]'); ok(await f.evaluate(() => window.__clip == "Lew's Toolbox"), 'Copy the name: Lew\'s Toolbox');
+  await f.click('[data-copy="edgeName"]'); ok(await f.evaluate(() => window.__clip == "Lew's Toolbox (Edge)"), 'Copy the Edge name: Lew\'s Toolbox (Edge)');
+  const e1 = await f.evaluate(() => LT.$('edgeTarget').innerText);
+  ok(/^"C:\\Program Files( \(x86\))?\\Microsoft\\Edge\\Application\\msedge\.exe" --app="file:\/\/\/.+\/LewsToolbox-Web\.html"$/.test(e1) && !/ /.test(e1.split('--app=')[1]), 'Edge own window: quoted Edge path + --app="file:///..." with no spaces in the link: ' + e1);
+  await f.click('#edgeTab'); const e2 = await f.evaluate(() => LT.$('edgeTarget').innerText);
+  ok(/^"C:\\Program Files( \(x86\))?\\Microsoft\\Edge\\Application\\msedge\.exe" ".+\\LewsToolbox-Web\.html"$/.test(e2), 'Edge tab: both paths in straight quotes: ' + e2);
+  ok(await f.evaluate(() => /LewsToolbox\.ico$/.test(LT.$('edgeIco').innerText) && /greyed out/.test(LT.$('pinBox').innerText)), 'Edge icon + why Edge\'s own Pin is greyed out');
+  await f.evaluate(() => { LT.$('edgeApp').click(); LT.$('edgeState').scrollIntoView(); window.scrollBy(0, -40); }); await page.screenshot({ path: out + '/pin_edge.png' });
 };

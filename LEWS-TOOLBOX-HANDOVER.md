@@ -12,8 +12,8 @@
 | Repo | `louie186/mini-application` (GitHub may redirect to `Louie186/Mini-Application`) |
 | Branch | `claude/elegant-feynman-pnnxi0` (started from `7ff8dbd`) |
 | Previous final | `claude/stoic-hawking-c3twup` @ `7ff8dbd` (2026.12.87) – never push there |
-| Zip | `LewsToolboxHTA_2026.12.89_SafeEdition.zip` |
-| Version | `2026.12.89` |
+| Zip | `LewsToolboxHTA_2026.12.90_SafeEdition.zip` |
+| Version | `2026.12.90` |
 
 **Starting an upgrade in a new chat**
 1. Clone the repo and check out the latest commit on `claude/elegant-feynman-pnnxi0`
@@ -165,6 +165,8 @@ HISTORY.md                 every feature, id and decision in detail
 ---
 
 ## 10. Recent features (latest first)
+
+- **2026.12.90 – 📌 Pin the Edge version:** Settings › Pin box part C – Edge shortcut (own window `--app="file:///…"` or tab), name + icon, all with Copy; HTA shortcut name has Copy too. t63 allows only the one line that shows Edge's path (never started)
 
 - **2026.12.89 – ⚙ HTA engine:** Edge = screen, HTA (Settings › HTA engine, off by default) = engine for 3 jobs: open a document / folder, show in Explorer, Outlook draft. Job tickets in `engine\` of the data folder, ask first, document types only, logged. Tests t147 + Edge 112/112
 

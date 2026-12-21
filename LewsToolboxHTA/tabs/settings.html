@@ -106,13 +106,24 @@
     <ol class="pinSteps">
       <li>Right-click an empty spot on the <b>Desktop</b> &rsaquo; <b>New &rsaquo; Shortcut</b>.</li>
       <li>Paste this in <b>Type the location of the item</b>, then <b>Next</b>:<div class="pinRow"><code id="pinTarget"></code><button class="btn small" data-copy="pinTarget">Copy</button></div></li>
-      <li>Name it <b>Lew's Toolbox</b> &rsaquo; <b>Finish</b>.</li>
+      <li>Paste this as the name &rsaquo; <b>Finish</b>:<div class="pinRow"><code id="pinName">Lew's Toolbox</code><button class="btn small" data-copy="pinName">Copy</button></div></li>
       <li>Right-click the new shortcut &rsaquo; <b>Properties</b>. Paste this in <b>Start in</b>:<div class="pinRow"><code id="pinStart"></code><button class="btn small" data-copy="pinStart">Copy</button></div></li>
       <li>Still in Properties: <b>Change Icon&hellip;</b> &rsaquo; paste this in <b>Look for icons in this file</b> &rsaquo; <b>Enter</b> &rsaquo; pick the icon &rsaquo; <b>OK</b> &rsaquo; <b>OK</b>:<div class="pinRow"><code id="pinIco"></code><button class="btn small" data-copy="pinIco">Copy</button></div></li>
       <li>Right-click the shortcut &rsaquo; <b>Pin to taskbar</b> (Windows 11: <b>Show more options</b> first). <b>Pin to Start</b> works too, with the right icon.</li>
       <li>Close the Toolbox and open it from the pinned icon. Old pins with the wrong icon: right-click &rsaquo; Unpin.</li>
     </ol>
-    <div class="muted small">Moved the Toolbox folder? The paths above change &ndash; make the shortcut again. Still the old icon? Sign out and back in (Windows keeps old icons for a while).</div>
+    <div class="pinPart" style="margin-top:14px">C. Pin the Edge version (LewsToolbox-Web.html) <span id="edgeState"></span></div>
+    <div class="muted small" style="margin:2px 0 8px">Edge's own <b>&middot;&middot;&middot; &rsaquo; More tools &rsaquo; Pin to taskbar</b> is greyed out for a page on your PC (it only pins websites) &ndash; a shortcut works instead. Pick <b>own window</b> (looks like a program, no tabs or address bar) or <b>Edge tab</b>.</div>
+    <div style="margin:0 0 8px"><label><input type="radio" name="edgeHow" id="edgeApp" checked style="height:auto"> Own window</label> &nbsp; <label><input type="radio" name="edgeHow" id="edgeTab" style="height:auto"> Edge tab</label></div>
+    <ol class="pinSteps">
+      <li>Right-click an empty spot on the <b>Desktop</b> &rsaquo; <b>New &rsaquo; Shortcut</b>.</li>
+      <li>Paste this in <b>Type the location of the item</b>, then <b>Next</b>:<div class="pinRow"><code id="edgeTarget"></code><button class="btn small" data-copy="edgeTarget">Copy</button></div></li>
+      <li>Paste this as the name &rsaquo; <b>Finish</b>:<div class="pinRow"><code id="edgeName">Lew's Toolbox (Edge)</code><button class="btn small" data-copy="edgeName">Copy</button></div></li>
+      <li>Right-click the new shortcut &rsaquo; <b>Properties</b> &rsaquo; <b>Change Icon&hellip;</b> &rsaquo; paste this in <b>Look for icons in this file</b> &rsaquo; <b>Enter</b> &rsaquo; <b>OK</b> &rsaquo; <b>OK</b>:<div class="pinRow"><code id="edgeIco"></code><button class="btn small" data-copy="edgeIco">Copy</button></div></li>
+      <li>Right-click the shortcut &rsaquo; <b>Pin to taskbar</b> (Windows 11: <b>Show more options</b> first) &ndash; or <b>Pin to Start</b>.</li>
+      <li>Using the HTA engine? Open <b>Lew's Toolbox</b> (HTA) first and minimise it, then <b>Lew's Toolbox (Edge)</b>.</li>
+    </ol>
+    <div class="muted small">&ldquo;The name &lsquo;C:\Program&rsquo; is not valid&rdquo;? The quote marks got lost &ndash; use the <b>Copy</b> buttons rather than typing. Moved the Toolbox folder? The paths above change &ndash; make the shortcuts again. Still the old icon? Sign out and back in (Windows keeps old icons for a while).</div>
   </div>
 
   <div class="h">What each tab does</div>
@@ -216,13 +227,25 @@ LT.$("bTr").onclick = function () {
 };
 LT.$("bTrOff").onclick = function () { save(function (s) { s.trackerFolder = ""; }); };
 /* pin to the taskbar: the user makes the shortcut by hand; we only show their paths (nothing is made or changed here) */
+/* the Edge version's file: the page Edge has open, else LewsToolbox-Web.html next to the Toolbox folder (where the zip puts it), else inside it */
+function webFile(dir) { var u = ""; try { u = LT.pathFromUrl(top.location.href); } catch (e) { } if (LT.web && /\.html?$/i.test(u)) return u;
+  var up = dir.substring(0, dir.lastIndexOf("\\")), a = up + "\\LewsToolbox-Web.html"; try { if (!LT.web && !LT.fso.FileExists(a) && LT.fso.FileExists(dir + "\\LewsToolbox-Web.html")) return dir + "\\LewsToolbox-Web.html"; } catch (e2) { } return a; }
+/* Edge itself: the usual place, or the other one (only the HTA can look) */
+function edgeExe() { var a = "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe", b = "C:\\Program Files\\Microsoft\\Edge\\Application\\msedge.exe";
+  if (LT.web) return { exe: a, sure: false }; try { if (LT.fso.FileExists(a)) return { exe: a, sure: true }; if (LT.fso.FileExists(b)) return { exe: b, sure: true }; } catch (e) { } return { exe: a, sure: false }; }
+function edgeFill(dir, ico) { var w = webFile(dir), e = edgeExe(), app = LT.$("edgeApp").checked;
+  LT.$("edgeTarget").innerHTML = LT.esc('"' + e.exe + '" ' + (app ? '--app="' + LT.fileUrl(w) + '"' : '"' + w + '"'));
+  LT.$("edgeIco").innerHTML = LT.esc(ico);
+  LT.$("edgeState").innerHTML = e.sure ? '<span class="pinOk">&#10004; Edge found</span>' : '<span class="muted small">(if Windows can\'t find Edge, change <b>Program Files (x86)</b> to <b>Program Files</b>)</span>'; }
 function pinFill() {
-  if (LT.web) { LT.$("pinBox").innerHTML = '<div class="muted">In Edge there is no shortcut to make. To pin it: in Edge open the <b>&middot;&middot;&middot;</b> menu &rsaquo; <b>More tools</b> &rsaquo; <b>Pin to taskbar</b> (or <b>Pin to Start</b>). Edge then opens the Toolbox from that icon.</div>'; return; }
   var hta = ""; try { hta = LT.pathFromUrl(top.location.href); } catch (e) { } if (!/\.hta$/i.test(hta)) hta = LT.appDir() + "\\LewsToolbox.hta";
   var dir = hta.substring(0, hta.lastIndexOf("\\")), win = "C:\\Windows"; try { win = LT.env("%WINDIR%") || win; } catch (e2) { }
-  var r = LT.iconSetup(); LT.$("icoAt").innerHTML = LT.esc(LT.ICON_FILE);
+  var r = "failed"; if (!LT.web) { try { r = LT.iconSetup(); } catch (e3) { } } LT.$("icoAt").innerHTML = LT.esc(LT.ICON_FILE);
   LT.$("icoState").innerHTML = r == "failed" ? '<span class="pinBad">&#9888; couldn&rsquo;t copy the icon there (no access?) &ndash; the window keeps a plain icon; ask IT</span>' : '<span class="pinOk">&#10004; set up' + (r == "copied" ? " &ndash; close and open the Toolbox once" : "") + "</span>";
   LT.$("pinTarget").innerHTML = LT.esc(win + "\\System32\\mshta.exe \"" + hta + "\""); LT.$("pinStart").innerHTML = LT.esc(dir); LT.$("pinIco").innerHTML = LT.esc(r == "failed" ? dir + "\\LewsToolbox.ico" : LT.ICON_FILE);
+  if (LT.web) LT.$("icoState").innerHTML = '<span class="muted small">(the HTA sets this up when it opens)</span>';
+  edgeFill(dir, r == "failed" ? dir + "\\LewsToolbox.ico" : LT.ICON_FILE);
+  LT.$("edgeApp").onclick = LT.$("edgeTab").onclick = function () { edgeFill(dir, r == "failed" ? dir + "\\LewsToolbox.ico" : LT.ICON_FILE); };
 }
 pinFill();
 LT.$("pinBox").onclick = function (e) { var b = LT.up((e || window.event).target || (e || window.event).srcElement, "data-copy"); if (!b) return; var t = LT.$(b.getAttribute("data-copy")).innerText; if (LT.copyText(t)) { LT.toast("Copied - paste it in Windows"); b.innerHTML = "&#10004; Copied"; window.setTimeout(function () { b.innerHTML = "Copy"; }, 1500); } };

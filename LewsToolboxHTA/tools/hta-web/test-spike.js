@@ -524,7 +524,8 @@ function opfsPicker() { if (window !== window.top) return; window.__pickQ = []; 
     await tk.evaluate(() => { $("tf").style.display = "none"; });
     // --- Settings: Pin to taskbar - in Edge a plain "how to pin Edge's window" note, nothing made
     { const st = await tab("settings"); const pin = await st.evaluate(() => { try { pinFill(); } catch (e) { return "ERR " + e.message; } return LT.$("pinBox").innerText; });
-      ok(/More tools/.test(pin) && /Pin to taskbar/.test(pin), "Settings > Pin to taskbar: in Edge a plain how-to (Edge menu > More tools > Pin to taskbar), nothing made: " + pin.slice(0, 80)); }
+      const et = await st.evaluate(() => LT.$("edgeTarget").innerText);
+      ok(/greyed out/.test(pin) && /^"C:\\Program Files \(x86\)\\Microsoft\\Edge\\Application\\msedge\.exe" --app="file:\/\/\/.*LewsToolbox-Web\.html"$/.test(et), "Settings > Pin (Edge): why Edge's own Pin is greyed + the Edge shortcut points at this page in its own window: " + et); }
     // --- Live yard: in Edge the 3D yard shows right inside the tab, fed from tracker.json (no feed file)
     { const n0 = errors.length;
       await shell.evaluate(() => { const p = LT.dataPath("tracker.json"), tr = LT.readJson(p, {}) || {}; tr.tasks = (tr.tasks || []).filter(t => !/^Yard /.test(t.title || ""));

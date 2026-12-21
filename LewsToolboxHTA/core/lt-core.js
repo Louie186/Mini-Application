@@ -916,8 +916,12 @@ var LT = (function () {
     return o; };
 
   /* ---------- version + "What's new" (shown once after an update; newest first) ---------- */
-  L.VERSION = "2026.12.89";
+  L.VERSION = "2026.12.90";
   L.WHATS_NEW = [
+    { v: "2026.12.90", items: [
+      "\ud83d\udccc Settings > Pin to the taskbar / Start: now also C. Pin the Edge version - your own paths filled in, Own window (looks like a program) or Edge tab, with Copy buttons. Edge's own Pin to taskbar is greyed out for a page on your PC, so this shortcut is the way.",
+      "\ud83d\udccb The shortcut names (Lew's Toolbox / Lew's Toolbox (Edge)) have Copy buttons too."
+    ] },
     { v: "2026.12.89", items: [
       "\u2699 HTA engine: use LewsToolbox-Web.html in Edge as your screen and keep the HTA open in the background - Edge hands it the jobs a browser can't do: open a drawing / document, show a file or folder in Explorer, make an Outlook draft.",
       "\ud83d\udd12 Switch it on in the HTA: Settings > HTA engine. Ask me first is on: the HTA flashes in the taskbar with OK / Cancel for each job. Only files that exist and only document types - never programs, scripts, shortcuts or web links. Every job is logged in exports\\engine-log.csv.",

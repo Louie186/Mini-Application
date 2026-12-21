@@ -529,6 +529,12 @@ One list of every drawing in a project, kept up to date from the MIDP. One regis
 - No finish date yet? It still draws your actual progress and asks for the date
 - **Export (CSV)** – week by week, planned and issued, to make your own chart in Excel
 
+## 📌 Pin the Edge version (2026.12.90)
+- Settings › Pin to the taskbar / Start › **C. Pin the Edge version**: shortcut location filled in (`"…\msedge.exe" --app="file:///…/LewsToolbox-Web.html"` = own window, or `"…\msedge.exe" "…\LewsToolbox-Web.html"` = Edge tab), name and icon – all with **Copy**
+- Edge's ··· › More tools › Pin to taskbar is greyed out for a file on the PC (it only pins websites) – that's why
+- The HTA checks where Edge is (Program Files (x86) or Program Files); the Edge version can't look, so it says what to change if Windows can't find it
+- The HTA shortcut name has a Copy button too. Test t66
+
 ## ⚙ HTA engine for the Edge version (2026.12.89)
 - **Idea:** `LewsToolbox-Web.html` in Edge = your screen; `LewsToolbox.hta` open in the background = the engine for the 3 jobs a browser can't do
 - **Set up (once):**

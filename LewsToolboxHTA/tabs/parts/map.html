@@ -4,10 +4,6 @@
 <meta http-equiv="x-ua-compatible" content="ie=edge">
 <meta charset="utf-8">
 <title>Map</title>
-<meta name="lt-order" content="2.5">
-<meta name="lt-group" content="Work">
-<meta name="lt-icon" content="&#10024;">
-<meta name="lt-desc" content="Your work and personal tasks as a glowing star map: you in the middle, each project (and Personal) a planet, each task a star. Click a planet to zoom in, click a star to see the task and change its status. Meeting notes link to the tasks made from them.">
 <!--
   Lew's Toolbox - Map (2026.12.88). Reads tracker.json (tasks + meetings) and delegate-feed.json. Plain ES5 + canvas 2D, runs in the HTA (IE11) and in Edge.
   Writes nothing itself: status buttons ask the Tasks tab (LTMain.post "set-status"); only if Tasks isn't open it saves tracker.json the same way Tasks does.
@@ -53,9 +49,9 @@ html,body{height:100%;margin:0;overflow:hidden}
 #legend{position:absolute;left:16px;bottom:18px;font-size:11px;line-height:1.7}
 #legend i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:-1px}
 </style>
-<script src="../core/lt-core.js"></script>
-<script src="../core/lt-transmittal.js"></script>
-<script src="../core/lt-refs.js"></script>
+<script src="../../core/lt-core.js"></script>
+<script src="../../core/lt-transmittal.js"></script>
+<script src="../../core/lt-refs.js"></script>
 </head>
 <body>
 <div id="mw">
@@ -108,8 +104,10 @@ function isPersonal(t) { return !!t.personal || /^\s*personal\s*$/i.test(t.proje
 function stOf(t, td) { if (t.status == "Done") return "done"; if (t.due && t.due < td) return "late"; if (t.status == "Doing") return "doing"; if (t.status == "Waiting") return "wait"; return "todo"; }
 function openSubs(t) { var n = 0, s = t.subs || []; for (var i = 0; i < s.length; i++) if (s[i].status != "Done" && s[i].status != "Completed" && !s[i].listGone && LT.trim(s[i].title || "")) n++; return n; }
 function stuckDays(t) { return LT.stuckDays ? LT.stuckDays(t) : 0; }
+/* shown inside the Tasks tab (2026.12.93): Tasks hands over its tasks in memory (no file read) and does the status changes itself */
+var HOST = null; try { if (parent !== window && parent.mapHost) HOST = parent.mapHost; } catch (e) { }
 function load() {
-  var tr = LT.readJson(LT.dataPath("tracker.json"), null) || {};
+  var tr = (HOST && HOST.data()) || LT.readJson(LT.dataPath("tracker.json"), null) || {};
   D.tasks = tr.tasks || []; D.meets = tr.meets || [];
   D.feed = LT.readJson(LT.dataPath("delegate-feed.json"), []) || [];
 }
@@ -340,8 +338,8 @@ function side() { var n = SEL, el = $("side"); if (!n) { el.style.display = "non
   else { h.push('<div class="muted small">Delegated</div><h3>' + esc(n.label) + '</h3><div class="row"><em>Waiting on</em>' + esc(n.who || "someone") + "</div>" + (n.due ? '<div class="row"><em>Due</em>' + esc(LT.fmtDate(n.due)) + "</div>" : "") + '<div class="acts"><button class="btn small" id="sDel">Open Delegate</button></div>'); }
   el.innerHTML = h.join(""); el.style.display = "block";
   $("sX").onclick = function () { SEL = null; side(); kick(); };
-  if ($("sOpen")) $("sOpen").onclick = function () { var m0 = LT.main(); if (m0) m0.send("tracker", "open-task", "" + n.t.id); };
-  if ($("sMeet")) $("sMeet").onclick = function () { var m0 = LT.main(); if (m0) m0.send("tracker", "open-meeting", "" + n.m.id); };
+  if ($("sOpen")) $("sOpen").onclick = function () { if (HOST) return HOST.open("open-task", "" + n.t.id); var m0 = LT.main(); if (m0) m0.send("tracker", "open-task", "" + n.t.id); };
+  if ($("sMeet")) $("sMeet").onclick = function () { if (HOST) return HOST.open("open-meeting", "" + n.m.id); var m0 = LT.main(); if (m0) m0.send("tracker", "open-meeting", "" + n.m.id); };
   if ($("sDel")) $("sDel").onclick = function () { var m0 = LT.main(); if (m0) m0.send("delegate", "view", ""); };
   var bs = el.getElementsByTagName("button"); for (var b = 0; b < bs.length; b++) if (bs[b].getAttribute("data-st")) bs[b].onclick = function () { setSt(n.t.id, this.getAttribute("data-st")); };
 }
@@ -350,6 +348,7 @@ function notesOf(t) { var o = [], r = t.refs || [], i; if (t.meet && t.meet.id) 
 function mById(id) { for (var i = 0; i < D.meets.length; i++) if (D.meets[i].id == id) return D.meets[i]; return null; }
 /* status from the map: the Tasks tab does it (same rules as a click there); if Tasks isn't open, saved here the same way */
 function setSt(id, st) { var m0 = LT.main(), live = false;
+  if (HOST) { HOST.setStatus(id, st); load(); build(); kick(); LT.toast(st == "Done" ? "\u2714 Done - nice one" : "Moved to " + st); return; }
   try { var f = window.top.document.getElementById("f_tracker"), w = f && f.contentWindow; live = !!(w && w.ltReceive && w.document.readyState == "complete"); } catch (e) { }
   if (live && m0) m0.post("tracker", "set-status", id + "|" + st);
   else { var p = LT.dataPath("tracker.json"), tr = LT.readJson(p, null); if (!tr) return; for (var i = 0; i < (tr.tasks || []).length; i++) { var t = tr.tasks[i]; if ("" + t.id != "" + id || t.status == st || t.fromDelegate) continue;
@@ -369,9 +368,9 @@ $("strip").onclick = function (e) { e = e || window.event; var c = LT.up(e.targe
   if (k == "dw" && !VIEW.done) { VIEW.done = true; $("bDone").className = "on"; build(); for (var j = 0; j < M.nodes.length; j++) M.nodes[j].hit = M.nodes[j].kind == "task" && M.nodes[j].st == "done"; }
   VIEW.q = " "; kick(); window.setTimeout(function () { VIEW.q = LT.trim($("q").value); if (!VIEW.q) for (var q = 0; q < M.nodes.length; q++) M.nodes[q].hit = false; kick(); }, 2600); };
 $("bTasks").onclick = goTasks;
-function goTasks() { var m0 = LT.main(); if (m0) m0.send("tracker", "view", "open"); }
+function goTasks() { if (HOST) return HOST.close(); var m0 = LT.main(); if (m0) m0.send("tracker", "view", "open"); }
 function saveV() { var s = S(); s.mapView = { f: VIEW.f, done: VIEW.done }; LT.saveSettings(s); }
-document.onkeydown = function (e) { e = e || window.event; var tg = e.target || e.srcElement; if (tg && /INPUT|TEXTAREA/.test(tg.tagName)) return; if (e.keyCode == 36 || e.keyCode == 27) { if (FOC || e.keyCode == 36) unfocus(); else if (SEL) { SEL = null; side(); kick(); } } if (e.keyCode == 107 || e.keyCode == 187) zoomAt(W / 2, H / 2, 1.2); if (e.keyCode == 109 || e.keyCode == 189) zoomAt(W / 2, H / 2, 1 / 1.2); };
+document.onkeydown = function (e) { e = e || window.event; var tg = e.target || e.srcElement; if (tg && /INPUT|TEXTAREA/.test(tg.tagName)) return; if (e.keyCode == 36 || e.keyCode == 27) { if (FOC || e.keyCode == 36) unfocus(); else if (SEL) { SEL = null; side(); kick(); } else if (HOST && e.keyCode == 27) HOST.close(); } if (e.keyCode == 107 || e.keyCode == 187) zoomAt(W / 2, H / 2, 1.2); if (e.keyCode == 109 || e.keyCode == 189) zoomAt(W / 2, H / 2, 1 / 1.2); };
 window.onresize = function () { size(); kick(); };
 /* ---------- the shell talks to us ---------- */
 window.ltShown = function () { load(); build(); kick(); };
@@ -382,6 +381,7 @@ window.ltReceive = function (what) { if (what == "reload") { load(); build(); ki
 (function () { var s = S(); MOVE = s.mapMove !== false; if (s.mapView) { VIEW.f = s.mapView.f || "all"; VIEW.done = !!s.mapView.done; }
   var B = $("tgShow").getElementsByTagName("button"); for (var i = 0; i < B.length; i++) B[i].className = B[i].getAttribute("data-f") == VIEW.f ? "on" : "";
   $("bDone").className = VIEW.done ? "on" : ""; $("bSpace").className = s.mapSpace !== false ? "on" : ""; $("bMove").innerHTML = MOVE ? "&#10074;&#10074;" : "&#9654;";
+  if (HOST) { $("bTasks").innerHTML = "&larr; Back to the list"; $("bTasks").title = "Close the Map (Esc) - the button at the top of Tasks opens it again"; }
   themeNow(); size(); load(); build(); CAM = fitBox(); CAM.z *= .6; fly(fitBox(), 900); kick(); })();
 </script>
 </body>

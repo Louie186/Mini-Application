@@ -916,8 +916,14 @@ var LT = (function () {
     return o; };
 
   /* ---------- version + "What's new" (shown once after an update; newest first) ---------- */
-  L.VERSION = "2026.12.92";
+  L.VERSION = "2026.12.93";
   L.WHATS_NEW = [
+    { v: "2026.12.93", items: [
+      "\u2728 The Map now lives inside Tasks: the \u2728 Map button at the top of Tasks swaps the list for the star map (click again or Esc to go back). It's no longer in the side menu. It reads your tasks straight from Tasks, so a change shows on the Map at once.",
+      "\ud83d\ude9a Live yard upgrade: fills the window (\u2922 = the yard only), a bigger warehouse with an office, more detailed trucks with turning wheels, cars, vans and buses on the roads, forklifts and people around the yard (each keeps its own lane, nothing bumps), containers, a crane, trees, a town and wind turbines. Windows and lamps light up in the dark theme.",
+      "\ud83c\udfa5 Live yard camera views: Overview, Docks (the warehouse up close), Gate, Highway, Follow (rides along with the task you pick) and Tour.",
+      "\ud83d\udd12 The Live yard page no longer asks the internet for a font (it used Google Fonts) - it now uses the PC's own fonts. Nothing in the yard reaches the internet."
+    ] },
     { v: "2026.12.92", items: [
       "\ud83d\udd37 New, cleaner Toolbox icon - a BIM cube on a navy tile, sharp at every size from the taskbar (16 px) to the desktop. Used by the HTA, your shortcuts and the Edge version. If Windows still shows the old one: Unpin, pin again, or sign out and in."
     ] },

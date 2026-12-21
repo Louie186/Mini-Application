@@ -1,7 +1,7 @@
 // Map (2026.12.88) + meeting notes: attendees / notes by, any line -> task, attach notes to a task, stuck days, Map <-> Tasks
 module.exports = async ({ page, out }) => {
   const ok = (c, w) => console.log((c ? 'PASS ' : 'FAIL ') + w);
-  ok((await page.$$eval('.nb', b => b.map(x => x.textContent.trim()))).some(t => /Map/.test(t)), 'Map is in the side menu');
+  ok((await page.$$eval('.nb', b => b.map(x => x.textContent.trim()))).every(t => !/^Map$/.test(t)), 'Map is not a side-menu tab (it lives in Tasks, .93)');
   await page.click('.nb[data-k="tracker"]'); await page.waitForTimeout(600);
   const tf = page.frame({ url: /tracker\.html/ });
   await tf.evaluate(() => { data.view = 'open'; });
@@ -42,7 +42,9 @@ module.exports = async ({ page, out }) => {
   await tf.click('#mtMake'); await tf.waitForTimeout(200);
   ok(await tf.evaluate(() => { var t = data.tasks[data.tasks.length - 1]; return t.project == 'Personal' && t.personal; }), 'a Personal meeting makes Personal tasks');
   // the map
-  await page.click('.nb[data-k="map"]'); await page.waitForTimeout(900);
+  ok(await page.evaluate(() => !document.querySelector('.nb[data-k="map"]')), 'Map is not in the side menu any more (.93)');
+  await tf.click('#bMap'); await page.waitForTimeout(1200);
+  ok(await tf.evaluate(() => MAPON && $('tBody').style.display == 'none' && $('mapPane').style.display == 'flex' && /List/.test($('bMap').innerText)), 'Tasks > Map button swaps the list for the Map');
   const mf = page.frame({ url: /map\.html/ });
   const info = await mf.evaluate(() => { var b = {}, k; for (k in M.br) b[k.replace(/^[\u0001-\u0003]/, '')] = M.br[k].tasks.length; return { br: b, tasks: M.nodes.filter(n => n.kind == 'task').length, meets: M.nodes.filter(n => n.kind == 'meet').length, ml: M.links.filter(l => l.kind == 'mlink').length, stuck: M.nodes.filter(n => n.stuck).length }; });
   ok(info.br['Tower 1'] == 2 && info.br['Personal'] == 2 && info.br['Podium'] == 1, 'planets: Tower 1 (2), Personal (2), Podium (1)');
@@ -66,15 +68,22 @@ module.exports = async ({ page, out }) => {
   ok(await mf.evaluate(() => /Meeting notes/.test($('side').innerText) && /keep 200 block/.test($('side').innerText)), 'task card shows the attached meeting note');
   await mf.click('#side [data-st="Done"]'); await page.waitForTimeout(300);
   ok(await tf.evaluate(() => data.tasks[1].status == 'Done' && !!data.tasks[1].doneOn), 'Done on the map -> Tasks marks it done');
-  await mf.click('#sOpen').catch(() => {}); await page.waitForTimeout(500);
+  ok(await mf.evaluate(() => !!HOST && D.tasks === HOST.data().tasks && D.tasks[1].status == 'Done' && !M.nodes.some(n => n.kind == 'task' && n.t === D.tasks[1])), 'the Map reads Tasks in memory (HOST) and is updated at once');
+  await tf.evaluate(() => { var t = blank(); t.title = 'Fresh from the list'; data.tasks.push(t); save(); }); await page.waitForTimeout(200);
+  ok(await mf.evaluate(() => M.nodes.some(n => n.kind == 'task' && /Fresh from the list/.test(n.label))), 'a task saved in Tasks shows on the open Map straight away');
+  await mf.evaluate(() => { SEL = M.nodes.filter(x => x.kind == 'task' && /Fresh/.test(x.label))[0]; side(); $('sOpen').click(); }); await page.waitForTimeout(500);
   await page.screenshot({ path: out + '/h_map_open.png' });
   // Open the notes from a meeting star
-  await page.click('.nb[data-k="map"]'); await page.waitForTimeout(500);
+  ok(await tf.evaluate(() => !MAPON && $('tBody').style.display == ''), 'Open the task -> the Map closes, the task opens');
+  await page.evaluate(() => LTMain.show('map')); await page.waitForTimeout(600);
+  ok(await tf.evaluate(() => MAPON), 'old "map" link (search / last tab) opens Tasks with the Map on');
   await mf.evaluate(() => { SEL = M.nodes.filter(x => x.kind == 'meet')[0]; side(); });
   ok(await mf.evaluate(() => /Sam, Priya/.test($('side').innerText) && /Notes by/.test($('side').innerText)), 'meeting card shows attendees + notes by');
-  await mf.click('#sMeet'); await page.waitForTimeout(500);
+  await mf.evaluate(() => $('sMeet').click()); await page.waitForTimeout(500);
   ok(await tf.evaluate(() => data.view == 'mt' && mtCur().title == 'Design team'), 'Open the notes -> Tasks > Meetings on that meeting');
   // Safe Edition
-  const src = require('fs').readFileSync(require('path').join(__dirname, '..', 'tabs', 'map.html'), 'utf8');
+  const src = require('fs').readFileSync(require('path').join(__dirname, '..', 'tabs', 'parts', 'map.html'), 'utf8');
   ok(!/\.Run\s*\(|\.Exec\s*\(|ShellExecute|ActiveXObject|XMLHttpRequest|eval\(|new Function/.test(src), 'Safe Edition: the Map starts nothing, reads no internet, no eval');
+  await mf.evaluate(() => { SEL = null; FOC = null; side(); document.onkeydown({ keyCode: 27, target: document.body }); });
+  ok(await tf.evaluate(() => !MAPON), 'Esc on the Map (nothing picked) goes back to the list');
 };

@@ -27,6 +27,9 @@ module.exports = async ({ page, out }) => {
   ok(await y.evaluate(() => LT.$('kIdle').innerText == '2' && LT.$('kLoad').innerText == '0' && LT.$('kDone').innerText == '1'), 'tab counts: 2 waiting, 0 doing, 1 done');
   ok(await y.evaluate(() => !LT.$('yFr').getAttribute('src') && LT.$('webY').style.display == 'none'), 'in the HTA the 3D page is never loaded in the tab (IE11 can\'t run it) - it opens in the browser');
   ok(!/\.Run\s*\(|cmd /.test(require('fs').readFileSync(require('path').join(__dirname, '..', 'tabs', 'yard.html'), 'utf8')), 'Safe Edition: the tab never starts cmd or a browser by name');
+  { const Y = require('fs').readFileSync(require('path').join(__dirname, '..', 'yard', 'yard.html'), 'utf8');
+    ok(!/https?:\/\//.test(Y.replace(/<!--[\s\S]*?-->/g, '')) && !/fetch\(|XMLHttpRequest|WebSocket|googleapis/.test(Y), 'Safe Edition: the 3D yard page asks the internet for nothing (no web fonts, no fetch) (.93)');
+    ok(/data-v="docks"/.test(Y) && /data-v="follow"/.test(Y) && /id="bFull"/.test(Y) && /function drive\(/.test(Y), 'yard page has the camera views, Expand and lane-keeping traffic (.93)'); }
   await page.screenshot({ path: out + '/h_yard.png' });
   // theme change writes the feed again
   await page.evaluate(() => { var s = LT.settings(); s.theme = 'slate'; LT.saveSettings(s); });

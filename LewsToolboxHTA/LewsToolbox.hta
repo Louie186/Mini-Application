@@ -153,7 +153,7 @@ function renderNav() {
 }
 
 /* tabs that now live inside another tab: [the tab, what to tell it] */
-var MOVED = { find: ["check", "view", "find"], superseded: ["check", "view", "superseded"], report: ["home", "report", ""] };
+var MOVED = { map: ["tracker", "map", "show"], find: ["check", "view", "find"], superseded: ["check", "view", "superseded"], report: ["home", "report", ""] };
 function show(key) {
   if (MOVED[key] && !findTab(key)) { var mv = MOVED[key]; LTMain.send(mv[0], mv[1], mv[2]); return; }
   var t = null;

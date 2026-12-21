@@ -539,6 +539,13 @@ function opfsPicker() { if (window !== window.top) return; window.__pickQ = []; 
       await page.waitForTimeout(3600);
       const ys2 = yf ? await yf.evaluate(() => window.__yard.all.find(d => d.name === "Yard A").st) : null;
       ok(ys2 === "loading", "Live yard in Edge: a task set to Doing moves to a dock within a few seconds: " + ys2);
+      /* .93: camera views, other traffic that never bumps, Expand hides the tab's bar */
+      const yv = yf ? await yf.evaluate(async () => { const Y = window.__yard, o = { views: [...document.querySelectorAll("#views button")].map(b => b.dataset.v).join(","), npcs: Y.npcs.length, peds: Y.peds.length };
+        Y.setView("docks"); await new Promise(r => setTimeout(r, 1500)); o.zoom = +Y.cam.zoom.toFixed(1); let g = 1e9; for (let i = 0; i < 6; i++) { await new Promise(r => setTimeout(r, 300)); g = Math.min(g, Y.minGap()); } o.gap = +g.toFixed(2);
+        document.getElementById("bFull").click(); await new Promise(r => setTimeout(r, 300)); o.full = document.body.classList.contains("full"); o.bar = parent.document.getElementById("webBar").style.display;
+        document.getElementById("bFull").click(); o.bar2 = parent.document.getElementById("webBar").style.display; Y.setView("over"); return o; }) : null;
+      ok(!!yv && yv.views === "over,docks,gate,city,follow,tour" && yv.npcs >= 20 && yv.peds >= 15 && yv.zoom > 1.8 && yv.gap > 0 && yv.full && yv.bar === "none" && yv.bar2 === "flex",
+        "Live yard (.93): 6 camera views (Docks zooms in), " + (yv && yv.npcs) + " cars + " + (yv && yv.peds) + " people never closer than " + (yv && yv.gap) + " m, Expand hides the tab bar: " + JSON.stringify(yv));
       await page.screenshot({ path: "/home/user/web87-yard.png" });
       await shell.evaluate(() => { const p = LT.dataPath("tracker.json"), tr = LT.readJson(p, {}); tr.tasks = tr.tasks.filter(t => !/^Yard /.test(t.title || "")); LT.saveJson(p, tr); }); }
     // --- the page's own icon (.91): Edge puts it on the window / taskbar button instead of Edge's icon

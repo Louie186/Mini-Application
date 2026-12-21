@@ -54,6 +54,8 @@
       <li><b>Doing</b> &rarr; backed into a loading dock D1&ndash;D4; more than 4 wait in a queue next to the warehouse</li>
       <li><b>Done</b> &rarr; drives out through the gate; the 6 most recent stay on the road</li>
       <li>Late tasks get a red ring. Delegated tasks park as "Waiting on &lt;name&gt;"</li>
+      <li>&#127909; Camera views at the top: <b>Overview</b>, <b>Docks</b> (the warehouse up close), <b>Gate</b>, <b>Highway</b>, <b>Follow</b> (rides along with the task you pick) and <b>Tour</b>. &#10530; fills the window with the yard (Esc to go back)</li>
+      <li>Cars, vans, buses, forklifts and people move around the yard &ndash; each keeps to its own lane and keeps its distance, so nothing bumps into anything</li>
       <li>The yard only shows your tasks &ndash; change them in the <span class="go" style="text-decoration:underline;cursor:pointer" id="goTracker">Tracker</span></li>
     </ul>
   </div>
@@ -110,6 +112,7 @@ if (LT.web) {
   LT.$("yFr").onload = function () { WEB.last = ""; webPush(true); };
   LT.$("yFr").src = "../yard/yard.html";   /* only in Edge: the HTA (IE11) can't run the 3D page */
   LT.$("bWebUp").onclick = function () { WEB.last = ""; webPush(true); };
+  window.yardFull = function (on) { LT.$("webBar").style.display = on ? "none" : "flex"; };   /* the yard's Expand: the yard gets the whole tab */
   setInterval(function () { webPush(false); }, 3000);
   ltShown = function () { webPush(false); }; ltTheme = function () { LT.applyLook(); WEB.last = ""; webPush(true); }; ltReload = function () { WEB.last = ""; webPush(true); };
 }

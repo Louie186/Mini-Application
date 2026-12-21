@@ -77,7 +77,7 @@
 #snipCatch{position:fixed;left:-3000px;top:0;width:40px;height:40px;overflow:hidden;opacity:0}
 #eSnips{display:flex;flex-wrap:wrap;margin-bottom:4px}#eSnips .snp{position:relative;width:132px;height:84px;margin:0 8px 8px 0;cursor:zoom-in;overflow:hidden;text-align:center}#eSnips .snp img{max-width:130px;max-height:82px}#eSnips .snx{position:absolute;right:2px;top:0;padding:0 5px;cursor:pointer;font-weight:bold}
 .snc{cursor:zoom-in}
-#tHead{flex:none;display:flex;align-items:center;padding:8px 14px}.tth{font-size:15px;margin-right:10px}#tHead .sp,#vrow .sp{flex:1 1 0px}
+#tHead{flex:none;display:flex;align-items:center;padding:8px 14px}#bMap{margin-right:12px}#bMap.on{font-weight:bold}.tth{font-size:15px;margin-right:10px}#tHead .sp,#vrow .sp{flex:1 1 0px}
 .tflow{display:inline-flex;padding:3px}.tflow span{padding:4px 11px;cursor:pointer;font-size:.9em;white-space:nowrap}
 #vrow{padding:6px 14px 2px}#tChips{display:flex;flex-wrap:wrap}#tChips .tch{display:inline-block;padding:3px 11px;margin:0 6px 6px 0;cursor:pointer;font-size:.9em;white-space:nowrap}
 #tBody{flex:1 1 0%;display:flex;min-height:0;overflow:hidden;padding:0 10px 10px}
@@ -187,7 +187,8 @@ table.cal td.busy .ev{display:inline-block;margin-right:3px;max-width:100%}.evc{
 </head>
 <body>
 <div id="app">
-  <div id="tHead"><b class="tth">&#128203; Tasks</b><span class="muted small" id="tSub"></span><span class="sp"></span><span class="tflow" id="tFlow"><span data-fw="mt">&#128221; Meetings</span><span data-fw="tasks" class="on">&#128203; Tasks</span><span data-fw="delegate">&#128100; Delegate</span><span data-fw="transmittal">&#128228; Transmittal</span><span data-fw="diary">&#128210; Diary</span></span></div>
+  <div id="tHead"><b class="tth">&#128203; Tasks</b><span class="muted small" id="tSub"></span><span class="sp"></span><button class="btn" id="bMap" title="Show your tasks as a star map, right here (click again or Esc to go back)">&#10024; Map</button><span class="tflow" id="tFlow"><span data-fw="mt">&#128221; Meetings</span><span data-fw="tasks" class="on">&#128203; Tasks</span><span data-fw="delegate">&#128100; Delegate</span><span data-fw="transmittal">&#128228; Transmittal</span><span data-fw="diary">&#128210; Diary</span></span></div>
+  <div id="mapPane" style="display:none;flex:1 1 0px;height:0;min-height:0;overflow:hidden;padding:0 10px 10px"><iframe id="mapFr" frameborder="0" style="width:100%;height:100%;border:0"></iframe></div>
   <div id="vrow" class="bar2"><div id="tChips"></div><span class="sp"></span><div id="views"></div></div>
   <div id="tBody">
   <div id="tSide">
@@ -394,7 +395,21 @@ function loadFeed() {
   if (changed) save();
 }
 function stampDone() { for (var i = 0; i < data.tasks.length; i++) { var s = data.tasks[i].subs || []; for (var j = 0; j < s.length; j++) { if (s[j].status == "Done") { if (!s[j].doneOn) s[j].doneOn = LT.today(); } else if (s[j].doneOn) delete s[j].doneOn; } } }
-function save() { stampDone(); itemRel(); try { LT.saveJson(FILE(), data); } catch (e) { alert("Your tasks couldn't be saved to:\n" + FILE()); return; } linkNow(); }
+function save() { stampDone(); itemRel(); try { LT.saveJson(FILE(), data); } catch (e) { alert("Your tasks couldn't be saved to:\n" + FILE()); return; } linkNow(); mapPush(); }
+/* ---------- Map inside Tasks (2026.12.93): one button shows / hides it; it reads the tasks in memory and changes them through here ---------- */
+var MAPON = false;
+function mapWin() { try { var w = $("mapFr").contentWindow; return w && w.ltReceive ? w : null; } catch (e) { return null; } }
+function mapPush() { if (!MAPON) return; var w = mapWin(); if (w) try { w.ltReceive("reload"); } catch (e) { } }
+function mapShow(on) { MAPON = on; $("mapPane").style.display = on ? "flex" : "none"; $("vrow").style.display = $("tBody").style.display = on ? "none" : "";
+  $("bMap").className = "btn" + (on ? " on primary" : ""); $("bMap").innerHTML = on ? "&#9776; List" : "&#10024; Map"; $("bMap").title = on ? "Back to the task list (Esc)" : "Show your tasks as a star map, right here (click again or Esc to go back)";
+  if (on) { if (!$("mapFr").src) $("mapFr").src = "parts/map.html"; else { var w = mapWin(); if (w) try { w.ltShown(); } catch (e) { } } try { $("mapFr").focus(); } catch (e) { } }
+  else render(); }
+window.mapHost = {
+  data: function () { return data; },
+  setStatus: function (id, st) { var t = byId(id); if (t && st && t.status != st) { setStatus(t, st); save(); } },
+  open: function (what, id) { mapShow(false); window.ltReceive(what, id); },
+  close: function () { mapShow(false); }
+};
 /* a delegated task keeps one checklist: what changed here goes to Delegate (and what changed there comes here) */
 function linkNow() { var DP = LT.dataPath("delegate.json"), Df = LT.readJson(DP, null); if (!Df || !Df.tasks || !Df.tasks.length) return false;
   var r = LT.linkSync(data, Df); try { if (r.t) LT.saveJson(FILE(), data); if (r.d) { LT.saveJson(DP, Df); if (LT.main() && LT.main().post) LT.main().post("delegate", "linked", ""); } } catch (e) { } return r.t; }
@@ -2049,6 +2064,7 @@ $("bAdd").onclick = quickAdd;
 $("quick").onkeydown = function (e) { e = e || window.event; if (e.keyCode == 13) { quickAdd(); return false; } };
 $("bDetail").onclick = function () { edit(null); };
 $("bExport").onclick = function (e) { var r = this.getBoundingClientRect(); exportMenu(r.left, r.bottom + 2); (e || window.event).cancelBubble = true; };
+$("bMap").onclick = function () { mapShow(!MAPON); };
 $("views").onclick = function (e) { var b = LT.up(e.target || e.srcElement, "data-v"); if (b) { data.view = b.getAttribute("data-v"); save(); render(); } };
 $("proj").onchange = render; $("search").onkeyup = render;
 $("bStop").onclick = function () { for (var i = 0; i < data.tasks.length; i++) stopTimer(data.tasks[i]); save(); render(); };
@@ -2948,9 +2964,9 @@ $("sv").onkeydown = function (e) { e = e || window.event; var tg = (e.target || 
   if (tg != "INPUT" && e.keyCode == 37) $("svPrev").onclick(); if (tg != "INPUT" && e.keyCode == 39) $("svNext").onclick(); };
 
 /* called by the main window */
-window.ltTheme = function () { look(); render(); };
+window.ltTheme = function () { look(); render(); var w = mapWin(); if (w) try { w.ltTheme(); } catch (e) { } };
 window.ltReload = function () { load(); syncLists(); takeNotes(); render(); };
-window.ltShown = function () { loadFeed(); syncLists(); render(); try { $("quick").focus(); } catch (e) { } };
+window.ltShown = function () { loadFeed(); syncLists(); render(); if (MAPON) { mapPush(); return; } try { $("quick").focus(); } catch (e) { } };
 /* from Home: "add-task" with quick-add words, "view" to open a view */
 /* notes other tabs left for a task (Folder Check...): onto its timeline */
 function takeNotes() { var f = LT.dataPath("task-notes.json"), q = LT.readJson(f, null); if (!q || !q.notes || !q.notes.length) return 0; var n = 0;
@@ -2958,6 +2974,7 @@ function takeNotes() { var f = LT.dataPath("task-notes.json"), q = LT.readJson(f
   try { LT.saveJson(f, { notes: [] }); } catch (e) { } if (n) { save(); render(); } return n; }
 window.ltReceive = function (what, value) {
   if (what == "task-notes") { takeNotes(); return; }
+  if (what == "map") { mapShow(value != "hide"); return; }
   /* from the Map (.88) */
   if (what == "open-task" && value) { load(); var ot = byId(value); if (ot) { render(); edit(ot); } return; }
   if (what == "open-meeting" && value) { load(); data.mtSel = value; data.view = "mt"; MT.sel = {}; save(); render(); return; }

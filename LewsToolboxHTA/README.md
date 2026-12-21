@@ -529,6 +529,20 @@ One list of every drawing in a project, kept up to date from the MIDP. One regis
 - No finish date yet? It still draws your actual progress and asks for the date
 - **Export (CSV)** – week by week, planned and issued, to make your own chart in Excel
 
+## ✨ Map inside Tasks + 🚚 Live yard upgrade (2026.12.93)
+- **Map:** moved from the side menu into Tasks – `tabs/map.html` → `tabs/parts/map.html`; Tasks header button `#bMap` (✨ Map ⇄ ☰ List, Esc goes back), pane `#mapPane` / `#mapFr`
+  - The Map reads Tasks' own data in memory (`window.mapHost` in tracker: `data`, `setStatus`, `open`, `close`) – no file read; every Tasks `save()` refreshes an open Map (`mapPush`)
+  - Old links to the "map" tab (search, last tab) open Tasks with the Map (`MOVED.map` in the shell)
+- **Live yard (`yard/yard.html`):**
+  - Fills the window; compact header; ⤢ Expand = the yard only (Esc / F); ☰ shows / hides the task list (remembered); in Edge, Expand also hides the tab's bar (`yardFull`)
+  - Camera views (top left): Overview, **Docks** (the warehouse up close), Gate, Highway, Follow (the picked task's truck), Tour; drag = turn + tilt, right-drag = slide, wheel = zoom
+  - Bigger warehouse (26 × 18 m, 8 m high) + office, roof units, skylights, sign; trucks with glass, grille, lights, mirrors, fuel tanks, stacks, dual wheels that turn
+  - Other traffic: 25 cars / vans / buses on their own lanes, 20 walkers on the pavements, 3 forklifts, 5 workers – each lane keeps a safe gap (`drive()`), so nothing bumps; the task trucks keep the tested traffic rules
+  - Around the yard: fence, trees, containers + crane, staff car park, racks + pallets, water tower, highway, town (windows lit at night), wind turbines
+  - Small parts are merged into one mesh per colour (`kit()`) → about 500 draw calls a frame; Simple view still there for slow PCs
+  - **Google Fonts link removed** (it was an internet request since .87) – uses Segoe UI
+- Tests: t146 (Map in Tasks), t145 (yard page asks the internet for nothing), test-spike "Live yard (.93)"
+
 ## 🔷 New Toolbox icon (2026.12.92)
 - `LewsToolbox.ico` redrawn: white / light-blue BIM cube on a navy rounded tile (was a pixel toolbox)
 - 6 sizes inside (16, 24, 32, 48, 64, 256 px); the grid on the cube's top only from 48 px up, so the small sizes stay sharp

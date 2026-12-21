@@ -541,7 +541,7 @@ function opfsPicker() { if (window !== window.top) return; window.__pickQ = []; 
       ok(ys2 === "loading", "Live yard in Edge: a task set to Doing moves to a dock within a few seconds: " + ys2);
       /* .93: camera views, other traffic that never bumps, Expand hides the tab's bar */
       const yv = yf ? await yf.evaluate(async () => { const Y = window.__yard, o = { views: [...document.querySelectorAll("#views button")].map(b => b.dataset.v).join(","), npcs: Y.npcs.length, peds: Y.peds.length };
-        Y.setView("docks"); await new Promise(r => setTimeout(r, 1500)); o.zoom = +Y.cam.zoom.toFixed(1); let g = 1e9; for (let i = 0; i < 6; i++) { await new Promise(r => setTimeout(r, 300)); g = Math.min(g, Y.minGap()); } o.gap = +g.toFixed(2);
+        Y.setView("docks"); for (let k = 0; k < 16 && Y.cam.zoom < 1.85; k++) await new Promise(r => setTimeout(r, 250)); o.zoom = +Y.cam.zoom.toFixed(1); let g = 1e9; for (let i = 0; i < 6; i++) { await new Promise(r => setTimeout(r, 300)); g = Math.min(g, Y.minGap()); } o.gap = +g.toFixed(2);
         document.getElementById("bFull").click(); await new Promise(r => setTimeout(r, 300)); o.full = document.body.classList.contains("full"); o.bar = parent.document.getElementById("webBar").style.display;
         document.getElementById("bFull").click(); o.bar2 = parent.document.getElementById("webBar").style.display; Y.setView("over"); return o; }) : null;
       ok(!!yv && yv.views === "over,docks,gate,city,follow,tour" && yv.npcs >= 20 && yv.peds >= 15 && yv.zoom > 1.8 && yv.gap > 0 && yv.full && yv.bar === "none" && yv.bar2 === "flex",

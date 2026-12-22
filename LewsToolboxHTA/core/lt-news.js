@@ -1,6 +1,11 @@
 /* Lew's Toolbox - What's new, newest first. Text only; loaded by the main window (LewsToolbox.hta), not by every tab (2026.12.107) */
 (function (L) {
   L.WHATS_NEW = [
+    { v: "2026.12.109", items: [
+      "Issue Day (new, in the Work group, or + New > Issue day): one guided path - check, names, old revisions, copy, transmittal, close the tasks",
+      "Each step shows its plan first; click a line to leave it out, and every step has Undo",
+      "You can stop half way and carry on later: it remembers where you were"
+    ] },
     { v: "2026.12.108", items: [
       "Drawing Passport (new, in the Drawings group): type a drawing number and see its revisions, files, tasks, meeting notes, transmittals and who has it now",
       "Ctrl+K: picking a drawing opens its passport",

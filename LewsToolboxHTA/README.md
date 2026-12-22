@@ -529,6 +529,16 @@ One list of every drawing in a project, kept up to date from the MIDP. One regis
 - No finish date yet? It still draws your actual progress and asks for the date
 - **Export (CSV)** – week by week, planned and issued, to make your own chart in Excel
 
+## 🚀 Issue Day (2026.12.109)
+- Tab **Issue Day** (`tabs/issue.html`, settings `issue.json`): pick the folder to issue and where it goes, then six steps
+  1. **Check** against the Drawing Register, the last transmittals and one of My sets (changes nothing)
+  2. **Names** → the drawing number from the register (or the naming rule)
+  3. **Old revisions** → `_Superseded`
+  4. **Copy** to the issue folder (a new folder with today's date if you like)
+  5. **Transmittal** → opens the Issue wizard with these files; Issue Day sees when it's made
+  6. **Tasks** about these drawings → Done
+- Plan first, nothing overwritten, ACC warning, Undo per step (File History too). A transmittal can't be undone, only the other steps
+
 ## 🛂 Drawing Passport (2026.12.108)
 - Tab **Drawing Passport** (`tabs/passport.html`, brain `core/lt-passport.js`). Only reads, changes nothing
 - One page per drawing: latest revision, who has it now, stamps for every time it was sent, revisions (MIDP / files / sent / reply), files, your tasks and the team's, meeting lines, and its story by date

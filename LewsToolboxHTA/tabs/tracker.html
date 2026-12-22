@@ -199,6 +199,7 @@ table.cal td.busy .ev{display:inline-block;margin-right:3px;max-width:100%}.evc{
 <script src="../core/lt-refs.js"></script>
 <script src="../core/lt-taskfolder.js"></script>
 <script src="../core/lt-cards.js"></script>
+<script src="../core/lt-brief.js"></script>
 <script src="../core/lt-meetrows.js"></script>
 <script src="../core/lt-nowview.js"></script>
 </head>
@@ -3132,6 +3133,7 @@ window.ltReceive = function (what, value) {
 look(); load(); { var s98 = LT.settings(); MT.mode = s98.mtMode || "rows"; if (!s98.now98) { s98.now98 = 1; LT.saveSettings(s98); data.view = "now"; } }   /* .98: opens once on the new layout, after that where you left it */
 syncLists(); takeNotes(); linkNow(); render(); LT.tabKeys(); LT.datePicker(function (i) { return i.id == "eDue" || /(^| )sD( |$)/.test(i.className); });
 LT.noSelect("#main, #tmList, .tqdays, #det, #mpList");
+var sgProj = LT.suggestUnder("eProj", function () { return LT.guess("project", { title: $("eTitle").value }); }, ["eTitle"]);
 </script>
 </body>
 </html>

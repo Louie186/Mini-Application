@@ -659,6 +659,7 @@ var LT = (function () {
     ".h{font-weight:bold;margin:14px 0 6px}",
     "h2{font-size:1.3em;margin:0 0 8px}",
     ".ov{display:none;position:fixed;left:0;top:0;right:0;bottom:0;z-index:20;background:rgba(0,0,0,.45)}",
+    ".sugg{display:inline-block;margin-top:4px;padding:2px 10px;font-size:.88em;cursor:pointer;background:{accSoft};color:{accent};border-radius:{rc}px}.sugg:hover{background:{chip}}",
     ".card{width:560px;max-width:94%;margin:5vh auto 0;padding:16px 18px;max-height:88vh;overflow-y:auto;background:{panel};border:{bw}px solid {line};border-radius:{r2}px;box-shadow:{big}}",
     ".card h3{font-size:1.15em;margin-bottom:12px}",
     ".fld{margin-bottom:9px}.fld label{display:block;font-size:.78em;font-weight:bold;text-transform:uppercase;letter-spacing:.5px;margin-bottom:3px;color:{muted}}",
@@ -1061,7 +1062,7 @@ var LT = (function () {
     return o; };
 
   /* ---------- version + "What's new" (shown once after an update; newest first) ---------- */
-  L.VERSION = "2026.12.109";
+  L.VERSION = "2026.12.110";
   /* is version a older than b? number by number, so .100 comes after .99 */
   L.verOlder = function (a, b) {
     var x = String(a || "").split("."), y = String(b || "").split(".");
@@ -1235,7 +1236,7 @@ var LT = (function () {
   L.histUndo = function (id) { var R = L.histGet(id), i, c = { copy: 0, move: 0, folder: 0 }, n = 0, sk = [], P = [], say = [];
     if (!R || R.undone) { alert("That run is already undone, or no longer in the history."); return false; }
     for (i = 0; i < R.ops.length; i++) { c[R.ops[i][0]]++; P.push(R.ops[i][2]); if (R.ops[i][1]) P.push(R.ops[i][1]); }
-    if (c.move) say.push(c.move + " file(s) go back to their old place or name"); if (c.copy) say.push(c.copy + " COPIES go to the Recycle Bin (your originals stay)"); if (c.folder) say.push(c.folder + " folder(s) made by this run are removed, but only the empty ones");
+    if (c.move) say.push(c.move + " file(s) go back to their old place or name"); if (c.copy) say.push(c.copy + " COPIES go to " + (L.web ? "a _Deleted folder next to them (Edge has no Recycle Bin)" : "the Recycle Bin") + "; your originals stay"); if (c.folder) say.push(c.folder + " folder(s) made by this run are removed, but only the empty ones");
     if (!L.accGuard(P, "UNDO: " + R.what + (c.copy ? " (the copies are DELETED)" : ""), R.ops.length)) return false;
     if (!confirm("Undo this?\n\n" + L.runLabel(R) + "\n\n\u2022 " + say.join("\n\u2022 ") + "\n\nEach file is checked first. Anything changed since then is left alone and listed.")) return false;
     for (i = R.ops.length - 1; i >= 0; i--) { var o = R.ops[i], nm = fso.GetFileName(o[2]);

@@ -1,6 +1,11 @@
 /* Lew's Toolbox - What's new, newest first. Text only; loaded by the main window (LewsToolbox.hta), not by every tab (2026.12.107) */
 (function (L) {
   L.WHATS_NEW = [
+    { v: "2026.12.110", items: [
+      "Morning brief (new, on Home): what to do first and why, who to chase, and what changed in the folders you watch",
+      "The morning message has a button to open it; files in it open their Drawing Passport",
+      "Suggestions: a small 'Usually ...' under Project, Assigned to and the issue folder, from what you picked before. A click fills it in; it can be switched off in the brief"
+    ] },
     { v: "2026.12.109", items: [
       "Issue Day (new, in the Work group, or + New > Issue day): one guided path - check, names, old revisions, copy, transmittal, close the tasks",
       "Each step shows its plan first; click a line to leave it out, and every step has Undo",

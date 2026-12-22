@@ -529,6 +529,11 @@ One list of every drawing in a project, kept up to date from the MIDP. One regis
 - No finish date yet? It still draws your actual progress and asks for the date
 - **Export (CSV)** – week by week, planned and issued, to make your own chart in Excel
 
+## ☀ Morning brief + suggestions (2026.12.110)
+- **Home > Morning brief** (`tabs/parts/brief.html`, brain `core/lt-brief.js`): up to 5 things to do first with the reason, who to chase (late work, transmittals for comment / approval / action with no reply after 7 days), files changed in the watched folders, what's coming up
+- It also spots: work that came back and needs checking, a transmittal answered C or D, a new file for a drawing in one of your open tasks, an Issue Day left half way
+- **Suggestions** (`LT.guess`, `LT.suggestUnder`): "Usually ..." under a box when at least 3 earlier cases look like this one and 70% of them had the same answer. Never fills in by itself. Only your own data on this PC; on / off at the bottom of the brief
+
 ## 🚀 Issue Day (2026.12.109)
 - Tab **Issue Day** (`tabs/issue.html`, settings `issue.json`): pick the folder to issue and where it goes, then six steps
   1. **Check** against the Drawing Register, the last transmittals and one of My sets (changes nothing)

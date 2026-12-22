@@ -402,11 +402,12 @@ function reminders(force) {
   if (R0.incoming) h += "<li><b>" + R0.incoming + "</b> new / changed file" + (R0.incoming > 1 ? "s" : "") + " in the folders you watch</li>";
   if (R0.report) h += "<li>Your <b>weekly report</b> is ready</li>";
   for (i = 0; i < R0.released.length && i < 4; i++) h += '<li class="go">&#9654; <b>' + LT.esc(R0.released[i].code) + "</b> can continue &ndash; " + LT.esc(R0.released[i].released.by) + " is done</li>";
-  h += "</ul>" + (mineToday.length || mineLate.length ? '<button class="rb" id="rMine">My tasks</button>' : "") + (R0.incoming ? '<button class="rb" id="rIn">See the new files</button>' : "") + (R0.report ? '<button class="rb" id="rRep">Open the report</button>' : "") + (R0.released.length ? '<button class="rb" id="rGo">Open ' + LT.esc(R0.released[0].code) + "</button>" : "") + (nLate ? '<button class="rb" id="rChase">&#128276; Chase up (' + nLate + ")</button>" : "") + "</div>";
+  h += "</ul><button class=\"rb\" id=\"rBrief\">Open my brief</button>" + (mineToday.length || mineLate.length ? '<button class="rb" id="rMine">My tasks</button>' : "") + (R0.incoming ? '<button class="rb" id="rIn">See the new files</button>' : "") + (R0.report ? '<button class="rb" id="rRep">Open the report</button>' : "") + (R0.released.length ? '<button class="rb" id="rGo">Open ' + LT.esc(R0.released[0].code) + "</button>" : "") + (nLate ? '<button class="rb" id="rChase">&#128276; Chase up (' + nLate + ")</button>" : "") + "</div>";
   var box = LT.$("remind"); box.innerHTML = h; box.style.display = "block";
   var shut = function () { box.style.display = "none"; };
   LT.$("rX").onclick = shut;
   if (LT.$("rMine")) LT.$("rMine").onclick = function () { shut(); LTMain.send("tracker", "view", mineLate.length ? "overdue" : "today"); };
+  LT.$("rBrief").onclick = function () { shut(); LTMain.send("home", "brief", ""); };
   if (LT.$("rIn")) LT.$("rIn").onclick = function () { shut(); show("home"); };
   if (LT.$("rGo")) LT.$("rGo").onclick = function () { shut(); LTMain.send("tracker", "show-task", R0.released[0].code); };
   if (LT.$("rRep")) LT.$("rRep").onclick = function () { shut(); var s2 = LT.settings(); try { LT.open(s2.reportReady); } catch (e) { } s2.reportReady = ""; LT.saveSettings(s2); bell(); };

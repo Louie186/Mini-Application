@@ -686,6 +686,18 @@ function opfsPicker() { if (window !== window.top) return; window.__pickQ = []; 
     await dg.evaluate(() => { view = "list"; render(); });
   }
 
+  // Issue Day + Morning brief + Passport (.108-.110) on the real (pretend) disk
+  { const is = await tab("issue"), was = JSON.stringify(names(await memDir("P:\\Jobs\\Print")));
+    await is.evaluate(() => { S.to = "P:\\Jobs\\IssOut"; S.dated = false; ltReceive("folder", "P:\\Jobs\\Print"); }); await page.waitForTimeout(900);
+    const nF = await is.evaluate(() => F ? F.length : -1); await is.evaluate(() => { step = 2; draw(); }); const nOld = await is.evaluate(() => nOn()); await is.click("#fGo"); await page.waitForTimeout(900); await B2();
+    let d = names(await memDir("P:\\Jobs\\Print")); ok(nF > 0 && nOld > 0 && d.filter(n => /^_Superseded\\/.test(n)).length === nOld, "Issue Day in Edge: " + nOld + " old revisions really moved (" + nF + " files read)");
+    await is.evaluate(() => { step = 3; draw(); }); const nC = await is.evaluate(() => nOn()); await is.click("#fGo"); await page.waitForTimeout(900); await B2();
+    ok(nC > 0 && names(await memDir("P:\\Jobs\\IssOut")).length === nC, "Issue Day in Edge: " + nC + " files copied to a folder it made");
+    await is.click("#fUndo"); await page.waitForTimeout(900); await B2(); const left = names(await memDir("P:\\Jobs\\IssOut")).filter(n => !/^_Deleted/.test(n)).length; await is.evaluate(() => { step = 2; draw(); }); await is.click("#fUndo"); await page.waitForTimeout(900); await B2();
+    const l2 = names(await memDir("P:\\Jobs\\IssOut")), now2 = JSON.stringify(names(await memDir("P:\\Jobs\\Print"))); ok(left === 0 && now2 === was, "Issue Day in Edge: Undo of both steps, the folder is as it was (the copies are in _Deleted) " + JSON.stringify({ left, l2, was, now2, done: await is.evaluate(() => S.done), h: await is.evaluate(() => LT.histLoad().runs.slice(0, 2).concat(LT.histLoad().runs.slice(-2)).map(r => [r.id, r.tool, r.undone, r.ops.length])) }));
+    await shell.evaluate(() => LTMain.send("home", "brief", "")); await page.waitForTimeout(1200); const bf = await fr(/tabs\/parts\/brief\.html$/); ok(!!bf && await bf.evaluate(() => !!B && /Good/.test(document.body.innerText)), "Morning brief opens in Edge"); await page.screenshot({ path: SHOT.replace(/\.png$/, "-brief.png") });
+    await shell.evaluate(() => LTMain.send("passport", "open", "5013-KEO-T1-ZZ-DR-A-10100")); await page.waitForTimeout(700); const pp = await fr(/tabs\/passport\.html$/); ok(await pp.evaluate(() => /10100/.test(document.body.innerText)), "Drawing Passport opens in Edge"); }
+
   // every tab opens (smoke): page errors per tab
   const keys = await shell.evaluate(() => Array.from(document.querySelectorAll("#tabs .nb")).map(b => b.getAttribute("data-k")));
   const before = errors.length, per = {};

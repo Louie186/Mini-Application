@@ -38,6 +38,7 @@
 <script src="../core/lt-core.js"></script>
 <script src="../core/lt-transmittal.js"></script>
 <script src="../core/lt-passport.js"></script>
+<script src="../core/lt-brief.js"></script>
 </head>
 <body>
 <div id="app">
@@ -120,7 +121,7 @@ var TX = {
   tasks: ["Close the tasks", "Open tasks about the drawings you just issued. The highlighted ones will be set to Done."] };
 function state(i) { var k = STEPS[i][0]; return S.done[k] ? (S.done[k] == "-" ? "skipped" : "done") : ""; }
 function road() { var h = ""; for (var i = 0; i < 6; i++) { var s = state(i); h += '<div class="st' + (i == step ? " on" : "") + (s ? " " + s : "") + '" data-st="' + i + '"><div class="bar"></div><i>' + (s == "done" ? "&#10003;" : s ? "&ndash;" : i + 1) + "</i><b>" + STEPS[i][1] + '</b><span class="muted">' + (s == "done" ? "done" : s == "skipped" ? "skipped" : i == step ? "you are here" : "&nbsp;") + "</span></div>"; } $("road").innerHTML = h; }
-function setup() { $("pFrom").innerHTML = S.from ? '<span title="' + esc(S.from) + '">' + esc(short(S.from)) + "</span>" : '<span class="muted">not picked</span>'; $("pTo").innerHTML = S.to ? '<span title="' + esc(S.to) + '">' + esc(short(S.to)) + "</span>" : '<span class="muted">not picked (you can skip the copy)</span>';
+function setup() { $("pFrom").innerHTML = S.from ? '<span title="' + esc(S.from) + '">' + esc(short(S.from)) + "</span>" : '<span class="muted">not picked</span>'; $("pTo").innerHTML = S.to ? '<span title="' + esc(S.to) + '">' + esc(short(S.to)) + "</span>" : '<span class="muted">not picked (you can skip the copy)</span>'; var gf = S.to ? null : LT.guess("folder"); if (gf && fso.FolderExists(gf.v)) { $("pTo").innerHTML = '<span class="sugg" id="sgTo" title="' + esc(gf.v) + ' - you used it ' + gf.n + ' of the last ' + gf.of + ' times. Click = use it">Usually <b>' + esc(short(gf.v)) + "</b></span>"; $("sgTo").onclick = function () { S.to = gf.v; if (S.done.copy == "-") delete S.done.copy; save(); if (S.from) read(); else draw(); }; }
   var h = '<option value="">No list</option>'; try { var Q = LT.register(), ss = Q ? Q.sets() : []; for (var i = 0; i < ss.length; i++) h += '<option value="' + esc(ss[i].id) + '"' + (ss[i].id == S.set ? " selected" : "") + ">" + esc(ss[i].name) + " (" + (ss[i].keys || []).length + ")</option>"; } catch (e) { } $("sSet").innerHTML = h; }
 function btn(id, t, main) { return '<button class="btn' + (main ? " primary" : "") + '" id="' + id + '">' + t + "</button>"; }
 function row(x, i) { var off = isOff(i); return '<div class="r' + (x.lv || x.fixed ? " fix" : off ? " off" : " sel") + '" data-i="' + i + '" style="animation-delay:' + Math.min(.5, i * .03) + 's"><div class="t ' + (x.lv == 2 ? "bad" : x.lv || x.no ? "warn" : "ok") + '">' + (x.lv == 2 ? "&#10006;" : x.lv || x.no ? "&#9888;" : off ? "" : "&#10003;") + '</div><div class="m"><b>' + esc(x.a) + "</b>" + (x.arrow ? " &rarr; <b>" + esc(x.arrow) + "</b>" : "") + '<div class="muted small">' + esc(x.b || "") + "</div></div>" + (x.z ? '<div class="z muted">' + esc(x.z) + "</div>" : "") + "</div>"; }
@@ -140,7 +141,7 @@ function draw() { var k = STEPS[step][0], h = "", ft = "", i, dn; tidyDone(); if
   $("foot").innerHTML = ft; var B = { fGo: function () { RUN[k](); }, fSkip: function () { S.done[k] = "-"; next(); }, fNext: next, fUndo: undo, fAgain: function () { delete S.done.check; read(); }, fHist: function () { LT.main().send("transmittal", "view", "hist"); }, fEnd: finish, fDated: function () { S.dated = $("fDated").checked; save(); draw(); } };
   for (var b in B) if (B.hasOwnProperty(b) && $(b)) $(b).onclick = B[b]; }
 function next() { if (step < 5) step++; OFF = {}; play = true; save(); draw(); }
-function finish() { LT.diaryAdd("file", "Issue day: " + nums().length + " drawing(s) issued from " + S.from + (S.done.tr && S.done.tr != "-" ? ", " + S.done.tr : "")); $("list").innerHTML = '<div class="empty"><div class="fin">&#127881;</div><b>Issued.</b><br><span class="muted">' + nums().length + " drawing(s)" + (S.done.tr && S.done.tr != "-" ? " on " + esc(S.done.tr) : "") + ". It's noted in your Project Diary.</span></div>"; $("hd").innerHTML = "<h2>All done</h2>"; $("foot").innerHTML = '<span class="sp"></span>' + btn("fNew", "Start a new issue", true); $("fNew").onclick = function () { fresh(true); }; }
+function finish() { S.over = 1; save(); LT.diaryAdd("file", "Issue day: " + nums().length + " drawing(s) issued from " + S.from + (S.done.tr && S.done.tr != "-" ? ", " + S.done.tr : "")); $("list").innerHTML = '<div class="empty"><div class="fin">&#127881;</div><b>Issued.</b><br><span class="muted">' + nums().length + " drawing(s)" + (S.done.tr && S.done.tr != "-" ? " on " + esc(S.done.tr) : "") + ". It's noted in your Project Diary.</span></div>"; $("hd").innerHTML = "<h2>All done</h2>"; $("foot").innerHTML = '<span class="sp"></span>' + btn("fNew", "Start a new issue", true); $("fNew").onclick = function () { fresh(true); }; }
 
 /* ---------- running a step ---------- */
 function picked() { var a = []; for (var i = 0; i < PLAN.length; i++) if (!isOff(i)) a.push(PLAN[i]); return a; }
@@ -158,7 +159,7 @@ var RUN = {
   names: function () { runFiles("names", "renaming files", "names fixed", mv); },
   old: function () { runFiles("old", "moving old revisions", "old revisions moved to _Superseded", mv); },
   copy: function () { runFiles("copy", "copying files", "copied to the issue folder", function (x) { if (fso.FileExists(x.to)) throw new Error("already there"); fso.CopyFile(x.from, x.to, false); }); },
-  tr: function () { S.trFrom = LT.trLoad().log.length; save(); LT.main().send("transmittal", "issue", { files: outFiles(), to: S.who || "" }); },
+  tr: function () { S.trFrom = LT.trLoad().log.length; save(); LT.main().send("transmittal", "issue", { files: outFiles(), to: S.who || (LT.guess("to", { project: (LT.project() || {}).name }) || {}).v || "" }); },
   tasks: function () { var L = picked(); if (!LT.main()) return; LT.main().ready("tracker", function (w) { var d = [], miss = 0; for (var i = 0; i < L.length; i++) if (w.mapHost.yardStatus(L[i].id, "Done")) d.push([L[i].id, L[i].st]); else miss++; if (d.length) S.done.tasks = d; save(); play = true; draw(); LT.toast(d.length + " task(s) closed" + (miss ? ", " + miss + " could not be" : "")); }); }
 };
 function undo() { var k = STEPS[step][0]; if (k == "tasks") { var L = S.done.tasks; LT.main().ready("tracker", function (w) { var n = 0; for (var i = 0; i < L.length; i++) if (w.mapHost.yardStatus(L[i][0], L[i][1])) n++; delete S.done.tasks; save(); play = true; draw(); LT.toast(n + " task(s) open again"); }); return; }

@@ -72,6 +72,7 @@ table.cal td .n{font-weight:bold;font-size:.9em;margin-bottom:2px}
 <script src="../core/lt-transmittal.js"></script>
 <script src="../core/lt-taskfolder.js"></script>
 <script src="../core/lt-cards.js"></script>
+<script src="../core/lt-brief.js"></script>
 <script src="../core/lt-people.js"></script>
 </head>
 <body>
@@ -1541,6 +1542,8 @@ window.ltReceive = function (what, value) {
 window.ltShown = function () { loadWeb(); syncLists(); render(); };
 look(); load(); view = LT.settings().dView || "people"; syncLists(); linkNow(); render(); LT.tabKeys(); LT.datePicker(function (i) { return i.id == "eDue" || /(^| )iD( |$)/.test(i.className); });
 LT.noSelect("#main, #dDet, #dWl");
+var sgProj = LT.suggestUnder("eProj", function () { return LT.guess("project", { title: $("eTitle").value }); }, ["eTitle"]);
+var sgWho = LT.suggestUnder("eWho", function () { return LT.guess("who", { title: $("eTitle").value }); }, ["eTitle"]);
 </script>
 </body>
 </html>

@@ -15,6 +15,7 @@ module.exports = async ({ page }) => {
   ok(gt.out == 'H1' && gt.up[1] > .9 && gt.left == 0 && gt.home == 17 && gt.n == 17, 'History full: the oldest truck leaves through OUT and is gone, everyone else is parked (.100)');
   ok(gt.gap > 0, 'nothing bumps on the main road (.100): ' + gt.gap);
   ok(await page.evaluate(() => LT.verOlder('2026.12.99', '2026.12.100') && !LT.verOlder('2026.12.100', '2026.12.99') && !LT.verOlder('2026.12.100', '2026.12.100') && LT.verOlder('2026.12.100', '2027.1.1')), 'version .100 counts as newer than .99 (.100)');
+  ok(await yp.evaluate(() => { const p = __yard.poster; return p.userData.ready && p.position.x > 15.3 && p.position.x < 21 && p.geometry.parameters.width < 1.2; }), 'the small poster is on the wall right of Dock 4, picture loaded (.101)');
   ok(!errs.length, 'no page errors ' + errs.join(' | '));
   await yp.close();
 };

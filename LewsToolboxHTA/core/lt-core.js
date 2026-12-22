@@ -1060,7 +1060,7 @@ var LT = (function () {
     return o; };
 
   /* ---------- version + "What's new" (shown once after an update; newest first) ---------- */
-  L.VERSION = "2026.12.100";
+  L.VERSION = "2026.12.101";
   /* is version a older than b? number by number, so .100 comes after .99 */
   L.verOlder = function (a, b) {
     var x = String(a || "").split("."), y = String(b || "").split(".");
@@ -1068,6 +1068,7 @@ var LT = (function () {
     return false;
   };
   L.WHATS_NEW = [
+    { v: "2026.12.101", items: ["Live yard: a small poster hangs on the warehouse wall, right of Dock 4. Zoom in to see it."] },
     { v: "2026.12.100", items: [
       "Live yard: both roads now end in tunnels. Cars, buses and people go in and come out, nobody walks on the grass past the end.",
       "Live yard: the warehouse has its own entry off the main road, with an IN and an OUT lane, a guard house and two barriers.",

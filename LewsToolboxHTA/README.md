@@ -529,6 +529,9 @@ One list of every drawing in a project, kept up to date from the MIDP. One regis
 - No finish date yet? It still draws your actual progress and asks for the date
 - **Export (CSV)** – week by week, planned and issued, to make your own chart in Excel
 
+## 🖼 A small poster (2026.12.101)
+- Live yard: a small poster on the warehouse wall right of Dock 4, only noticed when you zoom in
+
 ## 🚇 Tunnels and a warehouse entry (2026.12.100)
 - Live yard: the roads end in tunnels, the gate stands on its own entry road (IN / OUT, two barriers), new tasks drive in from the tunnel and trucks that leave the yard drive out through OUT
 

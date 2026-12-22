@@ -35,8 +35,8 @@ module.exports = async ({ page, out }) => {
   ok(await t2.evaluate(() => document.querySelectorAll('#tmList .tqr[data-ti]').length == 9), 'search "Curtain" = 9 open items');
   await t2.fill('#tmQ', ''); await page.waitForTimeout(600); await t2.click('#tmShow [data-tsh="all"]');
   // move a picked item to a calendar day
-  await t2.click('#tmList .tqr[data-ti="5"]'); await t2.click('.tmcal td.tmday[data-tday="2026-12-14"]');
-  ok(await t2.evaluate(() => byId(data.pnTask).subs[5].day == '2026-12-14' || (byId(data.pnTask).subs[5].plan || '') == '2026-12-14' || JSON.stringify(byId(window.__T)).indexOf('2026-12-14') > 0), 'pick an item, click a calendar day = moved there');
+  await t2.click('#tmList .tqr[data-ti="5"]'); const cd = await t2.evaluate(() => [...document.querySelectorAll('.tmcal td.tmday[data-tday]')].filter(x => !/\boff\b/.test(x.className)).pop().getAttribute('data-tday')); await t2.click('.tmcal td.tmday[data-tday="' + cd + '"]');   // any day in sight (a fixed date runs out)
+  ok(await t2.evaluate(cd => byId(data.pnTask).subs[5].day == cd || (byId(data.pnTask).subs[5].plan || '') == cd || JSON.stringify(byId(window.__T)).indexOf(cd) > 0, cd), 'pick an item, click a calendar day = moved there');
   const wk = await t2.evaluate(() => document.querySelectorAll('.tmcal td.tmday').length); await t2.click('#tmWk');
   ok(await t2.evaluate(n => document.querySelectorAll('.tmcal td.tmday').length > n, wk), '+ Week adds a week to the calendar');
   await page.screenshot({ path: out + '/t134-tm.png' });

@@ -90,7 +90,7 @@ function opfsPicker() { if (window !== window.top) return; window.__pickQ = []; 
   if (process.env.LT_DBG) { await shell.evaluate(() => { const b = document.getElementById("wnOk"); if (b) b.click(); }); await require(path.resolve(process.env.LT_DBG))({ page, shell, fr, ok, ctx, errors }); console.log(errors.join("\n")); await b.close(); process.exit(0); }
   const nTabs = await shell.evaluate(() => document.querySelectorAll("#tabs .nb").length);
   ok(nTabs >= 14, "side menu found the tabs by reading the tabs folder through the bridge (" + nTabs + " tabs)");
-  await shell.evaluate(() => { const b = document.getElementById("wnOk"); if (b) b.click(); var s = LT.settings(); s.askLog = false; LT.saveSettings(s); });
+  await shell.evaluate(() => { const b = document.getElementById("wnOk"); if (b) b.click(); var s = LT.settings(); s.askLog = false; s.now98 = 1; s.dView = "list"; s.mtMode = "text"; LT.saveSettings(s); });   // the older checks look at the older layouts
   // the shared register: My set "RCP" = 30100 + 30140 (+ 30160, not in the folder)
   await shell.evaluate((n) => { LT.mkdirs(LT.dataPath("register")); LT.saveJson(LT.dataPath("register.json"), { projects: [{ id: "p1", name: "Akala" }], current: "p1" });
     const D = {}, put = (x, ty) => D[n + x] = { num: n + x, title: "S " + x, tower: "T1", typo: ty, model: "", ok: true, inMidp: true };
@@ -639,6 +639,20 @@ function opfsPicker() { if (window !== window.top) return; window.__pickQ = []; 
     ok(sl === 1, "Transmittal: the register check - the same drawing + revision to the same person shows as already sent");
     await tm.evaluate(() => { docs = []; render(); histView(); });
     ok(await tm.evaluate(n => new RegExp(n).test(document.body.innerText), last.no), "Transmittal > History lists " + last.no);
+  }
+
+  { // --- new layouts (.98) in Edge
+    await shell.evaluate(() => { var s = LT.settings(); s.mtMode = "rows"; LT.saveSettings(s); LTMain.show("tracker"); }); const tk = await fr(/tabs\/tracker\.html$/), n0 = errors.length;
+    await tk.evaluate(() => { MT.mode = "rows"; data.view = "now"; render(); }); await page.waitForTimeout(500);
+    ok(await tk.evaluate(() => !!$("nwW") && document.querySelectorAll(".nwls .cln").length === 3), "Tasks > Now draws in Edge");
+    await tk.evaluate(() => { mrDemo(); data.view = "mt"; render(); }); await tk.fill("#mrIn", "Sam to check the doors by fri"); await tk.press("#mrIn", "Enter"); await page.waitForTimeout(400);
+    ok(await tk.evaluate(() => { const R = mtLines(mtCur()); return R.length === 7 && R[6].kind === "a"; }), "Meetings: type + Enter = a new row in Edge");
+    await tk.evaluate(() => { const c = document.createElement("canvas"); c.width = c.height = 8; const u = atob(c.toDataURL("image/png").split(",")[1]), b = new Uint8Array(u.length); for (let i = 0; i < u.length; i++) b[i] = u.charCodeAt(i); const d = new DataTransfer(); d.items.add(new File([b], "s.png", { type: "image/png" })); const e = new ClipboardEvent("paste", { clipboardData: d, bubbles: true, cancelable: true }); $("mrIn").dispatchEvent(e); }); await page.waitForTimeout(900);
+    ok(await tk.evaluate(() => MR.pend.length === 1 && document.querySelector("#mrPend img").naturalWidth === 8), "Meetings: Ctrl+V a snip in the typing line, the picture shows");
+    await tk.evaluate(() => { MR.pend = []; const M = meets(); M.splice(M.indexOf(mtCur()), 1); data.view = "today"; save(); render(); });
+    await shell.evaluate(() => LTMain.show("delegate")); const dg = await fr(/tabs\/delegate\.html$/); await dg.evaluate(() => { view = "people"; render(); }); await page.waitForTimeout(400);
+    ok(await dg.evaluate(() => !!$("pvW") && !!$("pvS")) && errors.length === n0, "Delegate > People draws in Edge, no page errors " + errors.slice(n0).join(" | ").slice(0, 200));
+    await dg.evaluate(() => { view = "list"; render(); });
   }
 
   // every tab opens (smoke): page errors per tab

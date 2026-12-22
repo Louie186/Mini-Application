@@ -529,6 +529,13 @@ One list of every drawing in a project, kept up to date from the MIDP. One regis
 - No finish date yet? It still draws your actual progress and asks for the date
 - **Export (CSV)** – week by week, planned and issued, to make your own chart in Excel
 
+## ⚡ New layouts: Now, Meetings in rows, Delegate by person (2026.12.98)
+- **Tasks > Now** (`core\lt-nowview.js`): the task you're on, the week bar (6 or more tasks on a day = too many), and the lanes Next up / Doing / Waiting on others. Drag a card to a lane or a day, click a day to see only that day, right-click for more
+- **Meetings** (`core\lt-meetrows.js`): 1 Take notes (one note = one row; snip, photo, link on the row; tidy-up offer) and 2 Sort after the meeting (tasks / decisions / notes, then Make tasks). The notes are still plain lines, so the old text layout (More) opens the same notes. "By Fri" is saved as the real date
+- **Delegate > People** (`core\lt-people.js`): To hand out on the left, a row per person, Ready to send at the bottom. Send makes the files and opens the folder, as before
+- `core\lt-cards.js` = the shared card look, dragging and movement. Movement plays only when a page opens, and not at all with the Smooth setting or when Windows is set to reduce motion
+- Tasks opens once on Now after the update, then wherever you left it. Delegate and Meetings remember the layout you chose
+
 ## 🚚 Change tasks from the yard, History lot, Folder Check reset + dates (2026.12.97)
 - **Live yard:** click a truck for To do / Doing / Waiting / Done, tick checklist lines, or use the button on the task's row (Edge version). Tasks does the change, by its own rules
 - **While you were away:** changes made in another tab are played one truck at a time when you come back, with a list. Skip any time; ⏪ shows the list again

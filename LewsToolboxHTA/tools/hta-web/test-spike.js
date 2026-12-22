@@ -583,7 +583,7 @@ function opfsPicker() { if (window !== window.top) return; window.__pickQ = []; 
         Y.setView("docks"); for (let k = 0; k < 16 && Y.cam.zoom < 1.85; k++) await new Promise(r => setTimeout(r, 250)); o.zoom = +Y.cam.zoom.toFixed(1); let g = 1e9; for (let i = 0; i < 6; i++) { await new Promise(r => setTimeout(r, 300)); g = Math.min(g, Y.minGap()); } o.gap = +g.toFixed(2);
         document.getElementById("bFull").click(); await new Promise(r => setTimeout(r, 300)); o.full = document.body.classList.contains("full"); o.bar = parent.document.getElementById("webBar").style.display;
         document.getElementById("bFull").click(); o.bar2 = parent.document.getElementById("webBar").style.display; Y.setView("over"); return o; }) : null;
-      ok(!!yv && yv.views === "over,docks,side,crane,hist,gate,city,follow,ride,tour" && yv.npcs >= 20 && yv.peds >= 15 && yv.zoom > 1.8 && yv.gap > 0 && yv.full && yv.bar === "none" && yv.bar2 === "flex",
+      ok(!!yv && yv.views === "over,docks,side,crane,site,inside,hist,gate,city,follow,ride,tour" && yv.npcs >= 20 && yv.peds >= 15 && yv.zoom > 1.8 && yv.gap > 0 && yv.full && yv.bar === "none" && yv.bar2 === "flex",
         "Live yard (.93): 9 camera views (Docks zooms in), " + (yv && yv.npcs) + " cars + " + (yv && yv.peds) + " people never closer than " + (yv && yv.gap) + " m, Expand hides the tab bar: " + JSON.stringify(yv));
       await page.screenshot({ path: "/home/user/web87-yard.png" });
       await shell.evaluate(() => { const p = LT.dataPath("tracker.json"), tr = LT.readJson(p, {}); tr.tasks = tr.tasks.filter(t => !/^Yard /.test(t.title || "")); LT.saveJson(p, tr); }); }

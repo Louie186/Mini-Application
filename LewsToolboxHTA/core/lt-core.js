@@ -1060,7 +1060,7 @@ var LT = (function () {
     return o; };
 
   /* ---------- version + "What's new" (shown once after an update; newest first) ---------- */
-  L.VERSION = "2026.12.104";
+  L.VERSION = "2026.12.105";
   /* is version a older than b? number by number, so .100 comes after .99 */
   L.verOlder = function (a, b) {
     var x = String(a || "").split("."), y = String(b || "").split(".");
@@ -1068,6 +1068,14 @@ var LT = (function () {
     return false;
   };
   L.WHATS_NEW = [
+    { v: "2026.12.105", items: [
+      "Live yard > Projects: each project is a tower. Every finished task builds it higher, and the sign shows the % done and what is late. Click a tower to see its tasks",
+      "Live yard > Inside: the roof lifts off and there is a shelf for each person you are waiting on, with a box for each task. Click a shelf to see them",
+      "Live yard: the Deadline train passes with a wagon for each task due in the next 7 days (red = late, orange = today). Click a wagon to open its checklist",
+      "Live yard: Focus timer - 25 minutes on one task, from its checklist or the Extras menu",
+      "Live yard: the crew gives tips (late, due today, stuck). Switch them off in Extras",
+      "Live yard: Fly the drone (Games menu), and the yard is lighter to draw"
+    ] },
     { v: "2026.12.104", items: [
       "Live yard: drag a truck to To do, Waiting, Doing or Done to change its status (Edge version)",
       "Live yard: a screen over each dock shows the task, its checklist count and the days left. The boxes next to a truck are what is still to do on its checklist. A board on the office shows your week, and late trucks get a red beacon",
@@ -2204,9 +2212,16 @@ var LT = (function () {
       o.push({ t: x.title || x.dwg || "", d: x.status == "Done" ? 1 : 0, who: x.who || "", due: x.due || "", no: f ? x.dwg : "", tw: f ? f.tower : "", ty: f ? f.typo : "", md: f ? f.model : "" }); }
     return o;
   };
+  /* every project with its open / done / late tasks - the towers on the Live yard's building site (2026.12.105) */
+  L.yardProjects = function () {
+    var a = (L.readJson(L.dataPath("tracker.json"), null) || {}).tasks || [], m = {}, o = [], today = L.today(), i, t, n, p;
+    for (i = 0; i < a.length; i++) { t = a[i]; n = L.trim(t.project || ""); if (!n) continue; p = m["p:" + n]; if (!p) { p = m["p:" + n] = { n: n, open: 0, done: 0, late: 0 }; o.push(p); }
+      if (t.status == "Done") p.done++; else { p.open++; if (t.due && t.due < today) p.late++; } }
+    return o;
+  };
   L.yardFeedObj = function () {
     var s = L.settings(), th = L.THEMES[s.theme] || L.THEMES.ember;
-    return { v: 1, updated: (new Date()).getTime(), theme: L.yardDark(th) ? "dark" : "light", accent: th.accent, user: s.userName || "", tasks: L.yardTasks(), doneTotal: L._yardDone || 0 };
+    return { v: 1, updated: (new Date()).getTime(), theme: L.yardDark(th) ? "dark" : "light", accent: th.accent, user: s.userName || "", tasks: L.yardTasks(), projects: L.yardProjects(), doneTotal: L._yardDone || 0 };
   };
   L.writeYardFeed = function () {
     try {

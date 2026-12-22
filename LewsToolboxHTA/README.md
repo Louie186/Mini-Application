@@ -529,6 +529,15 @@ One list of every drawing in a project, kept up to date from the MIDP. One regis
 - No finish date yet? It still draws your actual progress and asks for the date
 - **Export (CSV)** – week by week, planned and issued, to make your own chart in Excel
 
+## 🏗 Live yard: projects, waiting on, train, focus (2026.12.105)
+- **Projects:** a building site left of the yard. One tower per project (up to 5, the busiest first); finished tasks = finished floors, open tasks = steel frame. The sign shows % done, what is left and what is late. Click a tower = only its tasks
+- **Inside:** the roof lifts off. One shelf per person you are waiting on, one box per task (up to 6 drawn). Click a shelf = those tasks
+- **Deadline train:** a wagon for each task due in the next 7 days (up to 8; red = late, orange = today). Passes by itself, or Extras > Deadline train
+- **Focus timer:** 25 minutes on one task (checklist > Focus, or Extras). Pause, stop, 5 minute break. It never changes the task
+- **Crew tips:** people on site say what is late, due today or stuck. Extras switches them off
+- **Fly the drone:** Games menu. Arrows / WASD, Space = up, C = down
+- **Lighter:** plain colours are baked into the shapes, so there is about 40% less to draw
+
 ## ✨ The big Live yard upgrade (2026.12.104)
 
 - **Drag a truck** to *To do*, *Waiting*, *Doing* (the docks) or *Done* (History) = new status. Edge version only; Esc cancels

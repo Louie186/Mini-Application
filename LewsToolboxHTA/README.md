@@ -529,6 +529,9 @@ One list of every drawing in a project, kept up to date from the MIDP. One regis
 - No finish date yet? It still draws your actual progress and asks for the date
 - **Export (CSV)** – week by week, planned and issued, to make your own chart in Excel
 
+## 🚇 Tunnels and a warehouse entry (2026.12.100)
+- Live yard: the roads end in tunnels, the gate stands on its own entry road (IN / OUT, two barriers), new tasks drive in from the tunnel and trucks that leave the yard drive out through OUT
+
 ## 🚚 Trucks always play your changes (2026.12.99)
 - "While you were away" works with the Windows animation effects off (trucks used to jump), shows changes that don't drive (To do / Waiting, ticks) with a blue label on the truck, and runs at the right speed on slow PCs
 - **Edge, red "Couldn't save" bar:** a refused file name no longer holds up the saves behind it. That file is left out and named, later steps that need it are left out too (so an original is never deleted without its copy), and the bar has **Skip this one**

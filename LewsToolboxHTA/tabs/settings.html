@@ -362,7 +362,7 @@ LT.$("bUpdate").onclick = function () {
   LT.pickFolderCb("Pick the folder of the new version (the one with LewsToolbox.hta in it)", function (f) { if (!f) return;
   var fso = LT.fso; if (!fso.FileExists(f + "\\LewsToolbox.hta") || !fso.FileExists(f + "\\core\\lt-core.js")) { alert("That folder doesn't look like Lew's Toolbox - it needs LewsToolbox.hta and the core folder.\n\nIf you got a zip: extract it first, then pick the extracted folder."); return; }
   if (f.toLowerCase() == LT.appDir().toLowerCase()) { alert("That's the folder you're running now - pick the new version's folder."); return; }
-  var nv = versionIn(f), older = nv && nv != "?" && nv < LT.VERSION;
+  var nv = versionIn(f), older = nv && nv != "?" && LT.verOlder(nv, LT.VERSION);
   if (!confirm("Update from " + LT.VERSION + " to " + nv + "?" + (older ? "\n\n⚠ That version is OLDER than the one you have." : "") + "\n\n1. The program you have now is backed up (Backups\\Program " + LT.VERSION + " ...)\n2. The new program files are copied in\nYour data isn't touched.")) return;
   var bk; try { bk = backupProgram(""); } catch (e) { alert("Couldn't back up the program first - nothing was changed.\n" + (e.message || e)); return; }
   var n = 0; try { n = copyProgram(f, LT.appDir()); } catch (e) { alert("The update stopped half way: " + (e.message || e) + "\n\nUse Go back to put the old version back."); showUpdate(); return; }

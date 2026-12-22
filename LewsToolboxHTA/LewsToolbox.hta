@@ -377,7 +377,7 @@ function logOut(o) {
 function whatsNew(force) {
   var s = LT.settings(), seen = s.seenVersion || "", h = "";
   if (!force && seen == LT.VERSION) return false;
-  for (var i = 0; i < LT.WHATS_NEW.length; i++) { var w = LT.WHATS_NEW[i]; if (!force && seen && w.v <= seen) continue; if (!force && !seen && i > 0) break;
+  for (var i = 0; i < LT.WHATS_NEW.length; i++) { var w = LT.WHATS_NEW[i]; if (!force && seen && !LT.verOlder(seen, w.v)) continue; if (!force && !seen && i > 0) break;
     h += '<div class="v">Version ' + LT.esc(w.v) + "</div><ul><li>" + w.items.join("</li><li>") + "</li></ul>"; }
   if (!h) { s.seenVersion = LT.VERSION; LT.saveSettings(s); return false; }
   LT.$("wnBox").innerHTML = "<h3>&#10024; What's new in Lew's Toolbox</h3>" + h + '<button class="btn primary" id="wnOk">Got it</button> <span class="v">Your tasks and lists are kept as they were.</span>';

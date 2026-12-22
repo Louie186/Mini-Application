@@ -11,5 +11,5 @@ module.exports = async ({ page, out }) => {
   ok(/if \(await exists\(s\.to, s\.name\)\) throw new Error\("already there"\)/.test(html), 'a file already there is never overwritten');
   ok(!/eval\(|new Function|XMLHttpRequest|WebSocket|https?:\/\/(?!www\.w3\.org|schemas\.openxmlformats\.org)/.test(html) && !/powershell/i.test(html), 'no eval, no internet, no shell');
   const r = await page.evaluate(() => ({ v: LT.VERSION, n: LT.WHATS_NEW.some(w => w.items.some(t => t.indexOf('Web core') >= 0)) }));
-  ok(/^2026\.12\.(79|[89]\d)$/.test(r.v) && r.n, 'toolbox ' + r.v + ' says what is new about the web core');
+  ok(/^2026\.12\.(79|[89]\d|\d{3})$/.test(r.v) && r.n, 'toolbox ' + r.v + ' says what is new about the web core');
 };

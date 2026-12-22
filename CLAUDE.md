@@ -21,7 +21,7 @@
 - Theme colours only through `LT.applyLook([...])` tokens: `{panel}{line}{accent}{accSoft}{bg}{muted}{text}{ok}{bad}{warn}{okSoft}{warnSoft}{badSoft}{chip}{r}{r2}{rc}{accText}`
 
 ## After EVERY change (Lew's routine – one straight pass, no subagents / review loops unless Lew asks)
-1. Bump `L.VERSION` (format `2026.12.NN`) and add a `L.WHATS_NEW` entry in `core/lt-core.js`
+1. Bump `L.VERSION` (format `2026.12.NNN`) and add a `L.WHATS_NEW` entry in `core/lt-core.js`
 2. Add a note in `LewsToolboxHTA/README.md`
 3. Add / update a test in `tests/tNN-*.js`; run related tests alone, then the **full suite in the background** only before a zip (report the summary only)
 4. ES5 check + scan for "powershell"
@@ -49,7 +49,8 @@
 - **No blue text when picking (Lew, .72):** call `LT.noSelect("<list selectors>")` in any page with row picking (blocks text selection + clears it on Shift/Ctrl click; inputs still work). Used in tracker, delegate, transmittal, find; Folder Check views already block selection in `parts/core.html`. Test t132
 - File operations: **check first (a plan), then Run**; never overwrite silently; old revisions → `_Superseded`; **Undo** + CSV log
 
-## Where things stand (2026.12.99)
+## Where things stand (2026.12.100)
+- **🚇 Tunnels + warehouse entry (Lew picked B from the mock-up, .100):** `yard/yard.html` - `tunnel(sd,...)` hills at x -66 / +80 (cars wrap inside, lanes -85..99), main road moved to z 29.7 (`ROADZ` 28), entry x 25-37 with `arms` / `gateUp` / `gateStep`. New task's truck: `t.arr` wait > road > turn > gate, then the yard's one-at-a-time rule (`t.inb`); leaving: `outs` list, `leave(t)` > merge > pull > off. On the road a truck is an entry in `npcs` (`t.P`; `t.hold` = blocks the lane while it turns), so `minGap()` covers it. First load / Skip / Pause still place trucks at once. `blockedBy`, `cruise`, `ENTRYX/EXITX` are gone. Version numbers go on as `2026.12.100+`: compare them **only** with `LT.verOlder(a, b)` (as text .100 < .99; What's new + Update in Settings were fixed). The Update button in .99 itself still says .100 is "OLDER" - told Lew to click OK. Test t152
 - **🚚 Trucks not seen moving (Lew asked twice, .99):** `RM` (Windows animation effects off) made the yard jump instead of drive -> `motion` now always starts on (test with `emulateMedia reducedMotion`); the loop runs in 0.05 s steps so slow PCs keep the speed; changes with no drive get `flash()` (`.tag.chg`). Cause on Lew's PC not confirmed - ask
 - **Red bar "Name is not allowed" (Lew, 22 Dec, .99):** Edge on Windows refused `~lt-check-*.tmp` from Sort & copy `canWrite` and the write queue stopped (24 waiting). No test file in Edge any more, temp names never start with `~`; bridge `leave` / `LEFT` / `touches` / `skip`: a refused or skipped file + every later job touching it is left out, data files (`isData`) are never skipped. Linux Chromium does not refuse the name, so tests fake it
 - **⚡ New layouts BUILT (Lew approved all three mock-ups, 22 Dec, .98):** Tasks > Now = `core/lt-nowview.js` (`NW`, `nowView`, view `now`); Meetings rows + sort = `core/lt-meetrows.js` (`MR`, `mrView`; `MT.mode` / `settings.mtMode` = `rows` | `text`; `m.text` lines stay the source of truth, `mrPut` moves everything kept by line key: `made dec att items at keepmine again off`); Delegate > People = `core/lt-people.js` (`PV`, `peopleView`, `settings.dView`); shared cards / drag / animation = `core/lt-cards.js` (`LT.cardDrag`, `LT.keepScroll`, `LT.CARD_CSS`, class `play` only on opening). `fromLog(L, under, quiet)`. `QUESTION:` is a new line kind (`q`). Example meetings have `m.demo` and never make real tasks. `tests/run.js` + test-spike set `now98 / dView / mtMode` so older tests keep the old views (t151 or `NEW98=1` = new ones). Test t151

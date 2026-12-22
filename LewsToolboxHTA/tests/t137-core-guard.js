@@ -12,7 +12,7 @@ module.exports = async ({ page, out }) => {
     asked = 0; window.confirm = () => { asked++; return true; }; const mine = { a: 7, _core: { at: 'A' } }; LT.saveJson(p, mine);
     o.overwrite = asked == 1 && disk().a == 7 && mine._core.at == 'B'; asked = 0; LT.saveJson(p, mine); o.once = asked == 0;
     asked = 0; LT.saveJson(p, { a: 8 }); o.noStamp = asked == 1;
-    o.ver = LT.VERSION >= '2026.12.78';
+    o.ver = !LT.verOlder(LT.VERSION, '2026.12.78');
     return o; });
   ok(r.plain, 'files without a core stamp save as before (no question)');
   ok(r.same, 'same core stamp as loaded: saves without asking');

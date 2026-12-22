@@ -1060,8 +1060,19 @@ var LT = (function () {
     return o; };
 
   /* ---------- version + "What's new" (shown once after an update; newest first) ---------- */
-  L.VERSION = "2026.12.99";
+  L.VERSION = "2026.12.100";
+  /* is version a older than b? number by number, so .100 comes after .99 */
+  L.verOlder = function (a, b) {
+    var x = String(a || "").split("."), y = String(b || "").split(".");
+    for (var i = 0; i < Math.max(x.length, y.length); i++) { var m = parseInt(x[i], 10) || 0, n = parseInt(y[i], 10) || 0; if (m != n) return m < n; }
+    return false;
+  };
   L.WHATS_NEW = [
+    { v: "2026.12.100", items: [
+      "Live yard: both roads now end in tunnels. Cars, buses and people go in and come out, nobody walks on the grass past the end.",
+      "Live yard: the warehouse has its own entry off the main road, with an IN and an OUT lane, a guard house and two barriers.",
+      "Live yard: a new task's truck comes out of the tunnel, drives with the traffic, waits for the barrier and parks. When History is full, the oldest truck leaves through OUT and into the tunnel."
+    ] },
     { v: "2026.12.99", items: [
       "Live yard: trucks now always drive to their new place when you come back, also on a PC with the Windows animation effects switched off (before, they jumped there). The Pause button still stops them.",
       "Live yard: every change gets its turn, not only the ones that drive. The camera goes to the truck and a blue label shows what changed, for example To do to Waiting.",

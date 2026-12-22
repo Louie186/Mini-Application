@@ -539,13 +539,32 @@ function opfsPicker() { if (window !== window.top) return; window.__pickQ = []; 
       await page.waitForTimeout(3600);
       const ys2 = yf ? await yf.evaluate(() => window.__yard.all.find(d => d.name === "Yard A").st) : null;
       ok(ys2 === "loading", "Live yard in Edge: a task set to Doing moves to a dock within a few seconds: " + ys2);
+      /* .97: change it from the yard itself - through the Tasks tab, so tracker.json and its history follow */
+      if (yf) { await yf.evaluate(() => { window.__yard.setSt("y2", "Done"); }); await page.waitForTimeout(3500);
+        const st3 = await shell.evaluate(() => { const t = LT.readJson(LT.dataPath("tracker.json"), {}).tasks.find(t => t.id === "y2"); return [t.status, !!t.doneOn, (t.events || []).length > 0, document.getElementById("f_yard").style.display]; });
+        ok(st3[0] === "Done" && st3[1] && st3[2] && st3[3] !== "none", "Live yard (.97): Done on the clipboard is saved by Tasks (status, done date, history) and you stay in the yard: " + JSON.stringify(st3));
+        const back = await yf.evaluate(() => window.__yard.all.find(d => d.id === "y2").st); ok(back === "deliver", "Live yard (.97): the truck follows: " + back);
+        await yf.evaluate(() => parent.yardOpen("y1")); await page.waitForTimeout(1500); const ed = await shell.evaluate(() => { const w = document.getElementById("f_tracker").contentWindow; return [document.getElementById("f_tracker").style.display, w.editing && w.editing.id]; });
+        ok(ed[0] === "block" && ed[1] === "y1", "Live yard (.97): Edit opens that task in Tasks (the old button did nothing): " + JSON.stringify(ed)); await shell.evaluate(() => LTMain.show("tracker")); await (page.frames().find(f => /srcdoc/.test(f.url()) && f.name() === "f_tracker") || page.mainFrame()).evaluate(() => 0); const tkf = await tab("tracker"); await tkf.evaluate(() => { editing = null; [...document.querySelectorAll(".ov")].forEach(o => o.style.display = "none"); }); await tab("yard"); await page.waitForTimeout(600); }
+      /* .97: a Folder Check view that shows Edge's own file error is put back by itself; Reset opens it again */
+      { const ct = await tab("check"); await ct.evaluate(() => setView("quick")); await page.waitForTimeout(700);
+        await ct.evaluate(() => { document.getElementById("fc_quick").contentWindow.location.href = "file:///C:/nowhere/tabs/parts/quick.html"; }).catch(() => { }); await page.waitForTimeout(400);
+        await ct.evaluate(() => { const f = document.getElementById("fc_quick"); f.removeAttribute("srcdoc"); f.setAttribute("sandbox", ""); f.srcdoc = "x"; setTimeout(() => f.removeAttribute("sandbox"), 300); window.__sawBad = false; const t = setInterval(() => { let b; try { b = !f.contentWindow.ltQuick; } catch (e) { b = true; } if (b) { window.__sawBad = true; clearInterval(t); } }, 15); }); await page.waitForTimeout(700);   /* the watcher can be quicker than a fixed wait */
+        const bad = await ct.evaluate(() => window.__sawBad); await page.waitForTimeout(3500);
+        const good = await ct.evaluate(() => { try { return !!document.getElementById("fc_quick").contentWindow.ltQuick; } catch (e) { return "" + e; } });
+        ok(bad && good === true, "Folder Check (.97): a view the browser can't show is put back by itself within a few seconds: " + bad + " -> " + good);
+        await ct.evaluate(() => { const c = LT.readJson(LT.dataPath("quick.json"), {}) || {}; c.folders = ["P:\\Jobs\\Gone_folder"]; LT.saveJson(LT.dataPath("quick.json"), c); setView("quick"); });
+        const bar = await ct.evaluate(() => document.getElementById("fcGone").style.display + "|" + document.getElementById("fcGone").innerText); await ct.evaluate(() => resetView("gone")); await page.waitForTimeout(900);
+        const aft = await ct.evaluate(() => [document.getElementById("fcGone").style.display, (LT.readJson(LT.dataPath("quick.json"), {}).folders || []).filter(f => /Gone_folder/.test(f)).length, !!document.getElementById("fc_quick").contentWindow.ltQuick]);
+        ok(/^block\|.*Gone_folder/.test(bar) && aft[0] === "none" && aft[1] === 0 && aft[2], "Folder Check (.97): a folder that's gone is named, one click takes it out and the view opens clean: " + JSON.stringify([bar, aft]));
+        await tab("yard"); await page.waitForTimeout(800); }
       /* .93: camera views, other traffic that never bumps, Expand hides the tab's bar */
       const yv = yf ? await yf.evaluate(async () => { const Y = window.__yard, o = { views: [...document.querySelectorAll("#views button")].map(b => b.dataset.v).join(","), npcs: Y.npcs.length, peds: Y.peds.length };
         Y.setView("docks"); for (let k = 0; k < 16 && Y.cam.zoom < 1.85; k++) await new Promise(r => setTimeout(r, 250)); o.zoom = +Y.cam.zoom.toFixed(1); let g = 1e9; for (let i = 0; i < 6; i++) { await new Promise(r => setTimeout(r, 300)); g = Math.min(g, Y.minGap()); } o.gap = +g.toFixed(2);
         document.getElementById("bFull").click(); await new Promise(r => setTimeout(r, 300)); o.full = document.body.classList.contains("full"); o.bar = parent.document.getElementById("webBar").style.display;
         document.getElementById("bFull").click(); o.bar2 = parent.document.getElementById("webBar").style.display; Y.setView("over"); return o; }) : null;
-      ok(!!yv && yv.views === "over,docks,gate,city,follow,tour" && yv.npcs >= 20 && yv.peds >= 15 && yv.zoom > 1.8 && yv.gap > 0 && yv.full && yv.bar === "none" && yv.bar2 === "flex",
-        "Live yard (.93): 6 camera views (Docks zooms in), " + (yv && yv.npcs) + " cars + " + (yv && yv.peds) + " people never closer than " + (yv && yv.gap) + " m, Expand hides the tab bar: " + JSON.stringify(yv));
+      ok(!!yv && yv.views === "over,docks,hist,gate,city,follow,tour" && yv.npcs >= 20 && yv.peds >= 15 && yv.zoom > 1.8 && yv.gap > 0 && yv.full && yv.bar === "none" && yv.bar2 === "flex",
+        "Live yard (.93): 7 camera views (Docks zooms in), " + (yv && yv.npcs) + " cars + " + (yv && yv.peds) + " people never closer than " + (yv && yv.gap) + " m, Expand hides the tab bar: " + JSON.stringify(yv));
       await page.screenshot({ path: "/home/user/web87-yard.png" });
       await shell.evaluate(() => { const p = LT.dataPath("tracker.json"), tr = LT.readJson(p, {}); tr.tasks = tr.tasks.filter(t => !/^Yard /.test(t.title || "")); LT.saveJson(p, tr); }); }
     // --- the page's own icon (.91): Edge puts it on the window / taskbar button instead of Edge's icon

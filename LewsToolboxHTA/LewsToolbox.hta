@@ -55,6 +55,7 @@
 #dataWarn{display:none;flex:none;margin:6px 2px;padding:7px 8px;font-size:.85em;line-height:1.35;background:#fff4d6;color:#5a4200;border:1px solid #e5c36a;border-radius:8px}
 #dataWarn .wb{display:inline-block;margin:5px 4px 0 0;padding:2px 7px;font:inherit;font-weight:bold;cursor:pointer;border:1px solid #c9a646;background:#fff;color:#5a4200;border-radius:6px}
 #shell.rail #dataWarn{padding:4px;text-align:center}
+@media (max-height:820px){#dataWarn{font-size:.76em;padding:5px 7px;line-height:1.25}#dataWarn .wb{margin:3px 3px 0 0;padding:1px 6px}}   /* small screens: the menu keeps its room */
 #lo{display:none;position:fixed;left:0;top:0;right:0;bottom:0;z-index:62;background:rgba(0,0,0,.35)}
 #loBox{width:760px;max-width:94%;max-height:90%;overflow-y:auto;margin:30px auto 0;padding:14px 18px;line-height:1.45}#loBox h3{margin:0 0 4px}
 #loBox .lf{display:inline-block;margin:0 10px 6px 0;vertical-align:top}#loBox .lf label{display:block;font-size:.8em;font-weight:bold;opacity:.75}#loBox input[type=text],#loBox select{height:26px;width:200px}
@@ -189,6 +190,11 @@ var LTMain = {
       try { var w = f.contentWindow; if (w && w.ltReceive && w.document.readyState == "complete") { w.ltReceive(what, value); return; } } catch (x) { }
       if (++tries < 40) window.setTimeout(go, 150);
     })();
+  },
+  /* loads a tab in the background (not shown) and calls fn(its window) when it's ready - the Live yard changes a task through the Tasks tab this way (2026.12.97) */
+  ready: function (key, fn) {
+    if (!frames[key]) { var t = findTab(key); if (!t) return; LT.$("body").insertAdjacentHTML("beforeend", '<iframe application="yes" id="f_' + key + '" style="display:none" src="tabs/' + encodeURI(t.file.substring(t.file.lastIndexOf("\\") + 1)) + '"></iframe>'); frames[key] = LT.$("f_" + key); }
+    var tries = 0; (function go() { try { var w = frames[key].contentWindow; if (w && w.ltReceive && w.document.readyState == "complete") { fn(w); return; } } catch (x) { } if (++tries < 60) window.setTimeout(go, 150); })();
   },
   /* hands a tab a message WITHOUT switching to it (only if that tab is open; tabs also re-read their files when shown) */
   post: function (key, what, value) { try { var f = frames[key], w = f && f.contentWindow; if (w && w.ltReceive && w.document.readyState == "complete") w.ltReceive(what, value); } catch (x) { } },

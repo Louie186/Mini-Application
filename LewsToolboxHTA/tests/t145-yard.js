@@ -63,6 +63,22 @@ module.exports = async ({ page, out }) => {
   await yp.keyboard.press('Escape'); await yp.waitForTimeout(200);
   ok(await yp.evaluate(() => !document.getElementById('card').classList.contains('big') && document.getElementById('card').classList.contains('on')), 'Esc: full screen back to the clipboard first');
   ok(await yp.evaluate(() => { const h = __yard.hero; return !!h && __yard.tasks.filter(t => t.hero).length == 1; }), 'exactly one hero truck in the yard');
+  ok(await yp.evaluate(() => !/CircleGeometry\(2,40\)/.test(document.documentElement.innerHTML)), 'no logo on the roof any more (.97)');
+  // .97: status + ticks on the clipboard, History lot, hero re-picked, clipboard keeps its scroll
+  const y97 = await yp.evaluate(async () => { const Y = __yard, w = ms => new Promise(r => setTimeout(r, ms)), o = {}; if (Y.sel == null) Y.select('TSK-106', true);
+    const bt = [...document.querySelectorAll('#card .stset button')]; o.st = bt.map(b => b.dataset.st).join(); document.querySelector('#card .ck li[data-i="2"]').click(); o.tick = document.querySelectorAll('#card .ck li.d').length;
+    document.querySelector('#card [data-c="next"]').click(); await w(100); const t = Y.tasks.find(x => x.id == 'TSK-106'); o.done = t.st; o.goal = t.tg.kind + ':' + (t.tg.lot != null) + ':' + (t.tg.x > 48); o.tag = t.tag.className; o.road = Y.tasks.some(x => x.tg && x.tg.road);
+    document.querySelector('#list .row[data-id="TSK-101"] .nx').click(); await w(100); o.list = Y.all.find(x => x.id == 'TSK-101').st; o.hero = Y.tasks.filter(x => x.hero).length; return o; });
+  ok(y97.st == 'To do,Doing,Waiting,Done' && y97.tick == 3, 'clipboard: four status buttons, a click ticks a checklist line (.97) ' + JSON.stringify(y97));
+  ok(y97.done == 'deliver' && y97.goal == 'deliver:true:true' && /hist/.test(y97.tag) && !y97.road, 'Finish sends the truck to a History bay with a paper tag; no done truck drives on the road (.97)');
+  ok(y97.list == 'loading', 'the button on a row of the right pane moves the task on (.97)');
+  // .97: changes made while the yard was away are played one truck at a time, Skip ends it
+  const aw = await yp.evaluate(async () => { const Y = __yard, w = ms => new Promise(r => setTimeout(r, ms)), T = (id, st, status) => ({ id, code: id, name: 'Task ' + id, st, status, subs: [] }); let n = 1; const f = (tasks, away) => yardFeed({ updated: n++, theme: 'light', tasks, away });
+    localStorage.removeItem('lt-yard-seen'); f([T('A', 'idle', 'To do'), T('B', 'loading', 'Doing'), T('C', 'idle', 'Waiting')]); await w(100); const o = { none: !!Y.away };
+    f([T('A', 'loading', 'Doing'), T('B', 'deliver', 'Done'), T('C', 'idle', 'Waiting'), T('D', 'idle', 'To do')], true); o.on = !!Y.away; o.before = Y.all.filter(x => 'AB'.includes(x.id)).map(x => x.id + x.st).join(); o.txt = document.getElementById('away').innerText.replace(/\s+/g, ' ');
+    document.querySelector('#away [data-w="skip"]').click(); await w(100); o.after = Y.all.map(x => x.id + x.st).join(); o.off = !Y.away; o.seen = Object.keys(JSON.parse(localStorage.getItem('lt-yard-seen'))).length; o.again = !document.getElementById('bAway').disabled; return o; });
+  ok(!aw.none && aw.on && aw.before == 'Aidle,Bloading' && /3 changes/.test(aw.txt) && /To do → Doing/.test(aw.txt) && /new/.test(aw.txt), 'back after changes: the yard starts from what you last saw and lists what changed (.97) ' + JSON.stringify(aw));
+  ok(aw.after == 'Aloading,Bdeliver,Cidle,Didle' && aw.off && aw.seen == 4 && aw.again, 'Skip goes straight to now; the list can be opened again (.97)');
   ok(/LEW\\u2019S  WAREHOUSE/.test(require('fs').readFileSync(require('path').join(__dirname, '..', 'yard', 'yard.html'), 'utf8')) && !/WH-01/.test(require('fs').readFileSync(require('path').join(__dirname, '..', 'yard', 'yard.html'), 'utf8')), 'warehouse sign says LEW\'S WAREHOUSE');
   ok(await yp.evaluate(() => /Dock 1/.test(document.getElementById('docks').innerText) && /of 4 in use/.test(document.getElementById('docks').innerText)), 'docks board lists the 4 docks');
   await yp.close();

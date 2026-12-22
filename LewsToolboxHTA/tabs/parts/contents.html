@@ -57,7 +57,7 @@
     </div>
   </div>
   <div class="sc"><div class="sh"><span class="num">3</span>Show</div>
-        <select id="show" style="width:100%;height:28px;margin:0 0 6px"><option value="left">Checklist: remaining</option><option value="done">Checklist: finished</option><option value="chk">Checklist: everything</option><option value="all">Every drawing in the folder</option><option value="noref">In the folder, not on the checklist</option><option value="multi">More than one revision here</option><option value="groups">Summary by tower / typology</option><option value="other">Other files (not drawings)</option></select>
+        <select id="show" style="width:100%;height:28px;margin:0 0 6px"><option value="left">Checklist: remaining</option><option value="done">Checklist: finished</option><option value="chk">Checklist: everything</option><option value="all">Every drawing in the folder</option><option value="noref">In the folder, not on the checklist</option><option value="multi">More than one revision here</option><option value="groups">Summary by tower / typology</option><option value="other">Other files (not drawings)</option><option value="dates">&#128197; Dates: every file, newest first</option></select>
     <span id="fBox"><span class="lbl">Tower:</span><select id="fTower" style="width:100%;height:28px;margin:0 0 6px"></select><span class="lbl">Typology:</span><select id="fTypo" style="width:100%;height:28px;margin:0 0 6px"></select></span>
     <span class="lbl">File type:</span><select id="fType" style="width:100%;height:28px;margin:0 0 6px"></select>
     <input type="text" id="search" placeholder="Search" style="width:100%;box-sizing:border-box;margin:0 0 6px">
@@ -68,8 +68,8 @@
  <div id="mainp">
   <div id="sum"><div id="prog"><div id="progTxt" class="big"></div><div id="bar"></div><div id="chips"></div></div><div id="sumTxt" class="muted">Pick a folder to see what's inside.</div><div id="types"></div></div>
   <div class="two">
-    <div class="card2"><div class="ch"><b>&#128194; The folder</b><span class="path muted" id="resH"></span></div><div class="cl" id="res"></div></div>
-    <div class="card2 pgc"><div class="ch"><b>Checklist</b><span class="sp"></span><span class="vseg" id="gSeg" title="Group the bars by"><span data-v="tower">Tower</span><span data-v="typo">Typology</span><span data-v="model">Model</span><span data-v="">None</span></span></div><div class="cl" id="pgL"></div><div class="cf" id="pgF"></div></div>
+    <div class="card2"><div class="ch"><b>&#128194; The folder</b><span class="path muted" id="resH"></span><span class="sp"></span><button class="btn small" id="bDates" title="Every file with the day and time it was changed and made, newest first">&#128197; Dates</button></div><div class="cl" id="res"></div></div>
+    <div class="card2 pgc" id="pgC"><div class="ch"><b>Checklist</b><span class="sp"></span><span class="vseg" id="gSeg" title="Group the bars by"><span data-v="tower">Tower</span><span data-v="typo">Typology</span><span data-v="model">Model</span><span data-v="">None</span></span></div><div class="cl" id="pgL"></div><div class="cf" id="pgF"></div></div>
   </div>
  </div>
 </div>
@@ -187,11 +187,12 @@ function lookup(base) {
 }
 
 /* ---------- step 3: read the folder ---------- */
+function when(f, k) { try { var d = new Date(f[k]); return isNaN(d.getTime()) ? 0 : d.getTime(); } catch (e) { return 0; } }
 function scan(dir, root, deep, out) {
   try { var fo = fso.GetFolder(dir), e = new Enumerator(fo.Files);
     for (; !e.atEnd(); e.moveNext()) { var f = e.item(), n = "" + f.Name, i = n.lastIndexOf(".");
       if (f.Attributes & 6 || /^~\$|^thumbs\.db$|^desktop\.ini$/i.test(n)) continue;
-      out.push({ full: "" + f.Path, folder: dir.length > root.length ? dir.substring(root.length + 1) : "", name: n, stem: i > 0 ? n.substring(0, i) : n, ext: i > 0 ? n.substring(i + 1).toLowerCase() : "", size: f.Size }); }
+      out.push({ full: "" + f.Path, folder: dir.length > root.length ? dir.substring(root.length + 1) : "", name: n, stem: i > 0 ? n.substring(0, i) : n, ext: i > 0 ? n.substring(i + 1).toLowerCase() : "", size: f.Size, mod: when(f, "DateLastModified"), made: LT.web ? 0 : when(f, "DateCreated") }); }
     if (deep) { var d = new Enumerator(fo.SubFolders); for (; !d.atEnd(); d.moveNext()) if (!(d.item().Attributes & 6) && !LT.skipDir("" + d.item().Path)) scan("" + d.item().Path, root, true, out); }
   } catch (x) { }
 }
@@ -273,7 +274,8 @@ function render() {
   $("gBtns").style.display = grpOn() ? "" : "none";
   drawPg(); if (!result) { $("res").innerHTML = ""; return; }
   var mode = $("show").value; shown = [];
-  if (mode == "groups") { groups(); return; }
+  $("bDates").className = "btn small" + (mode == "dates" ? " primary" : ""); $("pgC").style.display = mode == "dates" ? "none" : "";   /* dates get the whole width */
+  if (mode == "groups") { groups(); return; } if (mode == "dates") { dates(); return; }
   if (/^(left|done|chk)$/.test(mode)) { checklistView(mode); return; }
   if (mode == "other") { var o = ['<table class="grid"><tr><th>File</th><th>Folder</th><th>Type</th></tr>'];
     for (var k = 0; k < result.other.length; k++) { var f = result.other[k]; if ($("fType").value && f.ext != $("fType").value) continue; shown.push({ files: [f] }); o.push('<tr data-s="' + (shown.length - 1) + '"><td>' + esc(f.name) + '</td><td class="muted">' + esc(f.folder || "(top)") + "</td><td>" + esc(f.ext) + "</td></tr>"); }
@@ -350,6 +352,24 @@ function checklistView(mode) {
   h.push("</table>");
   $("res").innerHTML = shown.length ? h.join("") : '<div class="muted" style="padding:24px">' + (mode == "left" ? "&#10004; Nothing remaining" + (LT.trim($("search").value) || $("fTower").value || $("fTypo").value || $("fType").value ? " with these filters." : " &ndash; everything on the checklist is in the folder.") : "Nothing to show here.") + "</div>";
 }
+/* ---------- Dates (Lew, .97): every file, when it was changed and made; newest first, in day groups ---------- */
+var DMAX = 600;
+function dStamp(ms) { if (!ms) return ""; var d = new Date(ms); return LT.pad(d.getDate()) + "/" + LT.pad(d.getMonth() + 1) + "/" + d.getFullYear() + ' <span class="muted">' + LT.pad(d.getHours()) + ":" + LT.pad(d.getMinutes()) + "</span>"; }
+function dPlain(ms) { return dStamp(ms).replace(/<[^>]+>/g, ""); }
+function dKey() { return cfg.dBy == "made" && !LT.web ? "made" : "mod"; }
+function dList() { var k = dKey(), up1 = cfg.dUp ? 1 : -1, ft = $("fType").value, q = LT.trim($("search").value).toLowerCase(), o = [], F = result ? result.files : [];
+  for (var i = 0; i < F.length; i++) { if (ft && F[i].ext != ft) continue; if (q && (F[i].name + " " + F[i].folder).toLowerCase().indexOf(q) < 0) continue; o.push(F[i]); }
+  o.sort(function (a, b) { return (a[k] - b[k]) * up1 || (a.name < b.name ? -1 : 1); }); return o; }
+function dGroup(ms) { if (!ms) return "No date"; var t = new Date(); t.setHours(0, 0, 0, 0); var a = t.getTime(), day = 864e5; return ms >= a + day ? "Later than today" : ms >= a ? "Today" : ms >= a - day ? "Yesterday" : ms >= a - 6 * day ? "Last 7 days" : ms >= a - 29 * day ? "Last 30 days" : "Older"; }
+function dates() { var L = dList(), k = dKey(), last = "", n = {}, i, ar = cfg.dUp ? " &#9650;" : " &#9660;", R = refMap || regUsed;
+  for (i = 0; i < L.length; i++) { var g0 = dGroup(L[i][k]); n[g0] = (n[g0] || 0) + 1; }
+  var h = ['<table class="grid nofit dts"><colgroup><col style="width:142px">' + (LT.web ? "" : '<col style="width:142px">') + '<col><col style="width:78px"></colgroup><tr><th data-d="mod" title="When the file was last saved - click to sort">Modified' + (k == "mod" ? ar : "") + "</th>" + (LT.web ? "" : '<th data-d="made" title="When this copy was made on this disk (a copied file gets a new Created date) - click to sort">Created' + (k == "made" ? ar : "") + "</th>") + "<th>File</th><th>Size</th></tr>"];
+  for (i = 0; i < L.length && i < DMAX; i++) { var f = L[i], g = dGroup(f[k]); if (g != last) { last = g; h.push('<tr class="dg"><td colspan="' + (LT.web ? 3 : 4) + '">' + g + ' <span class="muted">' + n[g] + "</span></td></tr>"); }
+    shown.push({ files: [f] }); h.push('<tr data-s="' + (shown.length - 1) + '"><td>' + dStamp(f.mod) + "</td>" + (LT.web ? "" : "<td>" + dStamp(f.made) + "</td>") + '<td title="' + esc(f.full) + '">' + esc(f.name) + (f.folder ? '<div class="muted small">' + esc(f.folder) + "</div>" : "") + "</td><td>" + (f.size > 1048575 ? (f.size / 1048576).toFixed(1) + " MB" : Math.max(1, Math.round(f.size / 1024)) + " KB") + "</td></tr>"); }
+  h.push("</table>"); if (L.length > DMAX) h.push('<div class="pmore" id="dMore" style="padding:10px;cursor:pointer">Showing ' + DMAX + " of " + L.length + " &ndash; show more</div>");
+  if (LT.web) h.push('<div class="muted" style="padding:10px;font-size:.9em">Edge only gives the Modified date. For Created, open Contents in the HTA.</div>');
+  $("res").innerHTML = L.length ? h.join("") : '<div class="muted" style="padding:24px">Nothing to show here.</div>'; if ($("dMore")) $("dMore").onclick = function () { DMAX += 1000; render(); }; }
+function datesOut() { var t = [LT.web ? ["Modified", "File", "Type", "Size (KB)", "Folder"] : ["Modified", "Created", "File", "Type", "Size (KB)", "Folder"]], L = dList(); for (var i = 0; i < L.length; i++) { var f = L[i], r = [dPlain(f.mod)]; if (!LT.web) r.push(dPlain(f.made)); t.push(r.concat([f.name, f.ext, Math.max(1, Math.round(f.size / 1024)), f.folder])); } return t; }
 /* one line per tower + typology: drawings and their file types */
 function groupRows() {
   var g = {}, keys = [];
@@ -395,7 +415,7 @@ function summaryText() {
 }
 function exportMenu(x, y) {
   LT.menu(x, y, [
-    { label: "Excel / CSV of what's shown", fn: function () { if (!result) { alert("Pick a folder first."); return; } var ck = result.items && /^(left|done|chk)$/.test($("show").value), f = LT.exportsDir() + "\\" + (ck ? "Checklist_" : "FolderContents_") + LT.safeName(fso.GetFileName(cfg.folder)).replace(/ /g, "_") + "_" + LT.stamp() + ".csv"; LT.writeCsv(f, ck ? checklistOut() : rowsOut()); LT.open(f); } },
+    { label: "Excel / CSV of what's shown", fn: function () { if (!result) { alert("Pick a folder first."); return; } var ck = result.items && /^(left|done|chk)$/.test($("show").value), f = LT.exportsDir() + "\\" + ($("show").value == "dates" ? "FileDates_" : ck ? "Checklist_" : "FolderContents_") + LT.safeName(fso.GetFileName(cfg.folder)).replace(/ /g, "_") + "_" + LT.stamp() + ".csv"; LT.writeCsv(f, $("show").value == "dates" ? datesOut() : ck ? checklistOut() : rowsOut()); LT.open(f); } },
     { label: "&#128203; Copy what's remaining (for email / Teams)", fn: function () { if (!result || !result.items) { alert("Pick a folder and a checklist first."); return; } if (LT.copyText(remainingText())) LT.toast("Remaining list copied"); } },
     { label: "&#128203; Copy summary (for email / Teams)", fn: function () { if (!result) { alert("Pick a folder first."); return; } if (LT.copyText(summaryText())) LT.toast("Summary copied"); } },
     "-",
@@ -405,6 +425,8 @@ function exportMenu(x, y) {
 
 /* ---------- events ---------- */
 $("bFolder").onclick = pickFolder; $("bRescan").onclick = function () { run(); };
+$("bDates").onclick = function () { var on = $("show").value == "dates"; if (on) $("show").value = cfg.wasShow || (result && result.items ? "left" : "all"); else { cfg.wasShow = $("show").value; $("show").value = "dates"; } cfg.show = $("show").value; save(); if (result) summary(); render(); };
+$("res").onclick = function (e) { e = e || window.event; var th = LT.up(e.target || e.srcElement, "data-d"); if (!th || $("show").value != "dates") return; var k = th.getAttribute("data-d"); if (dKey() == k) cfg.dUp = !cfg.dUp; else { cfg.dBy = k; cfg.dUp = false; } save(); render(); };
 $("subs").onclick = function () { cfg.subs = this.checked; save(); if (result) run(); };
 $("bRef").onclick = function (e) { var r = this.getBoundingClientRect(), c = checkList(), R = reg(); LT.menu(r.left, r.bottom + 2, [
   { label: "&#128216; Use my Drawing Register" + (R ? " (" + esc(R.name) + ")" : " (not made yet)"), fn: function () { if (R) useRef("register"); else alert("Make a project in the Drawing Register tab first, or pick a list here."); } },
@@ -438,6 +460,7 @@ $("res").ondblclick = function (e) { var tr = LT.up(e.target || e.srcElement, "d
 function look() { LT.applyLook(LT.VIEW_LOOK.concat(LT.GRP_CSS, [".num{background:{accent};color:{accText};border-radius:{rc}px}", ".ty{background:{chip};color:{text};border-radius:{r}px}", "#types span:hover{color:{accent}}",
   "#bar{background:{chip};border-radius:6px}#bar .bd{background:{ok}}#bar .bl{background:{warn}}#bar .bm{background:{badSoft}}",
   "#chips .cbtn{background:{chip};color:{text};border:{bw}px solid transparent;border-radius:{rc}px}#chips .cbtn:hover{border-color:{line}}#chips .cbtn.on{border-color:{accent};background:{hover}}",
+  ".dts{table-layout:fixed;width:100%}.dts td{overflow:hidden;white-space:nowrap}.dts td:nth-last-child(2){white-space:normal;word-wrap:break-word}.dts th[data-d]{cursor:pointer}.dts tr.dg td{background:{chip};color:{text};font-weight:600}",
   ".st{border-radius:{rc}px}.st.sd{background:{okSoft};color:{ok}}.st.sl{background:{warnSoft};color:{warn}}.st.sm{background:{badSoft};color:{bad}}"])); }
 window.ltTheme = look; window.ltReload = function () { load(); paths(); };
 window.ltReceive = function (what, value) { if (what == "open-folder" && fso.FolderExists(value)) { cfg.folder = value; save(); paths(); if (!cfg.refKind) askRef(); else run(); } };

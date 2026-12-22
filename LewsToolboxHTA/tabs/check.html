@@ -22,6 +22,7 @@
 .step{flex:none;padding:10px 14px 4px}
 #res{flex:1 1 auto;overflow:auto;min-height:0}
 #fcv{flex:none;padding:10px 16px 0}#fcSel{height:34px;min-width:320px;border-radius:17px;padding:0 12px;font-size:13.5px;font-weight:600}
+#fcGone{flex:none;margin:10px 16px 0;padding:9px 14px;line-height:1.7}#fcGone b{word-break:break-all}#fcGone .btn{margin:0 0 0 8px}
 #vOther{flex:1 1 auto;min-height:0;display:none}#vOther iframe{display:block;width:100%;height:100%;border:0}
 .num{display:inline-block;width:24px;height:24px;line-height:24px;text-align:center;font-weight:bold;margin:0 8px 6px 0;vertical-align:middle}
 .lbl{display:inline-block;margin:0 8px 6px 0;vertical-align:middle}
@@ -39,7 +40,7 @@
 </head>
 <body>
 <div id="app">
-  <div id="fcv" class="fcbar"><select id="fcSel" title="Folder Check: pick what to do"><option value="quick">&#9889; Quick check &ndash; numbers vs MIDP, quantity per type, duplicates</option><option value="checkall">&#9989; Check &ndash; a folder: list, MIDP revisions, earlier submission</option><option value="review">&#128221; Review &ndash; mark each drawing (Space / C / X)</option><option value="contents">&#128193; Contents &ndash; every drawing in a folder, against a checklist</option><optgroup label="Tools"><option value="sort">&#8644; Sort &amp; copy &ndash; copy / move into a folder, straight in or sorted (Tower, Typology...), checked first</option><option value="naming">Names &ndash; the naming rule, rename to it</option><option value="swap">&#8646; Replace by file type &ndash; e.g. the clean .nwd becomes the .nwc</option><option value="superseded">&#128452; Superseded &ndash; printed sheets: keep the latest, move the old revisions</option><option value="compare">&#8644; Compare &ndash; last submission vs this one: new, revised, removed</option></optgroup></select></div>
+  <div id="fcv" class="fcbar"><select id="fcSel" title="Folder Check: pick what to do"><option value="quick">&#9889; Quick check &ndash; numbers vs MIDP, quantity per type, duplicates</option><option value="checkall">&#9989; Check &ndash; a folder: list, MIDP revisions, earlier submission</option><option value="review">&#128221; Review &ndash; mark each drawing (Space / C / X)</option><option value="contents">&#128193; Contents &ndash; every drawing in a folder, against a checklist</option><optgroup label="Tools"><option value="sort">&#8644; Sort &amp; copy &ndash; copy / move into a folder, straight in or sorted (Tower, Typology...), checked first</option><option value="naming">Names &ndash; the naming rule, rename to it</option><option value="swap">&#8646; Replace by file type &ndash; e.g. the clean .nwd becomes the .nwc</option><option value="superseded">&#128452; Superseded &ndash; printed sheets: keep the latest, move the old revisions</option><option value="compare">&#8644; Compare &ndash; last submission vs this one: new, revised, removed</option></optgroup></select><button class="btn" id="fcReset" title="The view is stuck, empty or its folder is gone? Put it right here" style="margin-left:8px">&#8635; Reset &#9662;</button></div>
   <div class="step bar">
     <span class="num">1</span><button class="btn primary" id="bFolder">&#128194; Submission folder...</button><span class="path big" id="folderLbl"></span>
     <label class="lbl"><input type="checkbox" id="subs" checked style="height:auto"> include subfolders</label>
@@ -66,6 +67,7 @@
   </div>
   <div id="sum"><div id="sumTxt" class="muted">Pick the submission folder and your list, then &#9654; Check.</div><div id="types"></div></div>
   <div id="res"></div>
+  <div id="fcGone" style="display:none"></div>
   <div id="vOther"></div>
 </div>
 <script>
@@ -390,14 +392,45 @@ function retired(v) { if (RETIRED[v]) { try { LT.toast(RETIRED[v][1]); } catch (
 function setView(v) { if (v == "twin") v = "sort";   /* Two folders is now part of Sort & copy */
   if (v == "find") { try { var mn = LT.main(); if (mn) mn.show("find"); } catch (e) { } v = "quick"; }   /* Find is its own tab again (read-only) */
   cfg.view = v; saveCfg(); if ($("fcSel").value != v) $("fcSel").value = v;
-  var kids = $("app").children; for (var k = 0; k < kids.length; k++) if (kids[k].id != "fcv" && kids[k].id != "vOther") kids[k].style.display = v == "sub" ? "" : "none";
+  var kids = $("app").children; for (var k = 0; k < kids.length; k++) if (kids[k].id != "fcv" && kids[k].id != "vOther" && kids[k].id != "fcGone") kids[k].style.display = v == "sub" ? "" : "none";
   $("vOther").style.display = v == "sub" ? "none" : "block";
   for (var n in subFrames) if (subFrames.hasOwnProperty(n)) subFrames[n].style.display = n == v ? "block" : "none";
-  if (v == "sub") return;
+  if (v == "sub") return; goneBar(v);
   if (!subFrames[v]) { $("vOther").insertAdjacentHTML("beforeend", '<iframe application="yes" id="fc_' + v + '" src="parts/' + v + '.html"></iframe>'); subFrames[v] = $("fc_" + v);
     subFrames[v].onload = function () { share(v); }; return; }
   share(v);
 }
+/* ---------- Reset (Lew, .97): a view whose folder is gone, or that didn't open, can always be put right from the bar ----------
+   Only the folders / files the view points at are taken out of its settings; saved set-ups (presets, saved sortings, rules) stay.
+   Nothing in your project folders is touched. */
+var PRESET = /^(presets|saved|sorts|runs|undo|history|rules|accepted|ignored|marks|recent|log)$/i, PATHY = /^([a-z]:\\|\\\\)/i;
+function viewFile(v) { return LT.dataPath((v == "sub" ? "check" : v) + ".json"); }
+function isThere(p) { try { return fso.FolderExists(p) || fso.FileExists(p); } catch (e) { return false; } }
+/* walks a view's settings; hit(path) says yes = that path goes out */
+function pathsOut(o, hit, out) { var k, i; if (!o || typeof o != "object") return out;
+  if (Object.prototype.toString.call(o) == "[object Array]") { for (i = o.length - 1; i >= 0; i--) { if (typeof o[i] == "string") { if (PATHY.test(o[i]) && hit(o[i])) { out.push(o[i]); o.splice(i, 1); } } else pathsOut(o[i], hit, out); } return out; }
+  for (k in o) if (o.hasOwnProperty(k) && k.charAt(0) != "_" && !PRESET.test(k)) { if (typeof o[k] == "string") { if (PATHY.test(o[k]) && hit(o[k])) { out.push(o[k]); o[k] = ""; } } else pathsOut(o[k], hit, out); }
+  return out; }
+function copyOf(o) { return JSON.parse(JSON.stringify(o || {})); }
+function goneIn(v) { var c = LT.readJson(viewFile(v), null); return c ? pathsOut(copyOf(c), function (p) { return !isThere(p); }, []) : []; }
+/* the bar under the drop-down: which folder is gone, and the two ways out */
+function goneBar(v) { var b = $("fcGone"), g = []; try { g = v == "sub" ? [] : goneIn(v); } catch (e) { } if (!g.length) { b.style.display = "none"; return; }
+  b.innerHTML = "&#9888; " + (g.length == 1 ? "This isn't there any more:" : g.length + " things aren't there any more:") + " <b>" + LT.esc(g.slice(0, 3).join("  \u00b7  ")) + (g.length > 3 ? " &hellip;" : "") + '</b><button class="btn small primary" data-rs="gone">Take ' + (g.length == 1 ? "it" : "them") + ' out</button><button class="btn small" data-rs="hide">Leave it</button>';
+  b.style.display = "block"; }
+$("fcGone").onclick = function (e) { e = e || window.event; var t = LT.up(e.target || e.srcElement, "data-rs"); if (!t) return; if (t.getAttribute("data-rs") == "hide") $("fcGone").style.display = "none"; else resetView("gone"); };
+/* opens the view again from scratch (a new frame, not a reload) */
+function reopen(v) { if (v == "sub") { location.reload(); return; } var f = subFrames[v]; if (f && f.parentNode) f.parentNode.removeChild(f); delete subFrames[v]; setView(v); }
+function resetView(how) { var v = cfg.view || "quick", c, out;
+  if (how == "again") { reopen(v); LT.toast("Opened again"); return; }
+  c = LT.readJson(viewFile(v), null) || {}; out = pathsOut(c, how == "gone" ? function (p) { return !isThere(p); } : function () { return true; }, []);
+  if (how == "all" && out.length && !confirm("Forget the folders and lists this view is set to?\n\n" + out.slice(0, 8).join("\n") + "\n\nYour files and saved set-ups stay as they are.")) return;
+  if (out.length) try { LT.saveJson(viewFile(v), c); } catch (e) { alert("Couldn't save: " + (e.message || e)); return; }
+  if (how == "all" || (cfg.folder && !isThere(cfg.folder))) { cfg.folder = ""; saveCfg(); }   /* or the old folder would be handed straight back */
+  reopen(v); LT.toast(out.length ? out.length + " taken out - pick a new folder" : "Nothing was missing - opened again"); }
+$("fcReset").onclick = function (e) { e = e || window.event; var r = this.getBoundingClientRect(); LT.menu(r.left, r.bottom + 2, [
+  { label: "&#8635; Open this view again <span class=\"muted\">keeps your folders</span>", fn: function () { resetView("again"); } },
+  { label: "&#9888; Take out folders that are gone", fn: function () { resetView("gone"); } }, "-",
+  { label: "&#10005; Start fresh <span class=\"muted\">forgets this view's folders and lists</span>", fn: function () { resetView("all"); } }]); e.cancelBubble = true; };
 /* the folder picked in another view goes to this one (if it's different) */
 function share(v) { if (v == "superseded" || v == "swap") return; try { var w = subFrames[v].contentWindow; if (cfg.folder && w.ltReceive && (v == "compare" || !w.cfg || w.cfg.folder != cfg.folder) && !(v == "naming" && w.folder == cfg.folder)) w.ltReceive("open-folder", cfg.folder); } catch (e) { } }
 window.ltFolderPicked = function (f) { cfg.folder = f; saveCfg(); showPaths(); };

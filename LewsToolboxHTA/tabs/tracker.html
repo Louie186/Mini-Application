@@ -423,6 +423,10 @@ function mapShow(on) { MAPON = on; $("mapPane").style.display = on ? "flex" : "n
 window.mapHost = {
   data: function () { return data; },
   setStatus: function (id, st) { var t = byId(id); if (t && st && t.status != st) { setStatus(t, st); save(); } },
+  /* from the Live yard (.97): the whole task / one checklist line; the list redraws, so it is right when you come back */
+  yardStatus: function (id, st) { var t = byId(id); if (!t || t.fromDelegate || !st || t.status == st) return false; setStatus(t, st); save(); if (!MAPON) render(); return true; },
+  yardTick: function (id, i, title) { var t = byId(id), s = t && t.subs[i]; if (!s || (title && (s.title || s.dwg || "") != title)) return false;
+    if (s.status == "Done") { s.status = "To do"; delete s.doneOn; } else { s.status = "Done"; s.doneOn = LT.today(); } save(); if (!MAPON) render(); return true; },
   open: function (what, id) { mapShow(false); window.ltReceive(what, id); },
   close: function () { mapShow(false); }
 };

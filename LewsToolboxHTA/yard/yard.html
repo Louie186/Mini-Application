@@ -51,6 +51,22 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--bink);outline-o
 .tag em{font-style:normal;font-weight:500;color:#5b6476;display:none}
 .tag.dot{padding:5px}.tag.dot span{display:none}.tag.on{background:#121826;color:#fff;z-index:2}.tag.on em{display:inline;color:#c9d3e6}
 .tag.late i{box-shadow:0 0 0 2px #fff,0 0 0 4px var(--late)}.tag.late.dot{padding:7px}
+.tag.hist{border-radius:3px;background:#f6f0de;color:#6b6350;font:600 10.5px Consolas,"Courier New",monospace;padding:3px 7px 3px 6px;box-shadow:0 1px 3px rgba(15,25,50,.22);border-left:3px solid #22a06b}
+.tag.hist i{width:5px;height:5px;background:#cbbf9d!important}.tag.hist::after{content:attr(data-on);display:none;font-weight:400;color:#8a8068}body[data-view=hist] .tag.hist::after,.tag.hist:hover::after{display:inline}
+.tag.hist.on{background:#22a06b;color:#fff}.tag.hist.on em{display:none}.tag.hist.on::after{display:inline;color:#e4f7ee}
+.stset{display:flex;gap:4px;margin-top:8px;background:rgba(255,253,245,.18);border-radius:10px;padding:4px}
+.stset button{flex:1;height:32px;border:0;border-radius:7px;background:none;color:#fff;font-size:12.5px;font-weight:600}.stset button:hover{background:rgba(255,255,255,.18)}.stset button[aria-pressed=true]{background:#fffdf5;color:#16213e}
+.ck.can li{cursor:pointer;border-radius:4px}.ck.can li:hover{background:rgba(47,91,211,.09)}
+.nx{height:32px;padding:0 10px;border-radius:9px;border:1px solid var(--line);background:var(--bg);font-size:12.5px;font-weight:600;white-space:nowrap}.nx:hover{border-color:var(--bink);color:var(--bink)}
+/* what changed while you were away (2026.12.97) */
+.away{position:absolute;left:50%;top:58px;transform:translate(-50%,-12px);width:min(440px,calc(100% - 24px));background:rgba(18,24,38,.94);color:#fff;border-radius:14px;padding:12px 14px;font-size:13px;box-shadow:0 10px 30px rgba(10,16,30,.35);opacity:0;pointer-events:none;transition:opacity .3s,transform .3s;z-index:6}
+.away.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+.away h3{margin:0;font-size:14.5px;display:flex;align-items:center;gap:8px}.away h3 span{flex:1}
+.away button{height:30px;padding:0 11px;border-radius:8px;border:0;background:rgba(255,255,255,.14);color:#fff;font-size:12.5px;font-weight:600}.away button.pri{background:#fff;color:#121826}
+.away ol{list-style:none;margin:8px 0 0;padding:0;max-height:200px;overflow:auto}
+.away li{display:flex;gap:8px;padding:4px 6px;border-radius:7px;color:#aeb8cc;align-items:baseline}.away li.now{background:rgba(255,255,255,.12);color:#fff}.away li.ok{color:#dfe7f5}
+.away li b{flex:none;font-weight:600}.away li span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.away li em{flex:none;font-style:normal;font-weight:600}
+.tools button:disabled{opacity:.45;cursor:default}
 .views{position:absolute;left:10px;top:10px;display:flex;gap:2px;padding:3px;border-radius:12px;background:rgba(255,255,255,.92);box-shadow:0 2px 10px rgba(15,25,50,.18);flex-wrap:wrap;max-width:calc(100% - 20px)}
 .views button{height:34px;padding:0 11px;border:0;border-radius:9px;background:none;color:#121826;font-size:13px;font-weight:600;white-space:nowrap}
 .views button[aria-pressed=true]{background:#121826;color:#fff}
@@ -162,7 +178,7 @@ body.notasks .panel{display:none}
 <div class="kpis">
 <div class="kpi"><span><i style="background:var(--wait)"></i>Waiting</span><b id="k-idle">0</b><small>To do and Waiting</small></div>
 <div class="kpi"><span><i style="background:var(--load)"></i>In progress</span><b id="k-loading">0</b><small id="k-docks">docks in use</small></div>
-<div class="kpi"><span><i style="background:var(--go)"></i>Done</span><b id="k-deliver">0</b><small id="k-done">out on the road</small></div>
+<div class="kpi"><span><i style="background:var(--go)"></i>Done</span><b id="k-deliver">0</b><small id="k-done">parked in History</small></div>
 <div class="kpi"><span><i style="background:var(--late)"></i>Late</span><b id="k-late">0</b><small id="k-all">open tasks</small></div>
 </div>
 </header>
@@ -172,13 +188,14 @@ body.notasks .panel{display:none}
 <div class="stage" id="stage">
 <canvas id="cv" role="img" aria-label="3D yard with trucks for each task"></canvas>
 <div id="tags"></div>
-<div class="views" id="views" role="group" aria-label="Camera view"><span class="cam" aria-hidden="true">&#127909;</span><button data-v="over" aria-pressed="true" title="The whole yard (Home)">Overview</button><button data-v="docks" aria-pressed="false" title="Close up on the warehouse and its loading docks (the core)">Docks</button><button data-v="gate" aria-pressed="false" title="The gate and the road out">Gate</button><button data-v="city" aria-pressed="false" title="The highway behind the warehouse">Highway</button><button data-v="follow" aria-pressed="false" title="The camera rides along with the picked truck (pick a task first)">Follow</button><button data-v="tour" aria-pressed="false" title="Moves through the views by itself">Tour</button></div>
+<div class="views" id="views" role="group" aria-label="Camera view"><span class="cam" aria-hidden="true">&#127909;</span><button data-v="over" aria-pressed="true" title="The whole yard (Home)">Overview</button><button data-v="docks" aria-pressed="false" title="Close up on the warehouse and its loading docks (the core)">Docks</button><button data-v="hist" aria-pressed="false" title="The latest done tasks, parked next to the warehouse">History</button><button data-v="gate" aria-pressed="false" title="The gate and the road out">Gate</button><button data-v="city" aria-pressed="false" title="The highway behind the warehouse">Highway</button><button data-v="follow" aria-pressed="false" title="The camera rides along with the picked truck (pick a task first)">Follow</button><button data-v="tour" aria-pressed="false" title="Moves through the views by itself">Tour</button></div>
 <div class="vname" id="vname"></div>
+<div class="away" id="away" role="status"></div>
 <div class="dim" id="dim"></div>
 <div class="card clip" id="card" role="dialog" aria-label="Truck details - its checklist"></div>
 <div class="docks" id="docks" aria-label="Loading docks"></div>
 <p class="hint" id="hint">Drag to turn &middot; wheel to zoom &middot; right-drag to slide</p>
-<div class="tools"><button id="play" aria-label="Pause animation">❚❚</button><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button><button id="zre" aria-label="Reset view" title="Back to the overview">⟲</button><button id="bTasks" aria-label="Show or hide the task list" aria-pressed="true" title="Task list on / off">☰</button><button id="bFull" aria-label="Expand the yard to the whole window" aria-pressed="false" title="Expand: the yard fills the window (Esc to go back)">⤢</button></div>
+<div class="tools"><button id="bAway" disabled aria-label="Show again what changed" title="Show again what changed while you were away">⏪</button><button id="play" aria-label="Pause animation">❚❚</button><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button><button id="zre" aria-label="Reset view" title="Back to the overview">⟲</button><button id="bTasks" aria-label="Show or hide the task list" aria-pressed="true" title="Task list on / off">☰</button><button id="bFull" aria-label="Expand the yard to the whole window" aria-pressed="false" title="Expand: the yard fills the window (Esc to go back)">⤢</button></div>
 </div>
 <p id="live" aria-live="polite" aria-atomic="true"></p>
 </div>
@@ -215,7 +232,7 @@ const sc=new T.Scene(),cam=new T.OrthographicCamera(-1,1,1,-1,1,600);
 sc.fog=new T.Fog(0xdde9f4,170,330);
 const hemi=new T.HemisphereLight(0xffffff,0xb8c2d6,0.75);sc.add(hemi);
 const sun=new T.DirectionalLight(0xffffff,0.78);sun.position.set(-30,60,40);sun.castShadow=true;
-sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-62,right:62,top:52,bottom:-52,near:1,far:200});sun.shadow.bias=-0.0006;sc.add(sun);
+sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-62,right:92,top:52,bottom:-52,near:1,far:200});sun.shadow.bias=-0.0006;sc.add(sun);
 
 const mats={},M=c=>mats[c]||(mats[c]=new T.MeshLambertMaterial({color:c}));
 const glows={},G=c=>glows[c]||(glows[c]=new T.MeshBasicMaterial({color:c}));          // lights that shine day and night
@@ -246,8 +263,13 @@ const rnd=(s=>()=>(s=(s*16807)%2147483647)/2147483647)(20261293);   // the same 
 /* ---------------- ground: grass, the yard's concrete, roads ---------------- */
 const grassMat=new T.MeshLambertMaterial({color:0xa9c49a}),yardMat=new T.MeshLambertMaterial({color:0xeef1f5}),asphalt=new T.MeshLambertMaterial({color:0x3a4152}),walkMat=new T.MeshLambertMaterial({color:0xd5dae3});
 const ground=new T.Mesh(new T.PlaneGeometry(420,300),grassMat);ground.rotation.x=-Math.PI/2;ground.position.set(0,-0.01,-20);ground.receiveShadow=true;sc.add(ground);
-const yard=new T.Mesh(new T.PlaneGeometry(94,39.5),yardMat);yard.rotation.x=-Math.PI/2;yard.position.set(-1,0.01,-2.25);yard.receiveShadow=true;sc.add(yard);
+const yard=new T.Mesh(new T.PlaneGeometry(124,39.5),yardMat);yard.rotation.x=-Math.PI/2;yard.position.set(14,0.01,-2.25);yard.receiveShadow=true;sc.add(yard);
 const GK=kit();
+/* History lot (2026.12.97, Lew): the latest 15 done tasks park here, right of the warehouse: 8 bays in front, 7 behind */
+const LOT={x0:50.5,dx:3.1,za:5,zb:-12,lane:-4.5,aisle:46,n:15},lotAt=i=>i<8?{x:LOT.x0+i*LOT.dx,z:LOT.za}:{x:LOT.x0+(i-8)*LOT.dx,z:LOT.zb};
+GK.box(31.5,0.03,37,asphalt,61,0.022,-2.9);
+for(let i=0;i<=8;i++){GK.box(0.1,0.04,7.4,0xffffff,LOT.x0-LOT.dx/2+i*LOT.dx,0.045,LOT.za);if(i<8)GK.box(0.1,0.04,7.4,0xffffff,LOT.x0-LOT.dx/2+i*LOT.dx,0.045,LOT.zb)}
+GK.box(24.8,0.04,0.1,0xffffff,61.35,0.045,LOT.za-3.7);GK.box(21.7,0.04,0.1,0xffffff,59.8,0.045,LOT.zb-3.7);
 /* front road: lane at z 20 = the task trucks (to the right), lane at z 23.4 = other traffic (to the left) */
 GK.box(160,0.04,7.2,asphalt,0,0.02,21.7);
 for(let x=-78;x<80;x+=3)GK.box(1.4,0.05,0.15,0xffffff,x,0.045,21.7);
@@ -282,11 +304,7 @@ const gg=new T.ExtrudeGeometry(gs,{depth:WW,bevelEnabled:false});gg.rotateY(Math
 const gable=new T.Mesh(gg,wallMat);gable.position.set(WX-WW/2,WH,WZ);gable.castShadow=true;sc.add(gable);
 const ang=Math.atan2(3,WD/2),slope=Math.hypot(3,WD/2)+0.5;
 const roofs=[1,-1].map(s=>{const r=box(WW+0.8,0.25,slope,roofMat,WX,WH+1.62,WZ+s*WD/4);r.rotation.x=s*ang;return r});
-{const r=roofs[0];const disc=new T.Mesh(new T.CircleGeometry(2,40),M(0xffffff));disc.rotation.x=-Math.PI/2;disc.position.set(-4,0.14,0);r.add(disc);
- const ic=box(1.4,0.1,1,0xc2410c,-4,0.18,0,r,false);ic.rotation.y=0.5;
- const lt=tex(256,64,g=>{g.fillStyle='#ffffff';g.font='700 44px '+FONT;g.textAlign='center';g.textBaseline='middle';g.fillText('LEW\u2019S',128,34)});
- const lp=new T.Mesh(new T.PlaneGeometry(6,1.5),new T.MeshLambertMaterial({map:lt,transparent:true}));lp.rotation.x=-Math.PI/2;lp.position.set(2.5,0.14,0.5);r.add(lp);
- /* skylights on the back slope */
+{/* skylights on the back slope */
  const sk=new T.MeshPhongMaterial({color:0xcfe6ff,specular:0xffffff,shininess:80,transparent:true,opacity:.85});for(let i=0;i<5;i++)box(1.4,0.08,4.2,sk,WX-WW/2+3+i*5,0.15,0,roofs[1],false)}
 /* front sign */
 {const st=tex(1024,192,(g,w,h)=>{g.fillStyle='#2b2f3a';g.fillRect(0,0,w,h);g.fillStyle='#c2410c';g.fillRect(0,0,26,h);g.fillStyle='#fff';g.font='700 92px '+FONT;g.textBaseline='middle';g.textAlign='center';g.fillText('LEW\u2019S  WAREHOUSE',w/2+12,h/2+6,w-80)});
@@ -351,13 +369,15 @@ const SK=kit();
 const fence=(x1,z1,x2,z2)=>{const L=Math.hypot(x2-x1,z2-z1),n=Math.round(L/3),ry=-Math.atan2(z2-z1,x2-x1);
  for(let i=0;i<=n;i++)SK.box(0.12,1.9,0.12,0x5b6476,x1+(x2-x1)*i/n,0.95,z1+(z2-z1)*i/n);
  [0.5,1.8].forEach(y=>SK.box(L,0.06,0.06,0x8a93a6,(x1+x2)/2,y,(z1+z2)/2,ry))};
-fence(-47,16.5,-47,-21.8);fence(-47,-21.8,45,-21.8);fence(45,-21.8,45,16.5);
+fence(-47,16.5,-47,-21.8);fence(-47,-21.8,77,-21.8);fence(77,-21.8,77,16.5);
+{const st=tex(512,128,(g,w,h)=>{g.fillStyle='#2b2f3a';g.fillRect(0,0,w,h);g.fillStyle='#22a06b';g.fillRect(0,0,16,h);g.fillStyle='#fff';g.font='700 58px '+FONT;g.textBaseline='middle';g.fillText('HISTORY',44,46,w-70);g.font='500 30px '+FONT;g.fillStyle='#c9d3e6';g.fillText('latest done tasks',46,96,w-70)});
+ const sp=new T.Mesh(new T.PlaneGeometry(8,2),new T.MeshLambertMaterial({map:st}));sp.position.set(61.5,4.6,-17.9);sc.add(sp);SK.box(8.3,2.3,0.15,0x2b2f3a,61.5,4.6,-18.02);[58,65].forEach(x=>SK.box(0.22,4,0.22,0x3a4152,x,2,-18.05))}
 /* trees: round ones and pines, in rows that keep off roads and paths */
 function tree(x,z,s){SK.box(0.35*s,1.4*s,0.35*s,0x7a5a3a,x,0.7*s,z);SK.sph(1.25*s,0x3f9b5b,x,2.0*s,z,1,12);SK.sph(0.85*s,0x4fae6a,x+0.4*s,2.6*s,z-0.2*s,1,10)}
 function pine(x,z,s){SK.box(0.3*s,1.0*s,0.3*s,0x6b4c30,x,0.5*s,z);SK.cyl(0,1.2*s,2.2*s,0x2f7d4d,x,2.0*s,z,0,0,10);SK.cyl(0,0.9*s,1.8*s,0x37905a,x,3.0*s,z,0,0,10)}
 for(let x=-84;x<=84;x+=7){const s=0.85+rnd()*0.4;(Math.round(x/7)%2?tree:pine)(x+rnd()*2,30.2+rnd()*1.5,s)}
 for(let x=-92;x<=92;x+=6.5){const s=0.85+rnd()*0.5;(Math.round(x/6.5)%3?pine:tree)(x+rnd()*2,-23.9+rnd()*0.4,Math.min(s,1.15))}
-[[-52,-6],[-56,4],[-53,12],[-60,-14],[50,-8],[54,2],[51,10],[58,-15]].forEach(([x,z],i)=>(i%2?pine:tree)(x,z,1+rnd()*0.4));
+[[-52,-6],[-56,4],[-53,12],[-60,-14],[82,-8],[86,2],[83,10],[90,-15]].forEach(([x,z],i)=>(i%2?pine:tree)(x,z,1+rnd()*0.4));
 for(let i=0;i<26;i++){const x=-100+rnd()*200,z=34+rnd()*24;if(Math.abs(z-26.6)>3)(i%3?tree:pine)(x,z,0.8+rnd()*0.6)}
 /* bushes along the office and the fence */
 for(let i=0;i<8;i++)SK.sph(0.6,0x4c9a5e,-12.2+i*0.9,0.4,0.9,0.7,8);
@@ -371,7 +391,7 @@ for(let r=0;r<4;r++)for(let c=0;c<2;c++){const h=1+Math.floor(rnd()*3);for(let k
 /* water tower, a small gatehouse, lamp posts */
 SK.cyl(0.3,0.3,13,0x8a93a6,38,6.5,-16);SK.cyl(0.3,0.3,13,0x8a93a6,41,6.5,-16);SK.cyl(0.3,0.3,13,0x8a93a6,39.5,6.5,-18.6);SK.cyl(2.6,2.6,3.6,0xdfe3ea,39.5,14.5,-16.9,0,0,20);SK.cyl(0,2.9,1.6,0x2f5bd3,39.5,17.1,-16.9,0,0,20);
 SK.box(1.8,2.4,1.8,0xeef1f6,29.5,1.2,16.4);SK.box(2.3,0.2,2.3,0x2f5bd3,29.5,2.5,16.4);SK.box(1.82,0.6,1.2,GLASS,29.5,1.6,16.6);
-const lamps=[],LAMPS=[[-16,10.5],[-3,10.5],[16,10.5],[26,10.5],[-45.5,-12],[-18,-17.6],[30,-14.6]];
+const lamps=[],LAMPS=[[-16,10.5],[-3,10.5],[16,10.5],[26,10.5],[-45.5,-12],[-18,-17.6],[30,-14.6],[48,13.5]];
 LAMPS.forEach(([x,z])=>{SK.box(0.18,6,0.18,0x3a4152,x,3,z);SK.box(1.2,0.18,0.4,0x3a4152,x+0.5,6,z);
  const l=new T.PointLight(0xffd9a0,0,20,2);l.position.set(x+0.9,5.6,z);sc.add(l);lamps.push(l)});
 const lampHeads=[];for(let x=-75;x<=75;x+=15){[[x,25.6,1],[x+7.5,-28.3,1]].forEach(([lx,lz,s])=>{SK.box(0.16,6.5,0.16,0x3a4152,lx,3.25,lz);SK.box(0.16,0.16,1.4,0x3a4152,lx,6.5,lz-s*0.7);
@@ -489,15 +509,17 @@ const DEMOSUBS={'TSK-106':[{t:'Level 3 plan',d:1,who:'Ana',due:'2026-12-22',no:'
  'TSK-107':[{t:'Export IFC tower B',d:1,who:'Raj',due:'2026-12-21'},{t:'Check IFC in viewer',d:0,who:'Raj',due:'2026-12-23'}],
  'TSK-101':[{t:'Ducts level 5',d:0,who:'Ana',due:'2026-12-28',no:'M-T2-501',tw:'Tower 2',ty:'Typical',md:'MEP-T2'},{t:'Pipes level 5',d:0,who:'Ana',due:'2026-12-29'}]};
 const demoList=()=>DEMO.map(d=>({id:d[0],code:d[0],name:d[1],who:d[2],st:d[3],project:'Sample',due:'',late:false,high:false,doneOn:'',started:'2026-12-21',subs:DEMOSUBS[d[0]]||[]}));
-/* how many trucks fit: 10 bays; 4 docks + 5 queue spots; the latest done on the road */
-const CAP={idle:10,loading:9,deliver:6};
+/* how many trucks fit: 10 bays; 4 docks + 5 queue spots; the latest 15 done in the History lot */
+const CAP={idle:10,loading:9,deliver:15};
 let all=[],tasks=[],mode='',lastUpd=null,doneTotal=0;
 const hash=s=>{let h=0;for(const c of String(s))h=(h*31+c.charCodeAt(0))|0;return Math.abs(h)};
 const short=s=>s.length>24?s.slice(0,23)+'…':s;
 const find=id=>tasks.find(t=>t.id===id);
 
-function livery(t){const k=(t.code||'')+'|'+t.name;if(t.livK===k)return;t.livK=k;const old=t.liv;
- t.liv=new T.MeshLambertMaterial({map:sideFor(t.g.brand,t.code||'',t.name||'')});const m=t.g.body.material;m[4]=m[5]=t.liv;if(old){old.map.dispose();old.dispose()}}
+const dm=iso=>{const m=/^(\d{4})-(\d\d)-(\d\d)/.exec(iso||'');return m?+m[3]+' '+['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][m[2]-1]:''};
+const DONEB={n:'Done',c:'#8a93a6'};
+function livery(t){const k=(t.code||'')+'|'+t.name+'|'+(t.st==='deliver');if(t.livK===k)return;t.livK=k;const old=t.liv;
+ t.liv=new T.MeshLambertMaterial({map:sideFor(t.st==='deliver'&&!t.g.brand.hero?DONEB:t.g.brand,t.code||'',t.name||'')});const m=t.g.body.material;m[4]=m[5]=t.liv;if(old){old.map.dispose();old.dispose()}}
 let HERO=null;
 function addTruck(d){if(HERO==null&&Math.random()<0.25)HERO=d.id;const t={id:d.id,hero:d.id===HERO,g:truck(d.id===HERO?3:hash(d.id)%3),path:[],cruise:false,delay:0,wait:0,tx:null,tz:null,road:false,slot:'',tagTxt:''};
  const b=document.createElement('button');b.className='tag';b.innerHTML='<i></i><span></span><em></em>';b.onclick=()=>select(t.id,true);tagsEl.appendChild(b);t.tag=b;return t}
@@ -508,7 +530,7 @@ function dropTruck(t){if(holder===t)holder=null;const k=queue.indexOf(t);if(k>=0
 function sync(list,snap){
  all=list;const old=new Map(tasks.map(t=>[t.id,t])),byId=new Map(list.map(d=>[d.id,d]));
  // trucks still standing in a bay / dock they are about to leave keep that space busy
- const held={idle:0,loading:0};tasks.forEach(t=>{const d=byId.get(t.id),k=t.at&&t.at.kind;if(d&&k&&k!=='deliver'&&d.st!==k)held[k]++});
+ const held={idle:0,loading:0,deliver:0};tasks.forEach(t=>{const d=byId.get(t.id),k=t.at&&t.at.kind;if(d&&k&&d.st!==k&&!t.at.road)held[k]++});
  const keep=new Set(),cmp=(a,b)=>a<b?-1:a>b?1:0;
  ['idle','loading','deliver'].forEach(st=>{const has=d=>{const t=old.get(d.id);return t&&t.st===st?0:1};
   const c=list.filter(d=>d.st===st).sort((a,b)=>st==='deliver'?(cmp(b.doneOn||'',a.doneOn||'')||has(a)-has(b)):(has(a)-has(b)||(b.late-a.late)||(b.high-a.high)||cmp(a.due||'9',b.due||'9')));
@@ -516,15 +538,17 @@ function sync(list,snap){
  tasks.filter(t=>!keep.has(t.id)).forEach(dropTruck);tasks=tasks.filter(t=>keep.has(t.id));
  list.forEach(d=>{d.truck=keep.has(d.id);if(!d.truck)return;let t=old.get(d.id);
   if(!t){t=addTruck(d);tasks.push(t);if(!snap){t.at={road:true,kind:'deliver'};t.cruise=true;t.g.visible=false;t.wait=Math.random()*2}}
-  t.name=d.name;t.code=d.code||'';t.project=d.project||'';t.due=d.due||'';t.status=d.status||'';t.high=!!d.high;livery(t);t.who=d.who||'';t.waitOn=d.waitOn||'';t.late=!!d.late;t.stuck=d.stuck||0;t.st=d.st;
-  t.tag.querySelector('span').textContent=short(d.name);t.tag.classList.toggle('late',t.late)});
- if(HERO==null&&tasks.length){const h=tasks[Math.floor(Math.random()*tasks.length)];HERO=h.id;const p=h.g.position.clone(),r=h.g.rotation.y,v=h.g.visible;sc.remove(h.g);h.g=truck(3);h.g.position.copy(p);h.g.rotation.y=r;h.g.visible=v;h.hero=true;h.livK=null;livery(h)}
+  t.name=d.name;t.code=d.code||'';t.project=d.project||'';t.due=d.due||'';t.status=d.status||'';t.high=!!d.high;t.doneOn=d.doneOn||'';t.st=d.st;livery(t);t.who=d.who||'';t.waitOn=d.waitOn||'';t.late=!!d.late;t.stuck=d.stuck||0;t.st=d.st;
+  const H=d.st==='deliver';t.tag.querySelector('span').textContent=H?(d.code||short(d.name)):short(d.name);t.tag.dataset.on=H&&d.doneOn?dm(d.doneOn):'';t.tag.title=H?d.name+(d.doneOn?' - done '+nice(d.doneOn):''):'';t.tag.classList.toggle('hist',H);t.tag.classList.toggle('late',t.late)});
+ if(HERO!=null&&!tasks.some(t=>t.id===HERO))HERO=null;   // its task left the yard: another truck becomes the hero
+ if(HERO==null&&tasks.length){const c=tasks.filter(t=>t.st!=='deliver'&&t!==holder),h=(c.length?c:tasks)[Math.floor(Math.random()*(c.length||tasks.length))];HERO=h.id;const p=h.g.position.clone(),r=h.g.rotation.y,v=h.g.visible;sc.remove(h.g);if(FR.parent===h.g)h.g.remove(FR);h.g=truck(3);h.g.position.copy(p);h.g.rotation.y=r;h.g.visible=v;h.hero=true;h.livK=null;livery(h)}
  layout(!!snap)}
 
 /* ---------------- traffic rules (unchanged from the tested prototype) ---------------- */
 const LANE=12,ROADZ=20,EXITX=18,ENTRYX=-37.5;
 const park=i=>({x:-33.4+(i%10)*3.2,z:5,slot:'Parked P'+(i+1),kind:'idle'});
 const dockT=i=>i<4?{x:DX[i],z:4.2,slot:'Loading at D'+(i+1),dock:i,kind:'loading'}:{x:23+(i-4)*3.2,z:5,slot:'Queued for a dock',kind:'loading'};
+const lotT=i=>({...lotAt(i),slot:'History H'+(i+1),kind:'deliver',lot:i});
 function turn(g,h,k){let a=h-g.rotation.y;a=Math.atan2(Math.sin(a),Math.cos(a));g.rotation.y+=a*Math.min(1,k)}
 
 let holder=null;const queue=[],SPD=9;
@@ -533,19 +557,21 @@ function place(t){const tg=t.tg,g=t.g;t.path=[];g.visible=true;g.scale.setScalar
  if(tg.road){g.position.set(-30+tg.i*14,0,ROADZ);g.rotation.y=0;t.cruise=true;t.wait=0}else{g.position.set(tg.x,0,tg.z);g.rotation.y=-Math.PI/2;t.cruise=false}t.at=tg}
 function layout(snap){const used={idle:new Set(),loading:new Set(),deliver:new Set()};
  tasks.forEach(t=>{if(t.si!=null&&t.sst===t.st&&!used[t.st].has(t.si))used[t.st].add(t.si);else t.si=null});
- const spot=(st,i)=>st==='idle'?park(i):st==='loading'?dockT(i):null;
+ const spot=(st,i)=>st==='idle'?park(i):st==='loading'?dockT(i):lotT(i);
  const busy=(t,st,i)=>{const p=spot(st,i);return p&&tasks.some(b=>b!==t&&(Math.hypot(b.g.position.x-p.x,b.g.position.z-p.z)<1.5||(b===holder&&b.goal&&!b.goal.road&&b.goal.x===p.x&&b.goal.z===p.z)))};
  tasks.forEach(t=>{if(t.si==null){let i=0;while(used[t.st].has(i)||(!snap&&busy(t,t.st,i)))i++;used[t.st].add(i);t.si=i;t.sst=t.st}});
  tasks.forEach(t=>{if(t.st==='loading'&&t.si>=4&&t!==holder){for(let d=0;d<4;d++)if(!used.loading.has(d)&&(snap||!busy(t,'loading',d))){used.loading.delete(t.si);used.loading.add(d);t.si=d;break}}});
- tasks.forEach(t=>{const i=t.si,tg=t.st==='idle'?park(i):t.st==='loading'?dockT(i):{road:true,slot:'On route',i,kind:'deliver'};
+ tasks.forEach(t=>{const i=t.si,tg=t.st==='idle'?park(i):t.st==='loading'?dockT(i):lotT(i);
   t.tg=tg;t.slot=tg.slot;t.dock=tg.dock;
   if(snap||!motion){if(t===holder)holder=null;place(t);const k=queue.indexOf(t);if(k>=0)queue.splice(k,1);return}
   if(t===holder||same(t.at,tg)){const k=queue.indexOf(t);if(k>=0&&t!==holder)queue.splice(k,1);return}
   if(!queue.includes(t))queue.push(t)})}
 function plan(t){const g=t.g,p=g.position,tg=t.tg,pts=[];let sx=p.x;
  if(t.at&&t.at.road){g.visible=true;g.scale.setScalar(1);p.set(-47,0,ROADZ);g.rotation.y=0;t.cruise=false;t.wait=0;pts.push({x:ENTRYX,z:ROADZ});sx=ENTRYX}
- const gx=tg.road?EXITX:tg.x;pts.push({x:sx,z:LANE},{x:gx,z:LANE});
- if(tg.road)pts.push({x:EXITX,z:ROADZ,merge:true});else pts.push({x:tg.x,z:tg.z,rev:true});
+ /* the back row of the History lot has its own lane, reached along the aisle at x 46 */
+ if(p.x>LOT.aisle&&p.z<LOT.lane+0.5&&!(t.at&&t.at.road))pts.push({x:sx,z:LOT.lane},{x:LOT.aisle,z:LOT.lane},{x:LOT.aisle,z:LANE});else pts.push({x:sx,z:LANE});
+ if(tg.z<LOT.lane)pts.push({x:LOT.aisle,z:LANE},{x:LOT.aisle,z:LOT.lane},{x:tg.x,z:LOT.lane});else pts.push({x:tg.x,z:LANE});
+ pts.push({x:tg.x,z:tg.z,rev:true});
  return pts}
 const spawnBusy=t=>tasks.some(b=>b!==t&&b.g.visible&&b.g.position.z>17&&b.g.position.x<-36);
 function grant(){if(holder||!queue.length)return;
@@ -567,28 +593,29 @@ function step(t,dt){const g=t.g;
  else turn(g,-Math.PI/2,dt*6)}
 
 function statusText(t){if(queue.includes(t))return 'Waiting for a clear lane';
- if(t===holder)return t.goal.road?'Leaving the yard':t.goal.dock==null&&t.st==='idle'?'Heading to parking':(t.path.length===1?'Backing up':'Heading to '+(t.goal.dock!=null?'D'+(t.goal.dock+1):'parking'));
- if(t.st==='deliver')return 'On route';return (t.late?'Late · ':'')+(t.stuck?'⏳ '+t.stuck+' days no change · ':'')+(t.waitOn?'Waiting on '+t.waitOn+' · ':'')+t.slot}
+ if(t===holder)return phase(t);
+ if(t.st==='deliver')return 'Done'+(t.doneOn?' '+dm(t.doneOn):'');return (t.late?'Late · ':'')+(t.stuck?'⏳ '+t.stuck+' days no change · ':'')+(t.waitOn?'Waiting on '+t.waitOn+' · ':'')+t.slot}
 
 /* ---------------- camera: views that glide into each other ---------------- */
-const VIEWS={over:{n:'Overview – the whole yard',x:-4,z:3,zoom:0.95,yaw:-0.55,el:0.62},docks:{n:'Docks – the warehouse up close',x:7.5,z:3.2,zoom:2.25,yaw:-0.28,el:0.4},
+const VIEWS={over:{n:'Overview – the whole yard',x:14,z:-1,zoom:0.63,yaw:-0.55,el:0.62},docks:{n:'Docks – the warehouse up close',x:7.5,z:3.2,zoom:2.25,yaw:-0.28,el:0.4},
  gate:{n:'Gate – the road out',x:24,z:18.5,zoom:2.0,yaw:0.42,el:0.46},city:{n:'Highway – behind the warehouse',x:6,z:-31,zoom:1.45,yaw:-0.3,el:0.98},
+ hist:{n:'History – the latest done tasks',x:61,z:-3,zoom:1.9,yaw:-0.2,el:0.62},
  follow:{n:'Follow – riding along',zoom:2.7,yaw:-0.7,el:0.46}};
-const CV={x:-4,z:3,zoom:0.95,yaw:-0.55,el:0.62},GO={...CV};let view='over',tour=false,tourT=0,tourI=0,followId=null;
-const TOUR=['over','docks','follow','gate','city'];
+const CV={x:14,z:-1,zoom:0.63,yaw:-0.55,el:0.62},GO={...CV};let view='over',tour=false,tourT=0,tourI=0,followId=null;
+const TOUR=['over','docks','hist','follow','gate','city'];
 function setView(v,quiet){if(v==='tour'){tour=!tour;tourT=0;tourI=0;if(tour)setView('over',true);markViews();if(!quiet)say(tour?'Tour on – the camera moves through the views':'Tour off');return}
  if(!quiet)tour=false;view=v;const p=VIEWS[v];
  if(v==='follow'){const t=followPick();followId=t?t.id:null;if(!t){if(!quiet)say('Pick a task in the list first – the camera then rides along with its truck');view='over';Object.assign(GO,VIEWS.over)}else{GO.zoom=p.zoom;GO.el=p.el;GO.yaw=p.yaw}}
  else Object.assign(GO,{x:p.x,z:p.z,zoom:p.zoom,yaw:p.yaw,el:p.el});
  markViews();showName(view==='follow'&&followId?'Follow – '+(find(followId)||{}).name:VIEWS[view].n)}
 function followPick(){return(sel&&find(sel)&&find(sel).g.visible?find(sel):null)||(tour?(holder||tasks.find(t=>t.g.visible&&(t.path.length||t.cruise))||tasks.find(t=>t.g.visible)):null)}
-function markViews(){[...$('views').querySelectorAll('button')].forEach(b=>b.setAttribute('aria-pressed',b.dataset.v==='tour'?tour:b.dataset.v===view))}
+function markViews(){document.body.dataset.view=view;[...$('views').querySelectorAll('button')].forEach(b=>b.setAttribute('aria-pressed',b.dataset.v==='tour'?tour:b.dataset.v===view))}
 let nameT=0;function showName(t){const e=$('vname');e.textContent=t;e.classList.add('on');clearTimeout(nameT);nameT=setTimeout(()=>e.classList.remove('on'),1800)}
 function say(t){live.textContent=t}
 $('views').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setView(b.dataset.v)});
 function placeCam(){const w=stage.clientWidth||1,h=stage.clientHeight||1,asp=w/h;const half=Math.max(14,(asp<1?21:30)/asp)/CV.zoom;
  cam.left=-half*asp;cam.right=half*asp;cam.top=half;cam.bottom=-half;cam.updateProjectionMatrix();
- cam.position.set(CV.x+Math.sin(CV.yaw)*Math.cos(CV.el)*160,Math.sin(CV.el)*160,CV.z+Math.cos(CV.yaw)*Math.cos(CV.el)*160);cam.lookAt(CV.x,0,CV.z)}
+ cam.position.set(CV.x+Math.sin(CV.yaw)*Math.cos(CV.el)*160,Math.sin(CV.el)*160,CV.z+Math.cos(CV.yaw)*Math.cos(CV.el)*160);cam.lookAt(CV.x,0,CV.z);cam.updateMatrixWorld()}
 function glide(dt){if(view==='follow'){const t=followId&&find(followId);if(t&&t.g.visible){GO.x=t.g.position.x;GO.z=t.g.position.z}else if(tour){const n=followPick();followId=n?n.id:null}}
  const k=Math.min(1,dt*(view==='follow'?4:2.4));let dy=GO.yaw-CV.yaw;dy=Math.atan2(Math.sin(dy),Math.cos(dy));
  CV.x+=(GO.x-CV.x)*k;CV.z+=(GO.z-CV.z)*k;CV.zoom+=(GO.zoom-CV.zoom)*k;CV.el+=(GO.el-CV.el)*k;CV.yaw+=dy*k;placeCam()}
@@ -650,29 +677,40 @@ const FR=new T.Group();{const m=G(0x2f6bff),L=1.1,W=0.12,X=3.75,Y=3.35,Z=1.45,k=
  const ring=new T.Mesh(new T.RingGeometry(4.2,4.55,48),new T.MeshBasicMaterial({color:0x2f6bff,transparent:true,opacity:.45,side:T.DoubleSide}));ring.rotation.x=-Math.PI/2;ring.position.y=0.04;FR.add(ring);FR.ring=ring}
 FR.visible=false;
 const STEPS=[['idle','Waiting','1'],['loading','In progress','2'],['deliver','Done','3']];
-function phase(t){if(!t)return'';if(queue.includes(t))return'Queued for a clear lane';if(t===holder){if(t.goal.road)return'Leaving the yard';if(t.path.length===1&&t.goal.dock!=null)return'Backing into D'+(t.goal.dock+1);if(t.path.length===1)return'Backing into its bay';return'Driving to '+(t.goal.dock!=null?'D'+(t.goal.dock+1):'parking')}
- if(t.st==='deliver')return t.g.visible?'On the road':'Delivered';if(t.st==='loading')return t.dock!=null?'Loading at D'+(t.dock+1):'Queued for a dock';return'Parked · '+(t.slot||'').replace('Parked ','')}
+function phase(t){if(!t)return'';if(queue.includes(t))return'Queued for a clear lane';if(t===holder){const to=t.goal.kind==='deliver'?'History':t.goal.dock!=null?'D'+(t.goal.dock+1):'parking';return t.path.length===1?(t.goal.dock!=null?'Backing into '+to:'Backing into its bay'):'Driving to '+to}
+ if(t.st==='deliver')return'Done · parked in History'+(t.doneOn?' · '+nice(t.doneOn):'');if(t.st==='loading')return t.dock!=null?'Loading at D'+(t.dock+1):'Queued for a dock';return'Parked · '+(t.slot||'').replace('Parked ','')}
+/* ---------------- change a task right here (2026.12.97): the Tasks tab does it, by its own rules ---------------- */
+const STATS=['To do','Doing','Waiting','Done'],NXT={'To do':['Doing','▶ Start (Doing)','→ Doing'],Waiting:['Doing','▶ Carry on (Doing)','→ Doing'],Doing:['Done','✔ Finish (Done)','→ Done'],Done:['Doing','↩ Open again','↩ Reopen']};
+const stOf=d=>STATS.includes(d.status)?d.status:d.st==='loading'?'Doing':d.st==='deliver'?'Done':'To do',stTo=v=>v==='Doing'?'loading':v==='Done'?'deliver':'idle';
+const canSet=d=>{if(!d||d.delegated)return false;if(mode==='demo')return true;try{return parent!==window&&!!parent.yardSet}catch(e){return false}};
+function setSt(id,v){const d=all.find(x=>x.id===id);if(!canSet(d)||stOf(d)===v)return;if(AW)endAway(true);
+ if(mode==='demo'){const n0=new Date();sync(all.map(x=>x.id===id?{...x,status:v,st:stTo(v),doneOn:v==='Done'?n0.toISOString().slice(0,10):'',late:v==='Done'?false:x.late}:x),false);renderAll();if(sel)drawCard()}else parent.yardSet(id,v);
+ say(`${d.code||d.name}: ${v}`)}
+function tick(id,i){const d=all.find(x=>x.id===id),x=d&&d.subs[i];if(!x||!canSet(d))return;x.d=x.d?0:1;drawCard();if(mode!=='demo')parent.yardTick(id,i,x.t)}
 const kmh=t=>Math.round((t.spd||0)*3.6);
 function closeCard(){sel=null;setBig(false);$('card').classList.remove('on');FR.visible=false;if(FR.parent)FR.parent.remove(FR);renderAll()}
 function drawCard(){const c=$('card'),t=sel&&find(sel),d=sel&&all.find(x=>x.id===sel);if(!d){c.classList.remove('on');setBig(false);return}
- const big=c.classList.contains('big'),S=d.subs||[],n=S.filter(x=>x.d).length,td=new Date().toISOString().slice(0,10),canOpen=(()=>{try{return!!parent.yardOpen&&parent!==window}catch(e){return false}})();
+ const big=c.classList.contains('big'),S=d.subs||[],n=S.filter(x=>x.d).length,n0=new Date(),td=n0.getFullYear()+'-'+String(n0.getMonth()+1).padStart(2,'0')+'-'+String(n0.getDate()).padStart(2,'0'),can=canSet(d),cur=stOf(d),op=c.querySelector('.paper'),keep=op&&c.dataset.id===String(sel)?op.scrollTop:0,canOpen=(()=>{try{return!!parent.yardOpen&&parent!==window}catch(e){return false}})();
  const day=iso=>{const v=nice(iso);return big?v:v.replace(/^\w+ /,'')};
  const st=d.st==='deliver'?'done':d.late?'late':'',stamp=d.st==='deliver'?'DONE':d.late?'LATE':(d.status||ST[d.st].l).toUpperCase();
  c.innerHTML=`<div class="clipb"><div class="clamp"></div><button class="cb fs" data-c="big" title="${big?'Back to the clipboard':'Full screen'}" aria-label="Full screen">${big?'&#8690;':'&#10530;'}</button><button class="cb x" data-c="x" aria-label="Close" title="Close (Esc)">✕</button>
  <div class="paper"><div class="hd"><div class="sp"><div class="code">${esc(d.code||d.id)}${d.project?' · '+esc(d.project):''}</div><h4>${d.high?'❗ ':''}${esc(d.name)}</h4></div><div class="stamp ${st}">${esc(stamp)}</div></div>
  <div class="who"><span><b>${d.waitOn?'WAITING ON':'WORKING ON IT'}</b>${esc(d.waitOn||d.who||'–')}</span><span class="${d.late?'late':''}"><b>DUE</b>${d.due?esc(nice(d.due)):'–'}</span>${d.started?`<span><b>STARTED</b>${esc(nice(d.started))}</span>`:''}${d.stuck&&d.st!=='deliver'?`<span class="late"><b>NO CHANGE</b>⏳ ${d.stuck} days</span>`:''}</div>
- ${S.length?`<ul class="ck">${S.map(x=>`<li class="${x.d?'d':''}"><span class="bx"></span><span class="t">${esc(x.t)}${x.no?`<small title="On the Drawing Register">&#128209; <b>${esc(x.no)}</b>${[x.tw,x.ty,x.md].filter(Boolean).map(v=>' · '+esc(v)).join('')}</small>`:''}</span><span class="wd${!x.d&&x.due&&x.due<td?' late':''}">${esc(x.who||'')}${x.due?'<br>'+esc(day(x.due)):''}</span></li>`).join('')}</ul>
+ ${S.length?`<ul class="ck${can?' can':''}">${S.map((x,i)=>`<li data-i="${i}" class="${x.d?'d':''}"${can?` title="${x.d?'Click to untick':'Click to tick'}"`:''}><span class="bx"></span><span class="t">${esc(x.t)}${x.no?`<small title="On the Drawing Register">&#128209; <b>${esc(x.no)}</b>${[x.tw,x.ty,x.md].filter(Boolean).map(v=>' · '+esc(v)).join('')}</small>`:''}</span><span class="wd${!x.d&&x.due&&x.due<td?' late':''}">${esc(x.who||'')}${x.due?'<br>'+esc(day(x.due)):''}</span></li>`).join('')}</ul>
  <div class="ft"><span>${n} of ${S.length} done</span><span class="bar"><i style="width:${Math.round(n/S.length*100)}%"></i></span></div>`:'<div class="none">No checklist on this task yet.</div>'}</div>
  <div class="live"><i></i><span class="sp" id="cPh">${esc(t?phase(t):'Not in the yard (lot full)')}</span><span id="cSpd">${t?kmh(t)+' km/h':''}</span></div>
- <div class="acts"><button class="pri" data-c="follow">&#127909; Follow</button>${canOpen?'<button data-c="open">Open in Tasks</button>':''}</div></div>`;
+ ${can?`<div class="stset" role="group" aria-label="Status">${STATS.map(v=>`<button data-st="${v}" aria-pressed="${v===cur}">${v}</button>`).join('')}</div>`:''}
+ <div class="acts">${can?`<button class="pri" data-c="next">${NXT[cur][1]}</button>`:''}<button data-c="follow">&#127909; Follow</button>${canOpen&&!d.delegated?'<button data-c="open">&#9998; Edit</button>':''}</div>${!can&&d.delegated?'<div style="color:#fff;font-size:12px;margin-top:6px">With '+esc(d.waitOn||'someone')+' &ndash; change it in Delegate</div>':''}</div>`;
+ c.dataset.id=sel;{const np=c.querySelector('.paper');if(np&&keep)np.scrollTop=keep}
  c.classList.add('on');
  if(t){if(FR.parent!==t.g){if(FR.parent)FR.parent.remove(FR);t.g.add(FR)}FR.visible=true}else{FR.visible=false;if(FR.parent)FR.parent.remove(FR)}}
 function setBig(on){$('card').classList.toggle('big',on);$('dim').classList.toggle('on',on)}
 $('dim').onclick=()=>{setBig(false);drawCard()};
-$('card').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const a=b.dataset.c;
+$('card').addEventListener('click',e=>{const li=e.target.closest('.ck.can li');if(li){tick(sel,+li.dataset.i);return}
+ const b=e.target.closest('button');if(!b)return;if(b.dataset.st){setSt(sel,b.dataset.st);return}const a=b.dataset.c;if(a==='next'){const d=all.find(x=>x.id===sel);if(d)setSt(sel,NXT[stOf(d)][0]);return}
  if(a==='big'){setBig(!$('card').classList.contains('big'));drawCard();return}if(a==='x')closeCard();else if(a==='follow'){setBig(false);drawCard();setView('follow')}else if(a==='open')try{parent.yardOpen(sel)}catch(x){}});
 function drawDocks(){const el=$('docks'),occ=[0,1,2,3].map(i=>tasks.find(t=>t.g.visible&&((t.st==='loading'&&t.dock===i&&t!==holder)||(t===holder&&t.goal&&t.goal.dock===i))));
- el.innerHTML=`<h3>Loading docks <span>${occ.filter(Boolean).length} of 4 in use</span></h3>`+occ.map((t,i)=>t?`<button data-id="${esc(t.id)}"><b>Dock ${i+1}</b><span>${esc((t.code?t.code+' · ':'')+t.name)}</span><em class="${t===holder?'mv':'ld'}">${t===holder?'Backing up':'Loading'}</em></button>`:`<button disabled><b>Dock ${i+1}</b><span class="free">free</span></button>`).join('')}
+ el.innerHTML=`<h3>Loading docks <span>${occ.filter(Boolean).length} of 4 in use</span></h3>`+occ.map((t,i)=>t?`<button data-id="${esc(t.id)}"><b>Dock ${i+1}</b><span>${esc((t.code?t.code+' · ':'')+t.name)}</span><em class="${t===holder?'mv':'ld'}">${t===holder?(t.path.length===1?'Backing up':'Driving in'):'Loading'}</em></button>`:`<button disabled><b>Dock ${i+1}</b><span class="free">free</span></button>`).join('')}
 $('docks').addEventListener('click',e=>{const b=e.target.closest('button[data-id]');if(b)select(b.dataset.id,true)});
 let cardT=0;function tickCard(dt){cardT+=dt;if(FR.visible){FR.ring.scale.setScalar(1+0.05*Math.sin(time*4));FR.ring.material.opacity=.3+.2*Math.sin(time*4)}
  if(cardT<0.25)return;cardT=0;const t=sel&&find(sel);if(t&&$('card').classList.contains('on')){const p=$('cPh'),sp=$('cSpd'),so=$('cSpot');if(p)p.textContent=phase(t);if(sp)sp.textContent=kmh(t)+' km/h'}drawDocks()}
@@ -683,20 +721,20 @@ const nice=iso=>{const m=/^(\d{4})-(\d\d)-(\d\d)/.exec(iso||'');return m?new Dat
 function counts(){const c={idle:0,loading:0,deliver:0,late:0};all.forEach(d=>{c[d.st]++;if(d.late)c.late++});return c}
 function renderAll(){const c=counts(),done=mode==='live'?doneTotal:c.deliver;
  $('k-idle').textContent=c.idle;$('k-loading').textContent=c.loading;$('k-deliver').textContent=done;$('k-late').textContent=c.late;
- $('k-docks').textContent=Math.min(4,c.loading)+' of 4 docks in use';$('k-done').textContent=mode==='live'?'latest '+Math.min(CAP.deliver,c.deliver)+' on the road':'out on the road';
+ $('k-docks').textContent=Math.min(4,c.loading)+' of 4 docks in use';$('k-done').textContent=mode==='live'?'latest '+Math.min(CAP.deliver,c.deliver)+' in History':'parked in History';
  $('k-all').textContent=(c.idle+c.loading)+' open tasks';
- cv.setAttribute('aria-label',`3D yard: ${c.idle} trucks parked waiting, ${c.loading} at loading docks, ${c.deliver} out delivering`);
- const q=$('q').value.trim().toLowerCase(),demo=mode==='demo';
+ cv.setAttribute('aria-label',`3D yard: ${c.idle} trucks parked waiting, ${c.loading} at loading docks, ${Math.min(CAP.deliver,c.deliver)} parked in History`);
+ const q=$('q').value.trim().toLowerCase();
  list.innerHTML=all.map(d=>{if(filter!=='all'&&d.st!==filter)return'';if(q&&!(d.id+' '+d.name+' '+(d.who||'')+' '+(d.project||'')).toLowerCase().includes(q))return'';const s=ST[d.st];
   const sub=[d.project,d.waitOn?'Waiting on '+d.waitOn:d.who,d.st==='deliver'?(d.doneOn?'done '+nice(d.doneOn):''):d.due?(d.late?'<span class="late">late · '+esc(nice(d.due))+'</span>':'due '+esc(nice(d.due))):'',d.stuck&&d.st!=='deliver'?'⏳ '+d.stuck+' days no change':'',d.truck?'':'not in the yard (lot full)'].filter(Boolean).map(x=>/^<span/.test(x)?x:esc(x)).join(' · ');
-  return `<div class="row${d.id===sel?' on':''}" data-id="${esc(d.id)}"><button class="pick" data-a="pick"><b>${d.high?'❗ ':''}${esc(d.name)}</b><small>${sub}</small></button><span class="pill" style="background:${s.bg};color:${s.fg}">${s.l}</span>${demo?`<button class="next" data-a="next" aria-label="Move ${esc(d.id)} to the next stage">Next</button>`:''}</div>`}).join('')||'<p class="note">'+(all.length?'No tasks match.':'No tasks yet – add some in the Tracker.')+'</p>';
+  return `<div class="row${d.id===sel?' on':''}" data-id="${esc(d.id)}"><button class="pick" data-a="pick"><b>${d.high?'❗ ':''}${esc(d.name)}</b><small>${sub}</small></button><span class="pill" style="background:${s.bg};color:${s.fg}">${d.status||s.l}</span>${canSet(d)?`<button class="nx" data-a="next" title="Move it to ${NXT[stOf(d)][0]}">${NXT[stOf(d)][2]}</button>`:''}</div>`}).join('')||'<p class="note">'+(all.length?'No tasks match.':'No tasks yet – add some in the Tracker.')+'</p>';
  tasks.forEach(t=>{t.tag.querySelector('i').style.background=ST[t.st].c;t.tag.classList.toggle('on',t.id===sel);t.tag.classList.toggle('dot',t.st==='idle'&&t.id!==sel)})}
 function select(id,fromTag){sel=sel===id&&!fromTag?null:id;renderAll();if(sel)drawCard();else closeCard();if(fromTag){const r=list.querySelector(`[data-id="${CSS.escape(id)}"]`);r&&r.scrollIntoView({block:'nearest',behavior:'smooth'})}
  const d=all.find(x=>x.id===id);if(sel&&d)live.textContent=`${d.name}: ${ST[d.st].l.toLowerCase()}`+(d.truck?'':' (not in the yard – the lot is full)')}
 /* demo only: the live yard is read-only (change tasks in the Tracker) */
-function advance(id,quiet){const d=all.find(x=>x.id===id),t=find(id);if(!d||!t)return;d.st=t.st=NEXT[d.st];layout(false);if(quiet){renderAll();return}sel=id;renderAll();live.textContent=`${d.name} moved to ${ST[d.st].l.toLowerCase()}`;
- const b=list.querySelector(`[data-id="${CSS.escape(id)}"] .next`);b&&b.focus()}
-list.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const id=b.closest('.row').dataset.id;b.dataset.a==='next'?advance(id):select(id)});
+function advance(id,quiet){const d=all.find(x=>x.id===id),t=find(id);if(!d||!t)return;d.st=t.st=NEXT[d.st];d.status='';sync(all,false);if(quiet){renderAll();return}sel=id;renderAll();live.textContent=`${d.name} moved to ${ST[d.st].l.toLowerCase()}`;
+ const b=list.querySelector(`[data-id="${CSS.escape(id)}"] .nx`);b&&b.focus()}
+list.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const id=b.closest('.row').dataset.id;if(b.dataset.a==='next'){const d=all.find(x=>x.id===id);if(d)setSt(id,NXT[stOf(d)][0])}else select(id)});
 $('chips').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;filter=b.dataset.f;[...$('chips').children].forEach(x=>x.setAttribute('aria-pressed',x===b));renderAll()});
 $('q').addEventListener('input',renderAll);
 
@@ -711,17 +749,46 @@ const FEED=window.YARD_FEED||'../LewsToolbox-data/yard-feed.js';
 const PUSHED=(()=>{try{return parent!==window&&!!(parent.LT&&parent.LT.web)}catch(e){return false}})();
 function setMode(m){if(mode===m)return;mode=m;const demo=m==='demo';
  $('auto').hidden=$('replay').hidden=!demo;auto=demo&&!RM;$('auto').setAttribute('aria-pressed',auto);$('auto').textContent='Auto demo: '+(auto?'on':'off');
- $('note').textContent=demo?'Sample tasks. Open this yard from the Toolbox (Live yard tab) to see your own Tracker tasks. Next moves a task yourself.'
-  :'Your Tracker tasks, checked every few seconds. Change a task in the Toolbox\u2019s Tracker and its truck drives to its new spot. Tap a task to find its truck.'}
+ $('note').textContent=demo?'Sample tasks. Open this yard from the Toolbox (Live yard tab) to see your own Tracker tasks. The button on a task moves it on.'
+  :'Your Tracker tasks, checked every few seconds. '+(PUSHED?'Move a task on with the button on its row, or click a truck for its checklist and status.':'Change a task in Tasks and its truck drives to its new spot. Click a truck for its checklist.')}
 function srcLine(on,txt){$('src').classList.toggle('on',on);$('src').lastChild.textContent=txt}
-window.yardFeed=f=>{if(!f||!Array.isArray(f.tasks)||f.updated===lastUpd)return;const first=lastUpd===null||mode!=='live';lastUpd=f.updated;
+/* what changed while the yard wasn't on screen (another tab, or closed) is shown one truck at a time when you come back */
+let AW=null,pend=null,lastAway=null;const hidden=()=>mode==='live'&&(performance.now()-last>1500||!stage.clientWidth);
+const snapOf=l=>{const o={};l.forEach(d=>{o[d.id]={st:d.st,s:d.status,c:d.code,n:d.name,k:d.subs.filter(x=>x.d).length}});return o};
+const saveSeen=()=>{if(mode==='live')store.set('lt-yard-seen',JSON.stringify(snapOf(all)))};
+const seenBefore=()=>{try{return JSON.parse(store.get('lt-yard-seen')||'null')}catch(e){return null}};
+function changesOf(base,l){const o=[];l.forEach(d=>{const b=base[d.id],k=d.subs.filter(x=>x.d).length,nm={id:d.id,code:d.code,name:d.name};
+  if(!b){if(d.st!=='deliver')o.push({...nm,what:'new',add:1,move:1})}
+  else if(b.st!==d.st)o.push({...nm,what:(b.s||ST[b.st].l)+' → '+(d.status||ST[d.st].l),from:b.st,was:b.s,move:1});
+  else if((b.s||'')!==(d.status||''))o.push({...nm,what:(b.s||'–')+' → '+(d.status||'–')});
+  else if(k!==b.k)o.push({...nm,what:k+' of '+d.subs.length+' ticked'})});
+ return o.sort((a,b)=>(b.move||0)-(a.move||0))}
+function drawAway(fin){const e=$('away'),C=AW?AW.C:lastAway?lastAway.C:[],i=AW?AW.i:C.length;
+ e.innerHTML=`<h3><span>${fin?'What changed while you were away':'While you were away: '+C.length+' change'+(C.length>1?'s':'')}</span>${fin?(C.some(c=>c.move)&&motion?'<button data-w="again">Play again</button>':'')+'<button class="pri" data-w="ok">OK</button>':'<button data-w="skip">Skip</button>'}</h3><ol>${C.map((c,k)=>`<li class="${fin||k<i?'ok':k===i?'now':''}"><b>${esc(c.code||'')}</b><span>${esc(c.name)}</span><em>${esc(c.what)}</em></li>`).join('')}</ol>`;e.classList.add('on');
+ const n=e.querySelector('li.now');if(n)n.scrollIntoView({block:'nearest'})}
+function startAway(base,list,first){const C=changesOf(base,list);if(!C.length){sync(list,first);return false}
+ lastAway={base,list,C};$('bAway').disabled=false;const M=C.filter(c=>c.move);
+ if(!M.length||!motion||RM){sync(list,true);AW=null;drawAway(true);return true}
+ const late=new Set(M.slice(0,10).map(c=>c.id)),old=new Map(M.map(c=>[c.id,c]));   // more than 10: the rest is already in place
+ AW={C,i:-1,t:0,list,cur:list.filter(d=>!(late.has(d.id)&&old.get(d.id).add)).map(d=>late.has(d.id)?{...d,st:old.get(d.id).from,status:old.get(d.id).was||''}:d),n:late.size};
+ closeCard();tour=false;sync(AW.cur,true);AW.wait=1.2;drawAway();return true}
+function stepAway(dt){if(!AW||AW.end)return;AW.t+=dt;if(AW.wait>0){AW.wait-=dt;return}
+ const c=AW.i>=0?AW.C[AW.i]:null,t=c&&find(c.id);if(t&&AW.t<18&&(t===holder||queue.includes(t)||t.path.length))return;
+ if(c&&!AW.rest){AW.rest=1;AW.wait=0.9;return}
+ AW.i++;AW.t=0;AW.rest=0;if(AW.i>=AW.n){endAway();return}
+ const n=AW.C[AW.i],d=AW.list.find(x=>x.id===n.id),k=AW.cur.findIndex(x=>x.id===n.id);if(k>=0)AW.cur[k]=d;else AW.cur.push(d);
+ sync(AW.cur.slice(),false);renderAll();drawAway();if(find(n.id)){sel=n.id;setView('follow',true);GO.zoom=1.7;sel=null}AW.wait=0.4}
+function endAway(quick){if(!AW)return;const L=AW.list;AW=null;sync(L,!!quick);renderAll();followId=null;setView('over',true);if(quick)$('away').classList.remove('on');else drawAway(true);saveSeen();if(pend){const f=pend;pend=null;yardFeed(f)}}
+$('away').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const w=b.dataset.w;if(w==='skip'){endAway(true)}else if(w==='ok')$('away').classList.remove('on');else if(w==='again')startAway(lastAway.base,all,true)});
+$('bAway').onclick=()=>{if(lastAway&&!AW)drawAway(true)};
+window.yardFeed=f=>{if(!f||!Array.isArray(f.tasks)||f.updated===lastUpd)return;if(AW||hidden()){pend=f;return}const away=f.away;const first=lastUpd===null||mode!=='live';lastUpd=f.updated;
  if(f.theme==='dark'||f.theme==='light')document.documentElement.dataset.theme=f.theme;
  doneTotal=+f.doneTotal||f.tasks.filter(d=>d.st==='deliver').length;
- const list=f.tasks.filter(d=>d&&d.id!=null&&ST[d.st]).map(d=>({id:String(d.id),name:String(d.name||''),who:d.who||'',waitOn:d.waitOn||'',project:d.project||'',due:d.due||'',st:d.st,late:!!d.late,high:!!d.high,doneOn:d.doneOn||'',stuck:+d.stuck||0,code:String(d.code||''),status:String(d.status||''),started:d.started||'',subs:Array.isArray(d.subs)?d.subs.slice(0,60).map(x=>({t:String(x.t||''),d:x.d?1:0,who:String(x.who||''),due:String(x.due||''),no:String(x.no||''),tw:String(x.tw||''),ty:String(x.ty||''),md:String(x.md||'')})):[]}));
+ const list=f.tasks.filter(d=>d&&d.id!=null&&ST[d.st]).map(d=>({id:String(d.id),name:String(d.name||''),who:d.who||'',waitOn:d.waitOn||'',project:d.project||'',due:d.due||'',st:d.st,late:!!d.late,high:!!d.high,doneOn:d.doneOn||'',stuck:+d.stuck||0,code:String(d.code||''),status:String(d.status||''),delegated:!!d.delegated,started:d.started||'',subs:Array.isArray(d.subs)?d.subs.slice(0,60).map(x=>({t:String(x.t||''),d:x.d?1:0,who:String(x.who||''),due:String(x.due||''),no:String(x.no||''),tw:String(x.tw||''),ty:String(x.ty||''),md:String(x.md||'')})):[]}));
  const before=new Map(all.map(d=>[d.id,d.st]));
- setMode('live');sync(list,first);renderAll();if(sel&&$('card').classList.contains('on'))drawCard();
+ setMode('live');const base=first?seenBefore():away?snapOf(all):null,played=base&&startAway(base,list,first);if(!base)sync(list,first);renderAll();if(!AW)saveSeen();if(sel&&$('card').classList.contains('on'))drawCard();
  srcLine(true,`Live from Lew's Toolbox${f.user?' · '+f.user:''} · updated ${new Date(f.updated).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})}`);
- if(!first){const moved=list.filter(d=>before.has(d.id)&&before.get(d.id)!==d.st),added=list.filter(d=>!before.has(d.id));
+ if(!first&&!played){const moved=list.filter(d=>before.has(d.id)&&before.get(d.id)!==d.st),added=list.filter(d=>!before.has(d.id));
   if(moved.length)live.textContent=moved.map(d=>`${d.name} moved to ${ST[d.st].l.toLowerCase()}`).join('. ');else if(added.length)live.textContent=`New: ${added.map(d=>d.name).join(', ')}`}};
 let tries=0;
 function poll(){const s=document.createElement('script');s.src=FEED+(FEED.includes('?')?'&':'?')+'t='+Date.now();
@@ -731,8 +798,9 @@ function poll(){const s=document.createElement('script');s.src=FEED+(FEED.includ
 
 /* ---------------- animation loop ---------------- */
 const v=new T.Vector3();let last=performance.now(),time=0,relT=0;
-function loop(now){const dt=Math.min(0.05,(now-last)/1000);last=now;time+=dt;
- if(motion&&seen){tasks.forEach(t=>step(t,dt));
+let wake=0;function loop(now){if(now-last>1500)wake=now;const dt=Math.min(0.05,(now-last)/1000);last=now;time+=dt;
+ if(pend&&!AW&&now-wake>400){const f=pend;pend=null;f.away=true;yardFeed(f)}
+ if(motion&&seen){stepAway(dt);const sd=AW?dt*1.7:dt;tasks.forEach(t=>step(t,sd));
   grant();autoT+=dt;relT+=dt;if(relT>1&&!holder&&!queue.length){relT=0;if(tasks.some(t=>t.st==='loading'&&t.si>=4))layout(false)}   // a truck queued for a dock moves up when one is free
   if(auto&&mode==='demo'&&!holder&&!queue.length&&autoT>1.5){autoT=0;const free=tasks.filter(t=>!t.path.length);if(free.length)advance(free[Math.floor(Math.random()*free.length)].id,true)}
   fls.forEach(f=>{f.t+=dt;const k=(1-Math.cos(f.t*0.6))/2,fw=Math.sin(f.t*0.6)>=0;f.g.position.set(f.a.x+(f.b.x-f.a.x)*k,0,f.a.z+(f.b.z-f.a.z)*k);
@@ -762,7 +830,7 @@ pb.onclick=()=>{motion=!motion;setPlay();if(motion)layout(false);live.textConten
 /* picking a task while Follow is on: the camera moves to that truck */
 const _sel=select;select=function(id,fromTag){_sel(id,fromTag);if(view==='follow'){const t=find(id);if(t&&t.g.visible){followId=id;showName('Follow – '+t.name)}}};
 addEventListener('keydown',e=>{if(e.key==='Escape'&&sel&&$('card').classList.contains('on')){if($('card').classList.contains('big')){setBig(false);drawCard()}else closeCard()}});
-window.__yardCam=cam;window.__yard={get tasks(){return tasks},get all(){return all},get mode(){return mode},get queue(){return queue},get holder(){return holder},get view(){return view},get npcs(){return npcs},get draw(){return{calls:R.info.render.calls,tris:R.info.render.triangles}},get peds(){return peds},cam:CV,setView,select,hitTruck,get sel(){return sel},get hero(){return HERO},
+window.__yardCam=cam;window.__yard={get tasks(){return tasks},get all(){return all},get mode(){return mode},get queue(){return queue},get holder(){return holder},get view(){return view},get npcs(){return npcs},get draw(){return{calls:R.info.render.calls,tris:R.info.render.triangles}},get peds(){return peds},cam:CV,setView,select,hitTruck,get sel(){return sel},get hero(){return HERO},get away(){return AW},get lastAway(){return lastAway},setSt,tick,LOT,skipAway(){endAway(true)},
  /* the closest any two vehicles / people on the same lane ever got (test kit: must stay above 0) */
  minGap(){let m=1e9;[[npcs,i=>lanes[i]],[peds,i=>pedLanes[i]]].forEach(([L,lo])=>{const by={};L.forEach(c=>(by[c.lane]=by[c.lane]||[]).push(c));
   Object.keys(by).forEach(k=>{const A=by[k],span=lo(+k).max-lo(+k).min;for(let i=0;i<A.length;i++)for(let j=0;j<A.length;j++)if(i!==j){let d=Math.abs(A[i].x-A[j].x);d=Math.min(d,span-d)-(A[i].len+A[j].len)/2;if(d<m)m=d}})});return m}};

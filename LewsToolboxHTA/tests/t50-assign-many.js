@@ -13,7 +13,7 @@ module.exports = async ({ page, out }) => {
   ok(await d.evaluate(() => !document.querySelector('#main input[type=checkbox]') && document.querySelectorAll('#main tr[data-of="T006"][data-r]').length == 4 && !!document.querySelector('#main .dcard tr.task')), 'Delegate list: one card per task, no tick boxes (click rows like My Sets)');
   const info = await d.evaluate(() => [...document.querySelectorAll('#main td.dwi')].map(c => c.innerText));
   ok(info[0] == 'T1 · 1BR-A · M-1BRA' && info[1] == 'T1 · 1BR-B · M-1BRB' && info[2] == 'T1 · 1BR-C', 'items show Tower · Typology · Model in their own column');
-  ok(await d.evaluate(() => { var c = document.querySelector('#main td.it'); return getComputedStyle(c.querySelector('.one')).whiteSpace == 'nowrap' && c.offsetHeight < 46; }), 'one line per item (the full title on hover)');
+  ok(await d.evaluate(() => { var c = document.querySelector('#main td.it'); var o = c.querySelector('.one'); return o.scrollWidth <= o.clientWidth + 1 && c.offsetHeight < 130 && c.offsetWidth > 200; }), 'the item name shows in full, it wraps instead of being cut off (.97)');
   await d.click('#main tr[data-of="T006"][data-r] td.it >> nth=0'); await d.click('#main tr[data-of="T006"][data-r] td.it >> nth=2', { modifiers: ['Control'] }); await page.waitForTimeout(100);
   ok(/2 selected/.test(await d.evaluate(() => $('selBar').innerText)) && await d.evaluate(() => $('selBar').style.display != 'none'), 'pick two (click, Ctrl+click): the bar shows "2 selected · Assign to …"');
   ok(/North Egypt/.test(await d.evaluate(() => $('sbWho').innerText)), '"Assign to" lists the people of your groups');

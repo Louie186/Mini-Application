@@ -529,6 +529,14 @@ One list of every drawing in a project, kept up to date from the MIDP. One regis
 - No finish date yet? It still draws your actual progress and asks for the date
 - **Export (CSV)** – week by week, planned and issued, to make your own chart in Excel
 
+## 🚚 Change tasks from the yard, History lot, Folder Check reset + dates (2026.12.97)
+- **Live yard:** click a truck for To do / Doing / Waiting / Done, tick checklist lines, or use the button on the task's row (Edge version). Tasks does the change, by its own rules
+- **While you were away:** changes made in another tab are played one truck at a time when you come back, with a list. Skip any time; ⏪ shows the list again
+- **History lot:** the latest 15 done tasks park beside the warehouse with a small paper tag. Done trucks no longer drive on the road
+- **Folder Check › Reset:** open the view again / take out folders that are gone / start fresh. Saved set-ups stay, your files are never touched. In Edge, a view that didn't open is put back by itself
+- **Contents › Dates:** every file with Modified (and Created, in the HTA), newest first, in day groups; also in the Excel / CSV export. Edge can't read Created
+- **Delegate:** cards fit the window; what has no room for a column goes to a small line under the name
+
 ## 🛡 Safe with two windows open (2026.12.96)
 - Edge and the HTA can both change Tasks and Delegate: before each save the file is looked at again and both windows' changes are kept
 - The same part of the same task changed in both, or deleted in one and changed in the other: it asks, showing both

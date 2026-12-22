@@ -195,11 +195,20 @@
       const w = e.win; let alive = false; try { alive = !!(w && w.document && (w === W || w.frameElement && w.frameElement.isConnected)); } catch (x) { }
       if (!alive) continue;
       if (e.kind === "load") { let more = false; for (const [, b] of WAIT) if (b.some(x => x.win === w && x.kind === "load")) more = true; if (more) continue;   // the last file it waits for opens it again
-        const fe = w.frameElement || null, k = fe || W; k.__ltWakes = (k.__ltWakes || 0) + 1; if (k.__ltWakes > 3) { ui.toast("Ready - open the tab again"); continue; } w.location.reload(); }
+        const fe = w.frameElement || null, k = fe || W; k.__ltWakes = (k.__ltWakes || 0) + 1; if (k.__ltWakes > 3) { ui.toast("Ready - open the tab again"); continue; } if (!rebuild(fe)) w.location.reload(); }
       else if (e.kind === "click" && e.tgt && e.tgt.isConnected) replay(w, e.tgt, e.type);
       else ui.toast("Ready: " + nameOf(p) + " has been read - try again");
     }
   }
+  /* a page inside the toolbox is put back from the bundle, never "reloaded": a reload can send Edge to file:///.../tabs/parts/x.html, which isn't on disk (2026.12.97) */
+  function rebuild(f) { if (!f || !f.__ltRel || BUNDLE[f.__ltRel] == null) return false; f.srcdoc = page(f.__ltRel); return true; }
+  /* every 1.5 s: a view that shows Edge's own "file not found" page (its document can't be reached) is put back, at most 3 times */
+  function watchFrames(win) { let L = []; try { L = win.document.querySelectorAll("iframe"); } catch (e) { return; }
+    for (const f of L) { let d = null; try { d = f.contentDocument; } catch (e) { }
+      if (d) { if (f.contentWindow) watchFrames(f.contentWindow); continue; }
+      if (!f.__ltRel && win.__ltFix) { f.__ltSrc = null; win.__ltFix(f); }
+      if (f.__ltRel && (f.__ltFixed = (f.__ltFixed || 0) + 1) <= 3) rebuild(f); } }
+  setInterval(() => { if (BUNDLE) watchFrames(W); }, 1500);
   function replay(win, tgt, type) {
     if (type === "change") tgt.dispatchEvent(new win.Event("change", { bubbles: true }));
     else if (type === "click" && /^(checkbox|radio)$/i.test(tgt.type || "")) { tgt.checked = !tgt.checked; tgt.dispatchEvent(new win.MouseEvent("click", { bubbles: true, cancelable: true })); }
@@ -567,7 +576,7 @@
     win.VBArray = function (a) { const d = (a && a.__dims) || [(a || []).length]; this.toArray = () => win.Array.from(a || []); this.ubound = i => (d[(i || 1) - 1] || 1) - (d.length > 1 ? 0 : 1); this.lbound = () => (d.length > 1 ? 1 : 0); this.dimensions = () => d.length; this.getItem = (i, j) => (d.length > 1 ? a[(j - 1) * d[0] + (i - 1)] : a[i]); };
     win.clipboardData = { setData: (k, t) => { copy("" + t); return true; }, getData: () => W.__clip || "" };
     /* <iframe src="tabs/x.html"> -> the bundled page (srcdoc keeps it the same origin, like the HTA) */
-    const fix = f => { const src = f.getAttribute("data-ltifr") || f.getAttribute("src"); if (!src || f.__ltSrc === src) return; const r = resolve(rel, src); if (BUNDLE[r] == null) return; f.__ltSrc = src; f.srcdoc = page(r); };
+    const fix = f => { const src = f.getAttribute("data-ltifr") || f.getAttribute("src"); if (!src || f.__ltSrc === src) return; const r = resolve(rel, src); if (BUNDLE[r] == null) return; f.__ltSrc = src; f.__ltRel = r; f.srcdoc = page(r); }; win.__ltFix = fix; win.__ltRebuild = f => { f.__ltFixed = 0; return rebuild(f); };
     picHooks(win, rel, fix);
     const mo = new win.MutationObserver(ms => { for (const m of ms) { if (m.type === "attributes") fix(m.target); else for (const n of m.addedNodes) { if (n.nodeType !== 1) continue; hookNode(n, win, rel, fix);
       if (n.tagName === "IFRAME") fix(n); else if (n.querySelectorAll) { n.querySelectorAll("img,iframe").forEach(x => hookNode(x, win, rel, fix)); n.querySelectorAll("iframe[src],iframe[data-ltifr]").forEach(fix); } } } });

@@ -1060,8 +1060,16 @@ var LT = (function () {
     return o; };
 
   /* ---------- version + "What's new" (shown once after an update; newest first) ---------- */
-  L.VERSION = "2026.12.96";
+  L.VERSION = "2026.12.97";
   L.WHATS_NEW = [
+    { v: "2026.12.97", items: [
+      "Live yard: change a task right there. Click a truck for To do / Doing / Waiting / Done, tick its checklist lines, or use the button on its row in the list. Edit opens the task.",
+      "Live yard: changed tasks in another tab? When you come back, the yard plays the changes one truck at a time, with a list of what changed. Skip any time.",
+      "Live yard: done trucks no longer drive on the road. The latest 15 park in the new History lot beside the warehouse, each with a small paper tag.",
+      "Folder Check: Reset button, and a bar that names a folder that is gone with one click to take it out. A view that didn't open is put back by itself (Edge).",
+      "Folder Check > Contents > Dates: every file with the day and time it was changed (and made, in the HTA), newest first, in day groups.",
+      "Delegate: cards fit the window. Long names show in full; what has no room for a column goes to a small line under the name."
+    ] },
     { v: "2026.12.96", items: [
       "Your data is safe with two windows open: Edge and the HTA can now both change Tasks and Delegate. Before each save the toolbox looks at the file again and keeps both windows' changes.",
       "The same part of the same task changed in both windows? It asks which one to keep, showing both. A task deleted in one and changed in the other is asked about too.",

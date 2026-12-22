@@ -29,23 +29,6 @@ module.exports = async ({ page, out }) => {
   ok(await c.evaluate(() => items.length == 4), 'the set changes in the Drawing Register: Contents follows it (4 drawings now)');
   ok(await page.evaluate(() => LT.listUses('s1').some(u => u.title == 'Contents')), 'My sets "Used in" lists it');
   await page.screenshot({ path: out + '/fc_contents_set.png' });
-  // ---------- Revisions ----------
-  await k.evaluate(() => setView('revisions')); await page.waitForTimeout(600);
-  const r = page.frame({ url: /revisions\.html/ });
-  await r.evaluate(() => { cfg.src = 'folder'; cfg.folder = 'C:\\Out'; cfg.subs = true; cfg.ref = 'midp'; cfg.only = ''; save(); paths(); }); await r.click('#bRun'); await page.waitForTimeout(200);
-  const st = () => r.evaluate(() => ltRev.rows().map(x => x.base + ':' + x.st).join(','));
-  ok(await st() == 'T1-ZZ-DR-A-10101:same,T1-ZZ-DR-A-10102:older,T1-ZZ-DR-A-10103:newer', 'folder vs MIDP: T1-ZZ-DR-A-10101 same (P02), T1-ZZ-DR-A-10102 older (P02 < P03), T1-ZZ-DR-A-10103 newer (P03 > P01)');
-  let rt = await r.evaluate(() => $('res').innerText);
-  ok(!/T1-ZZ-DR-A-10101/.test(rt) && /T1-ZZ-DR-A-10102/.test(rt) && /T1 · 2BR · .*M-2BR/.test(rt), '"Only what differs" by default, with Tower · Typology · Model');
-  await page.screenshot({ path: out + '/fc_revisions.png' });
-  await r.evaluate(() => { cfg.only = 's1'; save(); run(); });
-  ok(await st() == 'T1-ZZ-DR-A-10101:same,T1-ZZ-DR-A-10102:older,T1-ZZ-DR-A-10103:newer,T1-ZZ-DR-A-10104:missing', 'only a set: its drawings (T1-ZZ-DR-A-10104 is in the set, not in the folder)');
-  await r.evaluate(() => { cfg.only = ''; cfg.ref = 'lod'; cfg.lod = 'C:\\Lists\\LOD.csv'; save(); paths(); run(); });
-  ok(await st() == 'T1-ZZ-DR-A-10101:older,T1-ZZ-DR-A-10102:same,T1-ZZ-DR-A-10103:same', 'against a LOD list (Excel / CSV) instead of the MIDP');
-  await r.evaluate(() => { cfg.src = 'list'; cfg.list = 'paste'; cfg.pasted = 'T1-ZZ-DR-A-10101  P02\r\nT1-ZZ-DR-A-10102-P03\r\nT9-ZZ-DR-A-99999 P01'; cfg.ref = 'midp'; save(); paths(); run(); });
-  ok(await st() == 'T1-ZZ-DR-A-10101:same,T1-ZZ-DR-A-10102:same,T9-ZZ-DR-A-99999:noref', 'a pasted list (number + revision) against the MIDP; one not in the MIDP');
-  await r.click('#bCsv'); await page.waitForTimeout(100);
-  ok(await r.evaluate(() => /Revision check_/.test(window.__lastCsv || '')), 'Export CSV');
   // ---------- Find from My set ----------
   await k.evaluate(() => setView('find')); await page.waitForTimeout(600);
   const f = page.frame({ url: /find\.html/ });

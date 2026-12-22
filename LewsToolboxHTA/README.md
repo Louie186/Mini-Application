@@ -529,6 +529,13 @@ One list of every drawing in a project, kept up to date from the MIDP. One regis
 - No finish date yet? It still draws your actual progress and asks for the date
 - **Export (CSV)** – week by week, planned and issued, to make your own chart in Excel
 
+## 🧹 Clean-up (2026.12.107)
+- **Folder Check:** one bar with 5 checks (Quick, Full, Review, Contents, What changed) + a **Tools** button (Sort & copy, Names, Replace by file type, Superseded)
+- **What changed** = the old Compare. Full check > Actions opens it with both submissions filled in
+- **Delegate > People > Hours per week** = the old Workload (same data, `workload.json`)
+- Removed: `parts/groups.html`, `parts/revisions.html` (retired since 9 Dec; Sort & copy, Contents and Full check do their jobs), unused functions, `LewsToolbox-Core.html` from the zip (kept in `tools/core-web`)
+- What's new texts moved to `core/lt-news.js`, loaded only by the main window: every tab loads about a third less shared code
+
 ## ↶ File History (2026.12.106)
 - **Tab File History** (Files group): every run of every tool that copied, moved or renamed files. Click a run to see its files, search a file name, Export CSV
 - **Undo** on each run: every file is checked first. Changed since then, or the old place is taken = left alone and listed. Copies go to the Recycle Bin, never the originals

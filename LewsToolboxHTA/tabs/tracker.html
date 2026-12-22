@@ -1055,7 +1055,6 @@ function flEdgeSvg(e, L) { var a = L.pos[e.a.id], b = L.pos[e.b.id]; if (!a || !
   /* must finish first: the arrow points UP to the task that waits */
   return '<path class="' + cls + '" d="' + d + '"><title>' + lab + "</title></path>"; }
 function flMarkers() { var m = '<marker id="fa-ms" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="fm-ms"></path></marker>'; var ks = ["from", "cont", "after"]; for (var i = 0; i < ks.length; i++) m += '<marker id="fa-' + ks[i] + '" viewBox="0 0 10 10" refX="' + (ks[i] == "after" ? 1 : 9) + '" refY="5" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto"><path d="' + (ks[i] == "after" ? "M10,0 L0,5 L10,10 z" : "M0,0 L10,5 L0,10 z") + '" class="fm-' + ks[i] + '"></path></marker>'; return "<defs>" + m + "</defs>"; }
-function flRootOf(M, id) { var c = id, n = 0; while (M.par[c] && n++ < 200) c = M.par[c].p; return c; }
 var FPX = 0, FPR = 0, MW = 270, FZ = 1;
 function zoomCss(z) { return "transform:scale(" + z + ");-ms-transform:scale(" + z + ");transform-origin:0 0;-ms-transform-origin:0 0"; }
 /* zoom the canvas (keeps the point under the mouse / the middle in view) */
@@ -2425,19 +2424,7 @@ var TMLV = [["grp", "Group"], ["model", "Model"], ["tower", "Tower"], ["typo", "
 function tmVal(x, id) { var f = ckInfo(x) || {}; return id == "grp" ? LT.trim(x.grp || "") || f.short || f.model || "(no group)" : id == "model" ? f.short || f.model || "(no model)" : id == "tower" ? f.tower || "(no tower)" : id == "typo" ? f.typo || "(no typology)" : id == "who" ? LT.trim(x.who || "") || "(no one)" : ""; }
 function tmLv() { var a = data.tmLv && data.tmLv.length ? data.tmLv : ["grp", ""]; return [a[0] || "grp", a[1] || ""]; }
 function tmItems(t) { var o = []; for (var i = 0; i < t.subs.length; i++) { var x = t.subs[i]; if (!x.listGone && LT.trim(x.title || "")) o.push(i); } return o; }
-function tmGroups(t) { var lv = tmLv(), I = tmItems(t), G = [], by = {};
-  for (var i = 0; i < I.length; i++) { var x = t.subs[I[i]], k1 = tmVal(x, lv[0]), k2 = lv[1] ? tmVal(x, lv[1]) : "", g = by["|" + k1];
-    if (!g) { g = by["|" + k1] = { name: k1, items: [], kids: [], kby: {} }; G.push(g); } g.items.push(I[i]);
-    if (lv[1]) { var c = g.kby["|" + k2]; if (!c) { c = g.kby["|" + k2] = { name: k2, items: [] }; g.kids.push(c); } c.items.push(I[i]); } }
-  var srt = function (a, b) { return a.name < b.name ? -1 : a.name > b.name ? 1 : 0; }; G.sort(srt); for (var j = 0; j < G.length; j++) G[j].kids.sort(srt); return G; }
-function tmStat(t, L) { var d = 0, h = 0, hl = 0, late = 0, td = LT.today(); for (var i = 0; i < L.length; i++) { var x = t.subs[L[i]]; h += hrsOf(x); if (x.status == "Done") d++; else { hl += hrsOf(x); if (x.plan && x.plan < td) late++; } } return { d: d, t: L.length, h: h, hl: hl, late: late }; }
-function tmBar(name, st, key, dep) { var p = st.t ? Math.round(st.d * 100 / st.t) : 0, op = TM.open[key] !== false;
-  return '<div class="tmb" data-tmg="' + esc(key) + '" style="margin-left:' + (dep * 18) + 'px"><i style="width:' + p + '%"></i><span><span>' + (op ? "&#9660;" : "&#9654;") + " " + (dep ? "" : "&#128230; ") + "<b>" + esc(name) + "</b> &middot; " + st.t + " item" + (st.t == 1 ? "" : "s") + " &middot; " + fmtH(st.h) + (st.late ? ' &middot; <span class="bad">' + st.late + " late</span>" : "") + '</span><span class="' + (st.d == st.t ? "ok" : "") + '"><b>' + st.d + "/" + st.t + "</b> &middot; " + p + "%</span></span></div>"; }
-function tmRow(t, i, dep) { var x = t.subs[i], td = LT.today(), dn = x.status == "Done", late = !dn && x.plan && x.plan < td, sz = sizeOf(x), inf = plInfo(x);
-  return '<div class="tmr' + (TM.sel[i] ? " sel" : "") + (dn ? " dn" : late ? " late" : "") + '" data-ti="' + i + '" style="margin-left:' + (dep * 18 + 8) + 'px">' + (dn ? '<span class="tmtg t-ok">&#10004;</span>' : late ? '<span class="tmtg t-bad">late</span>' : '<span class="tmtg t-mu">' + (x.plan ? "planned" : "to do") + "</span>") +
-    '<span class="tmt" title="' + esc(x.title) + '">' + esc(x.title) + (inf ? ' <span class="plinf">' + esc(inf) + "</span>" : "") + "</span>" + (sz ? '<span class="tmsz">' + sz + "</span>" : "") + '<span class="tmh">' + (x.hrs != null ? fmtH(+x.hrs) : '<span class="muted" title="No time - counts as M">(' + fmtH(SZ().M) + ")</span>") + '</span><span class="tmd">' + (x.plan ? esc(LT.fmtDate(x.plan).replace(/\s\d{4}$/, "")) : "&ndash;") + '</span><span class="tmw">' + esc(x.who || "") + "</span></div>"; }
 function tmOrder(t) { var I = tmItems(t), G = {}, gs = [], o = []; for (var i = 0; i < I.length; i++) { var g = tmVal(t.subs[I[i]], "grp"); if (!G[g]) { G[g] = []; gs.push(g); } G[g].push(I[i]); } gs.sort(function (a, b) { return a == "(no group)" ? 1 : b == "(no group)" ? -1 : a < b ? -1 : a > b ? 1 : 0; }); for (var j = 0; j < gs.length; j++) o = o.concat(G[gs[j]]); return o; }
-function tmDays(t) { var days = pnDays(t), d = nextWork(LT.today(), days, true), o = []; for (var i = 0; i < 10; i++) { o.push(d); d = nextWork(d, days, false); } return o; }
 /* real finish dates through the chain: own finish (my hours a day, else the last planned day of open items, else the due date),
    moved later when what it waits for (a whole task, or some of its items) is only ready after today -> start the next work day + the task's own work days */
 var RF = {};

@@ -2,7 +2,7 @@
 module.exports = async ({ page, out }) => {
   const ok = (c, w) => console.log((c ? 'PASS ' : 'FAIL ') + w);
   const fs = require('fs'), path = require('path');
-  const html = fs.readFileSync(path.join(__dirname, '..', 'LewsToolbox-Core.html'), 'utf8');
+  const html = fs.readFileSync(path.join(__dirname, '..', 'tools', 'core-web', 'LewsToolbox-Core.html'), 'utf8');
   const find = html.slice(html.indexOf('/* ---------- Find:'), html.indexOf('/* ---------- Smart Inbox:'));
   const cv = (html.match(/const VERSION = "(\d+)\.(\d+)\.(\d+)"/) || []).slice(1).map(Number);
   ok(cv.length === 3 && (cv[0] * 10000 + cv[1] * 100 + cv[2]) >= 20261207, 'core version 2026.12.7 or later (' + cv.join('.') + ')');

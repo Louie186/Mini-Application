@@ -17,4 +17,4 @@ echo '<script>
 </script>
 <script type="module">'; cat io.js fx.js xlsx.js data.js midp.js memory.js task.js fs.js grid.js quick.js check.js find.js inbox.js main.js; echo '</script>
 </body>
-</html>'; } > ../../LewsToolbox-Core.html
+</html>'; } > LewsToolbox-Core.html

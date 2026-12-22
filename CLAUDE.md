@@ -21,7 +21,7 @@
 - Theme colours only through `LT.applyLook([...])` tokens: `{panel}{line}{accent}{accSoft}{bg}{muted}{text}{ok}{bad}{warn}{okSoft}{warnSoft}{badSoft}{chip}{r}{r2}{rc}{accText}`
 
 ## After EVERY change (Lew's routine – one straight pass, no subagents / review loops unless Lew asks)
-1. Bump `L.VERSION` (format `2026.12.NNN`) and add a `L.WHATS_NEW` entry in `core/lt-core.js`
+1. Bump `L.VERSION` (format `2026.12.NNN`) and add a `L.WHATS_NEW` entry in `core/lt-news.js`
 2. Add a note in `LewsToolboxHTA/README.md`
 3. Add / update a test in `tests/tNN-*.js`; run related tests alone, then the **full suite in the background** only before a zip (report the summary only)
 4. ES5 check + scan for "powershell"
@@ -49,7 +49,8 @@
 - **No blue text when picking (Lew, .72):** call `LT.noSelect("<list selectors>")` in any page with row picking (blocks text selection + clears it on Shift/Ctrl click; inputs still work). Used in tracker, delegate, transmittal, find; Folder Check views already block selection in `parts/core.html`. Test t132
 - File operations: **check first (a plan), then Run**; never overwrite silently; old revisions → `_Superseded`; **Undo** + CSV log
 
-## Where things stand (2026.12.106)
+## Where things stand (2026.12.107)
+- **🧹 Clean-up (.107):** Folder Check bar = `#fcSeg` (5 checks) + `#fcT` Tools (the hidden-looking `#fcSel` select lies over it; `setView` / `segPaint`). Compare stays its own page, now called **What changed** (Full check > Actions `both` -> `ltReceive("compare",{a,b})`). Workload = Delegate > People > **Hours per week** (view `workload`). Gone: `parts/groups.html`, `parts/revisions.html`. **What's new = `core/lt-news.js`** (only the shell loads it; add new entries there, plain characters, no `\u` codes). `LewsToolbox-Core.html` moved to `tools/core-web/` = not in the zip. Test t157
 - **🗺 Plan agreed (Lew: "Do 106 until 110", 22 Dec):** .106 File History + missing Undo · .107 clean-up / merges (table approved, no "keep" named) · .108 Drawing passport · .109 Issue day · .110 Morning brief + suggestions. Long-term: Edge = main, HTA = small engine
 - **↶ File History (.106):** `tabs/history.html`, core `L.histAdd(tool, what, ops, {id, own})`, `histOp(kind, from, to)`, `histUndo(id)`, `histDone(id, n)`, `mkdirsLog(path, ops)`, file `file-history.json`. `L.runsAdd(runs, run, tool, view)` writes there by itself; `runsOpen` leaves out runs undone in the history. **Every tool that changes files must call `histAdd`** (or runsAdd with a tool name). Only ids found in the history count as undone (old runs all have id `r1`). Test t156
 - **🏗 Live yard "more beyond" (Lew, .105):** block "2026.12.105" in `yard/yard.html` (before the animation loop). **Projects** `TWR / projNow / floors / buildSite`, `SX(i)` (view `site`; totals from `LT.yardProjects()` in the feed field `projects`, because the feed only has the latest 20 done tasks). **Inside** `SHELF / waitsNow / shelves`, roof parts `LID` + `lidStep` (view `inside`; new roof parts must go in `LID` or they float). **Train** `TRN / trainGo / trainStep` (z 54, view `train`, no button). **Focus timer** `FT / focusStart / ftStep` (localStorage `lt-yard-focus`, `lt-yard-fmin`). **Crew tips** `TIP / tips`. **Drone** `world('fly')`, `eye()` = walk or fly. Clicks: `thingAt / hitThing`. **Lighter drawing:** `kit()` puts plain colours in one mesh (`VL` / `VB`, vertex colours); a colour that changes while running must be in `LOOSE` or have its own material. Trailer picture = `SIDES` (one material). Test t155

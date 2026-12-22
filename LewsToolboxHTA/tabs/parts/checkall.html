@@ -388,6 +388,7 @@ function acts() {
   if (nFix) o += '<option value="fix">&#9998; Fix ' + nFix + " name" + (nFix == 1 ? "" : "s") + " (rename to the drawing number)</option>";
   if (R.hasF1 && nCan) o += '<option value="collect">&#128229; Collect ' + nCan + " from Folder 1</option>";
   if (nOld) o += '<option value="old">&#128465; Move ' + nOld + " old revision" + (nOld == 1 ? "" : "s") + " out (_Superseded)</option>";
+  if (R.hasPrev && cfg.f2) o += '<option value="both">&#8644; Show both submissions side by side (What changed)</option>';
   o += '<option value="copygrp">&#128194; Sort into folders (Tower, Typology, file type, series, scope...)&hellip;</option><option disabled>&mdash; Report &mdash;</option><option value="copy">&#128203; Copy the result (email / Teams)</option><option value="xlsx">Excel report</option><option value="csv">CSV of every line</option><option value="log">&#128232; Log the complete drawings to Transmittal</option><option disabled>&mdash;</option><option value="save">&#9733; Save this check&hellip;</option>';
   if (canUndo()) o += '<option value="undo">&#8630; Undo the last change</option>';
   $("actSel").innerHTML = o; $("acts").style.display = "flex";
@@ -477,16 +478,6 @@ function reportText() {
   return s;
 }
 function okItems() { var o = []; for (var i = 0; i < R.rows.length; i++) { var r = R.rows[i]; if (r.st != "OK") continue; var fs = []; for (var k = 0; k < r.files.length; k++) fs.push(r.files[k].full); o.push({ number: r.it.base, title: r.it.title || (LT.dwgInfo(r.it.base) || {}).title || "", rev: r.rev, types: r.types.join(", "), files: fs }); } return o; }
-function reportMenu(x, y) {
-  if (!R) { alert("Run Check all first."); return; }
-  LT.menu(x, y, [{ label: "&#128203; Copy the result (for email / Teams)", fn: function () { if (LT.copyText(reportText())) LT.toast("Copied"); } },
-    { label: "Excel (CSV) of every line", fn: function () { var t = [["Drawing", "Tower", "Typology", "Model", "Rev wanted", "Found", "Types", "Result", "Notes"]];
-      for (var i = 0; i < R.rows.length; i++) { var r = R.rows[i], f = LT.dwgInfo(r.it.base) || {}; t.push([r.it.num, f.tower || "", f.typo || "", f.model || "", r.it.rev, r.rev, r.types.join(", "), r.st, r.notes.join("; ")]); }
-      for (var e = 0; e < R.extra.length; e++) t.push([R.extra[e].name, "", "", "", "", R.extra[e].rev, R.extra[e].ext, "Not on the checklist", R.extra[e].rel]);
-      LT.mkdirs(LT.exportsDir()); var p = LT.exportsDir() + "\\CheckAll_" + LT.stamp() + ".csv"; LT.writeCsv(p, t); LT.open(p);
-      LT.logOut({ source: "Check all", file: p, items: okItems(), notes: "Submission from " + fso.GetFileName(cfg.f2) }); } },
-    { label: "&#128232; Log the complete drawings to Transmittal...", fn: function () { var it = okItems(); if (!it.length) { alert("No complete drawings yet."); return; } var s = LT.settings(), was = s.askLog; if (was === false) { s.askLog = true; LT.saveSettings(s); } LT.logOut({ source: "Check all", items: it, notes: "Submission from " + fso.GetFileName(cfg.f2) }); if (was === false) { s.askLog = false; LT.saveSettings(s); } } }]);
-}
 function srcMenu(x, y) {
   var m = [{ label: "None &ndash; just check the folder(s)", on: !cfg.src, fn: function () { cfg.src = null; save(); show(); } }, "-", { label: "Use the Submission check's list" + ((LT.readJson(LT.dataPath("check.json"), null) || {}).list ? "" : ' <span class="muted">(none yet)</span>'), fn: function () { cfg.src = { kind: "sub" }; save(); show(); } },
     { label: "Pick an Excel / CSV list...", fn: function () { LT.pickFile(function (p) { cfg.src = { kind: "file", path: p }; save(); show(); }); } },
@@ -508,7 +499,7 @@ $("busyStop").onclick = function () { stopNow = true; $("busyW").innerHTML = "St
 $("fShow").onchange = function () { filter = this.value; render(); };
 $("actSel").onchange = function () { var v = this.value; this.selectedIndex = 0; if (!v) return; doAction(v); };
 function doAction(v) {
-  if (v == "fix") fixNames(); else if (v == "collect") collect(); else if (v == "old") moveOld(); else if (v == "undo") undoRun(); else if (v == "save") saveCheck();
+  if (v == "fix") fixNames(); else if (v == "collect") collect(); else if (v == "old") moveOld(); else if (v == "undo") undoRun(); else if (v == "both") { try { window.parent.ltReceive("compare", { a: cfg.prev, b: cfg.f2 }); } catch (e0) { } } else if (v == "save") saveCheck();
   else if (v == "copygrp") { try { window.parent.ltReceive("groups-copy", cfg.f2); } catch (e) { } }
   else if (v == "copy") { if (LT.copyText(reportText())) LT.toast("Copied"); }
   else if (v == "missset") { var mn = []; for (var q = 0; q < R.rows.length; q++) if (R.rows[q].st == "Missing") mn.push(R.rows[q].it.base || R.rows[q].it.num); LT.missingSet(mn, cfg.folders); }

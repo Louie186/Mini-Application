@@ -169,7 +169,8 @@ $("bCsv").onclick = function () { if (!result) { alert("Compare first."); return
 function look() { LT.applyLook(LT.VIEW_LOOK.concat([".num{background:{accent};color:{accText};border-radius:{rc}px}", "#cards span{border-radius:{rc}px;background:{panel};border:1px solid {line}}#cards span.on{border-color:{accent};background:{accSoft}}"])); }
 window.ltTheme = look; window.ltReload = function () { load(); paths(); };
 /* from Folder Check: the folder picked in another view becomes "Now" (this submission) */
-window.ltReceive = function (what, value) { if (what == "open-folder" && LT.fso.FolderExists(value) && !(cfg.b && cfg.b.kind == "folder" && cfg.b.path == value)) { cfg.b = { kind: "folder", path: value }; save(); paths(); } };
+window.ltReceive = function (what, value) { if (what == "both") { cfg.a = { kind: "folder", path: value.a }; cfg.b = { kind: "folder", path: value.b }; save(); paths(); compare(); return; }
+  if (what == "open-folder" && LT.fso.FolderExists(value) && !(cfg.b && cfg.b.kind == "folder" && cfg.b.path == value)) { cfg.b = { kind: "folder", path: value }; save(); paths(); } };
 look(); load(); if (cfg.only) $("only").value = cfg.only; paths(); render(); LT.tabKeys();
 try { LT.skipPaint($("skipL")); } catch (e) { }
 </script>

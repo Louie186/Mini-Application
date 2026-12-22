@@ -193,6 +193,8 @@ function cfRun() {
   for (var i = 0; i < list.length; i++) { var p = cfPath(list[i]), dir = dest; for (var j = 0; j < p.length; j++) dir += "\\" + nameOf(p[j].lv, p[j].val); var fs = filesOf(list[i]);
     for (var k = 0; k < fs.length; k++) todo.push({ from: fs[k], dir: dir, to: dir + "\\" + fso.GetFileName(fs[k]) }); }
   if (!todo.length) return;
+  if (!LT.accGuard([dest], (move ? "moving" : "copying") + " files into it", todo.length)) return;   /* was missing until 2026.12.106 */
+  if (move && !LT.isAcc(dest) && !LT.accGuard([todo[0].from], "moving files OUT of it (they leave ACC)", todo.length)) return;
   if (!confirm((move ? "Move " : "Copy ") + todo.length + " file(s) into " + dest + "?\n\n" + todo.slice(0, 6).map(function (x) { return x.to.substring(dest.length + 1); }).join("\n") + (todo.length > 6 ? "\n..." : "") + (move ? "\n\nMove takes them out of where they are now (Undo puts them back)." : ""))) return;
   var done = [], made = [];
   for (var t = 0; t < todo.length; t++) { var x = todo[t];
@@ -200,7 +202,8 @@ function cfRun() {
     if (fso.FileExists(x.to)) { skip.push(fso.GetFileName(x.from) + " (already in " + x.to.substring(dest.length + 1, x.to.length - fso.GetFileName(x.to).length - 1) + ")"); continue; }
     try { var dd = x.dir, nw = []; while (dd.length > dest.length && !fso.FolderExists(dd)) { nw.unshift(dd); dd = fso.GetParentFolderName(dd); } LT.mkdirs(x.dir); for (var q = 0; q < nw.length; q++) made.push(nw[q]);
       if (move) fso.MoveFile(x.from, x.to); else fso.CopyFile(x.from, x.to, false); done.push([x.from, x.to]); } catch (e) { skip.push(fso.GetFileName(x.from) + " (" + (e.message || "open in another program?") + ")"); } }
-  cfg.cfLast = done; cfg.cfMove = move; cfg.cfMade = made; save();
+  var HP = []; for (var hf = 0; hf < made.length; hf++) HP.push(["folder", "", made[hf], -1, 0]); for (var hp = 0; hp < done.length; hp++) HP.push(LT.histOp(move ? "move" : "copy", done[hp][0], done[hp][1]));
+  cfg.cfId = done.length ? LT.histAdd("Folder Groups", (move ? "moved" : "copied") + " into " + fso.GetFileName(dest), HP) : ""; cfg.cfLast = done; cfg.cfMove = move; cfg.cfMade = made; save();
   $("cfMsg").innerHTML = '<span class="ok">&#10004; ' + done.length + " file(s) " + (move ? "moved" : "copied") + "</span>" + (skip.length ? ' &middot; <span class="warn">' + skip.length + " skipped</span>" : "");
   $("cfUndo").style.display = done.length ? "" : "none";
   if (skip.length) alert("Not " + (move ? "moved" : "copied") + " (" + skip.length + "):\n" + skip.slice(0, 15).join("\n") + (skip.length > 15 ? "\n..." : ""));
@@ -208,10 +211,12 @@ function cfRun() {
   if (move) run();
 }
 function cfUndo() { var L = cfg.cfLast || [], n = 0; if (!L.length) return;
+  if (cfg.cfId && !LT.runsOpen([{ id: cfg.cfId }]).length) { cfg.cfLast = []; save(); $("cfUndo").style.display = "none"; LT.toast("Already undone in File History"); return; }
+  if (!LT.accGuard([L[0][1], L[0][0]], "undoing the last run" + (cfg.cfMove ? "" : " (the copies are DELETED)"), L.length)) return;
   if (!confirm((cfg.cfMove ? "Move the " + L.length + " file(s) back where they were?" : "Delete the " + L.length + " copied file(s)? (The originals stay.)"))) return;
   for (var i = 0; i < L.length; i++) try { if (!fso.FileExists(L[i][1])) continue; if (cfg.cfMove) { if (!fso.FileExists(L[i][0])) { fso.MoveFile(L[i][1], L[i][0]); n++; } } else { fso.DeleteFile(L[i][1], true); n++; } } catch (e) { }
   var M = (cfg.cfMade || []).slice(0).sort(function (a, b) { return b.length - a.length; }); for (var j = 0; j < M.length; j++) try { var fo = fso.GetFolder(M[j]); if (!fo.Files.Count && !fo.SubFolders.Count) fso.DeleteFolder(M[j], true); } catch (e2) { }
-  cfg.cfLast = []; cfg.cfMade = []; save(); $("cfUndo").style.display = "none"; $("cfMsg").innerHTML = n + " file(s) " + (cfg.cfMove ? "moved back" : "removed"); LT.toast("Undone: " + n + " file(s)"); if (cfg.cfMove) run(); }
+  LT.histDone(cfg.cfId, n); cfg.cfLast = []; cfg.cfMade = []; save(); $("cfUndo").style.display = "none"; $("cfMsg").innerHTML = n + " file(s) " + (cfg.cfMove ? "moved back" : "removed"); LT.toast("Undone: " + n + " file(s)"); if (cfg.cfMove) run(); }
 $("bCopy").onclick = cfOpen; $("cfCancel").onclick = function () { $("cf").style.display = "none"; };
 $("cfDest").onclick = function () { LT.pickFolderCb("Where should the Tower / Typology / Model folders go?", function (f) { if (f) { cfg.cfDest = f; save(); $("cfDestL").innerHTML = esc(f); } }); };
 $("cfCopy").onclick = $("cfMove").onclick = $("cfRev").onchange = $("cfOth").onclick = function () { cfTree(); };

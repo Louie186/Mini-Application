@@ -371,8 +371,8 @@ function finished(batch, errors) {
 
 /* ---------- history, log, undo ---------- */
 function history() { var h = LT.readJson(HIST(), null); return h && h.batches ? h : { batches: [] }; }
-function saveBatch(b) { var h = history(); h.batches.push(b); while (h.batches.length > 30) h.batches.shift(); try { LT.saveJson(HIST(), h); } catch (e) { alert("The run worked, but its Undo record couldn't be saved."); } }
-function lastBatch() { var h = history(); for (var i = h.batches.length - 1; i >= 0; i--) if (!h.batches[i].undone) return h.batches[i]; return null; }
+function saveBatch(b) { var h = history(), P = []; for (var i = 0; i < b.ops.length; i++) P.push(LT.histOp(b.kind == "copy" ? "copy" : "move", b.ops[i].from, b.ops[i].to)); b.id = LT.histAdd("Bulk Files", (b.kind == "copy" ? "copied" : b.kind == "move" ? "moved" : "renamed") + " in " + (fso.GetFileName(b.dest) || b.dest), P); h.batches.push(b); while (h.batches.length > 30) h.batches.shift(); try { LT.saveJson(HIST(), h); } catch (e) { alert("The run worked, but its Undo record couldn't be saved."); } }
+function lastBatch() { var h = history(); h.batches = LT.runsOpen(h.batches); for (var i = h.batches.length - 1; i >= 0; i--) if (!h.batches[i].undone) return h.batches[i]; return null; }
 function writeLog(b, errors) {
   try {
     var t = [["Time", "Action", "From", "To"]];
@@ -385,7 +385,7 @@ function writeLog(b, errors) {
 function recycle(p) { try { var bin = LT.shell().NameSpace(10); if (!bin) return false; bin.MoveHere(p, 0x14); return true; } catch (e) { return false; } }
 function undo() {
   var h = history(), b = null;
-  for (var i = h.batches.length - 1; i >= 0; i--) if (!h.batches[i].undone) { b = h.batches[i]; break; }
+  var op = LT.runsOpen(h.batches); if (op.length) b = op[op.length - 1];
   if (!b) { alert("Nothing to undo."); return; }
   var what = b.kind == "copy" ? "send the " + b.ops.length + " COPIES to the Recycle Bin (your originals are not touched)" : b.kind == "move" ? "move " + b.ops.length + " file(s) back to where they were" : "rename " + b.ops.length + " file(s) back to their old names";
   if (!LT.accGuard([b.dest, b.source], "undoing the last " + b.kind + (b.kind == "copy" ? " (the copies are DELETED)" : ""), b.ops.length)) return;
@@ -404,7 +404,7 @@ function undo() {
       }
     } catch (e) { skipped.push(fso.GetFileName(o.to) + ": " + (e.message || e)); }
   }
-  b.undone = true; try { LT.saveJson(HIST(), h); } catch (e) { }
+  b.undone = true; LT.histDone(b.id, done); try { LT.saveJson(HIST(), h); } catch (e) { }
   alert("Undone: " + done + (skipped.length ? "\n\nLeft as they are (" + skipped.length + "):\n" + skipped.slice(0, 15).join("\n") : ""));
   if (folder && fso.FolderExists(folder)) { rows = []; loadFiles(); } else buttons();
 }

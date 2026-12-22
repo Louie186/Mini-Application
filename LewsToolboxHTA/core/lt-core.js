@@ -582,7 +582,7 @@ var LT = (function () {
     register: "M5 4h11l3 3v13H5zM9 9h7M9 13h7M9 17h4", check: "M3 7h6l2 2h10v10H3zM9 14l2 2 4-4", files: "M7 3h7l5 5v13H7zM14 3v5h5M4 7v14h11", folders: "M3 5h6l2 2h10v4H3zM3 11h18v8H3zM7 15h4",
     settings: "M12 15a3 3 0 100-6 3 3 0 000 6zM19 12l2-1-1-3-2 .2-1.3-1.3L17 5l-3-1-1 2h-2l-1-2-3 1 .2 2L6 8.3 4 8l-1 3 2 1v0l-2 1 1 3 2-.2 1.3 1.3L7 19l3 1 1-2h2l1 2 3-1-.2-2 1.3-1.3 2 .2 1-3z",
     search: "M11 18a7 7 0 100-14 7 7 0 000 14zM21 21l-5-5", bell: "M6 9a6 6 0 0112 0c0 6 3 7 3 7H3s3-1 3-7M10 20a2 2 0 004 0", project: "M4 21V5l8-3 8 3v16M9 21v-5h6v5M8 8h2M14 8h2M8 12h2M14 12h2",
-    report: "M4 20V10M10 20V4M16 20v-7M22 20H2", find: "M10 17a7 7 0 100-14 7 7 0 000 14zM20 20l-5-5M7 10h6", superseded: "M4 7h16M10 11v6M14 11v6M5 7l1 13h12l1-13M9 7V4h6v3",
+    history: "M4 5v5h5M4.5 10a8 8 0 111 6M12 8v5l3 2", report: "M4 20V10M10 20V4M16 20v-7M22 20H2", find: "M10 17a7 7 0 100-14 7 7 0 000 14zM20 20l-5-5M7 10h6", superseded: "M4 7h16M10 11v6M14 11v6M5 7l1 13h12l1-13M9 7V4h6v3",
     sun: "M12 17a5 5 0 100-10 5 5 0 000 10zM12 1v2M12 21v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M1 12h2M21 12h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4", moon: "M21 13A9 9 0 1111 3a7 7 0 0010 10z",
     plus: "M12 5v14M5 12h14", chev: "M6 9l6 6 6-6", right: "M9 6l6 6-6 6", x: "M6 6l12 12M18 6L6 18", ok: "M5 12l5 5 9-10", warn: "M12 3l10 18H2zM12 10v4M12 17v.5", clock: "M12 21a9 9 0 100-18 9 9 0 000 18zM12 7v5l3 2",
     calendar: "M4 6h16v15H4zM4 10h16M8 3v4M16 3v4", users: "M9 11a4 4 0 100-8 4 4 0 000 8zM2 21v-1a6 6 0 0112 0v1M17 11a3 3 0 100-6M18 15a5 5 0 013 5v1", zip: "M6 3h9l4 4v14H6zM11 3v2M11 7v2M11 11v2M10 15h2v3h-2z",
@@ -1060,7 +1060,7 @@ var LT = (function () {
     return o; };
 
   /* ---------- version + "What's new" (shown once after an update; newest first) ---------- */
-  L.VERSION = "2026.12.105";
+  L.VERSION = "2026.12.106";
   /* is version a older than b? number by number, so .100 comes after .99 */
   L.verOlder = function (a, b) {
     var x = String(a || "").split("."), y = String(b || "").split(".");
@@ -1068,6 +1068,11 @@ var LT = (function () {
     return false;
   };
   L.WHATS_NEW = [
+    { v: "2026.12.106", items: [
+      "File History (new, in the Files group): every file the Toolbox copied, moved or renamed, from every tool, with Undo for each run",
+      "Undo added to Check (fix names, Collect, move old revisions) and Project Folders",
+      "Folder Groups now warns you before it copies or moves files in an ACC folder"
+    ] },
     { v: "2026.12.105", items: [
       "Live yard > Projects: each project is a tower. Every finished task builds it higher, and the sign shows the % done and what is late. Click a tower to see its tasks",
       "Live yard > Inside: the roof lifts off and there is a shelf for each person you are waiting on, with a box for each task. Click a shelf to see them",
@@ -1860,9 +1865,53 @@ var LT = (function () {
      run = { id, at: "yyyy-mm-dd hh:mm", what, n, ...the tool's own data }, newest last; an undone run is dropped at the next run.
      Undoing any run first checks each file is still where that run left it - anything changed since is skipped and listed, never overwritten. */
   L.RUNS_MAX = 5;
+  /* ---------- File History (2026.12.106): every file a tool copied, moved or renamed, in one record (file-history.json), each run with its Undo.
+     ops = [kind, from, to, size, time]; kind = copy | move | folder (made). own = [tab, what, value]: a run only its own tool can undo (it replaced files).
+     A run undone here is also closed in the tool that made it (runsOpen), and the other way round (histDone) ---------- */
+  L.HIST_RUNS = 80; L.HIST_OPS = 8000;
+  L.histFile = function () { return L.dataPath("file-history.json"); };
+  L.histLoad = function () { var h = L.readJson(L.histFile(), null) || {}; h.runs = h.runs || []; return L.track(h, L.histFile()); };
+  function undoneIds() { var t; try { t = top; } catch (e) { t = window; } try { if (!t.__ltUndone) { var m = {}, r = L.histLoad().runs; for (var i = 0; i < r.length; i++) if (r[i].undone) m[r[i].id] = 1; t.__ltUndone = m; } return t.__ltUndone; } catch (e2) { return {}; } }
+  L.histOp = function (kind, from, to) { var s = kind == "folder" ? null : L.fileStamp(to); return [kind, from || "", to, s ? s.sz : -1, s ? s.tm : 0]; };
+  L.histAdd = function (tool, what, ops, more) { if (!ops || !ops.length) return "";
+    var id = (more && more.id) || L.uid("run");
+    try { var h = L.histLoad(), n = 0, i; h.runs.push({ id: id, at: L.runNow(), tool: tool, what: what, n: ops.length, ops: ops, own: (more && more.own) || null });
+      for (i = h.runs.length - 1; i >= 0; i--) { n += h.runs[i].ops.length; if (i < h.runs.length - 1 && (h.runs.length - i > L.HIST_RUNS || n > L.HIST_OPS)) { h.runs.splice(0, i + 1); break; } }
+      L.saveJson(L.histFile(), h); } catch (e) { }
+    return id; };
+  L.histDone = function (id, n) { if (!id) return; try { var h = L.histLoad(); for (var i = 0; i < h.runs.length; i++) if (h.runs[i].id == id) { undoneIds()[id] = 1; h.runs[i].undone = L.runNow(); if (n != null) h.runs[i].back = n; L.saveJson(L.histFile(), h); return; } } catch (e) { } };
+  L.histGet = function (id) { var r = L.histLoad().runs; for (var i = 0; i < r.length; i++) if (r[i].id == id) return r[i]; return null; };
+  /* the Recycle Bin, so a copy that Undo takes away can still be got back */
+  L.toBin = function (p) { try { var bin = L.shell().NameSpace(10); if (bin) { bin.MoveHere(p, 0x14); return true; } } catch (e) { } return false; };
+  /* puts one run back: newest step first, each file checked (still there, unchanged, the old place still free); nothing is overwritten */
+  L.histUndo = function (id) { var R = L.histGet(id), i, c = { copy: 0, move: 0, folder: 0 }, n = 0, sk = [], P = [], say = [];
+    if (!R || R.undone) { alert("That run is already undone, or no longer in the history."); return false; }
+    for (i = 0; i < R.ops.length; i++) { c[R.ops[i][0]]++; P.push(R.ops[i][2]); if (R.ops[i][1]) P.push(R.ops[i][1]); }
+    if (c.move) say.push(c.move + " file(s) go back to their old place or name"); if (c.copy) say.push(c.copy + " COPIES go to the Recycle Bin (your originals stay)"); if (c.folder) say.push(c.folder + " folder(s) made by this run are removed, but only the empty ones");
+    if (!L.accGuard(P, "UNDO: " + R.what + (c.copy ? " (the copies are DELETED)" : ""), R.ops.length)) return false;
+    if (!confirm("Undo this?\n\n" + L.runLabel(R) + "\n\n\u2022 " + say.join("\n\u2022 ") + "\n\nEach file is checked first. Anything changed since then is left alone and listed.")) return false;
+    for (i = R.ops.length - 1; i >= 0; i--) { var o = R.ops[i], nm = fso.GetFileName(o[2]);
+      try {
+        if (o[0] == "folder") { if (fso.FolderExists(o[2])) { var fo = fso.GetFolder(o[2]); if (!fo.Files.Count && !fo.SubFolders.Count) { fso.DeleteFolder(o[2], true); n++; } else sk.push(nm + ": has files in it - kept"); } continue; }
+        if (!fso.FileExists(o[2])) { sk.push(nm + ": not there any more"); continue; }
+        if (o[3] >= 0 && !L.fileSame(o[2], { sz: o[3], tm: o[4] })) { sk.push(nm + ": changed since then - kept"); continue; }
+        if (o[0] == "copy") { if (L.toBin(o[2])) n++; else sk.push(nm + ": couldn't go to the Recycle Bin - kept"); continue; }
+        if (fso.FileExists(o[1]) && o[1].toLowerCase() != o[2].toLowerCase()) { sk.push(nm + ": " + fso.GetFileName(o[1]) + " is there again - kept"); continue; }
+        L.mkdirs(fso.GetParentFolderName(o[1]));
+        if (o[1].toLowerCase() == o[2].toLowerCase()) { fso.MoveFile(o[2], o[2] + ".ltren"); fso.MoveFile(o[2] + ".ltren", o[1]); } else fso.MoveFile(o[2], o[1]);
+        n++;
+      } catch (e) { sk.push(nm + ": " + (e.message || "open in another program?")); } }
+    L.histDone(id, n); L.toast("Undone: " + n + (sk.length ? ", " + sk.length + " left as they are" : "")); L.undoReport(n, sk); return true; };
+  /* makes a folder and notes every level that is new, so Undo can take them away again */
+  L.mkdirsLog = function (p, ops) { var nw = [], d = p; while (d && !fso.FolderExists(d)) { nw.unshift(d); d = fso.GetParentFolderName(d); } L.mkdirs(p); for (var i = 0; i < nw.length; i++) ops.push(["folder", "", nw[i], -1, 0]); };
   L.runNow = function () { var d = new Date(); return L.today() + " " + L.pad(d.getHours()) + ":" + L.pad(d.getMinutes()); };
-  L.runsOpen = function (runs) { var o = []; runs = runs || []; for (var i = 0; i < runs.length; i++) if (runs[i] && !runs[i].undone) o.push(runs[i]); return o; };
-  L.runsAdd = function (runs, run) { var o = L.runsOpen(runs); if (!run.id) run.id = L.uid("run"); if (!run.at) run.at = L.runNow(); o.push(run); while (o.length > L.RUNS_MAX) o.shift(); return o; };
+  L.runsOpen = function (runs) { var o = [], U = undoneIds(); runs = runs || []; for (var i = 0; i < runs.length; i++) if (runs[i] && !runs[i].undone && !U[runs[i].id]) o.push(runs[i]); return o; };
+  L.runsAdd = function (runs, run, tool, own) { var o = L.runsOpen(runs); if (!run.id) run.id = L.uid("run"); if (!run.at) run.at = L.runNow(); o.push(run); while (o.length > L.RUNS_MAX) o.shift();
+    /* the same run in File History; a run that replaced files is undone by its own tool */
+    if (tool) { var A = run.ops || run.items || [], P = [], hard = false, i, x; for (i = 0; i < (run.made || []).length; i++) P.push(["folder", "", run.made[i], -1, 0]); for (i = 0; i < A.length; i++) { x = A[i]; if (x.op == "none") continue;
+        if (x.push || x[0]) P.push(L.histOp("move", x[1], x[0])); else if (x.dst) { hard = true; P.push(L.histOp(x.copied ? "copy" : "move", x.src, x.dst)); } else { if (x.old || x.ver) hard = true; P.push(L.histOp(x.op == "copy" ? "copy" : "move", x.from, x.to)); } }
+      L.histAdd(tool, run.what || "files moved", P, { id: run.id, own: hard ? ["check", "view", own] : null }); }
+    return o; };
   L.runLabel = function (r) { var at = "" + (r.at || r.when || ""), d = at.substring(0, 10), t = /^(\d\d):?(\d\d)/.test(at.substring(11)) ? at.substring(11).replace(/^(\d\d):?(\d\d).*$/, "$1:$2") : "";
     return (/^\d{4}-\d\d-\d\d$/.test(d) ? L.fmtDate(d) + (t ? " " + t : "") : "an earlier run") + " · " + (r.what || "run") + " · " + (r.n != null ? r.n : (r.ops || r.items || []).length) + " file(s)"; };
   /* size + date of a file just made by a run, so an older Undo can tell it wasn't changed since */

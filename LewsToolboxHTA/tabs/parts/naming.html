@@ -275,7 +275,7 @@ function renameAll() {
   for (var k = 0; k < todo.length; k++) { var f = todo[k], to = fso.GetParentFolderName(f.full) + "\\" + target(f), caseOnly = to.toLowerCase() == f.full.toLowerCase();
     if (fso.FileExists(to) && !caseOnly) { skip.push(f.name + " (" + fso.GetFileName(to) + " is already there)"); continue; }
     try { if (caseOnly) { var tmp = f.full + ".ltren"; fso.MoveFile(f.full, tmp); fso.MoveFile(tmp, to); } else fso.MoveFile(f.full, to); undo.push([to, f.full, LT.fileStamp(to)]); } catch (e) { skip.push(f.name + " (open in another program?)"); } }
-  if (undo.length) store.runs = LT.runsAdd(store.runs, { what: "renamed in " + (fso.GetFileName(folder) || folder), n: undo.length, ops: undo }); save(); run();
+  if (undo.length) store.runs = LT.runsAdd(store.runs, { what: "renamed in " + (fso.GetFileName(folder) || folder), n: undo.length, ops: undo }, "Names", "naming"); save(); run();
   LT.toast(undo.length + " file(s) renamed"); if (skip.length) alert("Not renamed (" + skip.length + "):\n" + skip.slice(0, 12).join("\n"));
 }
 /* Undo (.83): the last rename, or an earlier one from the ▾ - each file is checked first (still the name that run gave it, unchanged), never overwritten */
@@ -288,7 +288,7 @@ function undoRun(R, older) {
     if (!fso.FileExists(u[i][0])) { skipped.push(nm + ": not there any more"); continue; } if (fso.FileExists(u[i][1]) && u[i][1].toLowerCase() != u[i][0].toLowerCase()) { skipped.push(nm + ": " + fso.GetFileName(u[i][1]) + " is there again - kept"); continue; }
     if (!LT.fileSame(u[i][0], u[i][2])) { skipped.push(nm + ": changed since that run"); continue; }
     try { if (u[i][1].toLowerCase() == u[i][0].toLowerCase()) { var tmp = u[i][0] + ".ltren"; fso.MoveFile(u[i][0], tmp); fso.MoveFile(tmp, u[i][1]); } else fso.MoveFile(u[i][0], u[i][1]); back++; } catch (e) { skipped.push(nm + ": " + (e.message || "open in another program?")); } }
-  R.undone = true; save(); if (results) run(); else render(); LT.toast(back + " name(s) put back"); LT.undoReport(back, skipped);
+  R.undone = true; LT.histDone(R.id, back); save(); if (results) run(); else render(); LT.toast(back + " name(s) put back"); LT.undoReport(back, skipped);
 }
 $("bRen").onclick = renameAll; $("bUndo").onclick = undoRename; $("bUndoM").onclick = function () { LT.undoMenu(this, store.runs, undoRun); };
 /* picking rows like My sets (click / Ctrl+click / Shift+click, Ctrl+A, Esc) + edits change only the row (no redraw) */

@@ -389,9 +389,11 @@ function acts() {
   if (R.hasF1 && nCan) o += '<option value="collect">&#128229; Collect ' + nCan + " from Folder 1</option>";
   if (nOld) o += '<option value="old">&#128465; Move ' + nOld + " old revision" + (nOld == 1 ? "" : "s") + " out (_Superseded)</option>";
   o += '<option value="copygrp">&#128194; Sort into folders (Tower, Typology, file type, series, scope...)&hellip;</option><option disabled>&mdash; Report &mdash;</option><option value="copy">&#128203; Copy the result (email / Teams)</option><option value="xlsx">Excel report</option><option value="csv">CSV of every line</option><option value="log">&#128232; Log the complete drawings to Transmittal</option><option disabled>&mdash;</option><option value="save">&#9733; Save this check&hellip;</option>';
+  if (canUndo()) o += '<option value="undo">&#8630; Undo the last change</option>';
   $("actSel").innerHTML = o; $("acts").style.display = "flex";
   var b = []; if (nFix) b.push('<button class="btn wide" data-act="fix">&#9998; Fix ' + nFix + " name" + (nFix == 1 ? "" : "s") + "</button>"); if (R.hasF1 && nCan) b.push('<button class="btn wide" data-act="collect">&#128229; Collect ' + nCan + " from Folder 1</button>");
   if (nOld) b.push('<button class="btn wide" data-act="old">&#128465; Move ' + nOld + " old revision" + (nOld == 1 ? "" : "s") + " to _Superseded</button>");
+  if (canUndo()) b.push('<button class="btn wide" data-act="undo" id="bUndo">&#8630; Undo the last change</button>');
   $("fixBox").innerHTML = (b.length ? b.join("") : '<div class="ok small">&#10004; nothing to fix here</div>') + '<div class="row"><button class="btn small" data-act="copy">&#128203; Copy the result</button><button class="btn small" data-act="xlsx" style="margin-left:6px">Excel report</button></div>' +
     (nMiss ? '<button class="btn wide" data-act="missset" id="bMiss" style="margin-top:6px" title="The drawings still missing (red) become one of My sets in the Drawing Register - Undo in the message removes it">&#128193; Missing &rarr; My set (' + nMiss + ")</button>" : "");
 }
@@ -430,10 +432,10 @@ function fixNames() {
   var l = []; for (var j = 0; j < todo.length && j < 15; j++) l.push(todo[j].name + "  \u2192  " + fixName(todo[j]));
   if (!LT.accGuard([todo[0].full, cfg.f2], "renaming files", todo.length)) return;
   if (!confirm("Rename " + todo.length + " file(s) to the drawing number?\n\n" + l.join("\n") + (todo.length > 15 ? "\n..." : "") + "\n\n(The revision stays as it is: added only when the old name had one.)")) return;
-  var n = 0, errs = [];
+  var n = 0, errs = [], HP = [];
   for (var t = 0; t < todo.length; t++) { var f = todo[t], to = f.dir + "\\" + fixName(f);
-    try { if (fso.FileExists(to)) { errs.push(f.name + " (" + fixName(f) + " is already there)"); continue; } fso.MoveFile(f.full, to); n++; } catch (e) { errs.push(f.name + " (" + (e.message || e) + ")"); } }
-  LT.toast(n + " file(s) renamed"); if (errs.length) alert("Not renamed:\n" + errs.slice(0, 15).join("\n"));
+    try { if (fso.FileExists(to)) { errs.push(f.name + " (" + fixName(f) + " is already there)"); continue; } fso.MoveFile(f.full, to); n++; HP.push(LT.histOp("move", f.full, to)); } catch (e) { errs.push(f.name + " (" + (e.message || e) + ")"); } }
+  ranIt(HP, "names fixed", n + " file(s) renamed"); if (errs.length) alert("Not renamed:\n" + errs.slice(0, 15).join("\n"));
   run();
 }
 /* ---------- fix it ---------- */
@@ -444,10 +446,10 @@ function collect() {
   var names = []; for (var j = 0; j < todo.length && j < 15; j++) names.push(todo[j].name);
   if (!LT.accGuard([cfg.f2], "copying files into it (Collect)", todo.length)) return;
   if (!confirm("Copy " + todo.length + " file(s) from Folder 1 into " + cfg.f2 + " (same subfolders)?\n\n" + names.join("\n") + (todo.length > 15 ? "\n..." : ""))) return;
-  var n = 0, errs = [];
+  var n = 0, errs = [], HP = [];
   for (var t = 0; t < todo.length; t++) { var f = todo[t], dir = cfg.f2 + (f.rel ? "\\" + f.rel : ""), to = dir + "\\" + f.name;
-    try { LT.mkdirs(dir); if (fso.FileExists(to)) { errs.push(f.name + " (already there)"); continue; } fso.CopyFile(f.full, to, false); n++; } catch (e) { errs.push(f.name + " (" + (e.message || e) + ")"); } }
-  LT.toast(n + " file(s) collected into Folder 2"); if (errs.length) alert("Not copied:\n" + errs.slice(0, 15).join("\n"));
+    try { if (fso.FileExists(to)) { errs.push(f.name + " (already there)"); continue; } LT.mkdirsLog(dir, HP); fso.CopyFile(f.full, to, false); n++; HP.push(LT.histOp("copy", f.full, to)); } catch (e) { errs.push(f.name + " (" + (e.message || e) + ")"); } }
+  ranIt(HP, "collected from Folder 1", n + " file(s) collected into Folder 2"); if (errs.length) alert("Not copied:\n" + errs.slice(0, 15).join("\n"));
   run();
 }
 function moveOld() {
@@ -455,10 +457,14 @@ function moveOld() {
   if (!todo.length) { alert("No older revisions in Folder 2."); return; }
   if (!LT.accGuard([cfg.f2, todo[0].full], "moving older revisions into _Superseded", todo.length)) return;
   if (!confirm("Move " + todo.length + " older revision file(s) out of Folder 2 into  _Superseded ?")) return;
-  var n = 0;
-  for (var t = 0; t < todo.length; t++) { try { var dir = (todo[t].root || cfg.f2) + "\\_Superseded"; LT.mkdirs(dir); var to = dir + "\\" + todo[t].name; if (!fso.FileExists(to)) { fso.MoveFile(todo[t].full, to); n++; } } catch (e) { } }
-  LT.toast(n + " moved to _Superseded"); run();
+  var n = 0, HP = [], errs = [];
+  for (var t = 0; t < todo.length; t++) { try { var dir = (todo[t].root || cfg.f2) + "\\_Superseded", to = dir + "\\" + todo[t].name; if (fso.FileExists(to)) { errs.push(todo[t].name + " (already in _Superseded)"); continue; } LT.mkdirsLog(dir, HP); fso.MoveFile(todo[t].full, to); n++; HP.push(LT.histOp("move", todo[t].full, to)); } catch (e) { errs.push(todo[t].name + " (" + (e.message || "open in another program?") + ")"); } }
+  ranIt(HP, "old revisions moved to _Superseded", n + " moved to _Superseded"); if (errs.length) alert("Not moved:\n" + errs.slice(0, 15).join("\n")); run();
 }
+/* every change goes into File History; Undo = the message, the button in "Fix it", or File History (2026.12.106) */
+function ranIt(HP, what, msg) { var id = LT.histAdd("Check", what, HP); if (id) { cfg.runId = id; save(); } LT.toast(msg, id ? undoRun : null); }
+function canUndo() { return !!cfg.runId && LT.runsOpen([{ id: cfg.runId }]).length > 0 && !!LT.histGet(cfg.runId); }
+function undoRun() { if (!canUndo()) { LT.toast("Nothing to undo"); return; } if (LT.histUndo(cfg.runId)) { cfg.runId = ""; save(); run(); } }
 function reportText() {
   var s = "Check all – " + LT.fmtDate(LT.today()) + "\r\nFolder: " + cfg.folders.join(" + ") + (R.hasF1 ? "\r\nFolder 1: " + cfg.f1 : "") + "\r\nChecklist: " + R.qty.items + " drawings, " + R.qty.ok + " complete; Folder 2 has " + R.f2.length + " files\r\n";
   var grp = function (title, fn) { var l = []; for (var i = 0; i < R.rows.length; i++) if (fn(R.rows[i])) l.push(R.rows[i]); if (!l.length) return; s += "\r\n" + title + " (" + l.length + ")\r\n"; for (var k = 0; k < l.length; k++) s += "  • " + l[k].it.num + (l[k].notes.length ? "  – " + l[k].notes.join("; ") : "") + "\r\n"; };
@@ -502,7 +508,7 @@ $("busyStop").onclick = function () { stopNow = true; $("busyW").innerHTML = "St
 $("fShow").onchange = function () { filter = this.value; render(); };
 $("actSel").onchange = function () { var v = this.value; this.selectedIndex = 0; if (!v) return; doAction(v); };
 function doAction(v) {
-  if (v == "fix") fixNames(); else if (v == "collect") collect(); else if (v == "old") moveOld(); else if (v == "save") saveCheck();
+  if (v == "fix") fixNames(); else if (v == "collect") collect(); else if (v == "old") moveOld(); else if (v == "undo") undoRun(); else if (v == "save") saveCheck();
   else if (v == "copygrp") { try { window.parent.ltReceive("groups-copy", cfg.f2); } catch (e) { } }
   else if (v == "copy") { if (LT.copyText(reportText())) LT.toast("Copied"); }
   else if (v == "missset") { var mn = []; for (var q = 0; q < R.rows.length; q++) if (R.rows[q].st == "Missing") mn.push(R.rows[q].it.base || R.rows[q].it.num); LT.missingSet(mn, cfg.folders); }

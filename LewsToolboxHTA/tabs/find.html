@@ -367,6 +367,7 @@ function copyTo() { if (COPYING || scanning) return; if (!shown.length) { alert(
     if (i < L.length && !stopNow) { if (LT.now() - t0 > 300) { var nx = L[i]; busyShow("Copying the files&hellip;", "<b>" + i + "</b> of <b>" + L.length + "</b> &middot; <b>" + done.length + "</b> copied" + (same.length ? " &middot; " + same.length + " already there" : "") + (bad.length ? " &middot; " + bad.length + " skipped" : ""), (nx.real || nx.full) + (nx.rec.sz ? "  (" + size(nx.rec.sz) + ")" : "")); } window.setTimeout(step, 1); return; }
     var left = L.length - i; COPYING = false; busyHide();
     try { LT.mkdirs(LT.exportsDir()); LT.writeCsv(LT.exportsDir() + "\\Find copied_" + LT.stamp() + ".csv", log); } catch (e2) { }
+    var HP = []; for (var hp = 0; hp < log.length; hp++) if (log[hp][0] == "copied") HP.push(LT.histOp("copy", log[hp][1], log[hp][2])); LT.histAdd("Find", "copied into " + (fso.GetFileName(dest) || dest), HP);
     var msg = done.length + " file(s) copied into " + (fso.GetFileName(dest) || dest) + (same.length ? ", " + same.length + " already there" : "") + (bad.length ? ", " + bad.length + " skipped" : "") + (left ? ", stopped - " + left + " not copied" : ""); LT.toast(msg);
     if (bad.length) alert(msg + "\n\nSkipped:\n" + bad.slice(0, 15).join("\n") + (bad.length > 15 ? "\n..." : ""));
     if (acc && done.length) alert("\u2601 " + done.length + " file(s) went into ACC.\n\nDesktop Connector now uploads them. Wait for the green ticks before you move, rename or open them.");

@@ -529,6 +529,14 @@ One list of every drawing in a project, kept up to date from the MIDP. One regis
 - No finish date yet? It still draws your actual progress and asks for the date
 - **Export (CSV)** – week by week, planned and issued, to make your own chart in Excel
 
+## ↶ File History (2026.12.106)
+- **Tab File History** (Files group): every run of every tool that copied, moved or renamed files. Click a run to see its files, search a file name, Export CSV
+- **Undo** on each run: every file is checked first. Changed since then, or the old place is taken = left alone and listed. Copies go to the Recycle Bin, never the originals
+- Runs that **replaced** files (Sort & copy, Replace) are undone in their own tool; the button takes you there
+- **New Undo:** Check (fix names, Collect, move old revisions) and Project Folders (only empty folders are removed)
+- **Folder Groups** asks first when the target is an ACC folder (this was missing)
+- Kept in `file-history.json`: the latest 80 runs
+
 ## 🏗 Live yard: projects, waiting on, train, focus (2026.12.105)
 - **Projects:** a building site left of the yard. One tower per project (up to 5, the busiest first); finished tasks = finished floors, open tasks = steel frame. The sign shows % done, what is left and what is late. Click a tower = only its tasks
 - **Inside:** the roof lifts off. One shelf per person you are waiting on, one box per task (up to 6 drawn). Click a shelf = those tasks

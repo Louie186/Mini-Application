@@ -153,7 +153,8 @@ function go() {
       ops.push({ op: store.mode, from: it.path, to: to }); done.push(it); dirs[it.dest.toLowerCase()] = it.dest; }
     catch (e) { errs.push(it.name + ": " + (e.message || e)); } }
   if (done.length) { var nd = 0, first = ""; for (var k in dirs) if (dirs.hasOwnProperty(k)) { nd++; first = first || dirs[k]; }
-    store.last = { at: LT.fmtDate(LT.today()), n: done.length, ops: ops }; save();
+    var HP = []; for (var hp = 0; hp < ops.length; hp++) HP.push(LT.histOp(ops[hp].op == "copy" ? "copy" : "move", ops[hp].from, ops[hp].to));
+    store.last = { at: LT.fmtDate(LT.today()), n: done.length, ops: ops, id: LT.histAdd("Smart Inbox", "files filed", HP) }; save();
     LT.diaryAdd("file", "Smart Inbox: " + done.length + " file" + (done.length == 1 ? "" : "s") + " filed into " + (nd == 1 ? first : nd + " folders in " + store.root) + " – " + done.slice(0, 6).map(function (x) { return x.newName; }).join(", ") + (done.length > 6 ? " +" + (done.length - 6) + " more" : ""), { files: done.slice(0, 80).map(function (x) { return x.newName; }), to: store.root });
     var keep = []; for (var j = 0; j < items.length; j++) if (done.indexOf(items[j]) < 0) keep.push(items[j]); items = keep; index = null; }
   analyse(); render();
@@ -161,12 +162,12 @@ function go() {
   else if (done.length) LT.toast(done.length + " file" + (done.length == 1 ? "" : "s") + " filed", undo);
 }
 function undo() {
-  var L = store.last; if (!L || !L.ops || !L.ops.length) return; var bad = 0;
+  var L = store.last; if (!L || !L.ops || !L.ops.length) return; if (L.id && !LT.runsOpen([L]).length) { store.last = null; save(); render(); LT.toast("Already undone in File History"); return; } var bad = 0;
   var ad = []; for (var a0 = 0; a0 < L.ops.length; a0++) ad.push(L.ops[a0].to); if (!LT.accGuard(ad, "undoing the last filing (copies are DELETED, moved files go back)", L.ops.length)) return;
   for (var i = L.ops.length - 1; i >= 0; i--) { var o = L.ops[i];
     try { if (o.op == "copy") { if (fso.FileExists(o.to)) fso.DeleteFile(o.to, true); } else if (fso.FileExists(o.to) && !fso.FileExists(o.from)) { LT.mkdirs(fso.GetParentFolderName(o.from)); fso.MoveFile(o.to, o.from); } else bad++; } catch (e) { bad++; } }
   LT.diaryAdd("file", "Smart Inbox: undid the last run (" + L.n + " file" + (L.n == 1 ? "" : "s") + " put back)");
-  store.last = null; save(); index = null; analyse(); render(); LT.toast(bad ? "Undone, except " + bad + " file(s) that had changed" : "Undone - everything is back where it was");
+  LT.histDone(L.id); store.last = null; save(); index = null; analyse(); render(); LT.toast(bad ? "Undone, except " + bad + " file(s) that had changed" : "Undone - everything is back where it was");
 }
 function optMenu(x, y) {
   LT.menu(x, y, [

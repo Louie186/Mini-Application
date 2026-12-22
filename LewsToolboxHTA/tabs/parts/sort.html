@@ -586,7 +586,7 @@ function run() { if (!PLAN || WORK) return; var mv = PLAN.op == "move", done = [
   if (left.length && confirm(left.length + " older revision(s) are still next to the new ones:\n\n" + left.slice(0, 8).map(function (x) { return x.f.name; }).join("\n") + (left.length > 8 ? "\n..." : "") + "\n\nMove them to _Superseded too? (Undo moves them back)")) {
     var ex = { op: "none", sups: [] }; for (var m = 0; m < left.length; m++) try { ex.sups.push(supersede(left[m].dir, left[m].f)); nSup++; } catch (e3) { skip.push(left[m].f.name + " (couldn't move to _Superseded)"); } if (ex.sups.length) Ux.push(ex); }
   var RUN = null; if (Ux.length) { for (var st = 0; st < Ux.length; st++) if (Ux[st].op != "none" && Ux[st].to) Ux[st].st = LT.fileStamp(Ux[st].to);
-    RUN = { what: (mv ? "moved" : "copied") + " into " + (fso.GetFileName(root) || root), n: done.length, move: mv, dest: root, items: Ux, made: made }; cfg.runs = LT.runsAdd(cfg.runs, RUN); } save();
+    RUN = { what: (mv ? "moved" : "copied") + " into " + (fso.GetFileName(root) || root), n: done.length, move: mv, dest: root, items: Ux, made: made }; cfg.runs = LT.runsAdd(cfg.runs, RUN, "Sort & copy", "sort"); } save();
   try { var log = [["Done", "From", "To"]]; for (var z = 0; z < Ux.length; z++) { if (Ux[z].op != "none") log.push([Ux[z].op + (Ux[z].old ? " (replaced)" : ""), Ux[z].from, Ux[z].to]); var S = Ux[z].sups || []; for (var y = 0; y < S.length; y++) log.push(["old revision to _Superseded", S[y][0], S[y][1]]); } for (var s2 = 0; s2 < skip.length; s2++) log.push(["skipped", skip[s2], ""]); LT.mkdirs(LT.exportsDir()); LT.writeCsv(LT.exportsDir() + "\\Sorted_" + LT.stamp() + ".csv", log); } catch (e2) { }
   PLAN = null; drawPlan(); SEL = {}; SELR = {};
   if (mv || isHere()) read(); else draw();
@@ -616,7 +616,7 @@ function undoRun(R, older) { if (WORK || !R) return; var Ux = R.items || [], n =
       if (u.old && fso.FileExists(u.old) && !fso.FileExists(u.to)) fso.MoveFile(u.old, u.to);
       var S = u.sups || []; for (var k = 0; k < S.length; k++) if (fso.FileExists(S[k][1]) && !fso.FileExists(S[k][0])) fso.MoveFile(S[k][1], S[k][0]); n++; } catch (e) { skipped.push(fso.GetFileName(u.to || "") + ": " + (e.message || "couldn't")); } }
   var M = (R.made || []).slice(0).sort(function (a, b) { return b.length - a.length; }); for (var j = 0; j < M.length; j++) try { var fo = fso.GetFolder(M[j]); if (!fo.Files.Count && !fo.SubFolders.Count) fso.DeleteFolder(M[j], true); } catch (e2) { }
-  R.undone = true; save(); SEL = {}; SELR = {}; $("doneBox").style.display = "none"; LT.toast("Undone: " + n + " file(s)" + (skipped.length ? ", " + skipped.length + " left as they are" : "")); LT.undoReport(n, skipped); read(); }
+  R.undone = true; LT.histDone(R.id, n); save(); SEL = {}; SELR = {}; $("doneBox").style.display = "none"; LT.toast("Undone: " + n + " file(s)" + (skipped.length ? ", " + skipped.length + " left as they are" : "")); LT.undoReport(n, skipped); read(); }
 function undoPaint() { var r = lastRun(); $("bUndo").style.display = r ? "" : "none"; $("undoRow").style.display = r ? "" : "none"; $("bToTr").disabled = !r || !trFiles(r).length; }
 /* Copied → Transmittal (.83): the files a run put in Into (their new paths) go to a new transmittal */
 function trFiles(R) { var p = [], I = (R && R.items) || []; for (var i = 0; i < I.length; i++) { var u = uOf(I[i], R); if (u.op != "none" && u.to && fso.FileExists(u.to)) p.push(u.to); } return p; }

@@ -168,7 +168,7 @@ function run() { var L = todo(), i, F = cfg.from, T = cfg.to; if (!L.length) ret
       U.push(u); log.push([r.rel, r.src.path, r.dstPath, u.old || (u.deleted ? "deleted" : ""), keep ? "copied" : "renamed"]);
     } catch (e) { skip.push(r.rel + " (" + (e.message || "could not be changed") + ")"); log.push([r.rel, r.src.path, "", r.dst ? r.dst.path : "", "skipped - " + (e.message || "error")]); } }
   for (i = 0; i < U.length; i++) U[i].st = LT.fileStamp(U[i].dst);
-  if (U.length) cfg.runs = LT.runsAdd(cfg.runs, { at: LT.runNow(), what: "." + T + " replaced with the clean ." + F, n: U.length, folder: cfg.folder, from: F, to: T, items: U }); save();
+  if (U.length) cfg.runs = LT.runsAdd(cfg.runs, { at: LT.runNow(), what: "." + T + " replaced with the clean ." + F, n: U.length, folder: cfg.folder, from: F, to: T, items: U }, "Replace", "swap"); save();
   try { LT.mkdirs(LT.exportsDir()); LT.writeCsv(LT.exportsDir() + "\\Replaced " + T + " " + LT.stamp() + ".csv", log); } catch (e3) { }
   if (skip.length) alert("Not replaced (" + skip.length + "):\n" + skip.slice(0, 15).join("\n") + (skip.length > 15 ? "\n..." : ""));
   LT.toast(U.length + " ." + T + " file(s) replaced with the clean ." + F); read(); }
@@ -187,7 +187,7 @@ function undoRun(R, older) { var L = (R && R.items) || [], n = 0, lost = 0, bad 
     try { if (fso.FileExists(u.dst)) { if (u.copied) fso.DeleteFile(u.dst, true); else if (!fso.FileExists(u.src)) fso.MoveFile(u.dst, u.src); }
       if (u.old && fso.FileExists(u.old) && !fso.FileExists(u.dst)) { fso.MoveFile(u.old, u.dst); try { var pd = fso.GetParentFolderName(u.old), fo = fso.GetFolder(pd); if (!fo.Files.Count && !fo.SubFolders.Count) { fso.DeleteFolder(pd, true); var rp = fso.GetParentFolderName(pd), ro = fso.GetFolder(rp); if (!ro.Files.Count && !ro.SubFolders.Count) fso.DeleteFolder(rp, true); } } catch (e2) { } }
       n++; } catch (e) { bad.push(fso.GetFileName(u.dst) + " (" + (e.message || "open in another program?") + ")"); } }
-  R.undone = true; save(); if (bad.length) alert("Could not undo (" + bad.length + "):\n" + bad.slice(0, 15).join("\n")); LT.toast("Undone: " + n + " file(s)"); LT.undoReport(n, skipped); read(); }
+  R.undone = true; LT.histDone(R.id, n); save(); if (bad.length) alert("Could not undo (" + bad.length + "):\n" + bad.slice(0, 15).join("\n")); LT.toast("Undone: " + n + " file(s)"); LT.undoReport(n, skipped); read(); }
 
 /* ---------- the controls ---------- */
 function setFolder(f) { if (!f) return; cfg.folder = f; for (var i = cfg.recent.length - 1; i >= 0; i--) if (cfg.recent[i].toLowerCase() == f.toLowerCase()) cfg.recent.splice(i, 1); cfg.recent.unshift(f); cfg.recent = cfg.recent.slice(0, 8); save(); read(); }

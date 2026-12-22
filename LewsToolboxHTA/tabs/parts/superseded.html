@@ -193,12 +193,12 @@ function run() {
   var run = { when: LT.runNow(), at: LT.runNow(), what: "old revisions moved to " + ($("where").value == "central" ? "the central folder" : cfg.subName), ops: [] }, errs = [];
   for (var k = 0; k < todo.length; k++) { var f = todo[k], d = targetDir(f), to = d + "\\" + f.name;
     try { LT.mkdirs(d); if (fso.FileExists(to)) throw new Error("already in " + cfg.subName + " - left where it is"); fso.MoveFile(f.full, to); run.ops.push({ from: f.full, to: to, st: LT.fileStamp(to) }); } catch (e) { errs.push(f.name + ": " + (e.message || e)); } }
-  if (run.ops.length) { run.n = run.ops.length; cfg.runs = LT.runsAdd(cfg.runs, run); save();
+  if (run.ops.length) { run.n = run.ops.length; run.what = run.what || "old revisions moved"; cfg.runs = LT.runsAdd(cfg.runs, run, "Superseded", "superseded"); save();
     try { var t = [["Time", "From", "To"]]; for (var o = 0; o < run.ops.length; o++) t.push([run.when, run.ops[o].from, run.ops[o].to]); LT.writeCsv(LT.exportsDir() + "\\Superseded_" + LT.stamp() + ".csv", t); } catch (e) { } }
   alert("Moved: " + run.ops.length + (errs.length ? "\n\nNot moved (" + errs.length + "):\n" + errs.slice(0, 12).join("\n") : "") + "\n\nUse  Undo last move  to put them back.");
   find(); paths();
 }
-function lastRun() { for (var i = cfg.runs.length - 1; i >= 0; i--) if (!cfg.runs[i].undone) return cfg.runs[i]; return null; }
+function lastRun() { var o = LT.runsOpen(cfg.runs); return o.length ? o[o.length - 1] : null; }
 /* Undo (.83): the last move, or an earlier one from the ▾ - each file is checked first (still where that run left it), never overwritten */
 function undo() { var r = lastRun(); if (!r) { alert("Nothing to undo."); return; } undoRun(r, false); }
 function undoRun(r, older) {
@@ -207,7 +207,7 @@ function undoRun(r, older) {
   var done = 0, skip = [];
   for (var i = r.ops.length - 1; i >= 0; i--) { var o = r.ops[i];
     try { if (!fso.FileExists(o.to)) { skip.push(fso.GetFileName(o.to) + ": not there any more"); continue; } if (fso.FileExists(o.from)) { skip.push(fso.GetFileName(o.from) + ": a file with that name is back - kept"); continue; } if (!LT.fileSame(o.to, o.st)) { skip.push(fso.GetFileName(o.to) + ": changed since that run"); continue; } fso.MoveFile(o.to, o.from); done++; } catch (e) { skip.push(fso.GetFileName(o.to) + ": " + (e.message || e)); } }
-  r.undone = true; save();
+  r.undone = true; LT.histDone(r.id); save();
   alert("Put back: " + done + (skip.length ? "\n\nLeft as they are (" + skip.length + "):\n" + skip.slice(0, 12).join("\n") : "")); find(); paths();
 }
 function optMenu(x, y) {

@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta http-equiv="x-ua-compatible" content="ie=edge">
+<meta charset="utf-8">
+<title>File History</title>
+<meta name="lt-order" content="10.5">
+<meta name="lt-group" content="Files">
+<meta name="lt-icon" content="&#8630;">
+<meta name="lt-desc" content="Every file the Toolbox copied, moved or renamed, from every tool, with Undo for each run. Files changed since then are left alone.">
+<!--
+  Lew's Toolbox - File History (2026.12.106): reads file-history.json (core\lt-core.js L.histAdd / histUndo). Changes files only through Undo.
+-->
+<style>
+#app{display:flex;flex-direction:column;height:100%}
+.step{flex:none;padding:10px 14px 4px}
+.lbl{display:inline-block;margin:0 8px 6px 0;vertical-align:middle}
+#q{width:260px;margin:0 8px 6px 0}
+#list{flex:1 1 0px;overflow:auto;min-height:0;padding:0 14px 14px}
+.day{font-weight:bold;margin:14px 0 6px}
+.run{margin-bottom:6px;padding:9px 12px}
+.rh{display:flex;align-items:center;cursor:pointer}
+.rh .tm{flex:none;width:48px}
+.rh .tg{flex:none;padding:2px 9px;font-size:.82em;font-weight:bold;margin-right:10px;white-space:nowrap}
+.rh .tx{flex:1 1 0px;width:0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rh .bt{flex:none;margin-left:10px}
+.run.un .tx{text-decoration:line-through}
+.fs{margin:8px 0 2px 48px;max-height:300px;overflow:auto}
+.fl{padding:4px 0;line-height:1.35;word-wrap:break-word}
+.right{float:right}
+</style>
+<script src="../core/lt-core.js"></script>
+<script src="../core/lt-transmittal.js"></script>
+</head>
+<body>
+<div id="app">
+  <div class="step bar">
+    <input type="text" id="q" placeholder="Find a file, folder or tool...">
+    <span id="tools"></span>
+    <span class="right"><button class="btn small" id="bCsv">Export CSV</button></span>
+  </div>
+  <div class="step muted" id="sum"></div>
+  <div id="list"></div>
+</div>
+<script>
+var $ = LT.$, esc = LT.esc, fso = LT.fso, runs = [], tool = "", open = {}, KN = { copy: "copied", move: "moved", folder: "folder made" };
+function load() { runs = LT.histLoad().runs.slice(0).reverse(); }
+function nm(p) { return ("" + p).substring(("" + p).lastIndexOf("\\") + 1); }
+function dir(p) { return ("" + p).substring(0, ("" + p).lastIndexOf("\\")); }
+function hits(r, w) { var n = 0, L = []; for (var i = 0; i < r.ops.length; i++) { var h = (r.ops[i][1] + " " + r.ops[i][2]).toLowerCase(); var ok = true; for (var k = 0; k < w.length && ok; k++) if (h.indexOf(w[k]) < 0) ok = false; if (ok) L.push(r.ops[i]); } return L; }
+function shownRuns() { var w = LT.trim($("q").value).toLowerCase().split(/\s+/), o = []; if (!w[0]) w = [];
+  for (var i = 0; i < runs.length; i++) { var r = runs[i]; if (tool && r.tool != tool) continue; if (!w.length) { o.push({ r: r, L: r.ops, all: true }); continue; }
+    var L = hits(r, w); if (L.length) o.push({ r: r, L: L }); else { var t = (r.tool + " " + r.what).toLowerCase(), ok = true; for (var k = 0; k < w.length; k++) if (t.indexOf(w[k]) < 0) ok = false; if (ok) o.push({ r: r, L: r.ops, all: true }); } } return o; }
+function line(o) { if (o[0] == "folder") return '<div class="fl"><span class="muted">folder made</span> &nbsp;' + esc(o[2]) + "</div>";
+  var same = dir(o[1]).toLowerCase() == dir(o[2]).toLowerCase();
+  return '<div class="fl"><b>' + esc(nm(o[1])) + "</b>" + (nm(o[1]) != nm(o[2]) ? " &rarr; <b>" + esc(nm(o[2])) + "</b>" : "") + ' <span class="muted">' + (same ? "in " + esc(dir(o[2])) : KN[o[0]] + " from " + esc(dir(o[1])) + " to " + esc(dir(o[2]))) + '</span> <a href="#" class="muted" data-show="' + esc(o[2]) + '">show</a></div>'; }
+function render() { var S = shownRuns(), h = [], day = "", T = {}, k, tl = [], q = LT.trim($("q").value), files = 0;
+  for (var i = 0; i < runs.length; i++) T[runs[i].tool] = (T[runs[i].tool] || 0) + 1; for (k in T) if (T.hasOwnProperty(k)) tl.push(k); tl.sort();
+  var c = '<span class="chip' + (tool ? "" : " on") + '" data-t="">All</span>'; for (i = 0; i < tl.length; i++) c += '<span class="chip' + (tool == tl[i] ? " on" : "") + '" data-t="' + esc(tl[i]) + '">' + esc(tl[i]) + " " + T[tl[i]] + "</span>"; $("tools").innerHTML = tl.length > 1 ? c : "";
+  for (i = 0; i < S.length; i++) { var r = S[i].r, d = r.at.substring(0, 10), op = open[r.id] || (q && !S[i].all && S.length < 9); files += S[i].L.length;
+    if (d != day) { day = d; h.push('<div class="day">' + (d == LT.today() ? "Today" : esc(LT.fmtDate(d))) + "</div>"); }
+    h.push('<div class="run card' + (r.undone ? " un muted" : "") + '"><div class="rh" data-id="' + esc(r.id) + '" title="Click to see the files"><span class="tm muted">' + esc(r.at.substring(11)) + '</span><span class="tg">' + esc(r.tool) + '</span><span class="tx"><b>' + r.n + "</b> " + esc(r.what) + "</span>" +
+      '<span class="bt">' + (r.undone ? '<span class="muted">undone ' + esc(r.undone.substring(0, 10) == LT.today() ? r.undone.substring(11) : LT.fmtDate(r.undone.substring(0, 10))) + "</span>" : r.own ? '<button class="btn small" data-own="' + esc(r.id) + '" title="This run replaced files, so the tool that did it puts them back">Undo in ' + esc(r.tool) + "&hellip;</button>" : '<button class="btn small" data-undo="' + esc(r.id) + '">&#8630; Undo</button>') + "</span></div>");
+    if (op) { h.push('<div class="fs">'); for (var j = 0; j < S[i].L.length && j < 300; j++) h.push(line(S[i].L[j])); if (S[i].L.length > 300) h.push('<div class="muted">+ ' + (S[i].L.length - 300) + " more (Export CSV shows all)</div>"); h.push("</div>"); }
+    h.push("</div>"); }
+  $("sum").innerHTML = runs.length ? "<b>" + S.length + "</b> run" + (S.length == 1 ? "" : "s") + " &middot; " + files + " file" + (files == 1 ? "" : "s") + " &middot; keeps the latest " + LT.HIST_RUNS + " runs" : "";
+  $("list").innerHTML = h.join("") || '<div class="muted" style="padding:30px 0">' + (runs.length ? "Nothing matches." : "Nothing yet. From now on, every file the Toolbox copies, moves or renames is listed here, and you can undo it.") + "</div>"; }
+$("q").onkeyup = render;
+$("tools").onclick = function (e) { e = e || window.event; var t = LT.up(e.target || e.srcElement, "data-t"); if (t) { tool = t.getAttribute("data-t"); render(); } };
+$("list").onclick = function (e) { e = e || window.event; var t = e.target || e.srcElement, a = LT.up(t, "data-undo"), o = LT.up(t, "data-own"), s = LT.up(t, "data-show"), r = LT.up(t, "data-id");
+  if (a) { LT.histUndo(a.getAttribute("data-undo")); load(); render(); return; }
+  if (o) { var R = LT.histGet(o.getAttribute("data-own")), m = LT.main(); if (R && m) m.send(R.own[0], R.own[1], R.own[2]); return; }
+  if (s) { try { LT.showInFolder(s.getAttribute("data-show")); } catch (x) { alert("It isn't there any more."); } return false; }
+  if (r) { var id = r.getAttribute("data-id"); open[id] = !open[id]; render(); } };
+$("bCsv").onclick = function () { var S = shownRuns(), t = [["When", "Tool", "What", "Action", "From", "To", "Undone"]]; if (!S.length) { alert("Nothing to export."); return; }
+  for (var i = 0; i < S.length; i++) for (var j = 0; j < S[i].L.length; j++) { var r = S[i].r, o = S[i].L[j]; t.push([r.at, r.tool, r.what, KN[o[0]], o[1], o[2], r.undone || ""]); }
+  var f = LT.exportsDir() + "\\File history_" + LT.stamp() + ".csv"; LT.mkdirs(LT.exportsDir()); LT.writeCsv(f, t); LT.toast("CSV made"); try { LT.showInFolder(f); } catch (e) { } };
+function look() { LT.applyLook([".run{background:{panel};border:{bw}px solid {line};border-radius:{r}px}", ".rh:hover .tx{color:{accent}}", ".tg{background:{accSoft};color:{accent};border-radius:{rc}px}", ".fs{border-top:{bw}px solid {line};padding-top:6px}"]); }
+window.ltTheme = look; window.ltShown = window.ltReload = function () { load(); render(); };
+window.ltReceive = function (what, v) { if (what == "search") { $("q").value = v || ""; load(); render(); } };
+look(); load(); render(); LT.tabKeys(); LT.noSelect(".rh");
+</script>
+</body>
+</html>

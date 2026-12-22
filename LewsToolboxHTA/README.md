@@ -529,6 +529,16 @@ One list of every drawing in a project, kept up to date from the MIDP. One regis
 - No finish date yet? It still draws your actual progress and asks for the date
 - **Export (CSV)** – week by week, planned and issued, to make your own chart in Excel
 
+## ✨ The big Live yard upgrade (2026.12.104)
+
+- **Drag a truck** to *To do*, *Waiting*, *Doing* (the docks) or *Done* (History) = new status. Edge version only; Esc cancels
+- **Screens:** over each dock (task, checklist count, days left), at the gate (trucks waiting outside, free docks), on the office roof (time, late, the next 7 days, done today)
+- **Boxes next to a docked truck** = lines still open on its checklist (8 at most). Tick a line and a box goes into the trailer. Late trucks have a red beacon. A task that gets Done gives fireworks
+- **Extras (✨ or E):** Morning round, My week (W), Replay my week (from each task's own history), Save a photo (PNG in Downloads), sound (off by default), winter lights, light (theme / real time / day / sunset / night) and weather (my tasks / sun / rain / snow / fog)
+- **Games (🎮 or G):** Walk the yard, Forklift rush, Park the truck, Stack it! Tasks are never touched
+- **Ride** = camera right behind a truck
+- Slow PC: the picture gets simpler by itself; *Simple view* still turns shadows off
+
 ## 🏗 A busier Live yard, add tasks there, and a small game (2026.12.103)
 - **➕ Add a task in the yard** (button, or the **N** key): what, due date, project, high priority, start now. Saved by Tasks with its own rules (code, history, "looks like..." question for doubles). The truck then drives in from the tunnel. Edge version only; the yard opened from the HTA stays read-only
 - **🎮 Stack it!** (button, or the **G** key): drop the crane's container on the stack. Click or Space = drop, Esc = back. The best score is kept in the browser; it never touches your tasks

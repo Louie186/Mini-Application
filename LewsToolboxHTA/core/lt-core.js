@@ -1060,7 +1060,7 @@ var LT = (function () {
     return o; };
 
   /* ---------- version + "What's new" (shown once after an update; newest first) ---------- */
-  L.VERSION = "2026.12.103";
+  L.VERSION = "2026.12.104";
   /* is version a older than b? number by number, so .100 comes after .99 */
   L.verOlder = function (a, b) {
     var x = String(a || "").split("."), y = String(b || "").split(".");
@@ -1068,6 +1068,13 @@ var LT = (function () {
     return false;
   };
   L.WHATS_NEW = [
+    { v: "2026.12.104", items: [
+      "Live yard: drag a truck to To do, Waiting, Doing or Done to change its status (Edge version)",
+      "Live yard: a screen over each dock shows the task, its checklist count and the days left. The boxes next to a truck are what is still to do on its checklist. A board on the office shows your week, and late trucks get a red beacon",
+      "Live yard: Morning round shows you what is late, due today or stuck, one truck at a time. My week (W key) lights up the trucks of a day. Replay my week plays the last 7 days",
+      "Live yard: day, sunset, night or the real time on your PC. Sun, rain, snow, fog, or weather that follows your late tasks. Winter lights, concrete floor with tyre marks, working truck lights, sound (off until you switch it on), save a photo",
+      "Live yard: walk around at eye level, ride behind a truck, or play Forklift rush and Park the truck (G key). Games never change your tasks",
+      "Live yard: on a slow PC the picture gets simpler by itself, so it keeps moving"] },
     { v: "2026.12.103", items: [
       "Live yard: add a task right there (Add button or the N key). Its truck comes out of the tunnel and drives in",
       "Live yard: a full solar roof, a big side opening with a conveyor, a robot arm that stacks boxes on the forklift, and a site engineer watching over it",
@@ -2156,12 +2163,18 @@ var LT = (function () {
     p = ("" + p).replace(/\\/g, "/");
     return (/^\/\//.test(p) ? "file:" : "file:///") + encodeURI(p).replace(/#/g, "%23").replace(/\?/g, "%3F");
   };
+  /* when a task changed place, from its own history: [["2026-12-20","loading"], ...] - for "Replay my week" in the Live yard (2026.12.104) */
+  L.yardLog = function (t) {
+    var E = t.events || [], o = [], i, m, x, s;
+    for (i = 0; i < E.length; i++) { x = "" + (E[i].text || ""); m = /^Status: (.+)$/.exec(x); s = m ? L.yardStatus(L.trim(m[1])) : /^(Done$|Completed by )/.test(x) ? "deliver" : ""; if (s) o.push([("" + (E[i].at || "")).substring(0, 10), s]); }
+    return o.slice(-12);
+  };
   L.yardTasks = function () {
     var tr = L.readJson(L.dataPath("tracker.json"), null) || {}, a = tr.tasks || [], out = [], done = [], today = L.today(), me = L.settings().userName || "";
     for (var i = 0; i < a.length; i++) {
       var t = a[i], st = L.yardStatus(t.status), o = { id: "" + t.id, name: t.title || "(no title)", who: t.status == "Waiting" && t.waitingOn ? t.waitingOn : me,
         waitOn: t.status == "Waiting" ? (t.waitingOn || "someone") : "", project: t.project || "", due: t.due || "", st: st,
-        late: st != "deliver" && !!t.due && t.due < today, high: t.priority == "High", doneOn: t.doneOn || "", stuck: L.stuckDays(t), code: t.code || "", status: t.status || "", started: t.created || "", subs: L.yardSubs(t) };
+        late: st != "deliver" && !!t.due && t.due < today, high: t.priority == "High", doneOn: t.doneOn || "", stuck: L.stuckDays(t), code: t.code || "", status: t.status || "", started: t.created || "", log: L.yardLog(t), subs: L.yardSubs(t) };
       (st == "deliver" ? done : out).push(o);
     }
     done.sort(function (x, y) { return x.doneOn < y.doneOn ? 1 : x.doneOn > y.doneOn ? -1 : 0; });

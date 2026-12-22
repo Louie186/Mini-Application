@@ -115,5 +115,6 @@ module.exports = async ({ page, out, drag, errors }) => {
   await d.click('#views [data-v="people"]');
   // bigger window, for the pictures
   await page.setViewportSize({ width: 1500, height: 860 }); await page.waitForTimeout(1500); await shot('people');
+  ok(await page.evaluate(() => { const p = document.getElementById('pill').getBoundingClientRect(), n = document.querySelector('.nb.on').getBoundingClientRect(); return Math.abs(p.height - n.height) < 3 && Math.abs(p.top - n.top) < 3; }), 'side menu: the highlight still fits its item after the window changed size');
   await page.click('.nb[data-k="tracker"]'); await t.evaluate(() => { data.mtSel = data.meets[0].id; render(); }); await page.waitForTimeout(1300); await shot('sort'); await t.click('[data-mrs="du"]'); await page.waitForTimeout(1300); await shot('meet'); await t.click('#views [data-v="now"]'); await page.waitForTimeout(1500); await shot('now');
 };

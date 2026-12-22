@@ -428,8 +428,12 @@ function movePill(anim) {
   else if (anim && pillAt) { var down = top > pillAt.top, fast = "cubic-bezier(.3,1.4,.5,1)", slow = "cubic-bezier(.65,0,.35,1)";
     p.style.transition = down ? "bottom .34s " + fast + ",top .55s " + slow : "top .34s " + fast + ",bottom .55s " + slow; }
   else p.style.transition = "none";
-  p.style.top = top + "px"; p.style.bottom = bot + "px"; pillAt = { top: top };
+  p.style.top = top + "px"; p.style.bottom = bot + "px"; pillAt = { top: top }; pillH = wrap.offsetHeight;
 }
+/* the menu got taller or shorter (window size, the yellow data box): put the pill back behind its item */
+var pillH = 0;
+function pillFit() { var w = LT.$("tabsWrap"); if (pillAt && w && w.offsetHeight && w.offsetHeight != pillH) movePill(false); }
+if (window.addEventListener) window.addEventListener("resize", pillFit, false); window.setInterval(pillFit, 1000);
 /* small counts next to Tasks and Delegate (yours due / late; the team's late) */
 function navBadges() {
   try { if (!REM) REM = remindData(); var n = { tracker: REM.mineToday.length + REM.mineLate.length, delegate: REM.nLate };

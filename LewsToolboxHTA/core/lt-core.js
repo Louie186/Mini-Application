@@ -1067,7 +1067,8 @@ var LT = (function () {
       "Meetings, new layout: type a note, press Enter, and it becomes a row with its time. Snips, photos and links sit on the row, and it offers tidier wording. Show me an example has made-up notes to try.",
       "Meetings > Sort after the meeting: drag the notes into tasks, decisions or notes, pick who, then make all the tasks in one click.",
       "Delegate > People: one row per person with how full their week is. Drag a card onto a person, remind the late ones, check replies, and send all the new packs together.",
-      "Cards slide in, bars fill up and late cards glow when you open a page. Picking and typing stay still. All the older views are still there, one click away."
+      "Cards slide in, bars fill up and late cards glow when you open a page. Picking and typing stay still. All the older views are still there, one click away.",
+      "Side menu: the dark highlight no longer stretches over other items when the window changes size."
     ] },
     { v: "2026.12.97", items: [
       "Live yard: change a task right there. Click a truck for To do / Doing / Waiting / Done, tick its checklist lines, or use the button on its row in the list. Edit opens the task.",

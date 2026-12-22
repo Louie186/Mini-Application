@@ -95,6 +95,45 @@
     enqueue("save " + p, [p], async () => { const fh = await fileHandle(p, true), w = await fh.createWritable(); await w.write(bytes); await w.close(); if (keepTime) await stamp(p, fh, keepTime); });
   }
   async function stamp(p, fh, t) { const f = await fh.getFile(); TIMES[norm(p)] = { size: f.size, lm: f.lastModified, t }; saveTimes(); }
+  /* ---------------- two windows, one data folder (.96): the HTA may change a data file while Edge has it open ----------------
+     safeSave = a data file's save: just before writing, the real file is read once more; if the HTA changed it since, both sides' changes are kept (LT.mergeText).
+     watchData = every 2.5 s: files the HTA changed are read again, so the pages always see the newest version. */
+  const LMS = new Map();   // norm -> "lastModified|size" of the version Edge has
+  const sigF = f => f.lastModified + "|" + f.size, asText = b => b[0] === 255 && b[1] === 254 ? dec16(b) : fromUtf8(b).replace(/^\uFEFF/, ""), nap = ms => new Promise(r => setTimeout(r, ms));
+  const readable = t => { try { JSON.parse(t); return true; } catch (e) { return false; } };
+  function safeSave(p, text, base, merge) {
+    const r = rootOf(p); if (!r || r.kind !== "disk") return false; const n = norm(p), had = F.has(n); if (!D.has(norm(parentOf(p)))) W.__ltFso.CreateFolder(parentOf(p));
+    const bytes = enc16(text); addFile(p, { size: bytes.length, time: Date.now(), bytes }); if (had) { const old = base ? enc16(base) : null; addFile(p + ".backup", { size: old ? old.length : 0, time: Date.now(), bytes: old }); }
+    enqueue("save " + p, [p, p + ".backup"], async () => {
+      let cur = null, now = "", out = bytes, good = true;
+      for (let i = 0; i < 8; i++) { try { cur = new Uint8Array(await (await (await fileHandle(p)).getFile()).arrayBuffer()); } catch (e) { if (e && e.name === "NotFoundError") { cur = null; break; } throw e; } now = asText(cur); good = readable(now); if (good) break; await nap(150); }   // half a file = the HTA is writing it now
+      const put1 = async (path, b) => { const fh = await fileHandle(path, true), w = await fh.createWritable(); await w.write(b); await w.close(); return fh; };
+      if (cur && !good) { const c = p + ".damaged-" + new Date().toISOString().slice(0, 19).replace("T", " ").replace(/:/g, ""); await put1(c, cur); addFile(c, { size: cur.length, bytes: null }); }
+      else if (cur && base != null && now !== base && now !== text) out = enc16(merge(base, now, text, p));
+      if (cur && good) await put1(p + ".backup", cur);
+      LMS.set(n, sigF(await (await put1(p, out)).getFile()));
+      if (out !== bytes && PENDING.get(n) === 1) addFile(p, { size: out.length, time: Date.now(), bytes: out });   // the page takes it in at its next look
+    });
+    return true;
+  }
+  const dataDirs = () => { const b = clean(DATA || APP + "\\LewsToolbox-data"); return [b, b + "\\register", b + "\\coord", b + "\\present"]; };
+  const isData = p => /\.json$/i.test(p) && dataDirs().some(d => norm(parentOf(p)) === norm(d));
+  let watching = false;
+  async function watchData() {
+    if (watching || Q.length || qBusy || qErr) return; watching = true;
+    try {
+      const look = async () => { const m = new Map(); for (const dir of dataDirs()) { const d = D.get(norm(dir)); if (!d || !d.root || d.root.kind !== "disk") continue; const h = await dirHandle(dir);
+          for await (const [name, kh] of h.entries()) if (kh.kind === "file" && /\.json$/i.test(name)) { const f = await kh.getFile(); m.set(norm(dir + "\\" + name), { path: dir + "\\" + name, sig: sigF(f), f, kh }); } } return m; };
+      const fresh = (n, x) => { if (LMS.get(n) === x.sig) return false; const o = F.get(n); if (!LMS.has(n) && o && o.bytes && o.size === x.f.size && o.time === x.f.lastModified) { LMS.set(n, x.sig); return false; } return true; };
+      const a = await look(); if (![...a].some(([n, x]) => fresh(n, x)) && ![...LMS.keys()].some(n => !a.has(n))) return;
+      await nap(500); const b = await look();   // all of them quiet for half a second: Tasks and Delegate are taken together
+      for (const [n, x] of b) if (!a.has(n) || a.get(n).sig !== x.sig) return;
+      const got = []; for (const [n, x] of b) if (fresh(n, x)) { const by = new Uint8Array(await (await x.kh.getFile()).arrayBuffer()); if (readable(asText(by))) got.push([n, x, by]); }
+      if (Q.length || qBusy) return;   // a save came in between: next time
+      for (const [n, x, by] of got) { const o = F.get(n); LMS.set(n, x.sig); if (o && o.bytes && o.bytes.length === by.length && o.bytes.every((v, i) => v === by[i])) continue; addFile(x.path, { size: by.length, time: x.f.lastModified, bytes: by }); }
+      for (const n of [...LMS.keys()]) if (!b.has(n)) { LMS.delete(n); if (F.has(n)) dropFile(F.get(n).path); }
+    } catch (e) { console.warn("lt-bridge watch", e); } finally { watching = false; }
+  }
   let timesT = 0; function saveTimes() { clearTimeout(timesT); timesT = setTimeout(() => kvSet("times", TIMES).catch(() => { }), 300); }
 
   /* ---------------- reading folders (background, with the "still working" box) ---------------- */
@@ -107,6 +146,7 @@
     for (let i = 0; i < files.length; i += 32) {
       await Promise.all(files.slice(i, i + 32).map(async ([name, kh]) => {
         const fp = p + "\\" + name, n = norm(fp); if (PENDING.has(n)) return;
+        if (F.has(n) && F.get(n).bytes && isData(fp)) return;   // watchData keeps these
         const file = await kh.getFile(), old = F.get(n), tm = TIMES[n];
         const time = tm && tm.size === file.size && tm.lm === file.lastModified ? tm.t : file.lastModified;
         const same = old && old.size === file.size && old.time === time;
@@ -371,6 +411,7 @@
     FB.last = { kind: "engine-timeout", job }; fallback(); ui.toast("The HTA didn't answer in a minute - path copied instead");
   }
   setInterval(() => { if (DATA) engPoll(); }, 5000);
+  setInterval(() => { if (OPENED) watchData(); }, 2500);
   W.__ltEngine = ENG;
 
   const VIEW = /\.(pdf|png|jpe?g|gif|bmp|svg|txt|csv|html?|json|log)$/i;
@@ -618,7 +659,7 @@
   }
 
   /* ---------------- start ---------------- */
-  let DATA = "";
+  let DATA = "", OPENED = false;
   async function start(opts) {
     BUNDLE = opts.bundle;
     for (const k in TIMES) delete TIMES[k]; Object.assign(TIMES, (await kvGet("times").catch(() => null)) || {});
@@ -669,12 +710,13 @@
     for (const rel in BUNDLE) { const p = APP + "\\" + rel.replace(/\//g, "\\"); if (/^(tabs|core)\//.test(rel)) { addDir(parentOf(p)); addFile(p, { text: BUNDLE[rel], size: BUNDLE[rel].length, ro: true }); } }
     /* read every granted folder (names, sizes, dates); the data folder's small files are read in full */
     const dn = norm(DATA || APP + "\\LewsToolbox-data");
-    const prog = { files: 0, dirs: 0, load: [], t0: Date.now(), want: (p, size) => { const n = norm(p); if (size >= 4e6 || !n.startsWith(dn + "\\")) return false; const rest = n.substring(dn.length + 1); return rest.indexOf("\\") < 0 || /^(register|coord|present|sort-undo|swap-undo|names-undo|superseded-undo)\\/.test(rest); } };
+    const prog = { files: 0, dirs: 0, load: [], t0: Date.now(), want: (p, size) => { const n = norm(p); if (size >= 4e6 || !n.startsWith(dn + "\\")) return false; const rest = n.substring(dn.length + 1); return rest.indexOf("\\") < 0 || /^(saves|register|coord|present|sort-undo|swap-undo|names-undo|superseded-undo)\\/.test(rest); } };
     ui.busy(true, "Reading your folders...");
     try { for (const r of ROOTS.filter(r => r.kind === "disk")) await scanDisk(r, r.path, prog); for (const p of prog.load) await loadBytes(p); }
     finally { ui.busy(false); }
+    OPENED = true;
   }
 
-  W.__ltBridge = { install, afterCore, page, start, open, pickData, allow, addRoot, addRootAsk, retry, idle, pick, pickSync, ui, kvSet, kvGet, ENV, FB, WAIT,
+  W.__ltBridge = { safeSave, watchData, install, afterCore, page, start, open, pickData, allow, addRoot, addRootAsk, retry, idle, pick, pickSync, ui, kvSet, kvGet, ENV, FB, WAIT,
     get APP() { return APP; }, get DATA() { return DATA; }, picSrc, htmlPics, pathOfUrl, F, D, ROOTS, Q, get qErr() { return qErr; }, loadBytes, xlPrepare, XL, enc16, dec16, norm };
 })();

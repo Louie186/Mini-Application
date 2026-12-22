@@ -553,6 +553,26 @@ function opfsPicker() { if (window !== window.top) return; window.__pickQ = []; 
         const w = big ? await new Promise(r => { const im = new Image(); im.onload = () => r(im.naturalWidth); im.onerror = () => r(0); im.src = big.href; }) : 0;
         return { n: L.length, w, local: L.every(l => /^data:image\/png;base64,/.test(l.href)) }; });
       ok(ic.n >= 5 && ic.w === 256 && ic.local, "Edge page icon: the toolbox icon in " + ic.n + " sizes (256 px loads), built into the page - nothing downloaded: " + JSON.stringify(ic)); }
+    // --- Two windows (.96): the HTA changes tracker.json on the real disk while Edge has it open
+    { const tk = await tab("tracker"); await B2();
+      const hta = (body, arg) => page.evaluate(async ([body, arg]) => { const B = window.__ltBridge, R = B.ROOTS.filter(r => r.kind === "disk" && "c:\\lt\\lewstoolbox-data".startsWith(r.n)).sort((a, b) => b.n.length - a.n.length)[0];
+        const fh = await R.handle.getFileHandle("tracker.json", { create: true }), t = B.dec16(new Uint8Array(await (await fh.getFile()).arrayBuffer())), put = async x => { const w = await fh.createWritable(); await w.write(typeof x === "string" ? B.enc16(x) : x); await w.close(); };
+        const d = t ? JSON.parse(t) : null; return (new (Object.getPrototypeOf(async function () { }).constructor)("d", "a", "t", "put", body))(d, arg, t, put); }, [body, arg]);
+      const names = () => hta("return d.tasks.map(t => t.title)");
+      await tk.evaluate(() => { window.__q = []; window.confirm = m => { window.__q.push(m); return true; }; addTask({ id: "e1", title: "Edge one", status: "To do", priority: "Normal", log: [], subs: [], refs: [] }); save(); }); await B2(); await page.waitForTimeout(3500);
+      await hta('d.tasks.push({ id: "h1", title: "HTA one", status: "To do", code: "TL-801", log: [], subs: [], refs: [] }); await put(JSON.stringify(d))');
+      await tk.evaluate(() => { addTask({ id: "e2", title: "Edge two", status: "To do", priority: "Normal", log: [], subs: [], refs: [] }); save(); data.tasks.filter(t => t.id == "e1")[0].who = "Mia"; save(); }); await B2();   // at once: Edge hasn't noticed the HTA's save yet
+      let nm = await names(); ok(["Edge one", "HTA one", "Edge two"].every(x => nm.includes(x)) && await hta('return d.tasks.find(t => t.id == "e1").who') === "Mia", "two windows: the HTA saves a task, Edge saves straight after (twice) - all are on the disk: " + nm.join(", "));
+      await page.waitForTimeout(9000); ok(await tk.evaluate(() => data.tasks.some(t => t.id == "h1")), "...and Edge's own list has the HTA's task a few seconds later");
+      await hta('d.tasks.find(t => t.id == "h1").due = "2027-03-01"; d.tasks = d.tasks.filter(t => t.id != "e2"); await put(JSON.stringify(d))'); await page.waitForTimeout(10000);
+      ok(await tk.evaluate(() => data.tasks.filter(t => t.id == "h1")[0].due == "2027-03-01" && !data.tasks.some(t => t.id == "e2")), "a change and a delete in the HTA show in Edge by themselves: " + JSON.stringify(await tk.evaluate(() => ({ list: data.tasks.map(t => t.title + (t.due || "")), busy: LT.busyTyping("quick search"), on: (document.activeElement || {}).id, ov: Array.from(document.querySelectorAll(".ov")).filter(x => x.offsetWidth).map(x => x.id), q: window.__q }))) + await page.evaluate(() => " queue " + window.__ltBridge.Q.length + " err " + window.__ltBridge.qErr));
+      await hta('d.tasks.find(t => t.id == "h1").who = "FromHTA"; await put(JSON.stringify(d))'); await tk.evaluate(() => { data.tasks.filter(t => t.id == "h1")[0].who = "FromEdge"; save(); }); await B2();
+      ok(await tk.evaluate(() => window.__q.length == 1 && /FromHTA/.test(window.__q[0]) && /FromEdge/.test(window.__q[0])) && await hta('return d.tasks.find(t => t.id == "h1").who') === "FromEdge", "the same part changed in both at the same moment: asked once, OK keeps Edge's");
+      await hta('d.tasks.push({ id: "h2", title: "HTA slow", status: "To do", code: "TL-802", log: [], subs: [], refs: [] }); const full = JSON.stringify(d); await put(full.substring(0, full.length / 2 | 0)); setTimeout(() => put(full), 500)');
+      await tk.evaluate(() => { addTask({ id: "e3", title: "Edge three", status: "To do", priority: "Normal", log: [], subs: [], refs: [] }); save(); }); await B2(); await page.waitForTimeout(700);
+      nm = await names(); ok(nm.includes("HTA slow") && nm.includes("Edge three"), "Edge saves while the HTA is half way through writing: it waits, both are kept: " + nm.join(", "));
+      ok(await shell.evaluate(() => LT.saves("tracker").length > 0 && LT.fso.FileExists(LT.dataPath("tracker.json.backup")) && !Array.from(LT.fso.GetFolder(LT.dataDir()).Files).some(f => /damaged/.test(f.Name))), "earlier saves and the spare are kept in Edge too");
+      await tk.evaluate(() => { data.tasks = data.tasks.filter(t => !/^[eh]\d$/.test(t.id)); save(); }); await B2(); }
     // --- HTA engine (.89): with the HTA's engine on, Edge hands "open a drawing" / Outlook drafts to it (job ticket in the data folder) and shows its answer
     { const eng = await page.evaluate(async () => {
         const B = window.__ltBridge, R = B.ROOTS.filter(r => r.kind === "disk" && "C:\\LT\\LewsToolbox-data".toLowerCase().startsWith(r.n)).sort((a, b) => b.n.length - a.n.length)[0];

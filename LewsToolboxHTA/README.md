@@ -529,6 +529,14 @@ One list of every drawing in a project, kept up to date from the MIDP. One regis
 - No finish date yet? It still draws your actual progress and asks for the date
 - **Export (CSV)** – week by week, planned and issued, to make your own chart in Excel
 
+## 🛡 Safe with two windows open (2026.12.96)
+- Edge and the HTA can both change Tasks and Delegate: before each save the file is looked at again and both windows' changes are kept
+- The same part of the same task changed in both, or deleted in one and changed in the other: it asks, showing both
+- Changes from the other window show by themselves after a few seconds (not while you type or have a form open)
+- A damaged file: a clear message + the newest good copy with its date; the damaged file is kept as `<name>.damaged-<date>`
+- Settings > Backups > **Go back to an earlier save**: Tasks and Delegate together (folder `Saves`: one copy per minute with changes, the newest 5, plus one an hour for 8 hours)
+- Not covered: somebody deleting the data folder itself (the backups are inside it)
+
 ## 🚚 Live yard: click a truck (2026.12.95)
 - Idea from a dashboard video Lew found – built from scratch here (no outside code, no brands)
 - Click a truck in the 3D yard (raycast `hitTruck`), also while it drives or backs in → blue corner frame + pulsing ring ride along with it (`FR`), card `#card` (code, name, status steps, who, due, stuck days, spot, live speed from its movement, truck brand), Follow, **Open in Tasks** (Edge tab only: `parent.yardOpen` → `LTMain.send("tracker","show-task",code)`), Esc closes

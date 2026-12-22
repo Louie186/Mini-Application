@@ -378,12 +378,14 @@ function FEED() { return LT.dataPath("delegate-feed.json"); }
 
 /* ---------- data ---------- */
 function load() {
-  data = LT.readJson(FILE(), null) || { tasks: [], view: "today" };
+  data = LT.track(LT.readJson(FILE(), null) || { tasks: [], view: "today" }, FILE());
+  tidy(); LT.opened(data); loadFeed();
+}
+function tidy() {   /* also after changes came in from the other window */
   if (!data.tasks) data.tasks = [];
   data.seq = data.seq || 0; if (data.view == "links") data.view = "flow"; if (data.view == "plan") data.view = "tm";   /* Planner is part of the Task manager now (.74) */
   for (var i = 0; i < data.tasks.length; i++) { var t = data.tasks[i]; if (!t.log) t.log = []; if (STATUSES.indexOf(t.status) < 0) t.status = "To do"; if (PRIOS.indexOf(t.priority) < 0) t.priority = "Normal";
     t.subs = t.subs || []; t.refs = t.refs || []; t.who = t.who || ""; if (!t.code) t.code = nextCode(); }
-  loadFeed();
 }
 function nextCode() { var c; do { data.seq++; c = "TL-" + (data.seq < 10 ? "00" : data.seq < 100 ? "0" : "") + data.seq; } while (byCode(c) || LT.codeUsed(c, "tracker")); return c; }   /* one numbering with Delegate */
 /* every new task (quick add, form, duplicate, repeat) gets its own TL- number; copies get new item numbers too */
@@ -3092,6 +3094,7 @@ $("sv").onkeydown = function (e) { e = e || window.event; var tg = (e.target || 
 /* called by the main window */
 window.ltTheme = function () { look(); render(); var w = mapWin(); if (w) try { w.ltTheme(); } catch (e) { } };
 window.ltReload = function () { load(); syncLists(); takeNotes(); render(); };
+LT.live(FILE, function () { return data; }, function () { tidy(); LT.opened(data); render(); mapPush(); }, "quick search");
 window.ltShown = function () { loadFeed(); syncLists(); render(); if (MAPON) { mapPush(); return; } try { $("quick").focus(); } catch (e) { } };
 /* from Home: "add-task" with quick-add words, "view" to open a view */
 /* notes other tabs left for a task (Folder Check...): onto its timeline */

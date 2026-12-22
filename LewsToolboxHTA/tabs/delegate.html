@@ -188,11 +188,13 @@ function FILE() { return LT.dataPath("delegate.json"); }
 
 /* ---------- data ---------- */
 function load() {
-  data = LT.readJson(FILE(), null) || {};
+  data = LT.track(LT.readJson(FILE(), null) || {}, FILE());
+  tidy(); LT.opened(data); loadWeb();
+}
+function tidy() {   /* also after changes came in from the other window */
   data.groups = data.groups || [];
   data.tasks = data.tasks || []; data.seq = data.seq || 0; data.project = data.project || ""; data.issued = data.issued || []; data.imports = data.imports || [];
   for (var i = 0; i < data.tasks.length; i++) { var t = data.tasks[i]; t.subs = t.subs || []; t.history = t.history || []; t.refs = t.refs || []; if (ST.indexOf(t.status) < 0) t.status = "Not started"; for (var j = 0; j < t.subs.length; j++) { if (ST.indexOf(t.subs[j].status) < 0) t.subs[j].status = "Not started"; t.subs[j].refs = t.subs[j].refs || []; } }
-  loadWeb();
 }
 function save() { try { LT.saveJson(FILE(), data); writeFeed(); } catch (e) { alert("Delegate data couldn't be saved to:\n" + FILE()); return; } linkNow(); }
 /* a task from Tasks keeps one checklist: what changed here goes to Tasks (and what changed there comes here) */
@@ -1512,6 +1514,7 @@ $("bCards").onclick = function () { data.listMode = data.listMode == "table" ? "
 $("bExpAll").onclick = function () { if (view != "list") return; for (var i = 0; i < data.tasks.length; i++) if (data.tasks[i].collapsed) fold(data.tasks[i]); };
 $("showLC").onclick = function () { var st = LT.settings(); st.showListChanges = this.checked; LT.saveSettings(st); render(); };
 window.ltReload = function () { load(); syncLists(); render(); };
+LT.live(FILE, function () { return data; }, function () { tidy(); LT.opened(data); if (view != "workload" && view != "planner") render(); }, "search");
 window.ltReceive = function (what, value) {
   if (what == "linked") { var ec = editing && editing.code; load(); if (ec) editing = findTask(ec) || editing; if (view != "workload" && view != "planner") render(); return; }
   if (what == "from-log") fromLog(JSON.parse(value));

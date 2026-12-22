@@ -85,6 +85,9 @@
   <span class="lbl">Keep daily backups for</span><select id="bkDays" style="width:110px;margin:0 8px 6px 0"><option value="3">3 days</option><option value="7">7 days</option><option value="14">14 days</option></select>
   <button class="btn" id="bBkClean" title="Apply the keep rules now and take the spare copies out of the backups you have">&#129529; Clean up now</button> <span class="lbl" id="bkSize"></span>
 
+  <div class="muted" style="margin-top:8px"><b>Go back to an earlier save</b> &ndash; Tasks and Delegate together, as they were just before the changes made at that time. Kept: the newest 5, plus one an hour before that.</div>
+  <select id="svList" style="width:300px;margin:4px 6px 6px 0"></select><button class="btn" id="bSave">&#8617; Go back to this save...</button>
+
   <div class="h">Launcher list</div>
   <div class="muted">Use the Toolbox's own list, or share the same list with your QuickLaunch.hta (pick the folder that has QuickLaunch.hta in it).</div>
   <div id="lhPath" style="font-weight:bold;margin:6px 0"></div>
@@ -187,8 +190,13 @@ function showBackups() {
   var b = LT.backups(), h = ""; for (var i = 0; i < b.length; i++) h += '<option value="' + LT.esc(b[i].path) + '">' + LT.esc(b[i].name) + "</option>";
   LT.$("bkList").innerHTML = h || "<option value=\"\">No backups yet</option>"; LT.$("bRestore").disabled = !b.length;
   LT.$("bkLast").innerHTML = b.length ? "Newest: <b>" + LT.esc(b[0].name) + "</b> &middot; " + b.length + " backup(s) kept" : '<span class="muted">No backup yet &ndash; the first one is made today (or click Back up now).</span>';
-  var sz = LT.backupSize(); LT.$("bkSize").innerHTML = sz >= 0 ? "Backups use <b>" + mb(sz) + "</b>" : ""; LT.$("bkDays").value = "" + (LT.settings().bkDays || 7);
+  var sz = LT.backupSize(); LT.$("bkSize").innerHTML = sz >= 0 ? "Backups use <b>" + mb(sz) + "</b>" : ""; LT.$("bkDays").value = "" + (LT.settings().bkDays || 7); showSaves();
 }
+function showSaves() { var a = LT.saves(), seen = {}, h = ""; for (var i = 0; i < a.length; i++) { if (seen[a[i].at]) continue; seen[a[i].at] = 1; h += '<option value="' + a[i].at + '">' + LT.esc(LT.fmtDate(a[i].at.substring(0, 10)) + " at " + a[i].at.substring(11, 13) + ":" + a[i].at.substring(13)) + "</option>"; }
+  LT.$("svList").innerHTML = h || '<option value="">No earlier saves yet</option>'; LT.$("bSave").disabled = !h; }
+LT.$("bSave").onclick = function () { var l = LT.$("svList"), at = l.value; if (!at) return; var nm = l.options[l.selectedIndex].text;
+  if (!confirm("Put Tasks and Delegate back to how they were on " + nm + "?\n\nEverything changed in them after that goes. What you have now is backed up first (as \"before restore\"), so you can go back.")) return;
+  try { var r = LT.restoreSave(at); showBackups(); if (LT.main()) LT.main().dataChanged(); alert("Tasks and Delegate are back to " + nm + "." + (r.before ? "\n\nYour data from before is in: " + r.before.name : "")); } catch (e) { alert("Couldn't go back:\n" + (e.message || e)); } };
 function mb(n) { return n >= 1048576 ? (Math.round(n / 104857.6) / 10) + " MB" : Math.max(1, Math.round(n / 1024)) + " KB"; }
 LT.$("bkDays").onchange = function () { var s = LT.settings(); s.bkDays = +this.value; LT.saveSettings(s); showBackups(); };
 LT.$("bBkClean").onclick = function () { var before = LT.backupSize(); var gone = LT.pruneBackups(), spare = LT.leanBackups(), after = LT.backupSize(); showBackups();

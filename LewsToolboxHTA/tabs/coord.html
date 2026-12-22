@@ -98,7 +98,7 @@ var BASE_COLS = [{ id: "desc", name: "Description" }, { id: "loc", name: "Locati
 var SUGGEST = ["Responsible", "Discipline", "Status", "Due date", "Response", "Drawing / sheet", "Priority", "Grid / level"];
 function FILE() { return LT.dataPath("coord.json"); }
 function DIR(t) { return LT.dataPath("coord\\" + t.id); }
-function load() { data = LT.readJson(FILE(), null) || {}; data.trackers = data.trackers || []; T = null; for (var i = 0; i < data.trackers.length; i++) if (data.trackers[i].id == data.cur) T = data.trackers[i]; if (!T && data.trackers.length) T = data.trackers[data.trackers.length - 1]; }
+function load() { data = LT.track(LT.readJson(FILE(), null) || {}, FILE()); data.trackers = data.trackers || []; T = null; for (var i = 0; i < data.trackers.length; i++) if (data.trackers[i].id == data.cur) T = data.trackers[i]; if (!T && data.trackers.length) T = data.trackers[data.trackers.length - 1]; }
 function save() { try { LT.saveJson(FILE(), data); } catch (e) { alert("The tracker couldn't be saved:\n" + FILE()); } }
 /* a tracker of a type (MEP, ARC...) starts with the columns your last tracker of that type had */
 function newTracker(name, type) { type = type || "Other"; var tc = (data.typeCols || {})[type], t = { id: LT.uid("c"), name: name, type: type, project: (T && T.project) || "", made: LT.today(), cols: JSON.parse(JSON.stringify(tc && tc.length ? tc : BASE_COLS)), items: [], sent: [], next: 1 }; data.trackers.push(t); data.cur = t.id; T = t; SEL = {}; save(); return t; }

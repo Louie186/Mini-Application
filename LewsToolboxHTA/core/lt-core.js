@@ -61,12 +61,123 @@ var LT = (function () {
     var f = fso.CreateTextFile(p, true, true); f.Write(t); f.Close();     // Unicode still keeps every letter
     return false;
   };
+  /* every object read from a file remembers the text it came from (hidden, never saved): L.saveJson compares it with the disk */
+  function setBase(o, p, t) { try { if (o && typeof o == "object") Object.defineProperty(o, "__lt", { value: { p: ("" + p).toLowerCase(), t: t }, enumerable: false, configurable: true, writable: true }); } catch (e) { } return o; }
+  function baseOf(o, p) { var b = o && typeof o == "object" ? o.__lt : null; return b && b.p == ("" + p).toLowerCase() ? b.t : null; }
+  /* for a list that starts empty because its file isn't there (or couldn't be read): never saved over what turns up on the disk */
+  L.track = function (o, p) { if (baseOf(o, p) == null) setBase(o, p, ""); return o; };
+  function sigOf(p) { try { var f = fso.GetFile(p); return (+new Date(f.DateLastModified)) + "|" + f.Size; } catch (e) { return ""; } }
+  function memo() { try { return top.__ltBad = top.__ltBad || {}; } catch (e) { return L._bad = L._bad || {}; } }
+  function stampT() { var d = new Date(); return L.today() + " " + L.pad(d.getHours()) + L.pad(d.getMinutes()) + L.pad(d.getSeconds()); }
+  function parses(p) { try { var t = L.readText(p), o = J.parse(t); return o && typeof o == "object" ? t : null; } catch (e) { return null; } }
+  /* a damaged file is copied to one side (once), so nothing is lost for good */
+  function setAside(p) { var k = p.toLowerCase(), m = memo(), sg = sigOf(p); if (m[k] && m[k].sg == sg) return m[k].to;
+    var to = p + ".damaged-" + stampT(); try { fso.CopyFile(p, to, true); } catch (e) { to = ""; } m[k] = { sg: sg, to: to }; return to; }
+  /* the newest good copy of a data file: the last save, the earlier saves, then the daily backups */
+  function goodCopy(p) {
+    var c = [], i, a, nm = fso.GetFileName(p), dd = p.toLowerCase() == L.settingsFile().toLowerCase() ? "" : L.dataDir(), rel = dd && p.toLowerCase().indexOf(dd.toLowerCase() + "\\") == 0 ? p.substring(dd.length + 1) : "";
+    c.push(p + ".backup"); if (rel) { a = L.saves(nm.replace(/\.json$/i, "")); for (i = 0; i < a.length; i++) c.push(a[i].path); a = L.backups(); for (i = 0; i < a.length; i++) c.push(a[i].path + "\\" + rel); }
+    for (i = 0; i < c.length; i++) if (fso.FileExists(c[i])) { var t = parses(c[i]); if (t != null) { var d = null; try { d = new Date(+new Date(fso.GetFile(c[i]).DateLastModified)); } catch (e) { } return { path: c[i], text: t, when: d ? L.fmtDate(L.iso(d)) + " " + L.pad(d.getHours()) + ":" + L.pad(d.getMinutes()) : "" }; } }
+    return null; }
   L.readJson = function (p, dflt) {
-    try { if (fso.FileExists(p)) return J.parse(L.readText(p)); } catch (e) {
-      try { if (fso.FileExists(p + ".backup")) { alert("A saved file was damaged, so its backup copy was loaded:\n" + p); return J.parse(L.readText(p + ".backup")); } } catch (e2) { }
-    }
+    var t, i, bad = false; try { if (!fso.FileExists(p)) return dflt; } catch (e) { return dflt; }
+    for (i = 0; i < 3; i++) { bad = false; try { t = L.readText(p); } catch (e1) { if (!L.web && !memo()["r|" + p.toLowerCase()]) { memo()["r|" + p.toLowerCase()] = 1; alert("This file can't be read just now (is it open somewhere else?):\n" + p + "\n\nIts list may look empty. Nothing in it is lost - close and open this tab to try again."); } return dflt; }
+      try { return setBase(J.parse(t), p, t); } catch (e2) { bad = true; } }   /* read again: the other window may be saving it this very moment */
+    if (bad) { var k = p.toLowerCase(), was = memo()[k], sg = sigOf(p); if (was && was.sg == sg) return dflt;
+      var to = setAside(p), g = null; try { g = goodCopy(p); } catch (e3) { }
+      if (!g) { alert("This saved file is damaged and there is no good copy of it:\n" + p + "\n\nIts list starts empty." + (to ? " The damaged file is kept here:\n" + to : "")); return dflt; }
+      if (confirm("This saved file is damaged:\n" + p + "\n\nThe newest good copy is from " + g.when + ":\n" + g.path + "\n\nOK = use that copy\nCancel = start with an empty list" + (to ? "\n\nEither way the damaged file is kept:\n" + to : ""))) {
+        try { L.writeText(p, g.text); } catch (e4) { } return setBase(J.parse(g.text), p, g.text); } }
     return dflt;
   };
+
+  /* ---------- two windows, one data folder (2026.12.96) ----------
+     Edge and the HTA (or two tabs) can hold the same list. L.merge(base, disk, mine): what the other window changed since this one last read the file
+     goes into "mine" (in place, so open forms keep pointing at the same task). Only a part changed in BOTH windows is asked about.
+     Items in a list are matched by id, then code, then title / name / path. */
+  var LISTS = /\\(tracker|delegate)\.json$/i, SHARED = /^(tasks|meets|templates|groups|miles|planDays|issued|imports|project|noReplyDays|seq|_core)$/;   /* the rest at the top of these two files is how this window looks (open view, widths...) */
+  var NEWER = /^(updated|at|seq|n|seen|inSeen|doneOn|timer)$/;   /* time stamps and counters: the later one, no question */
+  var WORDS = { due: "Due date", who: "Who", title: "Title", status: "Status", notes: "Notes", priority: "Priority", project: "Project", plan: "Planned day", waitingOn: "Waiting on", text: "Text", name: "Name" };
+  function isArr(x) { return Object.prototype.toString.call(x) == "[object Array]"; }
+  function isObj(x) { return !!x && typeof x == "object" && !isArr(x); }
+  /* a blank filled in when a page opens (who: "", refs: [], timer: 0) is not a change */
+  function nil(x) { var k; if (x == null || x === "" || x === 0 || x === false) return true; if (typeof x != "object") return false; if (isArr(x)) return !x.length; for (k in x) if (x.hasOwnProperty(k) && !nil(x[k])) return false; return true; }
+  function same(a, b) { var k; if (a === b) return true; if (nil(a) || nil(b)) return nil(a) && nil(b); if (!a || !b || typeof a != "object" || typeof b != "object") return false;
+    if (isArr(a) != isArr(b)) return false; if (isArr(a)) { if (a.length != b.length) return false; for (k = 0; k < a.length; k++) if (!same(a[k], b[k])) return false; return true; }
+    for (k in a) if (a.hasOwnProperty(k) && !same(a[k], b[k])) return false; for (k in b) if (b.hasOwnProperty(k) && !a.hasOwnProperty(k) && !nil(b[k])) return false; return true; }
+  function keysOf(a) { var o = { list: [], at: {} }, i, x, k, n; for (i = 0; i < a.length; i++) { x = a[i];
+    k = isObj(x) ? (x.id ? "i:" + x.id : x.code ? "c:" + x.code : x.title || x.name || x.path ? "t:" + (x.title || x.name || x.path) : "v:" + J.stringify(x)) : "v:" + J.stringify(x);
+    n = 1; while (o.at.hasOwnProperty(k + (n > 1 ? "#" + n : ""))) n++; if (n > 1) k += "#" + n; o.at[k] = i; o.list.push(k); } return o; }
+  function nameOf(x, up) { var s = isObj(x) ? L.trim((x.code || "") + " " + (x.title || x.name || x.text || "")) : L.trim("" + x); if (s.length > 90) s = s.substring(0, 90) + "..."; return up ? up + " > " + s : s; }
+  function mObj(b, d, m, cf, lab, list) { var ks = {}, k; b = b || {};
+    for (k in d) if (d.hasOwnProperty(k)) ks[k] = 1; for (k in b) if (b.hasOwnProperty(k)) ks[k] = 1;
+    for (k in ks) { var bv = b[k], dv = d[k], mv = m[k];
+      if (list && !SHARED.test(k)) { if (mv === undefined && dv !== undefined) m[k] = dv; continue; }
+      if (same(bv, dv) || same(dv, mv)) continue;
+      if (NEWER.test(k) && (mv == null || typeof mv != "object") && (dv == null || typeof dv != "object")) { if (same(bv, mv)) m[k] = dv; else if (mv && dv && dv > mv) m[k] = dv; continue; }
+      if (k == "syn" && isObj(mv) && isObj(dv)) { if ((dv.n || 0) >= (mv.n || 0)) m[k] = dv; continue; }
+      if (isArr(dv) && isArr(mv)) { mArr(isArr(bv) ? bv : [], dv, mv, cf, lab); continue; }
+      if (isObj(dv) && isObj(mv)) { mObj(isObj(bv) ? bv : {}, dv, mv, cf, lab); continue; }
+      if (same(bv, mv)) { if (dv === undefined) delete m[k]; else m[k] = dv; continue; }
+      if (lab) (function (m, k, dv, mv) { cf.push({ lab: lab, k: k, mine: mv, other: dv, take: function () { if (dv === undefined) delete m[k]; else m[k] = dv; } }); })(m, k, dv, mv); } }
+  function mArr(b, d, m, cf, lab) { var B = keysOf(b), Dk = keysOf(d), M = keysOf(m), i, k, val = {}, out = [], asIs = M.list.join("\n") == B.list.join("\n");
+    for (i = 0; i < M.list.length; i++) { k = M.list[i]; var mv = m[i], inB = B.at.hasOwnProperty(k), bv = inB ? b[B.at[k]] : undefined;
+      if (Dk.at.hasOwnProperty(k)) { var dv = d[Dk.at[k]]; if (isObj(mv) && isObj(dv)) mObj(isObj(bv) ? bv : {}, dv, mv, cf, nameOf(mv, lab)); val[k] = mv; }
+      else if (inB) { if (same(bv, mv)) continue; val[k] = mv;   /* deleted there, changed here */
+        (function (x) { cf.push({ lab: nameOf(x, lab), gone: "other", take: function () { for (var q = 0; q < m.length; q++) if (m[q] === x) { m.splice(q, 1); return; } } }); })(mv); }
+      else val[k] = mv; }
+    for (i = 0; i < Dk.list.length; i++) { k = Dk.list[i]; if (M.at.hasOwnProperty(k)) continue; var x = d[i];
+      if (B.at.hasOwnProperty(k)) { if (!same(b[B.at[k]], x)) (function (x) { cf.push({ lab: nameOf(x, lab), gone: "here", take: function () { m.push(x); } }); })(x); continue; }   /* deleted here (and changed there: ask) */
+      val[k] = x; }
+    /* the order: the other window's if this one didn't touch it; an item only one side has goes after the one it followed */
+    var P = asIs ? Dk : M, S = asIs ? M : Dk, seen = {};
+    for (i = 0; i < P.list.length; i++) if (val.hasOwnProperty(P.list[i])) { out.push(P.list[i]); seen[P.list[i]] = 1; }
+    var prev = null; for (i = 0; i < S.list.length; i++) { k = S.list[i]; if (!val.hasOwnProperty(k)) continue; if (!seen[k]) { var at = 0; if (prev != null) for (var q = 0; q < out.length; q++) if (out[q] == prev) { at = q + 1; break; } out.splice(at, 0, k); seen[k] = 1; } prev = k; }
+    m.length = 0; for (i = 0; i < out.length; i++) m.push(val[out[i]]); }
+  /* two new tasks made in two windows can't share one TL- number: the one made here gets the next free one */
+  function ownCodes(b, d, m) { if (!isArr(m.tasks) || !isArr(d.tasks)) return; var hb = keysOf(b.tasks || []).at, hd = keysOf(d.tasks).at, used = {}, i, j, n = +m.seq || 0, t, c;
+    for (i = 0; i < m.tasks.length; i++) { t = m.tasks[i]; if (t.id && hd.hasOwnProperty("i:" + t.id) && t.code) used[t.code.toLowerCase()] = 1; }
+    for (i = 0; i < m.tasks.length; i++) { t = m.tasks[i]; if (!t.id || !t.code || hd.hasOwnProperty("i:" + t.id) || hb.hasOwnProperty("i:" + t.id)) continue;
+      if (used[t.code.toLowerCase()]) { var was = t.code; do { n++; c = "TL-" + (n < 10 ? "00" : n < 100 ? "0" : "") + n; } while (used[c.toLowerCase()] || L.codeUsed(c, "")); t.code = c; m.seq = n;
+        for (j = 0; j < (t.subs || []).length; j++) if (t.subs[j].code) t.subs[j].code = ("" + t.subs[j].code).indexOf(was + ".") == 0 ? c + t.subs[j].code.substring(was.length) : t.subs[j].code; }
+      used[t.code.toLowerCase()] = 1; } }
+  function say(k, v) { if (v == null || v === "") return "(empty)"; var s = typeof v == "object" ? J.stringify(v) : "" + v; if (/^\d{4}-\d{2}-\d{2}$/.test(s)) s = L.fmtDate(s); return '"' + (s.length > 160 ? s.substring(0, 160) + "..." : s) + '"'; }
+  function askAll(cf) { var by = {}, order = [], i, j; for (i = 0; i < cf.length; i++) { if (!by.hasOwnProperty(cf[i].lab)) { by[cf[i].lab] = []; order.push(cf[i].lab); } by[cf[i].lab].push(cf[i]); }
+    for (i = 0; i < order.length; i++) { var g = by[order[i]], h = [], keep = "keep what THIS window has", take = "take what the OTHER window has";
+      for (j = 0; j < g.length; j++) { var c = g[j]; if (c.gone == "other") { h.push("Deleted in the other window, but changed here."); keep = "keep it"; take = "delete it"; } else if (c.gone == "here") { h.push("Deleted here, but changed in the other window."); keep = "leave it deleted"; take = "bring it back"; }
+        else h.push((WORDS[c.k] || c.k) + "\n    this window:  " + say(c.k, c.mine) + "\n    other window:  " + say(c.k, c.other)); }
+      if (!confirm("Changed in both windows:\n" + (order[i] || "this list") + "\n\n" + h.join("\n") + "\n\nOK = " + keep + "\nCancel = " + take)) for (j = 0; j < g.length; j++) g[j].take(); } }
+  /* what a page fills in by itself when it opens a list (a number, "Normal", empty lists) isn't a change by anybody: put into both older versions first. o = the list right after opening */
+  function fill(b, o, d) { var i, k; if (isArr(b) && isArr(o)) { if (b.length != o.length) return; var kb = keysOf(b), kd = isArr(d) ? keysOf(d) : null; for (i = 0; i < b.length; i++) fill(b[i], o[i], kd && kd.at.hasOwnProperty(kb.list[i]) ? d[kd.at[kb.list[i]]] : null); }
+    else if (isObj(b) && isObj(o)) for (k in o) if (o.hasOwnProperty(k)) { if (b[k] === undefined) { b[k] = o[k]; if (isObj(d) && d[k] === undefined) d[k] = o[k]; } else fill(b[k], o[k], isObj(d) ? d[k] : null); } }
+  L.opened = function (o) { try { if (o.__lt) o.__lt.o = J.stringify(o); } catch (e) { } };
+  L.merge = function (b, d, m, p) { var cf = [], list = LISTS.test(p || ""), op = m && m.__lt && m.__lt.o ? unj(m.__lt.o) : null; if (op && b) fill(b, op, d); if (isArr(m) && isArr(d)) mArr(isArr(b) ? b : [], d, m, cf, ""); else if (isObj(m) && isObj(d)) { mObj(isObj(b) ? b : {}, d, m, cf, "", list); if (list) ownCodes(isObj(b) ? b : {}, d, m); } else return m;
+    if (cf.length) askAll(cf); return m; };
+  function unj(t) { try { return t ? J.parse(t) : null; } catch (e) { return null; } }
+  /* the same on text: Edge saves in the background and looks at the real file once more just before it writes */
+  L.mergeText = function (base, disk, mine, p) { return J.stringify(L.merge(unj(base), J.parse(disk), J.parse(mine), p)); };
+  /* earlier saves of Tasks and Delegate: how the list was before the changes of that minute. Kept: the newest 5, and one an hour for the 8 hours before that */
+  L.savesDir = function () { return L.dataDir() + "\\Saves"; };
+  L.saves = function (name) { var o = [], dir = L.savesDir(); if (!fso.FolderExists(dir)) return o; var e = new Enumerator(fso.GetFolder(dir).Files);
+    for (; !e.atEnd(); e.moveNext()) { var m = /^(.+) (\d{4}-\d{2}-\d{2} \d{4})\.json$/i.exec("" + e.item().Name); if (m && (!name || m[1].toLowerCase() == name.toLowerCase())) o.push({ name: m[1], at: m[2], path: "" + e.item().Path }); }
+    o.sort(function (x, y) { return x.at < y.at ? 1 : x.at > y.at ? -1 : 0; }); return o; };
+  function keepSave(p) { if (!LISTS.test(p) || p.toLowerCase().indexOf(L.dataDir().toLowerCase() + "\\") != 0 || !fso.FileExists(p)) return; var nm = fso.GetFileName(p).replace(/\.json$/i, ""), to = L.savesDir() + "\\" + nm + " " + stampT().substring(0, 15) + ".json";
+    if (fso.FileExists(to)) return; L.mkdirs(L.savesDir()); fso.CopyFile(p, to, true);
+    var a = L.saves(nm), hrs = {}, n = 0; for (var i = 5; i < a.length; i++) { var h = a[i].at.substring(0, 13); if (!hrs[h] && n < 8) { hrs[h] = 1; n++; } else try { fso.DeleteFile(a[i].path, true); } catch (e) { } } }
+  /* Tasks and Delegate together, back to how they were at that minute (they share checklists, so never one without the other) */
+  L.restoreSave = function (at) { var n = 0, nm = ["tracker", "delegate"], todo = [], i, j; 
+    for (i = 0; i < nm.length; i++) { var a = L.saves(nm[i]), hit = null; for (j = 0; j < a.length; j++) if (a[j].at >= at) hit = a[j]; if (!hit) continue; var t = parses(hit.path); if (t == null) throw new Error("That earlier save can't be read:\n" + hit.path); todo.push([L.dataPath(nm[i] + ".json"), t]); }
+    var before = L.backupNow("before restore"); for (i = 0; i < todo.length; i++) { L.writeText(todo[i][0], todo[i][1]); n++; } if (n) L.writeYardFeed(); return { files: n, before: before }; };
+  /* a page with a list open: every 2 seconds, did the file change on disk? Then its changes come in by themselves (never while you type or have a form open).
+     get() = the list, after() = draw it again, skip = ids of boxes that may keep the cursor (search, quick add) */
+  L.live = function (p, get, after, skip) { var last = sigOf(p()), next = "";
+    window.setInterval(function () { var f = p(), sg = sigOf(f), o = get(), b, t, d; if (!sg || sg == last || !o) { next = ""; return; } if (sg != next) { next = sg; return; }   /* the same twice = the other window has finished saving */
+      b = baseOf(o, f); if (b == null) return; try { t = L.readText(f); d = J.parse(t); } catch (e) { return; }
+      if (t === b) { last = sg; return; } if (L.busyTyping(skip)) return;
+      L.merge(unj(b), d, o, f); setBase(o, f, t); last = sg; after(); L.toast("Updated: changes from your other window are in"); }, 2000); };
+  L.busyTyping = function (skip) { var a = document.activeElement, i, x; if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && !/^(button|checkbox|radio|submit)$/i.test(a.type || "") && (" " + (skip || "") + " ").indexOf(" " + a.id + " ") < 0) return true; if (a && a.isContentEditable) return true;
+    x = document.querySelectorAll(".ov"); for (i = 0; i < x.length; i++) if (x[i].offsetWidth || x[i].offsetHeight) return true; return false; };
+
   /* the web core (LewsToolbox-Core.html) shares these files and stamps what it saves with _core.at.
      If the file on disk has a newer core stamp than this tab loaded, ask before saving over it (nothing is lost silently). */
   function coreOk(p, o) {
@@ -77,14 +188,23 @@ var LT = (function () {
     if (confirm("The web core changed this file after this tab opened it:\n" + p + "\n\nOK = save this tab's version anyway (the core's change is kept in the .backup copy)\nCancel = don't save now; close and reopen this tab to see the core's change")) { o._core = disk._core; return true; }
     return false;
   }
-  /* writes a temp file first, keeps the previous version as ".backup" */
+  /* looks at the disk first (another window may have saved): its changes come in, then a temp file is written and the previous version kept as ".backup" */
   L.saveJson = function (p, o) {
-    if (!coreOk(p, o)) throw new Error("Not saved: the web core changed this file. Reopen this tab to load it.");
-    var tmp = p + ".tmp";
-    L.writeText(tmp, J.stringify(o));
-    if (fso.FileExists(p)) fso.CopyFile(p, p + ".backup", true);
-    fso.CopyFile(tmp, p, true);
-    fso.DeleteFile(tmp);
+    var b = baseOf(o, p), disk = null, was = null, i, t;
+    if (b == null) { if (!coreOk(p, o)) throw new Error("Not saved: the web core changed this file. Reopen this tab to load it."); }
+    else if (fso.FileExists(p)) {
+      for (i = 0; i < 3 && !was; i++) { disk = L.readText(p); if (disk === b) break; try { was = J.parse(disk); } catch (e) { was = null; } }
+      if (disk !== b) { if (was) L.merge(unj(b), was, o, p); else setAside(p); } }
+    t = J.stringify(o);
+    if (t !== disk) try { keepSave(p); } catch (e1) { }
+    if (!(L.web && top.__ltBridge && top.__ltBridge.safeSave && top.__ltBridge.safeSave(p, t, b == null ? null : disk === null ? b : disk, L.mergeText))) {
+      var tmp = p + ".tmp";
+      L.writeText(tmp, t);
+      if (fso.FileExists(p) && (disk === null || disk === b || was)) fso.CopyFile(p, p + ".backup", true);   /* a damaged file never replaces the good spare */
+      fso.CopyFile(tmp, p, true);
+      fso.DeleteFile(tmp);
+    }
+    setBase(o, p, t);
     if (/\\(tracker|delegate-feed)\.json$/i.test(p)) L.writeYardFeed();
   };
 
@@ -103,12 +223,12 @@ var LT = (function () {
   L.backupDir = function () { return L.dataDir() + "\\Backups"; };
   /* copies a folder, file by file (Backups and exports are left out at the top: no backups of backups) */
   /* lean: leave out the spare copies (*.backup = the version before the last save, *.tmp, Office ~$ files) - a backup doesn't need them */
-  var SPARE = /(\.backup|\.tmp)$|^~\$|^yard-feed\.js$/i;   /* spares + the Live yard feed (rebuilt from tracker.json) are never backed up */
+  var SPARE = /(\.backup|\.tmp)$|\.damaged-[\d\- ]+$|^~\$|^yard-feed\.js$/i;   /* spares + the Live yard feed (rebuilt from tracker.json) are never backed up */
   function copyTree(src, dst, top, lean) {
     L.mkdirs(dst); var fo = fso.GetFolder(src), n = 0, e = new Enumerator(fo.Files);
     for (; !e.atEnd(); e.moveNext()) { var f = e.item(); if (lean && SPARE.test("" + f.Name)) continue; try { fso.CopyFile("" + f.Path, dst + "\\" + f.Name, true); n++; } catch (x) { } }
     var s = new Enumerator(fo.SubFolders);
-    for (; !s.atEnd(); s.moveNext()) { var d = s.item(), nm = "" + d.Name; if (top && /^(backups|exports|engine)$/i.test(nm)) continue; n += copyTree("" + d.Path, dst + "\\" + nm, false, lean); }
+    for (; !s.atEnd(); s.moveNext()) { var d = s.item(), nm = "" + d.Name; if (top && /^(backups|exports|engine|saves)$/i.test(nm)) continue; n += copyTree("" + d.Path, dst + "\\" + nm, false, lean); }
     return n;
   }
   L.copyTree = copyTree;
@@ -940,8 +1060,15 @@ var LT = (function () {
     return o; };
 
   /* ---------- version + "What's new" (shown once after an update; newest first) ---------- */
-  L.VERSION = "2026.12.95";
+  L.VERSION = "2026.12.96";
   L.WHATS_NEW = [
+    { v: "2026.12.96", items: [
+      "Your data is safe with two windows open: Edge and the HTA can now both change Tasks and Delegate. Before each save the toolbox looks at the file again and keeps both windows' changes.",
+      "The same part of the same task changed in both windows? It asks which one to keep, showing both. A task deleted in one and changed in the other is asked about too.",
+      "What you change in one window shows in the other by itself after a few seconds (not while you type or have a form open).",
+      "A damaged file no longer looks like an empty list: you get a clear message and the newest good copy, with its date. The damaged file is kept to one side.",
+      "Settings > Backups > Go back to an earlier save: Tasks and Delegate as they were earlier today (the newest 5 saves, plus one an hour before that)."
+    ] },
     { v: "2026.12.95", items: [
       "\ud83d\ude9a Live yard: click any truck - parked, driving or backing into a dock - and a blue frame locks onto it and its card opens, with what it is doing right now and its live speed.",
       "Every trailer now carries its task: the code and name are painted on the side.",

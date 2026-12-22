@@ -1060,7 +1060,7 @@ var LT = (function () {
     return o; };
 
   /* ---------- version + "What's new" (shown once after an update; newest first) ---------- */
-  L.VERSION = "2026.12.102";
+  L.VERSION = "2026.12.103";
   /* is version a older than b? number by number, so .100 comes after .99 */
   L.verOlder = function (a, b) {
     var x = String(a || "").split("."), y = String(b || "").split(".");
@@ -1068,6 +1068,12 @@ var LT = (function () {
     return false;
   };
   L.WHATS_NEW = [
+    { v: "2026.12.103", items: [
+      "Live yard: add a task right there (Add button or the N key). Its truck comes out of the tunnel and drives in",
+      "Live yard: a full solar roof, a big side opening with a conveyor, a robot arm that stacks boxes on the forklift, and a site engineer watching over it",
+      "Live yard: a loading crane on the other side, a stop light with a zebra crossing, traffic enforcers, a flyover and an interchange",
+      "Live yard: new people that really walk, and more of them. The office door and the tunnel hills are clear of bushes and trees",
+      "Live yard: coffee break? Play Stack it! (game button or the G key). Your best score is kept"] },
     { v: "2026.12.102", items: ["Live yard: new words on the small poster."] },
     { v: "2026.12.101", items: ["Live yard: a small poster hangs on the warehouse wall, right of Dock 4. Zoom in to see it."] },
     { v: "2026.12.100", items: [

@@ -118,6 +118,7 @@ if (LT.web) {
   var viaTasks = function (fn) { var M = LT.main(); if (!M || !M.ready) return; M.ready("tracker", function (w) { if (fn(w.mapHost) === false) LT.toast("That task changed meanwhile - look again"); WEB.last = ""; webPush(true); }); };
   window.yardSet = function (id, st) { viaTasks(function (h) { return h.yardStatus(id, st); }); };
   window.yardTick = function (id, i, title) { viaTasks(function (h) { return h.yardTick(id, i, title); }); };
+  window.yardAdd = function (o, done) { var r = null; viaTasks(function (h) { try { r = h.yardAdd(o); } catch (e) { r = null; } }); (function wait(n) { if (r || n > 40) { WEB.last = ""; webPush(true); done(r); } else setTimeout(function () { wait(n + 1); }, 150); })(0); };
   window.yardOpen = function (id) { var M = LT.main(); if (M) M.send("tracker", "open-task", id); };
   window.yardFull = function (on) { LT.$("webBar").style.display = on ? "none" : "flex"; };   /* the yard's Expand: the yard gets the whole tab */
   setInterval(function () { webPush(false); }, 3000);

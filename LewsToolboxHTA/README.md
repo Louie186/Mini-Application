@@ -529,6 +529,16 @@ One list of every drawing in a project, kept up to date from the MIDP. One regis
 - No finish date yet? It still draws your actual progress and asks for the date
 - **Export (CSV)** – week by week, planned and issued, to make your own chart in Excel
 
+## 🏗 A busier Live yard, add tasks there, and a small game (2026.12.103)
+- **➕ Add a task in the yard** (button, or the **N** key): what, due date, project, high priority, start now. Saved by Tasks with its own rules (code, history, "looks like..." question for doubles). The truck then drives in from the tunnel. Edge version only; the yard opened from the HTA stays read-only
+- **🎮 Stack it!** (button, or the **G** key): drop the crane's container on the stack. Click or Space = drop, Esc = back. The best score is kept in the browser; it never touches your tasks
+- **Roof:** full solar system (80 panels on rails, cable duct, inverters, battery) instead of the loose skylights
+- **Right side:** 12 m opening, conveyor, robot arm that stacks 3 boxes on a forklift, forklifts drive in and out, site engineer in a white helmet
+- **Left side:** loading crane that moves containers off and on a trailer; the big container crane works too
+- **Roads:** stop light + zebra crossing, traffic enforcers, flyover (tunnel to tunnel), two U-ramps to the highway, a town street. Cars change roads and never overlap
+- **People:** new models with knees, elbows, hair, vests and helmets, 67 in all
+- New camera views: **Stacking** and **Crane**. Slow PC? Use **Simple view** under the task list
+
 ## 🖼 A small poster (2026.12.101, words changed in 2026.12.102)
 - Live yard: a small poster on the warehouse wall right of Dock 4, only noticed when you zoom in
 

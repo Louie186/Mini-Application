@@ -430,6 +430,11 @@ window.mapHost = {
   yardStatus: function (id, st) { var t = byId(id); if (!t || t.fromDelegate || !st || t.status == st) return false; setStatus(t, st); save(); if (!MAPON) render(); return true; },
   yardTick: function (id, i, title) { var t = byId(id), s = t && t.subs[i]; if (!s || (title && (s.title || s.dwg || "") != title)) return false;
     if (s.status == "Done") { s.status = "To do"; delete s.doneOn; } else { s.status = "Done"; s.doneOn = LT.today(); } save(); if (!MAPON) render(); return true; },
+  /* a new task from the Live yard (.103): same quick typing as here ("fri", "#Tower1"), the boxes win; gives back its code, or a likely double to ask about */
+  yardAdd: function (o) { var t = parse(o.title || "", todayD()), d = null; if (!LT.trim(t.title)) return { error: "Type what needs doing first." };
+    if (o.due) { d = parseDate(o.due); if (!d) return { error: "That date can't be read." }; t.due = d; }
+    if (o.project) t.project = LT.trim(o.project); if (o.high) t.priority = "High"; if (!o.sure) { d = dupsOf(t); if (d.length) return { dup: d[0].t.title }; }
+    addTask(t); if (o.start) setStatus(t, "Doing"); save(); if (!MAPON) render(); return { id: t.id, code: t.code, title: t.title }; },
   open: function (what, id) { mapShow(false); window.ltReceive(what, id); },
   close: function () { mapShow(false); }
 };

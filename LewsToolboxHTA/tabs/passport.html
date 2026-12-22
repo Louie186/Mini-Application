@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta http-equiv="x-ua-compatible" content="ie=edge">
+<meta charset="utf-8">
+<title>Drawing Passport</title>
+<meta name="lt-order" content="5.5">
+<meta name="lt-group" content="Drawings">
+<meta name="lt-icon" content="&#128706;">
+<meta name="lt-desc" content="Type a drawing number: its revisions, files, tasks, meeting notes, transmittals and who has it now, on one page.">
+<!--
+  Lew's Toolbox - Drawing Passport (2026.12.108): one drawing, everything the Toolbox knows (core\lt-passport.js). Only reads.
+  Settings: passport.json { roots: [extra folders to look in], recent: [drawing numbers] }
+-->
+<style>
+#app{display:flex;flex-direction:column;height:100%}
+#top{flex:none;padding:12px 16px 8px;position:relative;z-index:5}
+#q{width:380px;height:36px;font-size:1.1em;margin:0 8px 0 0}
+#sug{display:none;position:absolute;left:16px;top:52px;width:560px;max-height:320px;overflow:auto;z-index:9}
+.sg{padding:7px 12px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sg b{margin-right:8px}
+#rec .chip{margin-top:8px}
+#pg{flex:1 1 0px;height:0;min-height:0;overflow:auto;padding:4px 16px 24px}
+.cols{display:flex;align-items:flex-start}
+.L{flex:none;width:290px;margin-right:16px}.R{flex:1 1 0px;width:0;min-width:0}
+.pc{padding:16px;margin-bottom:14px;overflow:hidden}
+.pc h3{margin:0 0 10px;font-size:1em}.pc h3 i{font-style:normal;font-weight:normal;margin-left:6px}
+.no{font-size:1.25em;font-weight:bold;word-wrap:break-word;line-height:1.3}.ti1{margin-top:4px;line-height:1.4}
+.big{font-size:3.4em;font-weight:bold;line-height:1.1;margin:12px 0 0}
+.kv{padding:7px 0;line-height:1.4}.kv span{display:block;font-size:.85em}
+.who{padding:12px 14px;margin:14px 0 0}.who b{font-size:1.15em}
+.wn{padding:8px 12px;margin-top:8px;line-height:1.4}
+.ln{display:flex;padding:7px 0;line-height:1.4}.ln .a{flex:none;width:96px}.ln .m{flex:1 1 0px;width:0;min-width:0;word-wrap:break-word}.ln .z{flex:none;margin-left:10px;white-space:nowrap}
+.ln[data-go],.ln[data-op]{cursor:pointer}
+.stamps{padding:4px 0 2px}
+.stp{display:inline-block;vertical-align:top;width:128px;padding:12px 6px;margin:4px 14px 10px 4px;text-align:center;border-width:3px;border-style:double;cursor:pointer;line-height:1.35}
+.stp b{display:block;font-size:1.5em}.stp span{display:block;font-size:.82em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+table.rv{border-collapse:collapse;width:100%}table.rv td,table.rv th{text-align:left;padding:7px 10px 7px 0;vertical-align:top}table.rv th{font-size:.82em}
+.empty{padding:60px 20px;text-align:center;line-height:1.8}
+.play .pc{animation:pcin .4s ease-out both}.play .stp{animation:stamp .35s ease-out both}
+@keyframes pcin{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+@keyframes stamp{from{opacity:0;transform:scale(1.8) rotate(-14deg)}to{opacity:1}}
+#busy{display:none;margin:0 0 12px;padding:12px 16px}
+</style>
+<script src="../core/lt-core.js"></script>
+<script src="../core/lt-transmittal.js"></script>
+<script src="../core/lt-passport.js"></script>
+</head>
+<body>
+<div id="app">
+  <div id="top"><input type="text" id="q" placeholder="Drawing number, part of it, or a title..."><button class="btn primary" id="bGo">Open</button><span id="rec"></span><div id="sug"></div></div>
+  <div id="pg"></div>
+</div>
+<script>
+var $ = LT.$, esc = LT.esc, fso = LT.fso, cfg = {}, P = null, LST = null, HIT = [], on = 0, stopIt = false, reading = false, GO = [];
+function FILE() { return LT.dataPath("passport.json"); }
+function load() { cfg = LT.readJson(FILE(), null) || {}; cfg.roots = cfg.roots || []; cfg.recent = cfg.recent || []; }
+function save() { try { LT.saveJson(FILE(), cfg); } catch (e) { } }
+function drawings() { if (!LST) { LST = []; try { var R = LT.register(); if (R) LST = R.list(); } catch (e) { } } return LST; }
+function suggest() { var w = LT.trim($("q").value).toLowerCase().split(/\s+/), D = drawings(), h = ""; HIT = []; on = 0;
+  if (w[0]) for (var i = 0; i < D.length && HIT.length < 30; i++) { var y = (D[i].number + " " + D[i].title + " " + D[i].tower + " " + D[i].typo).toLowerCase(), ok = true; for (var k = 0; k < w.length && ok; k++) if (y.indexOf(w[k]) < 0) ok = false; if (ok) HIT.push(D[i]); }
+  for (i = 0; i < HIT.length; i++) h += '<div class="sg' + (i == on ? " on" : "") + '" data-s="' + i + '"><b>' + esc(HIT[i].number) + '</b><span class="muted">' + esc(HIT[i].title) + "</span></div>"; $("sug").innerHTML = h; $("sug").style.display = h ? "block" : "none"; }
+function paintOn() { var a = $("sug").children; for (var i = 0; i < a.length; i++) a[i].className = "sg" + (i == on ? " on" : ""); try { a[on].scrollIntoView(false); } catch (e) { } }
+function recent() { var h = ""; for (var i = 0; i < cfg.recent.length && i < 5; i++) h += '<span class="chip" data-r="' + esc(cfg.recent[i]) + '">' + esc(cfg.recent[i]) + "</span>"; $("rec").innerHTML = h; }
+function openNo(q) { q = LT.trim(q); $("sug").style.display = "none"; if (!q) return; P = LT.passport(q); $("q").value = P.no; if (P.any) { for (var i = cfg.recent.length - 1; i >= 0; i--) if (cfg.recent[i] == P.no) cfg.recent.splice(i, 1); cfg.recent.unshift(P.no); cfg.recent.length = Math.min(8, cfg.recent.length); save(); recent(); } draw(true); }
+function go(a) { GO.push(a); return ' data-go="' + (GO.length - 1) + '"'; }
+function day(d) { return d ? LT.fmtDate(("" + d).substring(0, 10)) + " " + ("" + d).substring(0, 4) : ""; }
+function box(t, n, body) { return '<div class="pc"><h3>' + t + (n != null ? '<i class="muted">' + n + "</i>" : "") + "</h3>" + body + "</div>"; }
+var ST = { "Done": "ok", "Completed": "ok", "Doing": "warn", "In progress": "warn", "Waiting": "bad" }, KN = { tr: "Sent", task: "Task", meet: "Meeting", people: "Team", file: "File", note: "Note" }, ALL = false;
+function draw(play) { var h = [], i, x; GO = [];
+  if (!P) { $("pg").innerHTML = '<div class="empty muted">Type a drawing number above.<br>You see its revisions, files, tasks, meeting notes, transmittals and who has it now.</div>'; return; }
+  if (!P.any && !reading) { $("pg").innerHTML = '<div class="empty"><b>Nothing is known about ' + esc(P.no) + ' yet.</b><br><span class="muted">It isn&rsquo;t in the Drawing Register, a task, a meeting or a transmittal.</span><br><br>' + filesBtn() + "</div>"; return; }
+  h.push('<div class="cols' + (play ? " play" : "") + '"><div class="L"><div class="pc"><div class="no">' + esc(P.no) + "</div>" + (P.reg && P.reg.title ? '<div class="ti1">' + esc(P.reg.title) + "</div>" : ""));
+  h.push('<div class="big">' + esc(P.latest || "\u2013") + '</div><div class="muted small">latest revision</div>');
+  h.push(P.holder ? '<div class="who' + (P.holder.late ? " late" : "") + '"><span class="small">Who has it now</span><br><b>' + esc(P.holder.who) + "</b><br><span class=\"small\">" + esc(P.holder.why) + (P.holder.late ? ", late" : "") + "</span></div>" : '<div class="who none"><span class="small">Who has it now</span><br><b>Nobody</b><br><span class="small">No open task and nothing waiting for a reply</span></div>');
+  for (i = 0; i < P.warn.length; i++) h.push('<div class="wn">&#9888; ' + esc(P.warn[i]) + "</div>");
+  if (P.reg) { var K = [["Tower", P.reg.tower], ["Typology", P.reg.typo], ["Model", P.reg.model], ["Type", P.reg.cat], ["MIDP revision", P.reg.rev]]; h.push('<div style="margin-top:12px">'); for (i = 0; i < K.length; i++) if (K[i][1]) h.push('<div class="kv"><span class="muted">' + K[i][0] + "</span>" + (K[i][0] == "Model" ? LT.modelHtml(K[i][1]) : esc(K[i][1])) + "</div>"); h.push("</div>"); }
+  if (P.sets.length) { x = []; for (i = 0; i < P.sets.length; i++) x.push(P.sets[i].name); h.push('<div class="kv"><span class="muted">In My sets</span>' + esc(x.join(", ")) + "</div>"); }
+  h.push('<div style="margin-top:12px"><button class="btn small" id="bCopy">Copy as text</button>' + (P.reg ? '<button class="btn small" id="bReg">Show in the register</button>' : "") + "</div></div></div><div class=\"R\">");
+  h.push('<div id="busy" class="pc"></div>');
+  /* stamps: every time it went out */
+  x = ""; for (i = P.trs.length - 1; i >= 0; i--) { var s = P.trs[i], c = /^[AB]\b/.test(s.reply) ? "g" : /^[CD]\b/.test(s.reply) ? "r" : ""; x += '<div class="stp ' + c + '" style="animation-delay:' + Math.min(1.2, (P.trs.length - i) * .12) + "s;transform:rotate(" + [-3, 2, -1, 3, -2][i % 5] + 'deg)"' + go(["transmittal", "view", "hist"]) + ' title="' + esc(s.no + (s.purpose ? ", " + s.purpose : "") + (s.reply ? "\nReply: " + s.reply : "")) + '"><b>' + esc(s.rev || "\u2013") + "</b><span>" + esc(day(s.date)) + "</span><span>" + esc(s.to || "?") + "</span><span>" + esc(s.reply ? "reply " + s.reply : "no reply yet") + "</span></div>"; }
+  h.push(box("Sent", P.trs.length, x ? '<div class="stamps">' + x + "</div>" : '<span class="muted">Not sent yet.</span>'));
+  /* revisions */
+  if (P.revs.length) { x = '<table class="rv"><tr class="muted"><th>Revision</th><th>MIDP</th><th>Files</th><th>Sent</th><th>Reply</th></tr>'; for (i = 0; i < P.revs.length; i++) { var r = P.revs[i], ty = {}, tl = []; for (var j = 0; j < r.files.length; j++) if (r.files[j].ext && !ty[r.files[j].ext]) { ty[r.files[j].ext] = 1; tl.push(r.files[j].ext); } x += "<tr><td><b>" + esc(r.rev || "(none)") + "</b></td><td>" + (r.midp ? '<span class="ok">&#10004; this one</span>' : "") + "</td><td>" + esc(tl.join(", ")) + "</td><td>" + esc(r.sent.join(", ")) + "</td><td>" + esc(r.reply) + "</td></tr>"; } h.push(box("Revisions", P.revs.length, x + "</table>")); }
+  /* files */
+  x = ""; for (i = 0; i < P.files.length && i < 60; i++) { var f = P.files[i]; x += '<div class="ln" data-op="' + i + '" title="' + esc(f.p) + '\nClick = show it in its folder"><div class="a"><b>' + esc(f.rev || "\u2013") + '</b> <span class="muted">' + esc(f.ext) + '</span></div><div class="m">' + esc(f.n) + '<div class="muted small">' + esc(f.dir) + (f.old ? " (old revision)" : "") + '</div></div><div class="z muted small">' + (f.t ? day(LT.iso(new Date(f.t))) : "") + "</div></div>"; }
+  h.push(box("Files", P.files.length, (x || '<div class="muted">No files found yet.</div>') + '<div style="margin-top:10px">' + filesBtn() + "</div>"));
+  /* tasks: yours and the team's */
+  x = ""; for (i = 0; i < P.tasks.length; i++) { var t = P.tasks[i], dn = 0; for (j = 0; j < t.items.length; j++) if (t.items[j].done) dn++; x += '<div class="ln"' + go(["tracker", "show-task", t.code]) + '><div class="a">' + esc(t.code) + '</div><div class="m">' + esc(t.title) + '<div class="muted small">' + esc(t.how) + (t.items.length ? ", " + dn + " of " + t.items.length + " checklist line" + (t.items.length == 1 ? "" : "s") + " done" : "") + '</div></div><div class="z ' + (ST[t.status] || "muted") + '">' + esc(t.status) + (t.due && t.status != "Done" ? '<div class="small ' + (t.due < LT.today() ? "bad" : "muted") + '">' + esc(day(t.due)) + "</div>" : "") + "</div></div>"; }
+  for (i = 0; i < P.team.length; i++) { t = P.team[i]; x += '<div class="ln"' + go(["delegate", "show-task", t.task]) + '><div class="a">' + esc(t.code) + '</div><div class="m">' + esc(t.title) + '<div class="muted small">with ' + esc(t.who || "nobody yet") + '</div></div><div class="z ' + (ST[t.status] || "muted") + '">' + esc(t.status) + (t.due && t.status != "Completed" ? '<div class="small ' + (t.due < LT.today() ? "bad" : "muted") + '">' + esc(day(t.due)) + "</div>" : "") + "</div></div>"; }
+  if (x) h.push(box("Tasks", P.tasks.length + P.team.length, x));
+  x = ""; for (i = 0; i < P.meets.length; i++) x += '<div class="ln"' + go(["tracker", "view", "mt"]) + '><div class="a muted small">' + esc(day(P.meets[i].date)) + '</div><div class="m">' + esc(P.meets[i].text) + '<div class="muted small">' + esc(P.meets[i].title) + "</div></div></div>"; if (x) h.push(box("Meeting notes", P.meets.length, x));
+  /* the whole story */
+  x = ""; var mx = ALL ? P.line.length : Math.min(15, P.line.length); for (i = 0; i < mx; i++) { var e = P.line[i]; x += '<div class="ln"' + (e.go ? go(e.go) : "") + '><div class="a muted small">' + esc(day(e.at)) + '</div><div class="m">' + esc(e.text) + '</div><div class="z muted small">' + (KN[e.kind] || "") + "</div></div>"; }
+  if (x) h.push(box("Its story", P.line.length, x + (P.line.length > mx ? '<button class="btn small" id="bAllL">Show all ' + P.line.length + "</button>" : "")));
+  h.push("</div></div>"); $("pg").innerHTML = h.join(""); if (play) window.setTimeout(function () { var c = $("pg").firstChild; if (c && c.className == "cols play") c.className = "cols"; }, 2200); }
+function ago(t) { var m = Math.round((LT.now() - t) / 60000); return m < 1 ? "just now" : m < 60 ? m + " min ago" : Math.round(m / 60) + " h ago"; }
+function filesBtn() { var F = LT.passFiles(), n = LT.passRoots().length; return (n ? '<button class="btn small" data-f="read">' + (F ? "Read the folders again" : "Look for its files in " + n + " folder" + (n == 1 ? "" : "s")) + "</button>" : "") + '<button class="btn small" data-f="add">' + (n ? "Folders..." : "Pick a folder to look in...") + "</button>" + (F ? '<span class="muted small">' + F.files.length + " files read " + ago(F.at) + (F.stopped ? ", stopped part way" : "") + "</span>" : ""); }
+function readNow() { var rs = LT.passRoots(); if (!rs.length || reading) return; reading = true; stopIt = false; if (!$("busy")) draw(); var t0 = LT.now();
+  var show = function (s, p) { var b = $("busy"); if (!b) return; b.style.display = "block"; b.innerHTML = "<b>Still working&hellip;</b> " + s.files + " files, " + s.dirs + " folders, " + Math.round((LT.now() - t0) / 1000) + ' s <button class="btn small" data-f="stop">Stop</button><div class="muted small" style="margin-top:4px;word-wrap:break-word">' + esc(p || "") + "</div>"; }; show({ files: 0, dirs: 0 }, rs[0]);
+  LT.readTree(rs, { tick: show, stop: function () { return stopIt; }, done: function (L, s) { reading = false; LT.passFiles({ at: LT.now(), files: L, stopped: s.stopped }); if (P) P = LT.passport(P.no); draw(); LT.toast(P ? P.files.length + " file(s) of this drawing found" : L.length + " files read"); if (s.bad.length) alert("Couldn't open:\n" + s.bad.slice(0, 8).join("\n")); } }); }
+function folders(el) { var r = el.getBoundingClientRect(), rs = LT.passRoots(), m = [{ label: "+ Add a folder...", fn: function () { LT.pickFolderCb("A folder to look in for drawing files", function (f) { if (!f) return; cfg.roots.push(f); save(); readNow(); }); } }]; if (rs.length) m.push("-");
+  for (var i = 0; i < rs.length; i++) (function (p) { var own = -1; for (var k = 0; k < cfg.roots.length; k++) if (cfg.roots[k] == p) own = k; m.push({ label: esc(p.length > 60 ? "..." + p.slice(-58) : p) + ' <span class="muted">' + (own >= 0 ? "click = take it off" : "from Find") + "</span>", fn: function () { if (own < 0) { LT.toast("This one comes from the Find tab. Take it off there"); return; } cfg.roots.splice(own, 1); save(); draw(); } }); })(rs[i]);
+  LT.menu(r.left, r.bottom + 2, m); }
+$("q").oninput = $("q").onkeyup = function (e) { var k = (e || window.event).keyCode; if (k == 13 || k == 27 || k == 38 || k == 40) return; suggest(); };
+$("q").onkeydown = function (e) { e = e || window.event; var k = e.keyCode; if (k == 40 || k == 38) { if (HIT.length) { on = Math.max(0, Math.min(HIT.length - 1, on + (k == 40 ? 1 : -1))); paintOn(); } return false; } if (k == 27) { $("sug").style.display = "none"; return; } if (k == 13) { openNo($("sug").style.display == "block" && HIT[on] ? HIT[on].number : $("q").value); return false; } };
+$("sug").onmousedown = function (e) { e = e || window.event; var t = LT.up(e.target || e.srcElement, "data-s"); if (t) { openNo(HIT[+t.getAttribute("data-s")].number); return false; } };
+$("q").onblur = function () { window.setTimeout(function () { $("sug").style.display = "none"; }, 200); };
+$("bGo").onclick = function () { openNo($("q").value); };
+$("rec").onclick = function (e) { e = e || window.event; var t = LT.up(e.target || e.srcElement, "data-r"); if (t) openNo(t.getAttribute("data-r")); };
+$("pg").onclick = function (e) { e = e || window.event; var t = e.target || e.srcElement, x, a;
+  if (t.id == "bCopy") { if (LT.copyText(LT.passText(P))) LT.toast("Copied"); return; } if (t.id == "bReg") { LT.main().send("register", "find", P.no); return; } if (t.id == "bAllL") { ALL = true; draw(); return; }
+  if ((x = LT.up(t, "data-f"))) { a = x.getAttribute("data-f"); if (a == "read") readNow(); else if (a == "stop") stopIt = true; else { folders(x); e.cancelBubble = true; } return; }
+  if ((x = LT.up(t, "data-op"))) { try { LT.showInFolder(P.files[+x.getAttribute("data-op")].p); } catch (e1) { alert("The file isn't there any more."); } return; }
+  if ((x = LT.up(t, "data-go"))) { a = GO[+x.getAttribute("data-go")]; if (LT.main()) LT.main().send(a[0], a[1], a[2]); } };
+function look() { LT.applyLook([".pc{background:{panel};border:1px solid {line};border-radius:{r2}px;box-shadow:{shadow}}", "#sug{background:{panel};border:1px solid {line};border-radius:{r}px;box-shadow:{big}}.sg.on,.sg:hover{background:{accSoft}}", ".big{color:{accent}}", ".who{background:{accSoft};border-radius:{r}px}.who.late{background:{badSoft}}.who.none{background:{chip}}", ".wn{background:{warnSoft};color:{warn};border-radius:{r}px}", ".kv,.ln,table.rv tr+tr td{border-top:1px solid {line}}.ln:first-child{border-top:0}.ln[data-go]:hover,.ln[data-op]:hover{background:{accSoft}}", ".stp{border-color:{accent};color:{accent};border-radius:{r2}px}.stp.g{border-color:{ok};color:{ok}}.stp.r{border-color:{bad};color:{bad}}"]); }
+window.ltTheme = look; window.ltShown = function () { LST = null; if (P && !reading) { P = LT.passport(P.no); draw(); } else if (!P) try { $("q").focus(); } catch (e) { } };
+window.ltReload = function () { load(); LST = null; recent(); if (P) P = LT.passport(P.no); draw(); };
+window.ltReceive = function (what, v) { if (what == "open") openNo(v); };
+look(); load(); recent(); draw(); LT.tabKeys();
+</script>
+</body>
+</html>

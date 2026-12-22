@@ -529,6 +529,12 @@ One list of every drawing in a project, kept up to date from the MIDP. One regis
 - No finish date yet? It still draws your actual progress and asks for the date
 - **Export (CSV)** – week by week, planned and issued, to make your own chart in Excel
 
+## 🛂 Drawing Passport (2026.12.108)
+- Tab **Drawing Passport** (`tabs/passport.html`, brain `core/lt-passport.js`). Only reads, changes nothing
+- One page per drawing: latest revision, who has it now, stamps for every time it was sent, revisions (MIDP / files / sent / reply), files, your tasks and the team's, meeting lines, and its story by date
+- Files come from the folders you watch (already known) and, when you click, from the folders in Find + your own (`passport.json`); Stop works any time
+- Opens from Ctrl+K (pick a drawing) too
+
 ## 🧹 Clean-up (2026.12.107)
 - **Folder Check:** one bar with 5 checks (Quick, Full, Review, Contents, What changed) + a **Tools** button (Sort & copy, Names, Replace by file type, Superseded)
 - **What changed** = the old Compare. Full check > Actions opens it with both submissions filled in

@@ -1,6 +1,11 @@
 /* Lew's Toolbox - What's new, newest first. Text only; loaded by the main window (LewsToolbox.hta), not by every tab (2026.12.107) */
 (function (L) {
   L.WHATS_NEW = [
+    { v: "2026.12.108", items: [
+      "Drawing Passport (new, in the Drawings group): type a drawing number and see its revisions, files, tasks, meeting notes, transmittals and who has it now",
+      "Ctrl+K: picking a drawing opens its passport",
+      "It warns when something doesn't add up, e.g. a newer file than the MIDP, or a revision that was never sent"
+    ] },
     { v: "2026.12.107", items: [
       "Folder Check: one bar for the five checks - Quick, Full, Review, Contents, What changed - and the tools (Sort & copy, Names, Replace, Superseded) in one button",
       "Full check > Actions: show both submissions side by side in What changed",

@@ -119,7 +119,7 @@
 var fso = LT.fso, APP = LT.appDir(), SELF = LT.pathFromUrl(location.href);
 var tabs = [], frames = {}, current = null, tipsOn = true;
 /* each tab's icon (line icons, core\lt-core.js L.ICONS); a tab not listed here keeps its own (emoji) icon */
-var ICON_OF = { inbox: "inbox", diary: "note", history: "history", fun: "star", home: "home", launcher: "launch", tracker: "taskcheck", coord: "coord", delegate: "delegate", transmittal: "transmittal", register: "register", check: "check", find: "find", superseded: "superseded", files: "files", folders: "folders", report: "report", settings: "settings" };
+var ICON_OF = { inbox: "inbox", diary: "note", history: "history", passport: "passport", fun: "star", home: "home", launcher: "launch", tracker: "taskcheck", coord: "coord", delegate: "delegate", transmittal: "transmittal", register: "register", check: "check", find: "find", superseded: "superseded", files: "files", folders: "folders", report: "report", settings: "settings" };
 
 /* reads the name / order / icon of each tabs\*.html without opening it */
 function findTabs() {
@@ -315,7 +315,7 @@ function qsIndex() {
   var tl = J("transmittals.json").log || [];
   for (i = 0; i < tl.length; i++) (function (t) { var its = []; for (j = 0; j < (t.items || []).length; j++) its.push((t.items[j].number || "") + " " + (t.items[j].rev || "") + " " + (t.items[j].title || ""));
     add("Transmittal", t.no, "to " + (t.to || "?"), LT.fmtDate(t.date) + "  " + its.join("  ").substring(0, 300), function () { if (t.dir && fso.FolderExists(t.dir)) LT.open(t.dir); else show("transmittal"); }); })(tl[i]);
-  try { var R = LT.register(); if (R) { var ds = R.list(); for (i = 0; i < ds.length; i++) (function (d) { add("Drawing", d.number, d.title, [d.cat, d.tower].join("  "), function () { LTMain.send("register", "find", d.number); }); })(ds[i]); } } catch (e) { }
+  try { var R = LT.register(); if (R) { var ds = R.list(); for (i = 0; i < ds.length; i++) (function (d) { add("Drawing", d.number, d.title, [d.cat, d.tower].join("  "), function () { LTMain.send("passport", "open", d.number); }); })(ds[i]); } } catch (e) { }
   try { var ix = LT.registerIndex(), RP = ix.current ? LT.readJson(LT.registerFile(ix.current), null) : null, ms = RP ? RP.models || [] : [], seenM = {};   // typology -> model (Drawing Register > Models)
     for (i = 0; i < ms.length; i++) (function (m) { var k = (m.tower + "|" + m.typo + "|" + m.model).toLowerCase(); if (!m.model || seenM[k]) return; seenM[k] = 1; add("Model", m.typo, m.model, (m.tower ? m.tower + "  " : "") + "typology " + m.typo, function () { LTMain.send("register", "typology", m.typo); }); })(ms[i]); } catch (e) { }
   for (i = 0; i < tabs.length; i++) (function (t) { add("Tab", "", t.title, "", function () { show(t.key); }); })(tabs[i]);

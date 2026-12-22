@@ -153,6 +153,19 @@ function opfsPicker() { if (window !== window.top) return; window.__pickQ = []; 
     ok(!(await disk("Jobs/IFC/after.txt")), "nothing after the failed write went to disk");
     await page.evaluate(() => { const d = window.__mem.Jobs.kids.get("IFC"); delete d.getFileHandle; }); await page.click("#bxRetry"); await page.evaluate(() => window.__ltBridge.idle());
     ok(!!(await disk("Jobs/IFC/after.txt")) && !!(await disk("Jobs/IFC/locked.txt")), "Try again: both saved, in order");
+    // .99: a name Edge refuses doesn't hold up the rest, and an original is never deleted without its copy
+    await s.evaluate(() => { const f = LT.fso, d = "P:\\Jobs\\IFC\\"; LT.writeText(d + "orig.txt", "keep me"); f.CreateFolder(d + "sub"); LT.writeText(d + "sub\\in.txt", "me too"); }); await page.evaluate(() => window.__ltBridge.idle());
+    await page.evaluate(() => { const P = Object.getPrototypeOf(window.__mem.Jobs), g = P.getFileHandle; window.__g0 = g; P.getFileHandle = async function (n, o) { if (/^~/.test(n)) throw new TypeError("Failed to execute 'getFileHandle' on 'FileSystemDirectoryHandle': Name is not allowed."); return g.call(this, n, o); }; });
+    await s.evaluate(() => { const f = LT.fso, d = "P:\\Jobs\\IFC\\"; f.CopyFile(d + "orig.txt", d + "~orig.txt"); f.DeleteFile(d + "orig.txt"); f.CopyFile(d + "sub\\in.txt", d + "~in.txt"); f.DeleteFolder(d + "sub"); LT.writeText(d + "rest.txt", "c"); }); await page.waitForTimeout(500);
+    const nm = await page.evaluate(() => ({ q: window.__ltBridge.Q.length, err: !!window.__ltBridge.qErr, bar: document.getElementById("bxErr").innerText }));
+    ok(nm.q === 0 && !nm.err && !!(await disk("Jobs/IFC/rest.txt")), "a refused file name: the saves behind it still go to disk " + JSON.stringify(nm));
+    ok(!!(await disk("Jobs/IFC/orig.txt")) && !!(await disk("Jobs/IFC/sub/in.txt")) && await s.evaluate(() => LT.fso.FileExists("P:\\Jobs\\IFC\\orig.txt")), "...and the originals are NOT deleted when their copy was refused");
+    ok(/left out, everything else was saved/.test(nm.bar) && /~orig\.txt/.test(nm.bar), "...the bar names what was left out");
+    await page.click("#bxRetry"); ok(await page.evaluate(() => { Object.getPrototypeOf(window.__mem.Jobs).getFileHandle = window.__g0; return getComputedStyle(document.getElementById("bxErr")).display === "none"; }), "...OK closes the bar");
+    ok(await s.evaluate(() => { const c = LT.fso.CreateTextFile; let n = 0; LT.fso.CreateTextFile = function () { n++; return c.apply(this, arguments); }; const r = canWrite("P:\\Jobs\\IFC"); LT.fso.CreateTextFile = c; return r && n === 0; }), "Sort & copy makes no test file in Edge");
+    await page.evaluate(() => { const d = window.__mem.Jobs.kids.get("IFC"), g = d.getFileHandle.bind(d); d.getFileHandle = async (n, o) => { if (o && o.create && /locked2/.test(n)) throw new DOMException("open", "NoModificationAllowedError"); return g(n, o); }; });
+    await s.evaluate(() => { LT.writeText("P:\\Jobs\\IFC\\locked2.txt", "a"); LT.writeText("P:\\Jobs\\IFC\\after2.txt", "b"); }); await page.waitForTimeout(300); await page.click("#bxSkip"); await page.evaluate(() => window.__ltBridge.idle());
+    ok(!!(await disk("Jobs/IFC/after2.txt")) && !(await disk("Jobs/IFC/locked2.txt")), "Skip this one: that file is left out, the rest is saved"); await page.waitForTimeout(300); await page.click("#bxRetry"); await page.evaluate(() => { delete window.__mem.Jobs.kids.get("IFC").getFileHandle; });
   } else {
     // real handles were kept in IndexedDB: reload = one click, folders come back
     await page.reload(); await page.waitForFunction(() => { const m = document.getElementById("bxMsg"); return m && !/Starting/.test(m.textContent); });
@@ -641,6 +654,17 @@ function opfsPicker() { if (window !== window.top) return; window.__pickQ = []; 
     ok(await tm.evaluate(n => new RegExp(n).test(document.body.innerText), last.no), "Transmittal > History lists " + last.no);
   }
 
+  { // --- .99: change tasks in Tasks, go back to the yard with Windows' animations off: the trucks drive there
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await shell.evaluate(() => LTMain.show("yard")); const yt = await fr(/tabs\/yard\.html$/); await yt.evaluate(() => { document.getElementById("yFr").contentWindow.location.reload(); }).catch(() => { }); await page.waitForTimeout(3500);
+    const Yf = async () => { for (const f of page.frames()) if (await f.evaluate(() => !!window.__yard).catch(() => 0)) return f; }; const Y = await Yf();
+    await Y.evaluate(() => { if (__yard.away) __yard.skipAway(); }); const r = await Y.evaluate(async () => { const w = ms => new Promise(r => setTimeout(r, ms)), T = (id, st, status) => ({ id, code: id, name: "Task " + id, st, status, subs: [] }); let n = 9e14; const f = (tasks, away) => yardFeed({ updated: n++, theme: "light", tasks, away });
+      f([T("A", "idle", "To do"), T("B", "idle", "To do")]); await w(200); if (__yard.away) __yard.skipAway(); f([T("A", "idle", "To do"), T("B", "idle", "To do")]); await w(200); if (__yard.away) __yard.skipAway();
+      f([T("A", "loading", "Doing"), T("B", "idle", "Waiting")], true); const p = [], t0 = performance.now(); let lab = ""; while (__yard.away && performance.now() - t0 < 25000) { const a = __yard.tasks.find(x => x.id === "A").g.position; p.push(Math.round(a.x) + "," + Math.round(a.z)); const c = document.querySelector(".tag.chg"); if (c && lab.indexOf(c.dataset.chg) < 0) lab += c.dataset.chg + ";"; await w(120); }
+      return { spots: new Set(p).size, s: Math.round((performance.now() - t0) / 1000), lab, off: !__yard.away }; });
+    ok(r.off && r.spots > 8 && /To do → Doing;/.test(r.lab) && /To do → Waiting;/.test(r.lab), "Live yard: changes are driven (not jumped) with Windows animations off, and To do -> Waiting shows its label: " + JSON.stringify(r));
+    await page.emulateMedia({ reducedMotion: null });
+  }
   { // --- new layouts (.98) in Edge
     await shell.evaluate(() => { var s = LT.settings(); s.mtMode = "rows"; LT.saveSettings(s); LTMain.show("tracker"); }); const tk = await fr(/tabs\/tracker\.html$/), n0 = errors.length;
     await tk.evaluate(() => { MT.mode = "rows"; data.view = "now"; render(); }); await page.waitForTimeout(500);

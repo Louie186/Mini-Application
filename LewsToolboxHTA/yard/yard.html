@@ -50,6 +50,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--bink);outline-o
 .tag i{width:8px;height:8px;border-radius:50%;flex:none}
 .tag em{font-style:normal;font-weight:500;color:#5b6476;display:none}
 .tag.dot{padding:5px}.tag.dot span{display:none}.tag.on{background:#121826;color:#fff;z-index:2}.tag.on em{display:inline;color:#c9d3e6}
+.tag.chg{background:#2f6bff!important;color:#fff!important;z-index:3;box-shadow:0 0 0 4px rgba(47,107,255,.3),0 4px 14px rgba(15,25,50,.3)}.tag.chg span{display:inline!important}.tag.chg em{display:none!important}.tag.chg::before{content:attr(data-chg);order:9;font-weight:700;background:#fff;color:#1d4ed8;border-radius:9px;padding:0 7px}
 .tag.late i{box-shadow:0 0 0 2px #fff,0 0 0 4px var(--late)}.tag.late.dot{padding:7px}
 .tag.hist{border-radius:3px;background:#f6f0de;color:#6b6350;font:600 10.5px Consolas,"Courier New",monospace;padding:3px 7px 3px 6px;box-shadow:0 1px 3px rgba(15,25,50,.22);border-left:3px solid #22a06b}
 .tag.hist i{width:5px;height:5px;background:#cbbf9d!important}.tag.hist::after{content:attr(data-on);display:none;font-weight:400;color:#8a8068}body[data-view=hist] .tag.hist::after,.tag.hist:hover::after{display:inline}
@@ -220,7 +221,7 @@ body.notasks .panel{display:none}
 {
 if(!window.THREE){document.getElementById('src').lastChild.textContent='three.min.js is missing – keep it in the "yard" folder next to yard.html.'}
 const T=THREE,$=id=>document.getElementById(id);
-const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;let motion=!RM,seen=false,auto=false,autoT=0;
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;/* the trucks always drive - that is what this page is for; with Windows' animation effects off only the small page effects stop. Pause stops the trucks */let motion=true,seen=false,auto=false,autoT=0;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const stage=$('stage'),cv=$('cv'),tagsEl=$('tags');
 const FONT='"Segoe UI Semibold","Segoe UI",Arial,sans-serif';
@@ -760,24 +761,26 @@ const seenBefore=()=>{try{return JSON.parse(store.get('lt-yard-seen')||'null')}c
 function changesOf(base,l){const o=[];l.forEach(d=>{const b=base[d.id],k=d.subs.filter(x=>x.d).length,nm={id:d.id,code:d.code,name:d.name};
   if(!b){if(d.st!=='deliver')o.push({...nm,what:'new',add:1,move:1})}
   else if(b.st!==d.st)o.push({...nm,what:(b.s||ST[b.st].l)+' → '+(d.status||ST[d.st].l),from:b.st,was:b.s,move:1});
-  else if((b.s||'')!==(d.status||''))o.push({...nm,what:(b.s||'–')+' → '+(d.status||'–')});
+  else if((b.s||'')!==(d.status||''))o.push({...nm,was:b.s,what:(b.s||'–')+' → '+(d.status||'–')});
   else if(k!==b.k)o.push({...nm,what:k+' of '+d.subs.length+' ticked'})});
  return o.sort((a,b)=>(b.move||0)-(a.move||0))}
 function drawAway(fin){const e=$('away'),C=AW?AW.C:lastAway?lastAway.C:[],i=AW?AW.i:C.length;
- e.innerHTML=`<h3><span>${fin?'What changed while you were away':'While you were away: '+C.length+' change'+(C.length>1?'s':'')}</span>${fin?(C.some(c=>c.move)&&motion?'<button data-w="again">Play again</button>':'')+'<button class="pri" data-w="ok">OK</button>':'<button data-w="skip">Skip</button>'}</h3><ol>${C.map((c,k)=>`<li class="${fin||k<i?'ok':k===i?'now':''}"><b>${esc(c.code||'')}</b><span>${esc(c.name)}</span><em>${esc(c.what)}</em></li>`).join('')}</ol>`;e.classList.add('on');
+ e.innerHTML=`<h3><span>${fin?'What changed while you were away':'While you were away: '+C.length+' change'+(C.length>1?'s':'')}</span>${fin?(C.length&&motion?'<button data-w="again">Play again</button>':'')+'<button class="pri" data-w="ok">OK</button>':'<button data-w="skip">Skip</button>'}</h3><ol>${C.map((c,k)=>`<li class="${fin||k<i?'ok':k===i?'now':''}"><b>${esc(c.code||'')}</b><span>${esc(c.name)}</span><em>${esc(c.what)}</em></li>`).join('')}</ol>`;e.classList.add('on');
  const n=e.querySelector('li.now');if(n)n.scrollIntoView({block:'nearest'})}
 function startAway(base,list,first){const C=changesOf(base,list);if(!C.length){sync(list,first);return false}
- lastAway={base,list,C};$('bAway').disabled=false;const M=C.filter(c=>c.move);
- if(!M.length||!motion||RM){sync(list,true);AW=null;drawAway(true);return true}
- const late=new Set(M.slice(0,10).map(c=>c.id)),old=new Map(M.map(c=>[c.id,c]));   // more than 10: the rest is already in place
- AW={C,i:-1,t:0,list,cur:list.filter(d=>!(late.has(d.id)&&old.get(d.id).add)).map(d=>late.has(d.id)?{...d,st:old.get(d.id).from,status:old.get(d.id).was||''}:d),n:late.size};
- closeCard();tour=false;sync(AW.cur,true);AW.wait=1.2;drawAway();return true}
+ lastAway={base,list,C};$('bAway').disabled=false;
+ if(!motion){sync(list,true);AW=null;drawAway(true);return true}
+ const late=new Set(C.slice(0,10).map(c=>c.id)),old=new Map(C.map(c=>[c.id,c]));   // more than 10: the rest is already in place
+ AW={C,i:-1,t:0,list,cur:list.filter(d=>!(late.has(d.id)&&old.get(d.id).add)).map(d=>late.has(d.id)?{...d,st:old.get(d.id).from||d.st,status:old.get(d.id).was||d.status}:d),n:late.size};
+ closeCard();tour=false;sync(AW.cur,true);AW.wait=0.6;drawAway();return true}
 function stepAway(dt){if(!AW||AW.end)return;AW.t+=dt;if(AW.wait>0){AW.wait-=dt;return}
  const c=AW.i>=0?AW.C[AW.i]:null,t=c&&find(c.id);if(t&&AW.t<18&&(t===holder||queue.includes(t)||t.path.length))return;
- if(c&&!AW.rest){AW.rest=1;AW.wait=0.9;return}
+ if(c&&!AW.rest){AW.rest=1;AW.wait=c.move?0.9:1.6;return}
  AW.i++;AW.t=0;AW.rest=0;if(AW.i>=AW.n){endAway();return}
  const n=AW.C[AW.i],d=AW.list.find(x=>x.id===n.id),k=AW.cur.findIndex(x=>x.id===n.id);if(k>=0)AW.cur[k]=d;else AW.cur.push(d);
- sync(AW.cur.slice(),false);renderAll();drawAway();if(find(n.id)){sel=n.id;setView('follow',true);GO.zoom=1.7;sel=null}AW.wait=0.4}
+ sync(AW.cur.slice(),false);renderAll();drawAway();const nt=find(n.id);if(nt){sel=n.id;setView('follow',true);GO.zoom=1.7;sel=null;flash(nt,n.what)}AW.wait=0.4}
+/* a label that pops on the truck: what changed */
+function flash(t,txt){tasks.forEach(x=>x.tag.classList.remove('chg'));t.tag.dataset.chg=txt;t.tag.classList.add('chg');clearTimeout(flash.h);flash.h=setTimeout(()=>t.tag.classList.remove('chg'),6000)}
 function endAway(quick){if(!AW)return;const L=AW.list;AW=null;sync(L,!!quick);renderAll();followId=null;setView('over',true);if(quick)$('away').classList.remove('on');else drawAway(true);saveSeen();if(pend){const f=pend;pend=null;yardFeed(f)}}
 $('away').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const w=b.dataset.w;if(w==='skip'){endAway(true)}else if(w==='ok')$('away').classList.remove('on');else if(w==='again')startAway(lastAway.base,all,true)});
 $('bAway').onclick=()=>{if(lastAway&&!AW)drawAway(true)};
@@ -798,9 +801,9 @@ function poll(){const s=document.createElement('script');s.src=FEED+(FEED.includ
 
 /* ---------------- animation loop ---------------- */
 const v=new T.Vector3();let last=performance.now(),time=0,relT=0;
-let wake=0;function loop(now){if(now-last>1500)wake=now;const dt=Math.min(0.05,(now-last)/1000);last=now;time+=dt;
+let wake=0;function loop(now){if(now-last>1500)wake=now;const gap=now-last,raw=gap>1500?0.05:Math.min(0.6,gap/1000);let dt=raw;last=now;time+=raw;
  if(pend&&!AW&&now-wake>400){const f=pend;pend=null;f.away=true;yardFeed(f)}
- if(motion&&seen){stepAway(dt);const sd=AW?dt*1.7:dt;tasks.forEach(t=>step(t,sd));
+ for(let left=raw;motion&&seen&&left>1e-4;left-=dt){dt=Math.min(0.05,left);stepAway(dt);const sd=AW?dt*1.7:dt;tasks.forEach(t=>step(t,sd));
   grant();autoT+=dt;relT+=dt;if(relT>1&&!holder&&!queue.length){relT=0;if(tasks.some(t=>t.st==='loading'&&t.si>=4))layout(false)}   // a truck queued for a dock moves up when one is free
   if(auto&&mode==='demo'&&!holder&&!queue.length&&autoT>1.5){autoT=0;const free=tasks.filter(t=>!t.path.length);if(free.length)advance(free[Math.floor(Math.random()*free.length)].id,true)}
   fls.forEach(f=>{f.t+=dt;const k=(1-Math.cos(f.t*0.6))/2,fw=Math.sin(f.t*0.6)>=0;f.g.position.set(f.a.x+(f.b.x-f.a.x)*k,0,f.a.z+(f.b.z-f.a.z)*k);
@@ -812,7 +815,7 @@ let wake=0;function loop(now){if(now-last>1500)wake=now;const dt=Math.min(0.05,(
   /* wheels turn with the distance the truck moved */
   tasks.forEach(t=>{const p=t.g.position;if(t.lx!=null){const d=Math.hypot(p.x-t.lx,p.z-t.lz);t.spd=(t.spd||0)+((d<5&&dt>0?d/dt:0)-(t.spd||0))*Math.min(1,dt*4);if(d>0&&d<5){const fwd=Math.cos(t.g.rotation.y)*(p.x-t.lx)-Math.sin(t.g.rotation.y)*(p.z-t.lz)>=0?1:-1;t.g.axles.forEach(a=>a.rotation.z-=fwd*d/0.45)}}t.lx=p.x;t.lz=p.z});
   if(tour){tourT+=dt;if(tourT>8){tourT=0;tourI=(tourI+1)%TOUR.length;setView(TOUR[tourI],true)}}}
- glide(dt);tickCard(dt);
+ dt=raw;glide(dt);tickCard(dt);
  const occ=DX.map((x,i)=>tasks.some(t=>t!==holder&&t.at&&!t.at.road&&t.at.dock===i&&t.st==='loading'));
  doors.forEach((d,i)=>{const s=d.scale.y+((occ[i]?0.12:1)-d.scale.y)*Math.min(1,dt*3);d.scale.y=s;d.position.y=3.25-1.3*s;dockLights[i].material=G(occ[i]?0x22a06b:0xe5484d);
   const c=crates[i];c.visible=occ[i]&&motion;if(c.visible)c.position.z=-0.2+0.75*Math.sin(time*1.6+i)});

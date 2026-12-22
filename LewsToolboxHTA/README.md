@@ -529,6 +529,10 @@ One list of every drawing in a project, kept up to date from the MIDP. One regis
 - No finish date yet? It still draws your actual progress and asks for the date
 - **Export (CSV)** – week by week, planned and issued, to make your own chart in Excel
 
+## 🚚 Trucks always play your changes (2026.12.99)
+- "While you were away" works with the Windows animation effects off (trucks used to jump), shows changes that don't drive (To do / Waiting, ticks) with a blue label on the truck, and runs at the right speed on slow PCs
+- **Edge, red "Couldn't save" bar:** a refused file name no longer holds up the saves behind it. That file is left out and named, later steps that need it are left out too (so an original is never deleted without its copy), and the bar has **Skip this one**
+
 ## ⚡ New layouts: Now, Meetings in rows, Delegate by person (2026.12.98)
 - **Tasks > Now** (`core\lt-nowview.js`): the task you're on, the week bar (6 or more tasks on a day = too many), and the lanes Next up / Doing / Waiting on others. Drag a card to a lane or a day, click a day to see only that day, right-click for more
 - **Meetings** (`core\lt-meetrows.js`): 1 Take notes (one note = one row; snip, photo, link on the row; tidy-up offer) and 2 Sort after the meeting (tasks / decisions / notes, then Make tasks). The notes are still plain lines, so the old text layout (More) opens the same notes. "By Fri" is saved as the real date

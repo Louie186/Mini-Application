@@ -482,7 +482,8 @@ function planFwd(op, files) { if (WORK) return; if (!cfg.folder) { alert("Pick t
 function planBack(op, files) { if (WORK) return; if (!cfg.folder || !cfg.dest) { alert("Pick both folders first."); return; } if (!files.length) { alert("Pick files on the Into side first."); return; }
   if (isHere()) { alert("From and Into are the same folder."); return; }
   PLAN = { op: op, back: true, root: cfg.folder, items: [] }; for (var i = 0; i < files.length; i++) PLAN.items.push({ f: files[i], dir: cfg.folder }); check(); }
-function canWrite(dir) { try { var t = dir + "\\~lt-check-" + LT.now() + ".tmp", f = fso.CreateTextFile(t, true); f.Close(); fso.DeleteFile(t, true); return true; } catch (e) { return false; } }
+function canWrite(dir) { if (LT.web) return fso.FolderExists(dir);   /* Edge: the folder was allowed when it was added; no test file (Edge can refuse its name and hold up every save) */
+  try { var t = dir + "\\lt-check-" + LT.now() + ".tmp", f = fso.CreateTextFile(t, true); f.Close(); fso.DeleteFile(t, true); return true; } catch (e) { return false; } }
 var WORK = false;   /* checking or running: the buttons wait */
 function check() { if (!PLAN || WORK) return; DIRC = {}; var root = PLAN.root, ex0 = root; while (ex0 && ex0.length > 3 && !fso.FolderExists(ex0)) ex0 = fso.GetParentFolderName(ex0); var okDir = !!ex0 && fso.FolderExists(ex0) && canWrite(ex0), mv = PLAN.op == "move", need = 0, seen = {}, n = PLAN.items.length, i = 0;
   WORK = true; stopNow = false; busy.t0 = LT.now(); PLAN.acc = LT.isAcc(root); PLAN.accFrom = LT.isAcc(PLAN.back ? cfg.dest : cfg.folder);

@@ -55,7 +55,7 @@ html,body{margin:0;height:100%;overflow:hidden;font:14px "Segoe UI",system-ui,sa
 </div></div>
 <div id="bxBusy"><h4></h4><div class="bm"></div><div class="bp"></div><div class="bxRow" style="margin-top:8px"><button class="bxb" id="bxStop">Stop</button></div></div>
 <div id="bxSave"><span>Saving</span><b>0</b></div>
-<div id="bxErr"><span></span><button class="bxb" id="bxRetry">Try again</button></div>
+<div id="bxErr"><span></span><button class="bxb" id="bxRetry">Try again</button><button class="bxb" id="bxSkip" title="Leave this file out and save the rest">Skip this one</button></div>
 <div id="bxToast"></div>
 <div id="bxRead">Reading <span></span>...</div>
 <!--SCRIPTS-->
@@ -64,7 +64,7 @@ html,body{margin:0;height:100%;overflow:hidden;font:14px "Segoe UI",system-ui,sa
   "use strict";
   const B = window.__ltBridge, $ = id => document.getElementById(id);
   const bundle = JSON.parse($("ltBundle").textContent);
-  $("bxRetry").onclick = () => B.retry();
+  $("bxRetry").onclick = () => B.retry(); $("bxSkip").onclick = () => B.skip();
   $("bxStop").onclick = () => { window.__ltStopScan = true; };
   const st = await B.start({ bundle });
   const paint = () => { const L = B.ROOTS.filter(r => r.kind === "disk").map(r => r.path); for (const x of st.saved) if (!L.some(p => p.toLowerCase() === x.path.toLowerCase())) L.push(x.path);

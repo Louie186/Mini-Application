@@ -331,7 +331,7 @@ function run() {
     // two steps so swaps (A->B and B->A) work: first to temporary names, then to the new names
     var temps = [];
     for (var a = 0; a < jobs.length; a++) {
-      var tmp = join(fso.GetParentFolderName(jobs[a].full), "~lt_" + LT.uid("") + "_" + fso.GetFileName(jobs[a].full));
+      var tmp = join(fso.GetParentFolderName(jobs[a].full), "lt_tmp_" + LT.uid("") + "_" + fso.GetFileName(jobs[a].full));
       try { fso.MoveFile(jobs[a].full, tmp); temps.push({ from: jobs[a].full, tmp: tmp, to: jobs[a].target, size: jobs[a].size }); } catch (e) { errors.push(fso.GetFileName(jobs[a].full) + ": " + (e.message || e)); }
     }
     step(temps, 0, function (t) {

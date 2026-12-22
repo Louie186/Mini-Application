@@ -74,13 +74,22 @@
     if (qBusy || qErr) return; qBusy = true;
     while (Q.length && !qErr) {
       const job = Q[0];
-      try { await job.fn(); Q.shift(); for (const p of job.paths) { const n = norm(p), c = (PENDING.get(n) || 1) - 1; if (c) PENDING.set(n, c); else PENDING.delete(n); } }
-      catch (e) { qErr = { job, e }; console.error("lt-bridge write failed", job.label, e); }
+      if (LEFT.size && job.paths.some(p => touches(norm(p)))) { leave(job); continue; }   // needs a file that was left out: never delete or move on from it
+      try { await job.fn(); done(job); }
+      catch (e) { if (nameNo(e) && !job.paths.some(isData)) { console.warn("lt-bridge name refused", job.label); leave(job); } else { qErr = { job, e }; console.error("lt-bridge write failed", job.label, e); } }
       ui.saving();
     }
-    qBusy = false; ui.saving();
+    if (!Q.length && LEFT.size) { const dirs = new Map([...LEFT.values()].map(p => [norm(parentOf(p)), parentOf(p)])); LEFT.clear(); for (const p of dirs.values()) { const r = rootOf(p); if (r && r.kind === "disk") try { await dirHandle(p); await scanDisk(r, p, null, 0); } catch (e) { } } }   // show what is really on the disk
+    qBusy = false; ui.saving(); if (Q.length && !qErr) pump();
   }
-  function retry() { qErr = null; pump(); }
+  /* a file Edge won't take (its name isn't allowed) or that Lew skips: left out, together with every later step that touches the same file; the rest goes on (2026.12.99) */
+  const LEFT = new Map(); let leftOut = [];
+  const nameNo = e => !!e && e.name === "TypeError" && /name is not allowed/i.test(e.message || "");
+  function done(job) { Q.shift(); for (const p of job.paths) { const n = norm(p), c = (PENDING.get(n) || 1) - 1; if (c) PENDING.set(n, c); else PENDING.delete(n); } }
+  const touches = n => [...LEFT.keys()].some(k => k === n || k.startsWith(n + "\\") || n.startsWith(k + "\\"));   // the file itself, a folder it is in, or something inside it
+  function leave(job) { done(job); for (const p of job.paths) LEFT.set(norm(p), p); const x = job.paths[job.paths.length - 1]; if (!leftOut.some(p => norm(p) === norm(x))) leftOut.push(x); }
+  function retry() { if (!qErr) { leftOut = []; ui.saving(); return; } qErr = null; pump(); }
+  function skip() { if (!qErr || qErr.job.paths.some(isData)) return; const j = qErr.job; qErr = null; leave(j); pump(); }
   const idle = () => new Promise(res => { const t = () => (!Q.length || qErr) && !qBusy ? res(!qErr) : setTimeout(t, 30); t(); });
   async function srcBytes(from) {   // a file's bytes at the moment the queue reaches it (earlier jobs already on disk)
     const r = rootOf(from); const f = F.get(norm(from));
@@ -613,7 +622,10 @@
     function reading(name) { const r = $("bxRead"); if (!r) return; if (name) { r.querySelector("span").textContent = name; r.style.display = "flex"; } else if (!WAIT.size) r.style.display = "none"; }
     function saving() { const s = $("bxSave"), e = $("bxErr"); if (!s) return;
       const n = Q.length; s.style.display = n && !qErr ? "flex" : "none"; s.querySelector("b").textContent = n;
-      if (qErr) { e.style.display = "block"; e.querySelector("span").textContent = "Couldn't save: " + qErr.job.label + " - " + (qErr.e && (qErr.e.message || qErr.e.name) || qErr.e) + ". Nothing after it was saved yet (" + n + " waiting)."; } else e.style.display = "none"; }
+      if (qErr) { e.style.display = "block"; e.querySelector("span").textContent = "Couldn't save: " + qErr.job.label + " - " + (qErr.e && (qErr.e.message || qErr.e.name) || qErr.e) + ". Nothing after it was saved yet (" + n + " waiting)."; }
+      else if (leftOut.length) { e.style.display = "block"; e.querySelector("span").textContent = leftOut.length + " file(s) left out, everything else was saved: " + leftOut.slice(0, 3).map(nameOf).join(", ") + (leftOut.length > 3 ? "..." : "") + ". Edge didn't take the name, or you skipped it. The original is untouched."; }
+      else e.style.display = "none";
+      $("bxRetry").textContent = qErr ? "Try again" : "OK"; $("bxSkip").style.display = qErr && !qErr.job.paths.some(isData) ? "" : "none"; }
     function busy(on, title) { const b = $("bxBusy"); b.style.display = on ? "block" : "none"; if (on) { b.querySelector("h4").textContent = title; b.querySelector(".bm").textContent = ""; b.querySelector(".bp").textContent = ""; } }
     function busyMsg(prog, where) { const b = $("bxBusy"); if (b.style.display !== "block") return; b.querySelector(".bm").textContent = prog.files + " files, " + prog.dirs + " folders read - " + Math.round((Date.now() - prog.t0) / 1000) + " s"; b.querySelector(".bp").textContent = where; }
     /* the picker: a tree of the folders the toolbox may use, read from memory (rows pick like My sets: click = pick, double-click = open) */
@@ -726,6 +738,6 @@
     OPENED = true;
   }
 
-  W.__ltBridge = { safeSave, watchData, install, afterCore, page, start, open, pickData, allow, addRoot, addRootAsk, retry, idle, pick, pickSync, ui, kvSet, kvGet, ENV, FB, WAIT,
+  W.__ltBridge = { safeSave, watchData, install, afterCore, page, start, open, pickData, allow, addRoot, addRootAsk, retry, skip, idle, pick, pickSync, ui, kvSet, kvGet, ENV, FB, WAIT,
     get APP() { return APP; }, get DATA() { return DATA; }, picSrc, htmlPics, pathOfUrl, F, D, ROOTS, Q, get qErr() { return qErr; }, loadBytes, xlPrepare, XL, enc16, dec16, norm };
 })();

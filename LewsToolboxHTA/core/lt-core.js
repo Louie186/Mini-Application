@@ -1060,8 +1060,14 @@ var LT = (function () {
     return o; };
 
   /* ---------- version + "What's new" (shown once after an update; newest first) ---------- */
-  L.VERSION = "2026.12.98";
+  L.VERSION = "2026.12.99";
   L.WHATS_NEW = [
+    { v: "2026.12.99", items: [
+      "Live yard: trucks now always drive to their new place when you come back, also on a PC with the Windows animation effects switched off (before, they jumped there). The Pause button still stops them.",
+      "Live yard: every change gets its turn, not only the ones that drive. The camera goes to the truck and a blue label shows what changed, for example To do to Waiting.",
+      "Live yard: the trucks keep their normal speed on a slower PC.",
+      "Copying in Edge: fixed the red Couldn't save bar (Name is not allowed) that held up a whole Sort & copy run. A file name Edge refuses is now left out and named, and the rest is saved. Skip this one is a new button on the bar."
+    ] },
     { v: "2026.12.98", items: [
       "Tasks > Now: a new first page. The task you're on with its checklist, this week at a glance, and three lanes (Next up, Doing, Waiting on others). Drag cards between lanes or onto a day.",
       "Meetings, new layout: type a note, press Enter, and it becomes a row with its time. Snips, photos and links sit on the row, and it offers tidier wording. Show me an example has made-up notes to try.",

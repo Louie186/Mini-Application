@@ -1,6 +1,10 @@
 /* Lew's Toolbox - What's new, newest first. Text only; loaded by the main window (LewsToolbox.hta), not by every tab (2026.12.107) */
 (function (L) {
   L.WHATS_NEW = [
+    { v: "2026.12.116", items: [
+      "Notebook: linked words. Select words and click Link (or Ctrl+K), or click Link to add linked words where the cursor is. Copy for email keeps them as real links",
+      "Notebook: paste an address or a file path over selected words and they become the link. Click a link for Open, Change, Copy the address or Remove"
+    ] },
     { v: "2026.12.115", items: [
       "Edge version: a folder that was deleted, renamed or moved no longer blocks the start. The toolbox opens without it and tells you which one",
       "Edge version: a loading screen shows which folder is being read, how many files, and that nothing is changed. You can skip a slow folder",

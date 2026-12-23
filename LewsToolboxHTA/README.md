@@ -1231,3 +1231,9 @@ A little break, under its own **FUN** heading in the menu: a slingshot game – 
 - A loading screen shows the folder being read and that nothing is changed; **Skip this folder** opens the toolbox without it
 - A folder that is gone never blocks the start; the data folder must be readable, or the toolbox says so and does not open empty
 - **Folders...** (start screen and folder picker): Forget, Set location. Locations are never guessed
+
+## Linked words in the Notebook (2026.12.116)
+
+- Select words > **Link** (or Ctrl+K, or paste the address over them); nothing selected = new linked words at the cursor
+- Web addresses, email addresses, files and folders. Click a link: Open, Change, Copy the address, Remove
+- **Copy for email** and print give real links; **Copy as text** puts the address behind the words

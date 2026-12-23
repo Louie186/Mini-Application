@@ -35,7 +35,7 @@
 .l0{margin-top:18px}.l0 .no,.l0 .tx{font-size:1.32em;font-weight:bold;line-height:1.35}
 .l1{margin-top:7px}.l1 .no,.l1 .tx{font-size:1.08em;font-weight:bold}
 .pl .no,.pl .tx{font-size:1em;font-weight:normal;line-height:1.5}
-.w1,.w3,.w5,.w7{font-weight:bold}.w2,.w3,.w6,.w7{font-style:italic}.w4,.w5,.w6,.w7{background:#fff2a8;color:#1b1b1d}
+.w1,.w3,.w5,.w7{font-weight:bold}.w2,.w3,.w6,.w7{font-style:italic}.lw{text-decoration:underline;cursor:pointer}.w4,.w5,.w6,.w7{background:#fff2a8;color:#1b1b1d}
 .done .tx{text-decoration:line-through;opacity:.6}
 .ck{display:inline-block;width:17px;height:17px;border-width:2px;border-style:solid;border-radius:5px;font-size:11px;line-height:13px;text-align:center;font-weight:bold;cursor:pointer;vertical-align:-3px}
 .tl{flex:none;opacity:0;padding-left:8px;white-space:nowrap}.r:hover .tl,.cur .tl{opacity:1}.tl b{display:inline-block;padding:3px 8px;cursor:pointer;font-size:.9em}
@@ -45,7 +45,7 @@
 .more{text-align:center;padding:4px;cursor:pointer;font-size:.9em}
 .pc{margin:8px 0 12px;position:relative;max-width:722px}.pc img{max-width:100%;display:block}.pc .skb{display:inline-flex}
 #tip{flex:none;padding:8px 6px 0;font-size:.9em;white-space:nowrap;overflow:hidden}kbd{padding:0 6px;font-family:inherit;font-weight:bold;border-width:1px;border-style:solid;border-radius:5px}
-#ov{position:fixed;left:0;top:0;right:0;bottom:0;background:rgba(20,18,14,.45);display:none;z-index:40}#ovb{width:420px;margin:90px auto 0;padding:22px 24px}#ovb h2{margin:0 0 14px;font-size:1.4em}#ovb label{display:block;font-weight:bold;margin-bottom:12px}#ovb input,#ovb select{display:block;width:100%;height:36px;margin-top:4px}#ovb .a{text-align:right;margin-top:16px}#ovb .btn{margin:0 0 0 8px}
+#ov,#lv{position:fixed;left:0;top:0;right:0;bottom:0;background:rgba(20,18,14,.45);display:none;z-index:40}.ovb{width:420px;margin:90px auto 0;padding:22px 24px}.ovb h2{margin:0 0 14px;font-size:1.4em}.ovb label{display:block;font-weight:bold;margin-bottom:12px}.ovb input,.ovb select{display:block;width:100%;height:36px;margin-top:4px}.ovb .a{text-align:right;margin-top:16px}.ovb .btn{margin:0 0 0 8px}
 #catch,#out{position:fixed;left:-3000px;top:0;width:900px;overflow:hidden}
 .empty{text-align:center;padding:90px 20px;line-height:1.8}
 .play .r,.play .sk,.play .pc{animation:nbin .32s ease-out both}.new{animation:nbin .2s ease-out}
@@ -60,7 +60,8 @@
   <div id="side"></div>
   <div id="work"><div id="bar"></div><div id="paper"><div id="opt"></div><div id="pg"></div></div><div id="tip"></div></div>
 </div>
-<div id="ov"><div id="ovb"><h2>New notebook</h2><label>Title<input type="text" id="nT" placeholder="Tower 1 coordination"></label><label>Date<input type="text" id="nD" data-date="1" placeholder="dd/mm/yyyy"></label><label>Start with<select id="nS"><option value="b">A blank page</option><option value="h">Holiday cover (titles ready)</option></select></label><div class="a"><button class="btn" id="nX">Cancel</button><button class="btn primary" id="nO">Make it</button></div></div></div>
+<div id="ov"><div class="ovb"><h2>New notebook</h2><label>Title<input type="text" id="nT" placeholder="Tower 1 coordination"></label><label>Date<input type="text" id="nD" data-date="1" placeholder="dd/mm/yyyy"></label><label>Start with<select id="nS"><option value="b">A blank page</option><option value="h">Holiday cover (titles ready)</option></select></label><div class="a"><button class="btn" id="nX">Cancel</button><button class="btn primary" id="nO">Make it</button></div></div></div>
+<div id="lv"><div class="ovb"><h2>Link</h2><label>Words to show<input type="text" id="lW" placeholder="QAQC tracker"></label><label>Goes to<input type="text" id="lU" placeholder="Paste a web address or a file path"></label><div style="margin:-4px 0 6px"><button class="btn small" id="lF">Pick a file...</button><button class="btn small" id="lD">Pick a folder...</button></div><div class="small muted" id="lS"></div><div style="display:flex;margin-top:14px"><button class="btn" id="lR">Remove link</button><span class="gap"></span><button class="btn" id="lX">Cancel</button><button class="btn primary" id="lO" style="margin-right:0">Link</button></div></div></div>
 <div id="catch" contenteditable="true"></div>
 <script>
 var $ = LT.$, esc = LT.esc, NB = LT.NB, fso = LT.fso, data = {}, at = 0, sel = [0, 0], MEET = "", tool = "pen", col = 0, find = "", UN = [], RE = [], typing = 0, tSave = null, play = true;
@@ -95,7 +96,7 @@ function meetOff() { if (!MEET) return; MEET = ""; try { LT.main().pane(0); } ca
 /* ---------- the page ---------- */
 function bar() { var b = book(), r = b && b.rows[at], h = "", i; if (!b) { $("bar").innerHTML = $("tip").innerHTML = ""; return; } r = r || { l: 0, k: "n" };
   h = '<span class="sg">'; for (i = 0; i < 4; i++) h += '<button data-l="' + i + '" class="' + (r.l == i || (i == 3 && r.l == 4) ? "on" : "") + '">' + LV[i] + "</button>"; h += '</span><span class="sg">'; for (i = 0; i < 4; i++) h += '<button data-k="' + KN[i][0] + '" class="' + (r.k == KN[i][0] ? "on" : "") + '">' + KN[i][1] + "</button>";
-  $("bar").innerHTML = h + '</span><button class="btn" data-a="draw">&#9999; Draw</button><button class="btn" data-a="snip" title="A snip or picture under this row">&#9986; Snip &#9662;</button><button class="btn" data-a="link" title="A web address or file path for this row">&#128279; Link</button>';
+  $("bar").innerHTML = h + '</span><button class="btn" data-a="draw">&#9999; Draw</button><button class="btn" data-a="snip" title="A snip or picture under this row">&#9986; Snip &#9662;</button><button class="btn" data-a="link" title="Link the words you selected, or add linked words here (Ctrl+K on selected words)">&#128279; Link</button>';
   $("tip").innerHTML = "<kbd>Enter</kbd> next row &nbsp; <kbd>Enter</kbd> on an empty row goes back up &nbsp; <kbd>Tab</kbd> one level in &nbsp; <kbd>Shift+Tab</kbd> one level out &nbsp; <kbd>Alt+&uarr;&darr;</kbd> move &nbsp; <kbd>Ctrl+Z</kbd> undo"; fx(); }
 function fx() { var b = book(), r = b && b.rows[at], B = $("fx") ? $("fx").getElementsByTagName("button") : [], i; for (i = 0; i < B.length; i++) { var s = span(r); B[i].className = r && !NB.media(r) && NB.has(r, s[0], s[1], +B[i].getAttribute("data-f")) ? "on" : ""; } }
 function span(r) { return !r ? [0, 0] : sel[1] > sel[0] ? [Math.min(sel[0], r.x.length), Math.min(sel[1], r.x.length)] : [0, r.x.length]; }
@@ -137,15 +138,15 @@ P.addEventListener("focusin", function (e) { var i = idx(e.target); if (i < 0 ||
 document.addEventListener("selectionchange", function () { var a = document.activeElement, t = a && isTx(a); if (!t || idx(t) != at) return; sel = where(t); fx(); }, false);
 P.addEventListener("input", function (e) { var t = isTx(e.target), i = idx(e.target), b = book(), r, w, m; if (!t || i < 0) return; r = b.rows[i];
   if (!typing) { typing = 1; UN.push([b.id, snap(b)]); if (UN.length > 80) UN.shift(); RE = []; } if (typing.t) window.clearTimeout(typing.t); typing = { t: window.setTimeout(function () { typing = 0; }, 1200) };
-  w = where(t); NB.read(t, r); if (!r.x && t.firstChild) { t.innerHTML = ""; } dirty();
+  w = where(t); LT.hideMenu(); m = NB.read(t, r, w[0]); if (!r.x && t.firstChild) { t.innerHTML = ""; } else if (m && !e.isComposing) { draw1(i); caret(i, w[0]); } dirty();
   m = /^(\[ \]|\S{1,12}) /.exec(r.x);
   if (m && w[0] == m[0].length) { var k = m[1], to = /^[-*\u2022]$/.test(k) && r.k == "n" ? "b" : /^\[ ?\]$/.test(k) && r.k != "c" ? "c" : "", was = snap(b), res = "";
     if (to) { mark(); r.k = to; } else { res = NB.typed(b, i, k); if (!res) return; UN.push([b.id, was]); typing = 0; } NB.put(r, 0, m[0].length, "", ""); dirty(); page(i, 0); if (res == "style") LT.toast("Numbering is now " + b.num.slice(0, 4).join("  ") + "   (Ctrl+Z to undo)"); }
 }, false);
 P.addEventListener("keydown", function (e) { var t = isTx(e.target), i = idx(e.target), b = book(), S, r, w, k = e.keyCode, j; if (!t || i < 0) return; S = b.rows; r = S[i]; w = where(t); sel = w; function no() { e.preventDefault(); e.stopPropagation(); }
-  if (e.ctrlKey && !e.altKey && k == 66) { no(); flip(1); } else if (e.ctrlKey && !e.altKey && k == 73) { no(); flip(2); } else if (e.ctrlKey && k == 85) no();
+  if (e.ctrlKey && !e.altKey && k == 66) { no(); flip(1); } else if (e.ctrlKey && !e.altKey && k == 73) { no(); flip(2); } else if (e.ctrlKey && k == 85) no(); else if (e.ctrlKey && !e.altKey && k == 75 && (w[1] > w[0] || NB.linkAt(r, w[0], true))) { no(); linkBtn(); }
   else if (k == 13) { no(); if (e.isComposing) return; mark(); if (!LT.trim(r.x) && !r.u) { if (r.k != "n") r.k = "n"; else if (r.l) r.l--; else UN.pop(); dirty(); page(i); return; }
-    var c = NB.cut(r, w[1], r.x.length), nr = NB.row(r.k, r.k == "n" && !c.x && r.l < 2 && w[0] ? r.l + 1 : r.l, ""); if (!w[1] && r.x) { nr.l = r.l; S.splice(i, 0, nr); dirty(); page(i + 1, 0); return; } NB.put(r, w[0], r.x.length, "", ""); nr.x = c.x; NB.setF(nr, c.f); j = i; while (S[j + 1] && NB.media(S[j + 1]) && !c.x) j++; S.splice(j + 1, 0, nr); dirty(); page(j + 1, 0, 1); near(j + 1); }
+    var c = NB.cut(r, w[1], r.x.length), nr = NB.row(r.k, r.k == "n" && !c.x && r.l < 2 && w[0] ? r.l + 1 : r.l, ""); if (!w[1] && r.x) { nr.l = r.l; S.splice(i, 0, nr); dirty(); page(i + 1, 0); return; } NB.put(r, w[0], r.x.length, "", ""); nr.x = c.x; NB.setF(nr, c.f); NB.setU(nr, c.u); j = i; while (S[j + 1] && NB.media(S[j + 1]) && !c.x) j++; S.splice(j + 1, 0, nr); dirty(); page(j + 1, 0, 1); near(j + 1); }
   else if (k == 9) { no(); mark(); if (NB.shift(b, i, e.shiftKey ? -1 : 1)) { dirty(); page(i, w[0]); } else UN.pop(); }
   else if (k == 8 && !w[0] && !w[1]) { no(); mark(); if (r.k != "n") r.k = "n"; else if (!r.x && S.length > 1) { S.splice(i, 1); dirty(); j = i - 1; while (j > 0 && NB.media(S[j])) j--; page(Math.max(0, j)); return; } else if (r.l) r.l--; else UN.pop(); dirty(); page(i, 0); }
   else if (e.altKey && (k == 38 || k == 40)) { no(); mark(); j = NB.move(b, i, k == 38 ? -1 : 1); if (j == i) UN.pop(); else { dirty(); page(j, w[0]); near(j); } }
@@ -154,7 +155,7 @@ P.addEventListener("keydown", function (e) { var t = isTx(e.target), i = idx(e.t
 /* first / last line of a long row: only there the arrow keys leave it */
 function atEdge(t, up) { var s = window.getSelection(), g, r = t.getBoundingClientRect(), q; if (!s.rangeCount) return true; g = s.getRangeAt(0).getClientRects(); if (!g.length) return true; q = g[0]; return up ? q.top - r.top < q.height : r.bottom - q.bottom < q.height; }
 function near(i) { var e = $("pg").querySelector('[data-i="' + i + '"]'), p = $("pg"); if (!e) return; var a = e.getBoundingClientRect(), z = p.getBoundingClientRect(); if (a.bottom > z.bottom - 60) p.scrollTop += a.bottom - z.bottom + 90; else if (a.top < z.top) p.scrollTop -= z.top - a.top + 30; }
-document.addEventListener("keydown", function (e) { if ($("ov").style.display == "block") { if (e.keyCode == 27) shut(); else if (e.keyCode == 13) { e.preventDefault(); make(); } return; }
+document.addEventListener("keydown", function (e) { if ($("lv").style.display == "block") { if (e.keyCode == 27) lkShut(); else if (e.keyCode == 13 && e.target.tagName == "INPUT") { e.preventDefault(); lkDo(); } return; } if ($("ov").style.display == "block") { if (e.keyCode == 27) shut(); else if (e.keyCode == 13) { e.preventDefault(); make(); } return; }
   if (!e.ctrlKey || e.altKey || !book() || MEET || (document.activeElement && /^(fi|ti|da)$/.test(document.activeElement.id))) return; if (e.keyCode == 90) { e.preventDefault(); if (e.shiftKey) undo(RE, UN); else undo(UN, RE); } else if (e.keyCode == 89) { e.preventDefault(); undo(RE, UN); } else if (e.keyCode == 86 && document.documentMode && !isTx(document.activeElement)) ieSnip(e); }, false);
 
 /* ---------- buttons over the page and on the rows ---------- */
@@ -164,12 +165,30 @@ $("bar").onclick = function (e) { var t = e.target || e.srcElement, c = LT.up(t,
   c = LT.up(t, "data-k"); if (c) { if (!r || NB.media(r)) return; mark(); r.k = c.getAttribute("data-k"); dirty(); page(at, sel[0]); return; }
   c = LT.up(t, "data-a"); if (!c) return; v = c.getAttribute("data-a");
   if (v == "draw") { var s = NB.row("s", 0, ""); s.s = []; s.h = 300; under(s); }
-  else if (v == "link") { if (!r || NB.media(r)) return; var u = prompt("Web address or file path for this row (empty = none):", r.u || ""); if (u == null) return; u = LT.trim(u).replace(/^"|"$/g, ""); mark(); if (u) { r.u = u; if (!r.x) r.x = short(u); } else delete r.u; dirty(); page(at); }
+  else if (v == "link") { if (r && !NB.media(r)) linkBtn(); }
   else { var q = c.getBoundingClientRect(); LT.menu(q.left, q.bottom + 4, [{ label: "Paste a snip (Win+Shift+S, then Ctrl+V)", fn: function () { if (document.documentMode) catchIt(); else LT.toast("Snip with Win+Shift+S, click a row, then Ctrl+V"); } }, { label: "Picture file...", fn: picFile }]); } };
+/* linked words: selected words, the link the cursor is in, or new words where the cursor is */
+var LK = null;
+function linkBtn() { var r = book().rows[at], a = Math.min(sel[0], r.x.length), z = Math.min(sel[1], r.x.length), k; if (z > a) { while (a < z && r.x.charAt(a) == " ") a++; while (z > a && r.x.charAt(z - 1) == " ") z--; }
+  if (z > a) { k = NB.linkAt(r, a + 1, false); linkForm(at, a, z, k ? k.u : ""); } else if ((k = NB.linkAt(r, a, true))) linkForm(at, k.a, k.z, k.u); else if (r.u) { if (r.x == r.u || r.x == short(r.u)) linkForm(at, 0, r.x.length, r.u, true); else linkForm(at, r.x.length, r.x.length, r.u, true); } else linkForm(at, a, a, ""); }
+function linkForm(i, a, z, u, row) { var r = book().rows[i]; LK = { b: book().id, id: r.id, x: r.x, i: i, a: a, z: z, row: row }; $("lW").value = r.x.substring(a, z) || (u ? short(u) : ""); $("lU").value = u; $("lR").style.display = u ? "" : "none"; lkSay(); $("lv").style.display = "block"; var f = $(z > a ? "lU" : "lW"); f.focus(); f.select(); }
+function lkSay() { var u = NB.addr($("lU").value); $("lS").innerHTML = /^c:/i.test(u) ? "This is on your own PC (C:), so other people can't open it from the email." : /^([a-z]:|\\\\)/i.test(u) ? "Opens for people who can get to this folder too." : ""; }
+function lkShut() { $("lv").style.display = "none"; var k = LK; LK = null; if (k && book() && book().rows[k.i]) caret(k.i, Math.min(k.z, book().rows[k.i].x.length)); }
+function lkRow() { var r = LK && book() && book().id == LK.b ? book().rows[LK.i] : null; if (r && r.id == LK.id && r.x == LK.x) return r; $("lv").style.display = "none"; LK = null; LT.toast("This row was changed in the meantime. Please try again"); return null; }
+function lkDo() { var u = NB.addr($("lU").value), w = LT.trim($("lW").value), r, a, z, f; if (!u) { $("lS").innerHTML = "Paste a web address or a full file path here."; $("lU").focus(); return; } if (!(r = lkRow())) return; a = LK.a; z = LK.z; w = w || short(u); mark(); if (LK.row) delete r.u;
+  a = linkPut(r, a, z, w, u); $("lv").style.display = "none"; f = LK.i; LK = null; dirty(); page(f, a); }
+/* words w linked to u in place of letters a..z; gives where they end */
+function linkPut(r, a, z, w, u) { var f = null; if (z > a) { f = NB.cut(r, a, a + 1).f; while (f.length < w.length) f += f.charAt(0); f = f.substring(0, w.length); } else if (a && !/[\s(]/.test(r.x.charAt(a - 1))) { NB.put(r, a, a, " ", null); z = ++a; }
+  if (r.x.substring(a, z) != w) { if (z == a && /[A-Za-z0-9]/.test(r.x.charAt(a))) NB.put(r, a, a, " ", null); NB.put(r, a, z, w, f); } NB.link(r, a, a + w.length, u); return a + w.length; }
+function unlink(i, k) { var r = book().rows[i]; mark(); NB.link(r, k.a, k.z, ""); dirty(); page(i, k.z); LT.toast("Link removed, the words stay"); }
+function openU(u) { try { LT.open(u); } catch (x) { alert("This couldn't be opened:\n" + u); } }
+$("lO").onclick = lkDo; $("lX").onclick = lkShut; $("lU").oninput = lkSay; $("lR").onclick = function () { var r = lkRow(), k = LK; if (!r) return; $("lv").style.display = "none"; LK = null; if (k.row) { mark(); delete r.u; dirty(); page(k.i); } else unlink(k.i, k); };
+function lkGot(p) { if (!p || !LK) return; $("lU").value = p; if (!LT.trim($("lW").value)) $("lW").value = short(p).replace(/^.*[\\\/]/, "") || p; lkSay(); $("lW").focus(); }
+$("lF").onclick = function () { LT.pickFile(lkGot); }; $("lD").onclick = function () { LT.pickFolderCb("The folder to link to", lkGot); };
 /* a sketch or picture goes under the row you are on */
 function under(r) { var b = book(), q = b.rows[at], j = at; mark(); r.l = q ? q.l : 0; if (q) while (b.rows[j + 1] && NB.media(b.rows[j + 1])) j++; j = q ? j + 1 : 0; b.rows.splice(j, 0, r); dirty(); page(); near(j); return j; }
 P.addEventListener("click", function (e) { var t = e.target, c = LT.up(t, "data-t"), i = idx(t), b = book(), r = b && b.rows[i], a; 
-  if (!r) { if (b && !LT.up(t, "data-date") && t.id != "ti" && (t.id == "pg" || t.id == "rows" || ("" + t.className).indexOf("in") == 0)) { if (!b.rows.length || NB.media(b.rows[b.rows.length - 1])) { mark(); b.rows.push(NB.row("n", 0, "")); dirty(); page(b.rows.length - 1); } else caret(b.rows.length - 1); } return; } if (!c) return; a = c.getAttribute("data-t");
+  if (!r) { if (b && !LT.up(t, "data-date") && t.id != "ti" && (t.id == "pg" || t.id == "rows" || ("" + t.className).indexOf("in") == 0)) { if (!b.rows.length || NB.media(b.rows[b.rows.length - 1])) { mark(); b.rows.push(NB.row("n", 0, "")); dirty(); page(b.rows.length - 1); } else caret(b.rows.length - 1); } return; } if (!c && LT.up(t, "data-u")) { var K = where(isTx(t)), k = K[0] == K[1] ? NB.linkAt(r, K[0], false) : null; if (!k) return; if (e.ctrlKey) { openU(k.u); return; } LT.menu(e.clientX + 6, e.clientY + 14, [{ label: "Open", fn: function () { openU(k.u); } }, { label: "Change...", fn: function () { linkForm(i, k.a, k.z, k.u); } }, { label: "Copy the address", fn: function () { LT.copyText(k.u); LT.toast("Address copied"); } }, { label: "Remove link", fn: function () { unlink(i, k); } }]); return; } if (!c) return; a = c.getAttribute("data-t");
   if (a == "tick") { mark(); r.done = !r.done; dirty(); page(); }
   else if (a == "del") { drop(i); }
   else if (a == "up" || a == "down") { mark(); NB.move(b, i, a == "up" ? -1 : 1); dirty(); page(); }
@@ -178,9 +197,10 @@ P.addEventListener("click", function (e) { var t = e.target, c = LT.up(t, "data-
   else if (a == "mk") toTask(i);
   else if (a == "copy") { var m = P.querySelector('img[data-p="' + r.id + '"]'), d = data64(m); put(d ? { png: d } : null, '<img src="' + (d || m.src) + '">', "Picture copied. Paste it with Ctrl+V"); } }, false);
 function drop(i) { var b = book(); mark(); b.rows.splice(i, 1); if (!b.rows.length) b.rows.push(NB.row("n", 0, "")); dirty(); page(Math.max(0, i - 1)); LT.toast("Row deleted", function () { undo(UN, RE); }); }
+function links(b, i, e) { var o = "", j, k, U; for (j = i; j <= e; j++) if (!NB.media(b.rows[j])) { U = NB.urls(b.rows[j]); for (k = 0; k < U.length; k++) if (U[k] && (o + "\n").indexOf("\n" + U[k] + "\n") < 0) o += "\n" + U[k]; } return o; }
 /* the row becomes a task; tick boxes / items under it become its checklist */
 function toTask(i) { var b = book(), r = b.rows[i], e = NB.kids(b, i), S = [], j; if (!LT.trim(r.x)) { LT.toast("Type the row first"); return; } for (j = i + 1; j <= e; j++) if (!NB.media(b.rows[j]) && LT.trim(b.rows[j].x)) S.push({ title: LT.trim(b.rows[j].x), done: !!b.rows[j].done });
-  LT.main().ready("tracker", function (w) { var o = { title: r.x, subs: S, note: "From the notebook: " + (b.t || "Notes") + (r.u ? "\n" + r.u : "") }, a = w.mapHost.yardAdd(o); if (a.dup) { if (!confirm("You already have a task like this:\n\n" + a.dup + "\n\nMake a new one anyway?")) return; o.sure = 1; a = w.mapHost.yardAdd(o); }
+  LT.main().ready("tracker", function (w) { var o = { title: r.x, subs: S, note: "From the notebook: " + (b.t || "Notes") + (r.u ? "\n" + r.u : "") + links(b, i, e) }, a = w.mapHost.yardAdd(o); if (a.dup) { if (!confirm("You already have a task like this:\n\n" + a.dup + "\n\nMake a new one anyway?")) return; o.sure = 1; a = w.mapHost.yardAdd(o); }
     if (!a.id) { alert(a.error || "The task couldn't be made."); return; } mark(); r.tk = { id: a.id, c: a.code }; dirty(); page(i); LT.toast(a.code + " is in Tasks" + (S.length ? " with " + S.length + " checklist item" + (S.length == 1 ? "" : "s") : "")); }); }
 
 /* ---------- pictures ---------- */
@@ -191,7 +211,7 @@ P.addEventListener("paste", function (e) { var t = isTx(e.target); if (!t) retur
 document.addEventListener("paste", function (e) { if (MEET || e.defaultPrevented || !book() || /^(INPUT|TEXTAREA)$/.test(e.target.tagName) || e.target.id == "catch") return; var c = e.clipboardData, i; if (c && c.items) for (i = 0; i < c.items.length; i++) if (/^image\//.test(c.items[i].type)) { e.preventDefault(); blob(c.items[i].getAsFile()); return; } }, false);
 function paste(e, i, t) { var c = e.clipboardData || window.clipboardData, x = c ? c.getData(e.clipboardData ? "text/plain" : "Text") || "" : "", q, b = book(), r = b.rows[i], w = where(t), F = c && c.files; if (!x) { if (c && c.items) for (q = 0; q < c.items.length; q++) if (/^image\//.test(c.items[q].type)) { blob(c.items[q].getAsFile()); return; } if (F && F.length && /^image\//.test(F[0].type)) blob(F[0]); return; }
   mark(); var L = LT.trim(x).split(/\r\n|\r|\n/); if (L.length > 1) { NB.put(r, w[0], w[1], "", ""); q = NB.paste(b, i, x); dirty(); page(q); near(q); return; }
-  x = x.replace(/[\r\n]+/g, " "); if (/^("?[a-z]:\\|\\\\|https?:\/\/)\S/i.test(x) && !r.u) { r.u = LT.trim(x).replace(/^"|"$/g, ""); if (r.x) { dirty(); page(i, w[0]); return; } x = short(r.u); NB.put(r, 0, 0, x, null); dirty(); page(i); return; }
+  x = x.replace(/[\r\n]+/g, " "); if (/^\s*("?[a-z]:\\|"?\\\\|https?:\/\/|file:\/\/)\S/i.test(x) && (q = NB.addr(x))) { w = [Math.min(w[0], r.x.length), Math.min(w[1], r.x.length)]; q = linkPut(r, w[0], w[1], r.x.substring(w[0], w[1]) || short(q), q); dirty(); page(i, q); return; }
   NB.put(r, w[0], w[1], x, null); dirty(); draw1(i); caret(i, w[0] + x.length); }
 /* the HTA (IE): a snip has no text, so it is pasted into a hidden box and picked up there */
 function ieSnip() { var x = ""; try { x = window.clipboardData.getData("Text") || ""; } catch (e) { } if (!x) catchIt(true); }
@@ -236,7 +256,7 @@ $("nX").onclick = shut; $("nO").onclick = make;
 
 function look() { LT.applyLook(["#paper{background:{panel};border:1px solid {line};border-radius:{r2}px}#opt{border-bottom:1px solid {line}}", ".it{border-radius:{r}px}.it:hover{background:{chip}}.it.on{background:{panel};border-color:{line}}", ".sg{background:{panel};border:1px solid {line};border-radius:{r}px}.sg button{color:{muted}}.sg button:hover{color:{text}}.sg button.on{background:{accSoft};color:{accent}}#fx button.on{background:{accSoft}}",
   ".no{color:{muted}}.l0 .no,.l1 .no{color:{accent}}.pl .no{color:{muted}}.r{border-radius:{r}px}.cur{background:{accSoft}}.tl b{color:{muted};border-radius:{r}px}.tl b:hover{color:{accent};background:{panel}}.ck{border-color:{muted}}.done .ck{background:{ok};border-color:{ok};color:{panel}}", ".cp{border-radius:{rc}px}.lk{background:{chip}}.tk{background:{okSoft};color:{ok}}#da{border-color:transparent;color:{muted};background:{chip}}",
-  ".sk{border:1px solid {line};border-radius:{r}px}.skb{background:{bg}}.skb b{color:{muted};border-radius:{r}px}.skb b:hover{color:{text}}.skb b.on{background:{panel};color:{text}}.skb i{border:1px solid {muted}}.skb i.on{box-shadow:0 0 0 2px {panel},0 0 0 4px {text}}", "#tip{color:{muted}}kbd{background:{panel};border-color:{line};color:{text}}#ovb{background:{panel};border-radius:{r2}px;box-shadow:{big}}"]); }
+  ".sk{border:1px solid {line};border-radius:{r}px}.skb{background:{bg}}.skb b{color:{muted};border-radius:{r}px}.skb b:hover{color:{text}}.skb b.on{background:{panel};color:{text}}.skb i{border:1px solid {muted}}.skb i.on{box-shadow:0 0 0 2px {panel},0 0 0 4px {text}}", ".lw{color:{accent}}.w4.lw,.w5.lw,.w6.lw,.w7.lw{color:#0563c1}", "#tip{color:{muted}}kbd{background:{panel};border-color:{line};color:{text}}.ovb{background:{panel};border-radius:{r2}px;box-shadow:{big}}"]); }
 window.ltTheme = function () { look(); page(); };
 window.ltReload = function () { if (tSave) save(); load(); side(); page(); };
 window.ltShown = function () { side(); if (MEET) meeting(MEET); };

@@ -1,5 +1,5 @@
 /* Lew's Toolbox - Notebook (2026.12.111): the thinking part - smart numbering, words with bold / italic / highlight, pasting, sketches, the email copy.
-   A row = { id, k: "n" numbered | "b" bullet | "c" tick box | "t" plain | "s" sketch | "p" picture, l: 0..4, x: words, f: one digit per letter (1 bold, 2 italic, 4 highlight), n0: start number, done, u: link, tk: {id, c} task }
+   A row = { id, k: "n" numbered | "b" bullet | "c" tick box | "t" plain | "s" sketch | "p" picture, l: 0..4, x: words, f: one digit per letter (1 bold, 2 italic, 4 highlight), g + v: linked words (g = one mark per letter, "0" = none, v = the addresses, one per line), n0: start number, done, u: link of the whole row (older notes), tk: {id, c} task }
    A notebook = { id, t, d (yyyy-mm-dd), num: [five number styles], font, size, rows } */
 (function (L) {
   var N = L.NB = {}, esc = function (s) { return L.esc(s == null ? "" : s); };
@@ -56,13 +56,26 @@
   /* ---------- words with bold / italic / highlight: f has one digit per letter ---------- */
   function flags(r) { var f = r.f || ""; while (f.length < r.x.length) f += "0"; return f.substring(0, r.x.length); }
   N.setF = function (r, f) { if (/[1-7]/.test(f)) r.f = f; else delete r.f; };
-  N.cut = function (r, a, z) { return { x: r.x.substring(a, z), f: flags(r).substring(a, z) }; };
-  N.put = function (r, a, z, x, f) { var g = flags(r); if (f == null) { f = ""; var c = a ? g.charAt(a - 1) : "0"; while (f.length < x.length) f += c; } r.x = r.x.substring(0, a) + x + r.x.substring(z); N.setF(r, g.substring(0, a) + f + g.substring(z)); };
+  /* linked words: the address of every letter, "" = none */
+  N.urls = function (r) { var o = [], v = r.v ? r.v.split("\n") : [], g = r.g || "", i; for (i = 0; i < r.x.length; i++) o.push(i < g.length ? v[g.charCodeAt(i) - 49] || "" : ""); return o; };
+  N.setU = function (r, U) { var v = [], g = "", i, k; for (i = 0; i < r.x.length; i++) { if (!U[i]) { g += "0"; continue; } for (k = 0; k < v.length; k++) if (v[k] == U[i]) break; if (k == v.length) v.push(U[i]); g += String.fromCharCode(49 + k); } if (v.length) { r.g = g; r.v = v.join("\n"); } else { delete r.g; delete r.v; } };
+  N.link = function (r, a, z, u) { var U = N.urls(r), i; for (i = a; i < z; i++) U[i] = u; N.setU(r, U); };
+  /* the linked words around letter p. inside = only when the cursor is really in them, not at their edge */
+  N.linkAt = function (r, p, inside) { var U = N.urls(r), u = inside ? (p && U[p - 1] && U[p - 1] == U[p] ? U[p] : "") : U[p] || U[p - 1] || "", a, z; if (!u) return null; a = z = U[p] == u ? p : p - 1; while (a && U[a - 1] == u) a--; while (z < U.length && U[z] == u) z++; return { a: a, z: z, u: u }; };
+  /* what was typed or pasted -> an address, or "" when it is none */
+  N.addr = function (s) { s = L.trim(("" + (s || "")).replace(/[\r\n]+/g, " ")).replace(/^"+|"+$/g, ""); var m = /^file:\/\/(\/?)(.*)$/i.exec(s); if (m) { try { m[2] = decodeURIComponent(m[2]); } catch (e) { } s = (m[1] ? "" : "\\\\") + m[2].replace(/\//g, "\\"); }
+    if (/^([a-z]:[\\\/]|\\\\[^\\])/i.test(s)) return s; if (/\s/.test(s)) return ""; if (/^(https?:\/\/|mailto:)\S/i.test(s)) return s; if (/^[^@\/:]+@[^@\/:]+\.[a-z]{2,}$/i.test(s)) return "mailto:" + s; return /^[a-z0-9\-]+(\.[a-z0-9\-]+)*\.[a-z]{2,}(:\d+)?([\/?#].*)?$/i.test(s) ? "https://" + s : ""; };
+  N.href = function (u) { if (/^www\./i.test(u)) return "https://" + u; if (!/^([a-z]:|\\\\)/i.test(u)) return u; var p = u.replace(/\\/g, "/"); try { p = encodeURI(p); } catch (e) { } p = p.replace(/#/g, "%23").replace(/\?/g, "%3F"); return p.charAt(0) == "/" ? "file:" + p : "file:///" + p; };
+  N.cut = function (r, a, z) { return { x: r.x.substring(a, z), f: flags(r).substring(a, z), u: N.urls(r).slice(a, z) }; };
+  N.put = function (r, a, z, x, f) { var g = flags(r), U = N.urls(r), w = a && U[a - 1] && U[a - 1] == U[z] ? U[z] : "", M = []; while (M.length < x.length) M.push(w); if (f == null) { f = ""; var c = a ? g.charAt(a - 1) : "0"; while (f.length < x.length) f += c; } r.x = r.x.substring(0, a) + x + r.x.substring(z); N.setF(r, g.substring(0, a) + f + g.substring(z)); N.setU(r, U.slice(0, a).concat(M, U.slice(z))); };
   N.flip = function (r, a, z, bit) { var g = flags(r), o = g.substring(0, a), on = false, i; for (i = a; i < z; i++) if (!(+g.charAt(i) & bit)) on = true; for (i = a; i < z; i++) o += on ? +g.charAt(i) | bit : +g.charAt(i) & ~bit; N.setF(r, o + g.substring(z)); };
   N.has = function (r, a, z, bit) { var g = flags(r); if (z <= a) return false; for (var i = a; i < z; i++) if (!(+g.charAt(i) & bit)) return false; return true; };
-  N.runs = function (r) { var g = flags(r), o = [], i = 0, j; while (i < r.x.length) { j = i; while (j < r.x.length && g.charAt(j) == g.charAt(i)) j++; o.push({ x: r.x.substring(i, j), f: +g.charAt(i) }); i = j; } return o; };
-  N.rowHtml = function (r) { var R = N.runs(r), h = "", i; for (i = 0; i < R.length; i++) h += R[i].f ? '<span class="w' + R[i].f + '" data-w="' + R[i].f + '">' + esc(R[i].x) + "</span>" : esc(R[i].x); return h; };
-  N.read = function (el, r) { var x = "", f = ""; (function go(n, w) { for (var c = n.firstChild; c; c = c.nextSibling) { if (c.nodeType == 3) { var t = c.nodeValue.replace(/\u00a0/g, " ").replace(/[\r\n]/g, ""); x += t; for (var i = 0; i < t.length; i++) f += w; } else if (c.nodeType == 1) go(c, c.getAttribute("data-w") || w); } })(el, "0"); r.x = x; N.setF(r, f); };
+  N.runs = function (r) { var g = flags(r), U = N.urls(r), o = [], i = 0, j; while (i < r.x.length) { j = i; while (j < r.x.length && g.charAt(j) == g.charAt(i) && U[j] == U[i]) j++; o.push({ x: r.x.substring(i, j), f: +g.charAt(i), u: U[i] }); i = j; } return o; };
+  N.rowHtml = function (r) { var R = N.runs(r), h = "", i; for (i = 0; i < R.length; i++) h += R[i].f || R[i].u ? '<span class="w' + R[i].f + (R[i].u ? ' lw" data-u="1" title="' + esc(R[i].u) : "") + '" data-w="' + R[i].f + '">' + esc(R[i].x) + "</span>" : esc(R[i].x); return h; };
+  /* c = where the cursor is. Words typed inside a link belong to it, words typed next to it don't. Gives true when the row has to be drawn again */
+  N.read = function (el, r, c) { var x = "", f = "", X = r.x, U = N.urls(r); (function go(n, w) { for (var c = n.firstChild; c; c = c.nextSibling) { if (c.nodeType == 3) { var t = c.nodeValue.replace(/\u00a0/g, " ").replace(/[\r\n]/g, ""); x += t; for (var i = 0; i < t.length; i++) f += w; } else if (c.nodeType == 1) go(c, c.getAttribute("data-w") || w); } })(el, "0"); r.x = x; N.setF(r, f); if (!r.g) return false;
+    var o = X.length, n = x.length, p = 0, s = 0, M = [], w; while (p < o && p < n && X.charAt(p) == x.charAt(p)) p++; if (c != null && n > o) p = Math.min(p, Math.max(0, c - n + o)); while (s < o - p && s < n - p && X.charAt(o - 1 - s) == x.charAt(n - 1 - s)) s++;
+    w = p && U[p - 1] && U[p - 1] == U[o - s] ? U[p - 1] : ""; while (M.length < n - s - p) M.push(w); N.setU(r, U.slice(0, p).concat(M, U.slice(o - s))); return M.length > 0 && !w && !!(U[p - 1] || U[p] || U[o - s]); };
 
   /* ---------- paste: many lines become rows; their own numbers, bullets and tick boxes give the levels ---------- */
   N.paste = function (b, i, txt) { var L0 = txt.replace(/\u00a0/g, " ").split(/\r\n|\r|\n/), A = [], j, m, r = b.rows[i], seen = {}, last = r.l, any = false, cnt = {}, val = {}, q;
@@ -92,16 +105,19 @@
 
   /* ---------- out: email / print / text ---------- */
   function web(u) { return /^(https?:\/\/|www\.)/i.test(u); }
+  function A(u, h) { return '<a href="' + esc(N.href(u)) + '" style="color:#0563c1;text-decoration:underline">' + h + "</a>"; }
   N.dmy = function (iso) { var m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(iso || ""); return m ? m[3] + "/" + m[2] + "/" + m[1] : iso || ""; };
   /* img(r) gives { src, w, h } for a sketch or picture row */
   N.html = function (b, img) { var n = N.nums(b), F = "font-family:" + (b.font || "Aptos") + ",Calibri,Arial,sans-serif;", S = b.size || 11, z = S - 11, h = [], i, W = function (x, bo) { return bo ? "<b>" + x + "</b>" : '<span style="font-weight:normal">' + x + "</span>"; };
     h.push('<div style="' + F + "font-size:" + S + 'pt;font-weight:normal;color:#1b1b1d"><p style="' + F + 'font-size:18pt;margin:0"><b>' + esc(b.t || "Notes") + '</b></p><p style="' + F + 'color:#6d6c69;font-weight:normal;margin:0 0 10pt">' + W(esc(N.dmy(b.d))) + "</p>");
     for (i = 0; i < b.rows.length; i++) { var r = b.rows[i], m = r.l * 20; if (N.media(r)) { var p = img(r); if (p) h.push('<p style="margin:6pt 0 8pt ' + m + 'pt"><img width="' + p.w + '" height="' + p.h + '" alt="' + (r.k == "s" ? "Sketch" : "Picture") + '" src="' + esc(p.src) + '"></p>'); continue; }
       if (!r.x && r.k == "n" && !r.u) continue; var a = r.k == "n" ? n[i] : r.k == "b" ? "\u2022" : r.k == "c" ? (r.done ? "\u2611" : "\u2610") : "", hd = r.k == "n" && r.l < 2, x = "", R = N.runs(r), k;
-      for (k = 0; k < R.length; k++) { var y = esc(R[k].x); if (R[k].f & 4) y = '<span style="background:#fff2a8">' + y + "</span>"; if (R[k].f & 2) y = "<i>" + y + "</i>"; x += W(y, hd || R[k].f & 1); }
-      if (r.u) x += W(web(r.u) ? (r.x == r.u ? "" : " ") + '<a href="' + esc(/^www/i.test(r.u) ? "https://" + r.u : r.u) + '">' + (r.x == r.u ? "(open)" : esc(r.u)) + "</a>" : r.x == r.u ? "" : " (" + esc(r.u) + ")");
+      for (k = 0; k < R.length; k++) { var y = esc(R[k].x); if (R[k].f & 4) y = '<span style="background:#fff2a8">' + y + "</span>"; if (R[k].f & 2) y = "<i>" + y + "</i>"; if (R[k].u) y = A(R[k].u, y); x += W(y, hd || R[k].f & 1); }
+      if (r.u) x += W(web(r.u) ? (r.x == r.u ? "" : " ") + A(r.u, r.x == r.u ? "(open)" : esc(r.u)) : r.x == r.u ? "" : " (" + A(r.u, esc(r.u)) + ")");
       h.push('<p style="' + F + "font-weight:" + (hd ? "bold" : "normal") + ";font-size:" + ((hd ? (r.l ? 12 : 14) : 11) + z) + "pt;margin:" + (hd ? (r.l ? 6 : 12) : 2) + "pt 0 2pt " + m + 'pt">' + (a ? W('<span style="color:' + (hd ? "#c26a00" : "#6d6c69") + '">' + a + "</span>&nbsp; ", hd) : "") + x + "</p>"); }
     h.push("</div>"); return h.join(""); };
-  N.text = function (b) { var n = N.nums(b), o = [b.t || "Notes", N.dmy(b.d), ""], i, k; for (i = 0; i < b.rows.length; i++) { var r = b.rows[i], s = ""; for (k = 0; k < r.l; k++) s += "    "; o.push(s + (r.k == "s" ? "[sketch]" : r.k == "p" ? "[picture]" : (r.k == "b" ? "\u2022 " : r.k == "c" ? (r.done ? "[x] " : "[ ] ") : n[i] ? n[i] + " " : "") + r.x + (r.u && r.u != r.x ? " (" + r.u + ")" : ""))); } return o.join("\r\n"); };
+  /* without layout: the address goes behind the words */
+  N.plain = function (r) { var R = N.runs(r), o = "", w = "", i, u; for (i = 0; i < R.length; i++) { u = R[i].u; o += R[i].x; w = u ? w + R[i].x : ""; if (u && (!R[i + 1] || R[i + 1].u != u)) { if (N.addr(w) != u) o += " (" + u.replace(/^mailto:/, "") + ")"; w = ""; } } return o; };
+  N.text = function (b) { var n = N.nums(b), o = [b.t || "Notes", N.dmy(b.d), ""], i, k; for (i = 0; i < b.rows.length; i++) { var r = b.rows[i], s = ""; for (k = 0; k < r.l; k++) s += "    "; o.push(s + (r.k == "s" ? "[sketch]" : r.k == "p" ? "[picture]" : (r.k == "b" ? "\u2022 " : r.k == "c" ? (r.done ? "[x] " : "[ ] ") : n[i] ? n[i] + " " : "") + N.plain(r) + (r.u && r.u != r.x ? " (" + r.u + ")" : ""))); } return o.join("\r\n"); };
   N.fresh = function (t, d, kind) { var b = { id: L.uid("nb"), t: t, d: d, num: N.SETS.lew.slice(0), font: "Aptos", size: 11, rows: [] }, T = kind == "h" ? ["Due while I am away", "Who to chase", "Where everything is", "Watch out for", "Who to ask"] : [""]; for (var i = 0; i < T.length; i++) b.rows.push(N.row("n", 0, T[i])); return b; };
 })(LT);

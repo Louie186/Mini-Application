@@ -1237,3 +1237,9 @@ A little break, under its own **FUN** heading in the menu: a slingshot game – 
 - Select words > **Link** (or Ctrl+K, or paste the address over them); nothing selected = new linked words at the cursor
 - Web addresses, email addresses, files and folders. Click a link: Open, Change, Copy the address, Remove
 - **Copy for email** and print give real links; **Copy as text** puts the address behind the words
+
+## Select all, styles and Tab in the Notebook (2026.12.116)
+
+- **Ctrl+A** = all rows; drag over rows, Shift+click or Shift+arrows = some. Then style, Ctrl+C, Ctrl+X, Tab, Delete work on all of them (Ctrl+Z undoes)
+- **Font, size, colour, bold, italic, underline, highlight** on the words or rows selected, titles too. Nothing selected: font and size are for the whole notebook. Colour > Clear all styles
+- **Tab** at the start of a row = one level in; after words = the words behind it line up under the same title. In the email that is a table without lines

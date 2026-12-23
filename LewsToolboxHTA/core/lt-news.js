@@ -2,6 +2,9 @@
 (function (L) {
   L.WHATS_NEW = [
     { v: "2026.12.116", items: [
+      "Notebook: Ctrl+A selects all your notes; drag over rows or Shift+click selects some. Then style, copy, move in or delete them together",
+      "Notebook: font, size, colour, bold, italic, underline and highlight on any words you select, titles too. Nothing selected: font and size are for the whole notebook",
+      "Notebook: Tab in the middle of a row lines the words up with the other rows under the same title, also in the email",
       "Notebook: linked words. Select words and click Link (or Ctrl+K), or click Link to add linked words where the cursor is. Copy for email keeps them as real links",
       "Notebook: paste an address or a file path over selected words and they become the link. Click a link for Open, Change, Copy the address or Remove"
     ] },

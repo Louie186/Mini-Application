@@ -27,6 +27,7 @@ table{border-collapse:collapse;width:100%;margin:8px 0}th,td{border:1px solid #d
 <h2>Live yard (3D view of the user's tasks)</h2>
 <ul>
 <li><code>yard\yard.html</code> is a local web page that shows the Tracker tasks as trucks in a 3D yard. It opens in the user's default browser (Edge / Chrome) from the Live yard tab, or inside the tab in the Edge version of the Toolbox. It only reads; it changes nothing.</li>
+<li><code>yard\building.html</code> (2026.12.112) draws the project's levels and units in 3D the same way, inside the Building tab of the Edge version. It gets its data from the tab, reads and writes no files, and opens nothing.</li>
 <li>It uses <b>Three.js r128</b> (MIT licence), a 3D drawing library, kept as a local file <code>yard\three.min.js</code>. The library's own file-download functions are switched off in this copy (they throw "Safe Edition: no downloads"); the yard never downloads anything.</li>
 <li>The Toolbox opens the page with the normal "open with the default app" call. It never starts a browser by name or uses the command line.</li>
 <li><b>No internet at all (2026.12.93):</b> copies 2026.12.87&ndash;.92 of <code>yard.html</code> asked Google Fonts (<code>fonts.googleapis.com</code>) for a typeface when the page opened. That link has been removed; the page now uses the fonts already on the PC. Nothing else in the page reaches the internet.</li>

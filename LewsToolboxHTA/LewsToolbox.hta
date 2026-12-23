@@ -81,6 +81,7 @@
 <script src="core/lt-news.js"></script>
 <script src="core/lt-taskfolder.js"></script>
 <script src="core/lt-transmittal.js"></script>
+<script src="core/lt-building.js"></script>
 </head>
 <body>
 <div id="shell">
@@ -119,7 +120,7 @@
 var fso = LT.fso, APP = LT.appDir(), SELF = LT.pathFromUrl(location.href);
 var tabs = [], frames = {}, current = null, tipsOn = true;
 /* each tab's icon (line icons, core\lt-core.js L.ICONS); a tab not listed here keeps its own (emoji) icon */
-var ICON_OF = { inbox: "inbox", diary: "note", history: "history", issue: "launch", passport: "passport", fun: "star", notebook: "note", home: "home", launcher: "launch", tracker: "taskcheck", coord: "coord", delegate: "delegate", transmittal: "transmittal", register: "register", check: "check", find: "find", superseded: "superseded", files: "files", folders: "folders", report: "report", settings: "settings" };
+var ICON_OF = { building: "building", inbox: "inbox", diary: "note", history: "history", issue: "launch", passport: "passport", fun: "star", notebook: "note", home: "home", launcher: "launch", tracker: "taskcheck", coord: "coord", delegate: "delegate", transmittal: "transmittal", register: "register", check: "check", find: "find", superseded: "superseded", files: "files", folders: "folders", report: "report", settings: "settings" };
 
 /* reads the name / order / icon of each tabs\*.html without opening it */
 function findTabs() {
@@ -322,6 +323,9 @@ function qsIndex() {
   var tl = J("transmittals.json").log || [];
   for (i = 0; i < tl.length; i++) (function (t) { var its = []; for (j = 0; j < (t.items || []).length; j++) its.push((t.items[j].number || "") + " " + (t.items[j].rev || "") + " " + (t.items[j].title || ""));
     add("Transmittal", t.no, "to " + (t.to || "?"), LT.fmtDate(t.date) + "  " + its.join("  ").substring(0, 300), function () { if (t.dir && fso.FolderExists(t.dir)) LT.open(t.dir); else show("transmittal"); }); })(tl[i]);
+  try { var BL = LT.BLD, BS = BL.set(BL.load(), false).b;   // the Building tab: unit types and unit numbers (2026.12.112)
+    for (i = 0; i < BS.length; i++) (function (x) { var ty = BL.types(x), lv = BL.levels(x), a, c; for (a = 0; a < ty.length; a++) (function (t) { add("Unit type", t, BL.onLv(BL.typeAt(x, t).ks), x.n, function () { LTMain.send("building", "ask", t + " " + x.n); }); })(ty[a]);
+      for (a = 0; a < lv.length; a++) { var us = BL.units(lv[a].g.u); for (c = 0; c < us.length; c++) if (us[c].n) (function (no, t, k) { add("Unit", no, t, BL.lvName(k) + "  " + x.n, function () { LTMain.send("building", "ask", no + " " + x.n); }); })(BL.no(x, lv[a].k, us[c].n), us[c].t, lv[a].k); } })(BS[i]); } catch (e) { }
   try { var R = LT.register(); if (R) { var ds = R.list(); for (i = 0; i < ds.length; i++) (function (d) { add("Drawing", d.number, d.title, [d.cat, d.tower].join("  "), function () { LTMain.send("passport", "open", d.number); }); })(ds[i]); } } catch (e) { }
   try { var ix = LT.registerIndex(), RP = ix.current ? LT.readJson(LT.registerFile(ix.current), null) : null, ms = RP ? RP.models || [] : [], seenM = {};   // typology -> model (Drawing Register > Models)
     for (i = 0; i < ms.length; i++) (function (m) { var k = (m.tower + "|" + m.typo + "|" + m.model).toLowerCase(); if (!m.model || seenM[k]) return; seenM[k] = 1; add("Model", m.typo, m.model, (m.tower ? m.tower + "  " : "") + "typology " + m.typo, function () { LTMain.send("register", "typology", m.typo); }); })(ms[i]); } catch (e) { }

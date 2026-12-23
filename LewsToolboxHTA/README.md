@@ -53,6 +53,7 @@ The side menu follows the way the work flows: **WORK** (log it → hand it out �
 | Project Diary | One record of everything – files, tasks, hand-outs, transmittals, replies. Search in plain words, add notes, export a PDF |
 | **DRAWINGS** | |
 | Drawing Register | Load each new MIDP: new / removed / retitled drawings, every drawing's Tower / Typology / Model, Status, My sets, List lookup, filters |
+| Building | Your project as levels and units: ask what is where, and which drawings go with it · 3D in Edge |
 | Folder Check | **Check** (folders · checklist · incorrect names like 40440) · Submission check · Contents & checklist · **Groups** (Tower › Typology › Model) · Review · Names · Compare · **Find drawings** · **Superseded** |
 | **FILES** | |
 | Smart Inbox | Drop a pile of files: each one shows where it goes, wrong names are fixed, old revisions move to Superseded · preview, one button, Undo |
@@ -528,6 +529,19 @@ One list of every drawing in a project, kept up to date from the MIDP. One regis
 - Under the chart: **Issued so far** (e.g. 6 of 20, 30%) · **Planned by today** · **Ahead of / Behind plan** in drawings and percentage points · **Pace** over the last 4 weeks, and the date you'd finish at that pace
 - No finish date yet? It still draws your actual progress and asks for the date
 - **Export (CSV)** – week by week, planned and issued, to make your own chart in Excel
+
+## 🏢 Building (2026.12.112)
+
+- **What it's for:** quick answers in a meeting. Open **Building** and type: `805`, `what units are on level 8`, `2BRA tower 2`, `how many 2 bed`, a drawing number or a word from your notes
+- **No answer?** The toolbox never guesses: it offers to save the question as a task ("Find out: ...")
+- **Set up, once per project:**
+  1. One line per group of levels that are the same: Levels `1-10, 12`, Units `2BRA, 1BRA x4, 2BRA` (typed in the order of the unit numbers). `#8` lets the numbers go on from 08. Levels can also be `B2-B1, G, M, P1-P3, R`
+  2. Drawings and model for whole levels
+  3. Drawings, model, area and a note for each unit type, for this building only. Coloured ones are suggestions from the Drawing Register; any drawing can be picked by hand
+- **Buildings** menu: new, copy (levels and units only, because drawings belong to one building), delete
+- **Edge version:** real 3D (click a level, then a unit; drag to turn; Evening; Present). **Flat** is the light view for a slow PC and the one the HTA uses. The rooms are drawn from the number of bedrooms, they are not your plans
+- A drawing opens its Drawing Passport. Model names are only shown, models are never opened
+- Data: `building.json` in the data folder, one set of buildings per project of the Drawing Register
 
 ## 📓 Notebook (2026.12.111)
 - New tab `tabs/notebook.html`, thinking part `core/lt-notebook.js`, data `notebook.json` (pictures in `snips\nb-<notebook>\`)

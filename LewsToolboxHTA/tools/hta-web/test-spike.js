@@ -686,6 +686,8 @@ function opfsPicker() { if (window !== window.top) return; window.__pickQ = []; 
     await dg.evaluate(() => { view = "list"; render(); });
   }
 
+  await require("./test-building.js")({ page, shell, fr, ok, errors, shot: SHOT.replace(/\.png$/, "-bld") });
+
   // Notebook (.111)
   { const n0 = errors.length, nb = await tab("notebook"); await nb.evaluate(() => { data.books.unshift(NB.fresh("Edge notes", LT.today(), "b")); openBook(data.books[0].id); caret(0); }); await page.keyboard.type("1. Doors"); await page.keyboard.press("Enter"); await page.keyboard.type("Lift"); await page.waitForTimeout(150);
     ok(await nb.evaluate(() => NB.nums(book()).join() === "1.,1.1"), "Notebook in Edge: typing 1. sets the numbering");

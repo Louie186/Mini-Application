@@ -1,6 +1,16 @@
 /* Lew's Toolbox - What's new, newest first. Text only; loaded by the main window (LewsToolbox.hta), not by every tab (2026.12.107) */
 (function (L) {
   L.WHATS_NEW = [
+    { v: "2026.12.112", items: [
+      "Building (new, in the Work group): your project as a building, with an Ask box for quick answers in a meeting",
+      "Ask in your own words: what level is 805, what units are on level 8, where is 2BRA, how many 2 bed, or a drawing number",
+      "Every answer shows the unit type, its levels, area, notes and drawings. Copy answer puts it in an email or chat",
+      "No answer? One click saves the question as a task to find out",
+      "Edge version: real 3D. Click a level and it opens; click a unit to go inside. Evening, and Present for full screen",
+      "Set up once per project: levels that are the same go in one line. The Drawing Register suggests towers, unit types and drawings; you can pick any drawing by hand",
+      "Each building keeps its own unit types, drawings and models",
+      "Overview: one page with levels and units, for Excel or print. Ctrl+K also finds unit numbers"
+    ] },
     { v: "2026.12.111", items: [
       "Notebook (new, in the Work group): notes with numbering that follows what you type - 1. or I. or A. at the first title, and the rest continues",
       "Levels: Title, Subtitle, Item, Small item. Enter, Tab and Alt+arrows do everything; bullets, tick boxes and plain text too",

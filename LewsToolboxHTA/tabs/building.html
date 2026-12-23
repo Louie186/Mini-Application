@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta http-equiv="x-ua-compatible" content="ie=edge">
+<meta charset="utf-8">
+<title>Building</title>
+<meta name="lt-order" content="3.6">
+<meta name="lt-group" content="Work">
+<meta name="lt-icon" content="&#127970;">
+<meta name="lt-desc" content="Your project as a building: ask which level a unit is on, which units a level has and which drawings go with them. In 3D in the Edge version.">
+<!--
+  Lew's Toolbox - Building (2026.12.112). The facts and the answers are in core\lt-building.js; building.json keeps one set of buildings per project.
+  Edge version: yard\building.html draws it in 3D (bldShow / bldPick / bldKey). In the HTA (Internet Explorer 11) a flat tower takes its place; everything else is the same.
+-->
+<style>
+#app{position:relative;height:100%;overflow:hidden}
+#sc{position:absolute;left:0;top:0;width:100%;height:100%;border:0;display:none}
+.pn{position:absolute;z-index:3}
+#top{position:absolute;left:0;right:0;top:0;padding:14px 16px 0;display:flex;align-items:flex-start;z-index:6;pointer-events:none}#top>div{pointer-events:auto}
+.sg{flex:none;overflow:hidden}.sg button{border:0;background:transparent;height:38px;padding:0 14px;font-weight:600;cursor:pointer;font-family:inherit;font-size:1em}
+#aw{flex:1 1 0px;width:0;min-width:0;padding:0 14px;text-align:center}#q{width:100%;max-width:560px;height:40px;font-size:1.15em;padding:0 16px;margin:0}
+#lf{left:16px;top:50%;padding:10px;text-align:center;max-height:66%;overflow:auto}#lf small{display:block;margin-bottom:6px;font-weight:600}
+.lv{display:inline-block;width:38px;height:34px;line-height:32px;margin:2px;font-weight:700;cursor:pointer;text-align:center;font-size:.95em;overflow:hidden}
+#lg{width:84px}
+#sd{right:16px;top:68px;width:344px;max-height:calc(100% - 86px);overflow:auto;padding:18px}
+#sd h2{margin:0;font-size:1.75em;line-height:1.2;word-wrap:break-word}#sd h3{margin:18px 0 4px;font-size:1em}
+.an{padding:0 0 14px;margin-bottom:14px;cursor:pointer}.an .big{font-size:2.1em;font-weight:700;line-height:1.15;word-wrap:break-word}.an .tx{margin-top:6px;font-size:1.08em;line-height:1.4}
+.kv{padding:5px 0;line-height:1.4;display:flex}.kv i{font-style:normal;flex:none;width:104px}.kv span{flex:1 1 0px;width:0;min-width:0;word-wrap:break-word}
+.dw{display:flex;align-items:flex-start;width:100%;padding:8px 4px;cursor:pointer;line-height:1.35}.dw div{flex:1 1 0px;width:0;min-width:0;word-wrap:break-word}.dw b{display:block}.rv{flex:none;margin-left:8px;padding:1px 8px;font-weight:600;font-size:.9em}
+.ch{display:flex;align-items:center;padding:8px 11px;margin-top:6px;font-weight:600;cursor:pointer}.ch i{width:14px;height:14px;flex:none;margin-right:9px;border-radius:5px}.ch u{flex:1 1 0px;width:0;min-width:0;text-decoration:none;overflow:hidden;text-overflow:ellipsis}.ch span{font-weight:400;margin-left:8px}
+.md{padding:10px 12px;margin-top:6px;word-wrap:break-word;line-height:1.5}.no{padding:8px 12px;margin-top:6px;line-height:1.4}
+.lk{cursor:pointer;font-weight:600}.bk{display:inline-block;margin-bottom:6px}
+#fl{position:absolute;left:124px;right:376px;top:68px;bottom:16px;overflow:auto;display:none}
+.fr{display:flex;align-items:stretch;margin-bottom:3px;cursor:pointer}.fr>b{flex:none;width:92px;padding:7px 8px 0 0;text-align:right;font-weight:600;white-space:nowrap;overflow:hidden}.fr>div{flex:1 1 0px;width:0;min-width:0;display:flex}
+.fc{flex:1 1 0px;width:0;min-width:0;height:34px;margin-right:3px;border-radius:5px;overflow:hidden;color:#1b1b1d;font-size:.82em;line-height:1.2;padding:3px 5px;white-space:nowrap}.fc small{display:block}.fr.on .fc{height:52px;font-size:.95em}.fc.on{outline:3px solid #d97a06;outline-offset:-3px}.fc.dim{opacity:.25}
+#hp{position:absolute;left:0;right:0;bottom:12px;text-align:center;z-index:2;pointer-events:none;color:#55544f}.ev #hp{color:#a9a8a4}
+#st,#sh,#nw{position:absolute;left:0;top:0;right:0;bottom:0;overflow:auto;z-index:4;padding:70px 16px 24px;display:none}
+.cl{display:flex;align-items:flex-start}.cl>div{flex:1 1 0px;width:0;min-width:0}.cl>div:first-child{margin-right:16px}
+.bx{padding:18px;margin-bottom:16px}.bx h3{margin:0 0 4px;font-size:1.15em}.bx h3 em{font-style:normal;margin-right:7px}
+.gr{display:flex;align-items:center;margin-top:8px}.gr>*{margin:0 8px 0 0!important}.gr input,.tw input{width:100%;min-width:0;box-sizing:border-box}
+.c1{flex:1 1 0px;width:0;min-width:0}.c2{flex:none;width:92px}.c3{flex:2 1 0px;width:0;min-width:0}.c4{flex:none;width:24px;text-align:center;cursor:pointer;font-size:1.2em}
+.ty{padding:12px 0}.tw{display:flex;margin-top:8px}.tw>div{flex:1 1 0px;width:0;min-width:0;margin-right:8px;position:relative}.tw>div.s{flex:none;width:92px}
+.tg{display:inline-block;padding:4px 9px;margin:6px 6px 0 0;cursor:pointer;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;box-sizing:border-box;vertical-align:top}.tg.q{font-weight:600}
+.pk{display:none;position:absolute;left:0;top:36px;width:420px;max-width:92vw;max-height:240px;overflow:auto;z-index:20}.pk div{padding:7px 11px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wn{padding:8px 12px;margin-top:8px;line-height:1.4}
+#sh table{border-collapse:collapse}#sh td,#sh th{padding:9px 14px;text-align:center;white-space:nowrap}#sh td:first-child,#sh th:first-child{text-align:left;font-weight:600}
+.hb{max-width:560px;margin:7% auto 0;padding:28px;line-height:1.55}.hb .btn{display:block;width:100%;margin:10px 0 0;height:42px}
+#cp{position:absolute;left:44px;bottom:40px;z-index:6;display:none;max-width:60%;color:#1b1b1d}.ev #cp{color:#f3f1ec}#cp h1{font-size:62px;line-height:1.05;margin:0;letter-spacing:-1.5px}#cp p{font-size:21px;margin:8px 0 0}#cp span{display:inline-block;margin:10px 8px 0 0;padding:7px 13px;border-radius:12px;background:rgba(255,255,255,.94);color:#1b1b1d}
+#ex{display:none;right:24px;top:24px;z-index:7;opacity:.4}#ex:hover{opacity:1}
+.pr #top,.pr #lf,.pr #sd,.pr #hp{display:none!important}.pr #cp,.pr #ex{display:block}
+.flat #hp{display:none}
+.full #lf,.full #sd,.full #hp,.full #fl{display:none!important}
+@media print{#top,#lf,#sd,#sc,#fl,#hp,.np{display:none!important}#sh{position:static;padding:0}html,body,#app{height:auto!important;overflow:visible!important}}
+</style>
+<script src="../core/lt-core.js"></script>
+<script src="../core/lt-transmittal.js"></script>
+<script src="../core/lt-building.js"></script>
+</head>
+<body>
+<div id="app">
+  <iframe id="sc" title="Building in 3D"></iframe><div id="fl"></div>
+  <div id="top"><div class="sg" id="bt"></div><div id="aw"><input type="text" id="q" autocomplete="off" placeholder="Ask: 805, 2BRA, level 8, 2 bed, a drawing number..."></div><div class="sg" id="tb"></div></div>
+  <div class="pn bxx" id="lf"><small class="muted">Level</small><div id="lg"></div></div>
+  <div class="pn bxx" id="sd"></div>
+  <div id="hp">Click a level, then a unit, or just type a question</div>
+  <div id="sh"></div><div id="st"><div id="s0"></div><div class="cl"><div><div class="bx" id="s1"></div><div class="bx" id="s2"></div></div><div><div class="bx" id="s3"></div></div></div></div><div id="nw"></div>
+  <div id="cp"></div><button class="btn pn" id="ex">Close (Esc)</button>
+</div>
+<script>
+var $ = LT.$, esc = LT.esc, B = LT.BLD, DB = null, S = null, EX = null, REG = null, LST = null, ANS = null, T1 = 0, PRES = null, ready3 = false, KEYN = 0;
+var b = 0, k = null, u = null, hl = "", mode = "", evOn = null, flat = !LT.web, look = null;
+function all() { return EX ? EX.b : S.b; }
+function X() { return all()[b]; }
+function load() { DB = B.load(); S = B.set(DB, false); REG = null; LST = null; try { REG = LT.register(); } catch (e) { } if (b >= all().length) b = 0; if (k != null && !lvl(k)) { k = u = null; } KEYN++; try { flat = !LT.web || !!LT.settings().bldFlat; } catch (e2) { } }
+function save() { KEYN++; if (EX) return; if (!has(DB.sets, S)) DB.sets.push(S); try { LT.saveJson(B.FILE(), DB); } catch (e) { LT.toast("Couldn't save the building - " + (e.message || e)); } }
+function has(a, x) { for (var i = 0; i < a.length; i++) if (a[i] === x) return true; return false; }
+function regList() { if (!LST) { LST = []; if (EX) { for (var n in EX.ex) if (EX.ex.hasOwnProperty(n)) LST.push({ number: n, title: EX.ex[n][0], rev: EX.ex[n][1], tower: /^A-2/.test(n) ? "T2" : "T1", typo: "" }); } else if (REG) LST = REG.list(); } return LST; }
+/* a drawing number -> what the register says about it (null = not there) */
+function dwg(n) { if (EX) { var K = B.key(n); for (var x in EX.ex) if (EX.ex.hasOwnProperty(x) && (x == K || x.slice(-(K.length + 1)) == "-" + K)) return { number: x, title: EX.ex[x][0], rev: EX.ex[x][1] }; return null; } try { return REG ? REG.find(n) : null; } catch (e) { return null; } }
+function lvl(kk) { var a = X() ? B.levels(X()) : []; for (var i = 0; i < a.length; i++) if (a[i].k == kk) return a[i]; return null; }
+function unitsOf(kk) { var l = lvl(kk); return l ? B.units(l.g.u) : []; }
+
+/* ---------- colours ---------- */
+function paint() { LT.applyLook(["html,body{background:{bg}}.bxx,.sg,.bx,.hb,.pk{background:{panel};border:1px solid {line};border-radius:18px;color:{text}}.pk{border-radius:12px}.bxx,.sg,#q{box-shadow:0 8px 28px rgba(20,18,12,.14)}#q{border-radius:20px;background:{panel}}",
+  ".sg button{color:{muted}}.sg button:hover{color:{text}}.sg button.on{background:{accent};color:{accText}}", ".lv{border:2px solid {line};border-radius:18px;background:{bg}}.lv:hover{border-color:{accent}}.lv.on{background:{accent};border-color:{accent};color:{accText}}",
+  ".an{border-bottom:1px solid {line}}.an .big,.lk,.bx h3 em{color:{accent}}.an:hover .tx{text-decoration:underline}", ".dw{border-top:1px solid {line}}.dw:hover,.pk div:hover,.pk div.on{background:{accSoft}}.rv{background:{chip};border-radius:8px}",
+  ".ch,.tg{background:{chip};border-radius:12px;border:1px solid transparent}.ch:hover,.ch.on{border-color:{accent}}.tg.q{background:{accSoft};color:{accent}}.md{border:1px solid {line};border-radius:12px}.no{background:{chip};border-radius:12px}.wn{background:{warnSoft};border-radius:12px}",
+  ".ty{border-top:1px solid {line}}#st,#sh,#nw{background:{bg}}#sh td,#sh th{border-bottom:1px solid {line}}#sh .ft td{font-weight:700}"]);
+  try { look = LT.themeVars(); } catch (e) { look = null; } }
+function evening() { return evOn == null ? !!(look && LT.yardDark(look)) : evOn; }
+
+/* ---------- 3D (Edge) or the flat tower ---------- */
+function key3() { return KEYN + "|" + (EX ? 1 : 0); }
+function data3() { var o = [], A = all(); for (var i = 0; i < A.length; i++) { var x = A[i], L = B.levels(x), l = [], cache = {}; for (var j = 0; j < L.length; j++) { var us = B.units(L[j].g.u), r = []; for (var m = 0; m < us.length; m++) { var K = B.key(us[m].t); if (!cache[K]) cache[K] = { t: us[m].t, c: B.color(x, us[m].t) }; var bd = B.beds(us[m].t); r.push({ t: cache[K].t, no: B.no(x, L[j].k, us[m].n), home: B.home(us[m].t), beds: bd == null ? (/^P/.test(K) ? 4 : 2) : bd, c: cache[K].c }); } l.push({ k: L[j].k, below: L[j].r < 0, ground: L[j].r >= 0 && (j === 0 || L[j - 1].r < 0), units: r }); } o.push({ levels: l }); } return o; }
+window.bldReady = function () { ready3 = true; show3(); };
+window.bldPick = function (B1, k1, u1) { $("q").value = ""; ANS = null; pick(B1, k1, u1); };
+window.bldKey = function (c) { return keys(c, false); };
+var SENT = "";
+function show3() { if (flat || !ready3) return; var w = $("sc").contentWindow, K = key3(); if (!w || !w.bldShow) return; var ty = hl; if (hl) { var a = B.types(X()); for (var i = 0; i < a.length; i++) if (B.key(a[i]) == B.key(hl)) ty = a[i]; }
+  w.bldShow({ key: K, data: SENT == K ? null : data3(), b: b, k: k, u: u, hl: ty, ev: evening(), pres: !!PRES, off: PRES ? 0 : 1 }); SENT = K; }
+function showFlat() { $("fl").style.display = flat && all().length ? "block" : "none"; $("sc").style.display = flat || !all().length ? "none" : "block"; if (!flat || !X()) return; var x = X(), L = B.levels(x), h = "";
+  for (var i = L.length - 1; i >= 0; i--) { var us = B.units(L[i].g.u), on = L[i].k == k; h += '<div class="fr' + (on ? " on" : "") + '" data-l="' + esc(L[i].k) + '"><b>' + esc(L[i].k.length < 3 && /^\d/.test(L[i].k) ? "Level " + L[i].k : B.lvName(L[i].k).split(" ")[0] + (/ \d/.test(B.lvName(L[i].k)) ? " " + L[i].k.replace(/\D/g, "") : "")) + "</b><div>";
+    for (var j = 0; j < us.length; j++) h += '<div class="fc' + (on && u === j ? " on" : "") + (hl && B.key(us[j].t) != B.key(hl) ? " dim" : "") + '" style="background:' + B.color(x, us[j].t) + '" data-l="' + esc(L[i].k) + '" data-u="' + j + '" title="' + esc(us[j].t) + '"><b>' + esc(us[j].t) + "</b><small>" + esc(B.no(x, L[i].k, us[j].n)) + "</small></div>"; h += "</div></div>"; }
+  var sc = $("fl").scrollTop; $("fl").innerHTML = h; $("fl").scrollTop = sc; var on = $("fl").querySelector(".fr.on"); if (on && (on.offsetTop < sc || on.offsetTop + on.offsetHeight > sc + $("fl").clientHeight)) $("fl").scrollTop = on.offsetTop - $("fl").clientHeight / 2; }
+
+/* ---------- the panels ---------- */
+function pick(B1, k1, u1) { if (B1 !== b) hl = ""; b = B1; k = k1; u = u1; if (k != null) hl = ""; draw(); }
+function dwgs(a) { if (!a || !a.length) return '<div class="no muted">No drawings linked yet. Add them in Set up</div>'; var h = ""; for (var i = 0; i < a.length; i++) { var d = dwg(a[i]); h += '<div class="dw" data-o="' + esc(a[i]) + '" title="Open its Drawing Passport"><div><b>' + esc(a[i]) + "</b>" + (d ? esc(d.title) : '<span class="muted">not in the register now</span>') + "</div>" + (d && d.rev ? '<span class="rv">' + esc(d.rev) + "</span>" : "") + "</div>"; } return h; }
+function kv(a) { var h = ""; for (var i = 0; i < a.length; i++) h += '<div class="kv"><i class="muted">' + esc(a[i][0]) + "</i><span>" + esc(a[i][1]) + "</span></div>"; return h; }
+function side() { var x = X(), h = "", i; $("sd").style.display = x ? "block" : "none"; if (!x) return; var q = LT.trim($("q").value);
+  if (q) { if (ANS.length) { for (i = 0; i < ANS.length && i < 12; i++) { var a = ANS[i]; h += '<div class="an" data-an="' + i + '"><div class="big">' + esc(a.big) + '</div><div class="tx">' + esc(a.text) + "</div>" + kv(a.rows) + (a.d.length ? dwgs(a.d) : "") + '<span class="lk small" data-cp="' + i + '">Copy answer</span></div>'; } }
+    else h = "<h2>No answer yet</h2><p style=\"line-height:1.5\">Nothing in this project fits &ldquo;" + esc(q) + '&rdquo;. Try a unit number, a unit type, a level or a drawing number.</p><button class="btn primary" data-a="ask">Save it as a task to find out</button>'; $("sd").innerHTML = h; return; }
+  if (EX) h = '<div class="wn" style="margin:0 0 14px">This is an example, nothing is saved. <span class="lk" data-a="own">Set up my own</span></div>';
+  if (k == null) { var t = B.total(x), ty = B.types(x); h += "<h2>" + esc(x.n) + '</h2><div class="muted">' + t.lv + " levels, " + t.homes + " units</div>" + (ty.length ? '<h3>Unit types</h3><div class="muted">Click one to see where it is</div>' : '<div class="no">No units yet. Click <span class="lk" data-a="set">Set up</span></div>');
+    for (i = 0; i < ty.length; i++) h += '<div class="ch' + (hl && B.key(hl) == B.key(ty[i]) ? " on" : "") + '" data-h="' + esc(ty[i]) + '"><i style="background:' + B.color(x, ty[i]) + '"></i><u>' + esc(ty[i]) + "</u><span>" + t.by[B.key(ty[i])] + "</span></div>";
+    if (hl) { var ta = B.typeAt(x, hl), f = B.info(x, hl); h += "<h3>" + esc(hl) + "</h3>" + kv([["Where", B.onLv(ta.ks)]].concat(f.a ? [["Area", f.a + (/^[\d.,\s]+$/.test(f.a) ? " m\u00b2" : "")]] : [], f.x ? [["Note", f.x]] : [])) + dwgs(f.d) + (f.m ? '<h3>Model</h3><div class="md">' + esc(f.m) + "</div>" : ""); } }
+  else { var l = lvl(k), us = B.units(l.g.u), c = B.count(us);
+    if (u != null && us[u]) { var y = us[u].t, o = B.info(x, y), at = B.typeAt(x, y), no = B.no(x, k, us[u].n), used = []; for (i = 0; i < x.g.length; i++) { var cc = B.count(B.units(x.g[i].u)); for (var j = 0; j < cc.length; j++) if (B.key(cc[j].t) == B.key(y) && x.g[i].m) used.push(x.g[i].m + ", " + cc[j].c + (cc[j].c > 1 ? " times" : " time")); }
+      h += '<span class="lk bk" data-a="back">&larr; ' + esc(B.lvName(k)) + "</span><h2>" + esc(y) + '</h2><div class="muted">' + (no ? "Unit " + esc(no) + ", " : "") + esc(x.n) + "</div>" + kv([["Also on", B.onLv(at.ks) + ", " + at.n + (at.n == 1 ? " unit" : " units")]].concat(o.a ? [["Area", o.a + (/^[\d.,\s]+$/.test(o.a) ? " m\u00b2" : "")]] : [], o.x ? [["Note", o.x]] : [])) + "<h3>Drawings</h3>" + dwgs(o.d) + "<h3>Model</h3>" + (o.m ? '<div class="md"><b>' + esc(o.m) + "</b>" + (used.length ? '<br><span class="muted">Used in ' + esc(used.join("; ")) + "</span>" : "") + "</div>" : '<div class="no muted">No model typed in yet</div>'); }
+    else { var same = []; var L = B.levels(x); for (i = 0; i < L.length; i++) if (L[i].g === l.g) same.push(L[i].k);
+      h += '<span class="lk bk" data-a="back">&larr; ' + esc(x.n) + "</span><h2>" + esc(B.lvName(k)) + '</h2><div class="muted">' + (same.length > 1 ? "The same on " + esc(B.onLv(same).toLowerCase()) : esc(l.g.n || "")) + "</div><h3>Units</h3>" + (c.length ? "" : '<div class="no muted">No units typed in for this level</div>');
+      for (i = 0; i < c.length; i++) { var ns = []; for (var z = 0; z < c[i].n.length; z++) ns.push(B.no(x, k, c[i].n[z])); h += '<div class="ch" data-f="' + esc(c[i].t) + '" title="' + esc(ns.join(", ")) + '"><i style="background:' + B.color(x, c[i].t) + '"></i><u>' + esc(c[i].t) + "</u><span>" + (ns.length && ns.length < 5 ? esc(ns.join(", ")) : c[i].c + (ns.length ? " units" : "")) + "</span></div>"; }
+      h += "<h3>Drawings for the whole level</h3>" + dwgs(l.g.d) + "<h3>Level model</h3>" + (l.g.m ? '<div class="md"><b>' + esc(l.g.m) + "</b>" : '<div class="no muted">No model typed in yet'); if (l.g.m) for (i = 0; i < c.length; i++) { var im = B.info(x, c[i].t).m; if (im) h += '<br><span class="muted">' + esc(im) + " \u00d7 " + c[i].c + "</span>"; } h += "</div>"; } }
+  $("sd").innerHTML = h; }
+function bar() { var A = all(), h = "", i, bt = function (a, t, on) { return '<button data-a="' + a + '"' + (on ? ' class="on"' : "") + ">" + t + "</button>"; }; for (i = 0; i < A.length; i++) h += '<button data-b="' + i + '"' + (i == b ? ' class="on"' : "") + ">" + esc(A[i].n || "Building " + (i + 1)) + "</button>"; $("bt").innerHTML = h; $("bt").style.display = A.length ? "" : "none"; $("aw").style.visibility = A.length ? "visible" : "hidden";
+  $("tb").style.display = A.length ? "" : "none"; $("tb").innerHTML = bt("set", "Set up", mode == "set") + bt("sheet", "Overview", mode == "sheet") + (LT.web ? bt("flat", flat ? "3D" : "Flat") + (flat ? "" : bt("ev", evening() ? "Day" : "Evening") + bt("pr", "Present")) : "");
+  var L = X() ? B.levels(X()) : []; h = ""; for (i = L.length - 1; i >= 0; i--) h += '<span class="lv' + (L[i].k == k ? " on" : "") + '" data-l="' + esc(L[i].k) + '" title="' + esc(B.lvName(L[i].k)) + '">' + esc(L[i].k) + "</span>"; $("lg").innerHTML = h; $("lf").style.display = L.length ? "" : "none";
+  var o = $("lf"); o.style.marginTop = -Math.round(o.offsetHeight / 2) + "px"; var on = $("lg").querySelector(".on"); if (on && o.scrollHeight > o.clientHeight) o.scrollTop = on.offsetTop - o.clientHeight / 2; }
+function cls() { $("app").className = (evening() && !flat ? "ev " : "") + (flat ? "flat " : "") + (PRES ? "pr " : "") + (mode || !all().length ? "full" : ""); }
+function draw() { cls(); bar(); side(); $("hp").style.display = k == null && !hl ? "" : "none"; $("st").style.display = mode == "set" && all().length ? "block" : "none"; $("sh").style.display = mode == "sheet" && all().length ? "block" : "none"; showFlat(); show3(); first(); if (mode == "sheet") sheet(); }
+
+/* ---------- ask ---------- */
+function ask() { var q = LT.trim($("q").value); window.clearTimeout(T1); if (!q) { ANS = null; side(); return; } if (mode) { mode = ""; draw(); } ANS = B.ask(q, all(), dwg); /* the building you're looking at comes first */ var o = [], i; for (i = 0; i < ANS.length; i++) if (ANS[i].go && ANS[i].go.b === b) o.push(ANS[i]); for (i = 0; i < ANS.length; i++) if (!has(o, ANS[i])) o.push(ANS[i]); ANS = o; side(); $("sd").scrollTop = 0; T1 = window.setTimeout(function () { if (ANS && ANS[0]) goTo(ANS[0].go); }, 450); }
+function goTo(g) { if (!g) return; b = g.b; hl = ""; k = u = null; if (g.k != null) { k = g.k; u = g.u == null ? null : g.u; } else if (g.t) hl = g.t; draw(); }
+function answerText(a) { var o = [a.text]; for (var i = 0; i < a.rows.length; i++) o.push(a.rows[i][0] + ": " + a.rows[i][1]); for (i = 0; i < a.d.length; i++) { var d = dwg(a.d[i]); o.push(a.d[i] + (d ? "  " + d.title + (d.rev ? "  " + d.rev : "") : "")); } return o.join("\r\n"); }
+function copy(t) { LT.copyText(t) ? LT.toast("Copied - paste it with Ctrl+V") : LT.toast("Couldn't copy"); }
+function askTask() { var q = LT.trim($("q").value), M = LT.main(); if (!M || !M.ready || !q) return; M.ready("tracker", function (w) { var r = w.mapHost.yardAdd({ title: "Find out: " + q, note: "Asked in a meeting on " + LT.fmtDate(LT.iso(new Date())) + ".", sure: true }); if (r && r.id) { $("q").value = ""; ANS = null; side(); LT.toast("Saved in Tasks: " + r.title); } else LT.toast((r && r.error) || "Couldn't save the task"); }); }
+
+/* ---------- overview: one page ---------- */
+function sheet() { var t = B.sheet(X()), h = '<div class="bx" style="display:inline-block"><h3>' + esc(X().n) + '</h3><div class="np muted">Units on one level of each kind; the totals count every level</div><table><tr><th>' , i, j, c = function (v) { return esc("" + v); }, r = []; var hd = []; for (i = 0; i < t.head.length; i++) hd.push(c(t.head[i])); h += hd.join("</th><th>") + "</th></tr>";
+  for (i = 0; i < t.rows.length; i++) { r = []; for (j = 0; j < t.rows[i].length; j++) r.push(c(t.rows[i][j])); h += "<tr><td>" + r.join("</td><td>") + "</td></tr>"; } r = []; for (j = 0; j < t.foot.length; j++) r.push(c(t.foot[j])); h += '<tr class="ft"><td>' + r.join("</td><td>") + '</td></tr></table><p class="np" style="margin:16px 0 0"><button class="btn primary" data-a="cps">Copy for Excel</button> <button class="btn" data-a="prt">Print / PDF</button></p></div>'; $("sh").innerHTML = h; }
+function sheetText() { var t = B.sheet(X()), a = [t.head].concat(t.rows, [t.foot]), o = []; for (var i = 0; i < a.length; i++) o.push(a[i].join("\t")); return o.join("\r\n"); }
+
+/* ---------- first time ---------- */
+var FR = null;
+function first() { var on = !all().length; $("nw").style.display = on ? "block" : "none"; if (!on) return; FR = B.fromRegister(regList()); var n = []; for (var i = 0; i < FR.length; i++) n.push(FR[i].n);
+  $("nw").innerHTML = '<div class="hb"><h2 style="margin:0 0 8px">Your project as a building</h2>Type a unit, a level or a drawing and get the answer straight away. You set it up once per project.' + (FR.length ? '<button class="btn primary" data-a="reg">Start with ' + esc(n.join(", ")) + ' from the Drawing Register</button>' : "") + '<button class="btn' + (FR.length ? "" : " primary") + '" data-a="new">Start with an empty building</button><button class="btn" data-a="exa">Show me an example</button></div>'; }
+
+/* ---------- set up ---------- */
+function inp(cl, at, v, ph) { return '<input type="text" ' + at + ' value="' + esc(v || "") + '" placeholder="' + esc(ph || "") + '" aria-label="' + esc(ph || "") + '"' + (cl ? ' class="' + cl + '"' : "") + ' data-nodate="1">'; }
+function setup() { if (!X()) return; s0(); s1(); s2(); s3(); }
+function s0() { var x = X(), h = '<div class="bx"><div class="gr" style="margin:0"><div class="c3">' + inp("", 'data-x="n"', x.n, "Building name") + '</div><div class="c2">' + inp("", 'data-x="c"', x.c, "Short, T1") + '</div><span class="muted" style="flex:none">Unit numbers look like</span><select data-x="f" style="flex:none;width:96px">'; for (var i = 0; i < B.FMT.length; i++) h += '<option value="' + B.FMT[i][0] + '"' + (B.FMT[i][0] == x.f ? " selected" : "") + ">" + B.FMT[i][1] + "</option>";
+  h += '</select><span class="muted" style="flex:none">with in front</span><div class="c2">' + inp("", 'data-x="p"', x.p, "nothing") + '</div><button class="btn" data-a="more" style="flex:none">Buildings &#9662;</button></div></div>'; $("s0").innerHTML = h; }
+function s1() { var x = X(), h = "<h3><em>1</em>Levels and units</h3><div class=\"muted\">Levels that are the same go in one line. Type the units in number order: <b>2BRA, 1BRA x4, 2BRA</b> gives 2BRA = 01 and 06</div><div class=\"gr muted small\"><span class=\"c1\">Name</span><span class=\"c2\">Levels</span><span class=\"c3\">Units</span><span class=\"c4\"></span></div>";
+  for (var i = 0; i < x.g.length; i++) h += '<div class="gr"><div class="c1">' + inp("", 'data-g="' + i + '" data-p="n"', x.g[i].n, "Typical") + '</div><div class="c2">' + inp("", 'data-g="' + i + '" data-p="lv"', x.g[i].lv, "1-10, 12") + '</div><div class="c3">' + inp("", 'data-g="' + i + '" data-p="u"', x.g[i].u, "2BRA, 1BRA x4") + '</div><span class="c4 muted" data-dl="' + i + '" title="Remove this line">&times;</span></div>';
+  $("s1").innerHTML = h + '<div id="s1w"></div><p style="margin:12px 0 0"><button class="btn" data-a="add">+ Different level</button></p>'; warn(); }
+function warn() { var x = X(), L = B.levels(x), h = [], miss = [], p = null, i; if (L.twice.length) h.push("Typed in two lines (the first one counts): " + B.onLv(L.twice)); if (L.bad.length) h.push("Can't read these levels: " + L.bad.join(", ") + ". Try 1-10, 12"); for (i = 0; i < L.length; i++) if (/^\d+$/.test(L[i].k)) { if (p != null) for (var z = p + 1; z < +L[i].k && miss.length < 40; z++) miss.push("" + z); p = +L[i].k; } if (miss.length) h.push("Not in any line: " + B.onLv(miss) + ". Fine if your building skips it"); for (i = 0; i < x.g.length; i++) if (!LT.trim(x.g[i].lv) && LT.trim(x.g[i].u)) h.push("\u201c" + (x.g[i].n || "Line " + (i + 1)) + "\u201d has no levels yet"); var o = ""; for (i = 0; i < h.length; i++) o += '<div class="wn">' + esc(h[i]) + "</div>"; if ($("s1w")) $("s1w").innerHTML = o; }
+var SUG = {};
+function linkBox(kd, id, title, o, sg) { var i, h = '<div class="ty"><b>' + esc(title) + "</b><div>", d = o.d || [], at = 'data-k="' + kd + '" data-i="' + esc(id) + '"'; for (i = 0; i < d.length; i++) { var r = dwg(d[i]); h += '<span class="tg" data-un="' + esc(d[i]) + '" ' + at + ' title="Click to take it off">' + esc(d[i]) + (r ? " " + esc(r.title) : ' <span class="muted">not in the register</span>') + " &times;</span>"; }
+  SUG[kd + id] = sg; for (i = 0; i < sg.length && i < 6; i++) h += '<span class="tg q" data-ln="' + esc(sg[i].number) + '" ' + at + ' title="Click to add it">+ ' + esc(sg[i].number) + " " + esc(sg[i].title) + "?</span>"; if (sg.length > 1) h += '<span class="tg q" data-la="1" ' + at + ">Add all " + sg.length + "</span>";
+  var md = ""; if (!o.m && REG && !EX) for (i = 0; i < d.length && !md; i++) { r = dwg(d[i]); if (r && r.model) md = r.model; } if (md) h += '<span class="tg q" data-lm="' + esc(md) + '" ' + at + ">+ model " + esc(md) + "?</span>";
+  h += '</div><div class="tw"><div>' + inp("", 'data-fd="1" ' + at, "", "Find a drawing") + '<div class="pk"></div></div><div>' + inp("", 'data-f="m" ' + at, o.m, "Model name") + "</div>" + (kd == "t" ? '<div class="s">' + inp("", 'data-f="a" ' + at, o.a, "Area m\u00b2") + "</div>" : "") + "</div>" + (kd == "t" ? '<div class="tw"><div>' + inp("", 'data-f="x" ' + at, o.x, "Note, e.g. maid's room, corner kitchen") + "</div></div>" : ""); return h + "</div>"; }
+function s2() { var x = X(), h = "<h3><em>2</em>Drawings for whole levels</h3>"; for (var i = 0; i < x.g.length; i++) h += linkBox("g", x.g[i].id, (x.g[i].n || "Line " + (i + 1)) + (x.g[i].lv ? " (" + x.g[i].lv + ")" : ""), x.g[i], B.sugLevel(x, all(), x.g[i], regList())); $("s2").innerHTML = h; }
+function s3() { var x = X(), t = B.types(x), h = "<h3><em>3</em>Drawings for each unit type</h3><div class=\"muted\">Once per type, for " + esc(x.n) + " only" + (regList().length ? ". Coloured ones are suggestions from your register" : ". Import your drawings in Drawing Register to pick them here") + "</div>"; for (var i = 0; i < t.length; i++) h += linkBox("t", B.key(t[i]), t[i], B.info(x, t[i]), B.sugType(x, all(), t[i], regList())); $("s3").innerHTML = h + (t.length ? "" : '<div class="no muted">Type the units in part 1 first</div>'); }
+function obj(kd, id) { var x = X(); if (kd == "g") { for (var i = 0; i < x.g.length; i++) if (x.g[i].id == id) return x.g[i]; return {}; } x.t = x.t || {}; return x.t[id] || (x.t[id] = { d: [], m: "", a: "", x: "" }); }
+function again(kd) { kd == "g" ? s2() : s3(); }
+function link(kd, id, no) { var o = obj(kd, id); o.d = o.d || []; if (!has(o.d, no)) o.d.push(no); save(); again(kd); }
+function pickList(el) { var w = LT.trim(el.value).toLowerCase().split(/\s+/), bx = el.nextSibling, D = regList(), h = "", n = 0; if (w[0]) for (var i = 0; i < D.length && n < 30; i++) { var y = (D[i].number + " " + D[i].title + " " + D[i].tower + " " + D[i].typo).toLowerCase(), ok = true; for (var j = 0; j < w.length && ok; j++) if (y.indexOf(w[j]) < 0) ok = false; if (ok) { h += '<div data-pk="' + esc(D[i].number) + '"' + (n ? "" : ' class="on"') + "><b>" + esc(D[i].number) + "</b> " + esc(D[i].title) + "</div>"; n++; } } if (w[0] && !h) h = '<div class="muted">' + (D.length ? "Nothing found" : "The Drawing Register is empty") + "</div>"; bx.innerHTML = h; bx.style.display = h ? "block" : "none"; }
+function addB(x) { if (EX) { EX = null; load(); } S.b.push(x); b = S.b.length - 1; k = u = null; hl = ""; mode = "set"; save(); draw(); setup(); }
+function more(el) { var r = el.getBoundingClientRect(); LT.menu(r.left, r.bottom + 2, [{ label: "+ New building", fn: function () { addB(B.fresh("Tower " + (S.b.length + 1), "T" + (S.b.length + 1))); } },
+  { label: "+ Copy of " + (X().n || "this one"), fn: function () { var c = JSON.parse(JSON.stringify(X())), i; c.id = LT.uid("b"); c.n = X().n + " copy"; c.c = ""; for (i = 0; i < c.g.length; i++) { c.g[i].id = LT.uid("g"); c.g[i].d = []; c.g[i].m = ""; } /* drawings and models belong to one building */ c.t = {}; addB(c); } },
+  "-", { label: "Delete " + (X().n || "this one"), fn: function () { if (!window.confirm("Delete " + X().n + " from the Building tab?\n\nIts levels, units and links go. Your drawings and files are not touched.")) return; all().splice(b, 1); b = 0; k = u = null; hl = ""; if (!all().length) mode = ""; save(); draw(); setup(); } }]); }
+
+/* ---------- present (Edge): walks through the buildings, full screen ---------- */
+function steps() { var o = [], A = all(); for (var i = 0; i < A.length; i++) { o.push({ b: i, k: null, u: null }); var L = B.levels(A[i]); for (var j = 0; j < A[i].g.length; j++) { var a = []; for (var m = 0; m < L.length; m++) if (L[m].g === A[i].g[j] && L[m].r >= 0) a.push(L[m].k); if (!a.length) continue; var kk = a[a.length >> 1], us = B.units(A[i].g[j].u), sn = {}; o.push({ b: i, k: kk, u: null }); for (m = 0; m < us.length; m++) if (B.home(us[m].t) && !sn[B.key(us[m].t)]) { sn[B.key(us[m].t)] = 1; o.push({ b: i, k: kk, u: m }); } } } return o; }
+function step(d) { var P = PRES; if (!P) return; P.i = (P.i + d + P.s.length) % P.s.length; var s = P.s[P.i], x = all()[s.b]; b = s.b; k = s.k; u = s.u; hl = ""; show3(); var t, p, dd = []; if (k == null) { var a = B.total(x); t = x.n; p = a.lv + " levels, " + a.homes + " units"; } else { var us = unitsOf(k), l = lvl(k); if (u == null) { t = B.lvName(k); var c = B.count(us), q = []; for (var i = 0; i < c.length; i++) q.push(c[i].c + " \u00d7 " + c[i].t); p = x.n + ": " + q.join(", "); dd = l.g.d || []; } else { t = us[u].t; var f = B.info(x, t), bd = B.beds(t); p = x.n + ", " + B.lvName(k).toLowerCase() + (bd ? ", " + bd + " bedroom" + (bd > 1 ? "s" : "") : "") + (f.a ? ", " + f.a + (/^[\d.,\s]+$/.test(f.a) ? " m\u00b2" : "") : ""); dd = f.d || []; } }
+  var h = "<h1>" + esc(t) + "</h1><p>" + esc(p) + "</p>"; for (i = 0; i < dd.length && i < 6; i++) { var g = dwg(dd[i]); h += "<span><b>" + esc(dd[i]) + "</b> " + (g ? esc(g.title) : "") + "</span>"; } $("cp").innerHTML = h; window.clearTimeout(P.t); P.t = window.setTimeout(function () { step(1); }, u != null ? 5500 : 7000); }
+function frameFull(on) { try { var f = window.frameElement; if (f) { f.style.position = on ? "fixed" : ""; f.style.zIndex = on ? 9999 : ""; } var d = window.top.document; if (on) { if (d.documentElement.requestFullscreen) { var pr = d.documentElement.requestFullscreen(); if (pr && pr["catch"]) pr["catch"](function () { }); } } else if (d.fullscreenElement) d.exitFullscreen(); } catch (e) { } }
+function present() { PRES = { s: steps(), i: -1, t: 0, keep: [b, k, u] }; mode = ""; $("q").value = ""; ANS = null; frameFull(true); cls(); step(1); try { window.focus(); } catch (e) { } PRES.w = window.setInterval(function () { try { var on = !!window.top.document.fullscreenElement; if (PRES && PRES.fs && !on) stopP(); else if (PRES && on) PRES.fs = true; } catch (e) { } }, 400); }
+function stopP() { if (!PRES) return; window.clearTimeout(PRES.t); window.clearInterval(PRES.w); b = PRES.keep[0]; k = PRES.keep[1]; u = PRES.keep[2]; PRES = null; frameFull(false); draw(); }
+
+/* ---------- clicks and keys ---------- */
+function back() { if (PRES) stopP(); else if (mode) { mode = ""; draw(); } else if ($("q").value) { $("q").value = ""; ANS = null; draw(); } else if (u != null) { u = null; draw(); } else if (k != null) { k = null; draw(); } else if (hl) { hl = ""; draw(); } }
+function keys(c, typing) { if (c == "Escape" || c == "Esc") { back(); return true; } if (PRES) { if (c == "ArrowRight" || c == "Right" || c == " ") { step(1); return true; } if (c == "ArrowLeft" || c == "Left") { step(-1); return true; } return false; } if (typing || mode || !X()) return false;
+  if (c == "ArrowUp" || c == "Up" || c == "ArrowDown" || c == "Down") { var L = B.levels(X()), i, at = -1; for (i = 0; i < L.length; i++) if (L[i].k == k) at = i; at = at < 0 ? (/Up/.test(c) ? 0 : -1) : at + (/Up/.test(c) ? 1 : -1); if (L[at]) { $("q").value = ""; ANS = null; pick(b, L[at].k, null); } return true; }
+  if (c && c.length == 1 && /[a-z0-9]/i.test(c)) { try { window.focus(); } catch (e) { } $("q").focus(); $("q").value += c; ask(); return true; } return false; }
+document.onkeydown = function (e) { e = e || window.event; if (e.ctrlKey || e.altKey || e.metaKey) return; var t = e.target || e.srcElement, ty = /INPUT|SELECT|TEXTAREA/.test(t.tagName);
+  if (t.getAttribute && t.getAttribute("data-fd")) { var bx = t.nextSibling, on = bx.querySelector(".on"); if (e.keyCode == 13 && on && on.getAttribute("data-pk")) { link(t.getAttribute("data-k"), t.getAttribute("data-i"), on.getAttribute("data-pk")); return false; } if ((e.keyCode == 40 || e.keyCode == 38) && on) { var nx = e.keyCode == 40 ? on.nextSibling : on.previousSibling; if (nx) { on.className = ""; nx.className = "on"; nx.scrollIntoView(false); } return false; } if (e.keyCode == 27 && bx.style.display == "block") { bx.style.display = "none"; return false; } }
+  if (t.id == "q" && e.keyCode == 13) { window.clearTimeout(T1); ask(); if (ANS && ANS[0]) { window.clearTimeout(T1); goTo(ANS[0].go); } return false; }
+  if (keys(e.key, ty)) { if (e.preventDefault) e.preventDefault(); return false; } };
+$("q").oninput = ask;
+document.onclick = function (e) { e = e || window.event; var t = e.target || e.srcElement, x, a, i, q = function (n) { return (x = LT.up(t, n)) ? x.getAttribute(n) : null; }; var pk = document.querySelectorAll(".pk"); if (q("data-fd") == null && q("data-pk") == null) for (i = 0; i < pk.length; i++) pk[i].style.display = "none";
+  if ((a = q("data-pk")) != null) { var f = x.parentNode.previousSibling; link(f.getAttribute("data-k"), f.getAttribute("data-i"), a); return; }
+  if ((a = q("data-cp")) != null) { copy(answerText(ANS[+a])); return; }
+  if ((a = q("data-o")) != null) { if (EX) LT.toast("In your own project this opens the Drawing Passport"); else LT.main() && LT.main().send("passport", "open", a); return; }
+  if ((a = q("data-un")) != null) { var o = obj(x.getAttribute("data-k"), x.getAttribute("data-i")), n = []; for (i = 0; i < o.d.length; i++) if (o.d[i] != a) n.push(o.d[i]); o.d = n; save(); again(x.getAttribute("data-k")); return; }
+  if ((a = q("data-ln")) != null) { link(x.getAttribute("data-k"), x.getAttribute("data-i"), a); return; }
+  if (q("data-la") != null) { var kd = x.getAttribute("data-k"), id = x.getAttribute("data-i"), sg = SUG[kd + id], ob = obj(kd, id); ob.d = ob.d || []; for (i = 0; i < sg.length; i++) if (!has(ob.d, sg[i].number)) ob.d.push(sg[i].number); save(); again(kd); return; }
+  if ((a = q("data-lm")) != null) { obj(x.getAttribute("data-k"), x.getAttribute("data-i")).m = a; save(); again(x.getAttribute("data-k")); return; }
+  if ((a = q("data-dl")) != null) { var g = X().g[+a]; if ((LT.trim(g.u) || (g.d || []).length) && !window.confirm("Remove the line \u201c" + (g.n || g.lv) + "\u201d?")) return; X().g.splice(+a, 1); save(); setup(); bar(); return; }
+  if ((a = q("data-a")) != null) { act(a, x); return; }
+  if ((a = q("data-an")) != null) { window.clearTimeout(T1); goTo(ANS[+a].go); return; }
+  if ((a = q("data-b")) != null) { $("q").value = ""; ANS = null; pick(+a, null, null); if (mode == "set") setup(); return; }
+  if ((a = q("data-u")) != null) { $("q").value = ""; ANS = null; var kk = x.getAttribute("data-l"); pick(b, kk, k == kk && u === +a ? null : +a); return; }
+  if ((a = q("data-l")) != null) { $("q").value = ""; ANS = null; pick(b, a, null); return; }
+  if ((a = q("data-h")) != null) { hl = hl && B.key(hl) == B.key(a) ? "" : a; draw(); return; }
+  if ((a = q("data-f")) != null && t.tagName != "INPUT") { var us = unitsOf(k); for (i = 0; i < us.length; i++) if (us[i].t == a) break; pick(b, k, i); } };
+function act(a, el) { if (a == "back") back(); else if (a == "set") { mode = mode == "set" ? "" : "set"; draw(); if (mode) { setup(); $("st").scrollTop = 0; } } else if (a == "sheet") { mode = mode == "sheet" ? "" : "sheet"; draw(); } else if (a == "ev") { evOn = !evening(); draw(); } else if (a == "pr") present();
+  else if (a == "flat") { flat = !flat; var s = LT.settings(); s.bldFlat = flat ? 1 : 0; LT.saveSettings(s); start3(); draw(); } else if (a == "ask") askTask(); else if (a == "add") { X().g.push({ id: LT.uid("g"), n: "", lv: "", u: "", d: [], m: "" }); save(); setup(); var q = $("s1").querySelectorAll("input"); if (q.length > 2) q[q.length - 3].focus(); } else if (a == "more") more(el);
+  else if (a == "cps") copy(sheetText()); else if (a == "prt") window.print(); else if (a == "exa") { EX = B.example(); LST = null; b = 0; k = u = null; KEYN++; draw(); } else if (a == "own") { EX = null; LST = null; mode = ""; load(); draw(); } else if (a == "new") addB(B.fresh("Tower 1", "T1"));
+  else if (a == "reg") { for (var i = 0; i < FR.length; i++) S.b.push(FR[i]); b = 0; mode = "set"; save(); draw(); setup(); LT.toast("Now type the levels of each line"); } }
+document.addEventListener("input", function (e) { var t = e.target; if (t.getAttribute("data-fd")) pickList(t); }, false);
+document.addEventListener("change", function (e) { var t = e.target, g = t.getAttribute("data-g"), p = t.getAttribute("data-x"), f = t.getAttribute("data-f"); if (g != null) { X().g[+g][t.getAttribute("data-p")] = LT.trim(t.value); save(); warn(); s2(); s3(); bar(); } else if (p) { X()[p] = LT.trim(t.value); save(); bar(); if (p == "c" || p == "n") { s2(); s3(); } } else if (f && t.tagName == "INPUT") { obj(t.getAttribute("data-k"), t.getAttribute("data-i"))[f] = LT.trim(t.value); save(); } }, false);
+LT.noSelect("#lf,#fl,#bt,#tb");
+function start3() { if (!flat && !$("sc").getAttribute("src")) $("sc").src = "../yard/building.html"; }   /* only in Edge: the HTA (IE11) can't run the 3D page */
+window.ltShown = function () { if (mode != "set" && !EX) { load(); draw(); } if (!PRES) try { $("q").focus(); } catch (e) { } };
+window.ltTheme = function () { paint(); draw(); };
+window.ltReload = function () { load(); draw(); if (mode == "set") setup(); };
+window.ltReceive = function (what, v) { if (what == "ask") { EX = null; mode = ""; load(); draw(); $("q").value = v; ask(); window.clearTimeout(T1); if (ANS && ANS[0]) goTo(ANS[0].go); } };
+paint(); load(); start3(); draw(); LT.tabKeys();
+</script>
+</body>
+</html>

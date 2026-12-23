@@ -577,6 +577,7 @@ var LT = (function () {
   /* ---------- icons: simple line icons (24 x 24, drawn with the text colour) ----------
      L.icon("tasks") -> '<svg ...>'.  Same look on every PC (emoji differ between Windows versions). */
   L.ICONS = {
+    building: "M5 21V4h9v17M14 9h5v12M3 21h18M8 8h3M8 12h3M8 16h3M16.5 13h.01M16.5 17h.01",
     home: "M3 11l9-7 9 7M5 10v10h5v-6h4v6h5V10", launch: "M5 19l3-3M9 15l-3-1 2-4 4-1M14 9l1 4-4 2M14 9c2-4 5-5 7-5 0 2-1 5-5 7M15 13c0 2-1 3-1 3", tasks: "M4 6h2M4 12h2M4 18h2M9 6h11M9 12h11M9 18h11",
     taskcheck: "M4 12l3 3 6-6M14 7h6M14 12h6M14 17h6", coord: "M3 8h4l2-3h6l2 3h4v12H3zM12 17a4 4 0 100-8 4 4 0 000 8z", delegate: "M9 11a4 4 0 100-8 4 4 0 000 8zM2 21v-1a6 6 0 0112 0v1M16 3.5a4 4 0 010 7.5M18 15a5 5 0 014 5v1", transmittal: "M3 11l18-8-8 18-2-8-8-2zM11 13l10-10",
     register: "M5 4h11l3 3v13H5zM9 9h7M9 13h7M9 17h4", check: "M3 7h6l2 2h10v10H3zM9 14l2 2 4-4", files: "M7 3h7l5 5v13H7zM14 3v5h5M4 7v14h11", folders: "M3 5h6l2 2h10v4H3zM3 11h18v8H3zM7 15h4",
@@ -1062,7 +1063,7 @@ var LT = (function () {
     return o; };
 
   /* ---------- version + "What's new" (shown once after an update; newest first) ---------- */
-  L.VERSION = "2026.12.111";
+  L.VERSION = "2026.12.112";
   /* is version a older than b? number by number, so .100 comes after .99 */
   L.verOlder = function (a, b) {
     var x = String(a || "").split("."), y = String(b || "").split(".");

@@ -59,6 +59,7 @@ scrambling) and fails if any of them appears.
 
 - `yard\yard.html` is a local web page that shows the Tracker tasks as trucks in a 3D yard. It opens in the user's default browser
   (Edge / Chrome) from the Live yard tab, or inside the tab in the Edge version of the Toolbox. It only reads; it changes nothing.
+- `yard\building.html` (2026.12.112) draws the project's levels and units in 3D the same way, inside the Building tab of the Edge version. It gets its data from the tab, reads and writes no files, and opens nothing.
 - It uses **Three.js r128** (MIT licence), a 3D drawing library, kept as a local file `yard\three.min.js`. The library's own
 - **No internet at all (2026.12.93):** copies 2026.12.87–.92 of `yard.html` asked Google Fonts (`fonts.googleapis.com`) for a typeface when the page opened. That link has been removed; the page now uses the fonts already on the PC. Nothing else in the page reaches the internet.
   file-download functions are switched off in this copy (they throw "Safe Edition: no downloads"); the yard never downloads anything.

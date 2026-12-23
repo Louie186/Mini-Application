@@ -1,6 +1,12 @@
 /* Lew's Toolbox - What's new, newest first. Text only; loaded by the main window (LewsToolbox.hta), not by every tab (2026.12.107) */
 (function (L) {
   L.WHATS_NEW = [
+    { v: "2026.12.118", items: [
+      "New: Copy latest (Folder Check > Tools, or the button in Sort & copy). Brings folder B up to date from folder A: only drawings on your list, only what is newer",
+      "Copy latest: pick the list each time, the whole MIDP, a My set or a pasted list. If A doesn't have the revision the MIDP asks for, it isn't copied and you see it",
+      "Copy latest: the old file moves to one central superseded folder outside B, so B keeps one file per drawing. The count is shown before and after",
+      "Copy latest: you see the whole plan first. Leave lines out, then Copy. Undo puts everything back"
+    ] },
     { v: "2026.12.117", items: [
       "Edge version: a web link you click now opens in its own new tab. The toolbox stays open where it was",
       "Tables on a small window: only as many columns stay fixed as fit, so they no longer cover the others, and you can't scroll far past the end any more"

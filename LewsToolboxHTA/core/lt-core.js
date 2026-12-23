@@ -1063,7 +1063,7 @@ var LT = (function () {
     return o; };
 
   /* ---------- version + "What's new" (shown once after an update; newest first) ---------- */
-  L.VERSION = "2026.12.117";
+  L.VERSION = "2026.12.118";
   /* is version a older than b? number by number, so .100 comes after .99 */
   L.verOlder = function (a, b) {
     var x = String(a || "").split("."), y = String(b || "").split(".");
@@ -1142,7 +1142,7 @@ var LT = (function () {
   var skipV = function () { try { return top.__ltSkipV || 0; } catch (e) { return 0; } };
   L.skipInfo = function () { var now = L.now(), v = skipV(); if (SKIP && SKIP.v == v && now - SKIP.at < 3000) return SKIP; var fresh = SKIP && SKIP.v != v;
     var own = (L.readJson(L.dataPath("skipfolders.json"), null) || {}).list || [], sup = L.readJson(L.dataPath("superseded.json"), null) || {}, names = ["_Superseded", "Superseded", "_Replaced", "_Deleted"], paths = [], i;
-    if (sup.subName && names.indexOf(sup.subName) < 0) names.push(sup.subName); if (sup.central) paths.push(sup.central);
+    if (sup.subName && names.indexOf(sup.subName) < 0) names.push(sup.subName); if (sup.central) paths.push(sup.central); var cl = (L.readJson(L.dataPath("latest.json"), null) || {}).central; if (cl && cl != sup.central) paths.push(cl);
     for (i = 0; i < own.length; i++) { var o = L.trim("" + own[i]).replace(/\\+$/, ""); if (!o) continue; if (o.indexOf("\\") >= 0) paths.push(o); else names.push(o); }
     SKIP = { at: now, v: v, names: names, paths: paths, own: own }; if (fresh) L.skipRefresh(true); return SKIP; };
   L.skipDir = function (path) { path = "" + path; var I = L.skipInfo(), nm = path.substring(path.lastIndexOf("\\") + 1).toLowerCase(), lp = path.toLowerCase(), i;
@@ -1234,9 +1234,9 @@ var LT = (function () {
   /* the Recycle Bin, so a copy that Undo takes away can still be got back */
   L.toBin = function (p) { try { var bin = L.shell().NameSpace(10); if (bin) { bin.MoveHere(p, 0x14); return true; } } catch (e) { } return false; };
   /* puts one run back: newest step first, each file checked (still there, unchanged, the old place still free); nothing is overwritten */
-  L.histUndo = function (id) { var R = L.histGet(id), i, c = { copy: 0, move: 0, folder: 0 }, n = 0, sk = [], P = [], say = [];
+  L.histUndo = function (id) { var R = L.histGet(id), i, c = { copy: 0, move: 0, folder: 0 }, n = 0, sk = [], P = [], say = [], back = {};
     if (!R || R.undone) { alert("That run is already undone, or no longer in the history."); return false; }
-    for (i = 0; i < R.ops.length; i++) { c[R.ops[i][0]]++; P.push(R.ops[i][2]); if (R.ops[i][1]) P.push(R.ops[i][1]); }
+    for (i = 0; i < R.ops.length; i++) { c[R.ops[i][0]]++; if (R.ops[i][0] == "move") back[("" + R.ops[i][1]).toLowerCase()] = 1; P.push(R.ops[i][2]); if (R.ops[i][1]) P.push(R.ops[i][1]); }
     if (c.move) say.push(c.move + " file(s) go back to their old place or name"); if (c.copy) say.push(c.copy + " COPIES go to " + (L.web ? "a _Deleted folder next to them (Edge has no Recycle Bin)" : "the Recycle Bin") + "; your originals stay"); if (c.folder) say.push(c.folder + " folder(s) made by this run are removed, but only the empty ones");
     if (!L.accGuard(P, "UNDO: " + R.what + (c.copy ? " (the copies are DELETED)" : ""), R.ops.length)) return false;
     if (!confirm("Undo this?\n\n" + L.runLabel(R) + "\n\n\u2022 " + say.join("\n\u2022 ") + "\n\nEach file is checked first. Anything changed since then is left alone and listed.")) return false;
@@ -1245,7 +1245,8 @@ var LT = (function () {
         if (o[0] == "folder") { if (fso.FolderExists(o[2])) { var fo = fso.GetFolder(o[2]); if (!fo.Files.Count && !fo.SubFolders.Count) { fso.DeleteFolder(o[2], true); n++; } else sk.push(nm + ": has files in it - kept"); } continue; }
         if (!fso.FileExists(o[2])) { sk.push(nm + ": not there any more"); continue; }
         if (o[3] >= 0 && !L.fileSame(o[2], { sz: o[3], tm: o[4] })) { sk.push(nm + ": changed since then - kept"); continue; }
-        if (o[0] == "copy") { if (L.toBin(o[2])) n++; else sk.push(nm + ": couldn't go to the Recycle Bin - kept"); continue; }
+        if (o[0] == "copy") { if (back[o[2].toLowerCase()]) { /* an older file goes back to this very name: free the name first, the Recycle Bin can take a moment */ var dt = o[2].lastIndexOf("."), tn = o[2].substring(0, dt) + " (undone " + L.now() + ")" + o[2].substring(dt); fso.MoveFile(o[2], tn); if (L.toBin(tn)) n++; else { fso.MoveFile(tn, o[2]); sk.push(nm + ": couldn't go to the Recycle Bin - kept"); } continue; }
+          if (L.toBin(o[2])) n++; else sk.push(nm + ": couldn't go to the Recycle Bin - kept"); continue; }
         if (fso.FileExists(o[1]) && o[1].toLowerCase() != o[2].toLowerCase()) { sk.push(nm + ": " + fso.GetFileName(o[1]) + " is there again - kept"); continue; }
         L.mkdirs(fso.GetParentFolderName(o[1]));
         if (o[1].toLowerCase() == o[2].toLowerCase()) { fso.MoveFile(o[2], o[2] + ".ltren"); fso.MoveFile(o[2] + ".ltren", o[1]); } else fso.MoveFile(o[2], o[1]);

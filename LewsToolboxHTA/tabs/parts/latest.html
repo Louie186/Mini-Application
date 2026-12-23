@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta http-equiv="x-ua-compatible" content="ie=edge">
+<meta charset="utf-8">
+<title>Copy latest</title>
+<meta name="lt-desc" content="Brings folder B up to date from folder A: only the drawings on your list, only what is newer. The old file goes to one central superseded folder.">
+<!--
+  Lew's Toolbox - (a view inside the Folder Check tab) Copy latest, 2026.12.118.
+  Lew's rules (23 Dec): folder A > folder B, a list picked each time (whole MIDP / My set / pasted).
+  - only drawings on the list are looked at; the same file already in B (its subfolders too) = nothing to do
+  - A has a newer revision, or the same revision with a newer date = copied to where the old one sits; not in B yet = copied to B
+  - the MIDP says T2 but A only has T1 = not copied, shown. B has the newer one = not copied, shown
+  - the old file moves to ONE central folder, never inside B: B keeps one file per drawing (the count matters)
+  - the plan first, then Copy; every file is checked again just before; Undo = File History
+  Settings: latest.json { a, b, central, list: { kind: midp | set | nums, set, nums }, types: [..], last: run id }
+-->
+<style>
+#app.vw #side{width:300px}
+.path{margin-top:6px;font-weight:600;word-break:break-all;font-size:.92em}
+#cnt{flex:none;display:flex;margin-bottom:8px}
+#cnt .k{flex:1 1 0px;width:0;margin-right:8px;padding:8px 12px;overflow:hidden;box-sizing:border-box}#cnt .k:last-child{margin-right:0}
+#cnt .k b{display:block;font-size:20px;line-height:1.3;white-space:nowrap}#cnt .k span{font-size:.82em}
+#flt{flex:none;padding:0 0 8px}
+.fch{display:inline-block;padding:4px 12px;margin:0 6px 4px 0;cursor:pointer;white-space:nowrap;-ms-user-select:none;user-select:none}
+#res{padding:0}
+#res table{width:100%;border-collapse:collapse}#res td,#res th{padding:6px 10px;text-align:left;vertical-align:top}
+#res td.n{font-family:Consolas,monospace;font-size:.92em}#res td .s{font-size:.85em;font-family:"Segoe UI",Arial,sans-serif}
+#res tr{cursor:default}
+.empty{padding:26px;line-height:1.8}
+.ov textarea{width:100%;height:220px;box-sizing:border-box;font-family:Consolas,monospace}
+</style>
+<link rel="stylesheet" href="../../core/lt-view.css">
+<script src="../../core/lt-core.js"></script>
+<script src="../../core/lt-transmittal.js"></script>
+<script src="../../core/lt-passport.js"></script>
+</head>
+<body>
+<div id="app" class="vw">
+ <div id="side">
+  <div class="sc"><div class="sh"><span class="num">1</span>Folder A &ndash; the latest files are here</div>
+    <button class="btn wide" id="bA" style="margin-top:0">&#128194; Pick folder A...</button><div class="path" id="lA"></div></div>
+  <div class="sc"><div class="sh"><span class="num">2</span>Folder B &ndash; bring this up to date</div>
+    <button class="btn wide" id="bB" style="margin-top:0">&#128194; Pick folder B...</button><div class="path" id="lB"></div></div>
+  <div class="sc"><div class="sh"><span class="num">3</span>Only the drawings on</div>
+    <button class="btn wide" id="bL" style="margin-top:0">&#128203; Pick a list &#9662;</button><div class="path" id="lL"></div></div>
+  <div class="sc"><div class="sh"><span class="num">4</span>Old files go to</div>
+    <button class="btn wide" id="bC" style="margin-top:0" title="One folder for everything that is replaced. It can't be inside folder B, or it would spoil your drawing count">&#128452; Superseded folder...</button><div class="path" id="lC"></div></div>
+  <div class="sc"><button class="btn primary wide" id="bCheck" style="margin-top:0">&#128269; Check what's new</button>
+    <div class="muted small" style="margin-top:6px;line-height:1.5">This only looks. Nothing is copied until you press Copy.</div>
+    <button class="btn wide" id="bUndo" style="display:none">&#8630; Undo the last copy</button>
+    <div class="skl muted" id="skipL"></div></div>
+ </div>
+ <div id="mainp">
+  <div id="cnt"></div>
+  <div id="flt"></div>
+  <div class="two"><div class="card2"><div class="ch"><b id="ttl">What will happen</b><span id="typ"></span><span class="sp"></span><button class="btn small" id="bOut" style="display:none"></button><button class="btn small" id="bCsv" style="display:none;margin-left:6px">Save the list (CSV)</button></div><div class="cl" id="res"></div><div class="cf" id="resF"></div></div></div>
+  <div id="go" style="flex:none;display:flex;align-items:center;padding-top:10px"><span id="msg"></span><span class="sp"></span><button class="btn" id="bStop" style="display:none">Stop</button><button class="btn primary" id="bGo" style="display:none"></button></div>
+ </div>
+</div>
+<div class="ov" id="pv"><div class="card"><h3>&#128203; Paste your list</h3><div class="muted small" style="margin-bottom:8px">One drawing number a line, e.g. a column from Excel. With the revision behind it (…-10100-T2) that revision is the one it looks for.</div><textarea id="pT"></textarea><div class="acts"><button class="btn" id="pNo">Cancel</button><button class="btn primary" id="pOk">Use this list</button></div></div></div>
+<script>
+var $ = LT.$, esc = LT.esc, fso = LT.fso, cfg, D = null, ROWS = [], INFO = null, FL = "todo", SEL = {}, lastI = -1, SHOWN = [], work = false, stopIt = false, NEAR = 3000;
+function FILE() { return LT.dataPath("latest.json"); }
+function load() { cfg = LT.readJson(FILE(), null) || {}; cfg.a = cfg.a || ""; cfg.b = cfg.b || ""; cfg.central = cfg.central || (LT.readJson(LT.dataPath("superseded.json"), null) || {}).central || ""; cfg.list = cfg.list || {}; }
+function save() { try { LT.saveJson(FILE(), cfg); } catch (e) { } }
+function U(s) { return LT.trim("" + (s == null ? "" : s)).toUpperCase(); }
+function dkey(s) { return U(s).replace(/[^A-Z0-9]/g, ""); }
+/* the same split as Sort & copy: "...-10100-T2" > number + revision */
+function splitRev(stem) { var m = /^(.*?)[-_ ]((?:[A-Z]{1,2}\d{1,3})|(?:\d{2}))$/i.exec(stem); return m && /\d/.test(m[1]) && /[-_]/.test(m[1]) ? { base: m[1], rev: m[2].toUpperCase() } : { base: stem, rev: "" }; }
+function inside(p, root) { p = ("" + p).toLowerCase().replace(/\\+$/, ""); root = ("" + root).toLowerCase().replace(/\\+$/, ""); return !!root && (p == root || p.indexOf(root + "\\") == 0); }
+function dirOf(p) { return p.substring(0, p.lastIndexOf("\\")); }
+function when(t) { if (!t) return "no date"; var d = new Date(t); return LT.fmtDate(LT.iso(d)) + " " + LT.pad(d.getHours()) + ":" + LT.pad(d.getMinutes()); }
+function plural(n, w) { return n + " " + w + (n == 1 ? "" : "s"); }
+
+/* ---------- the list ---------- */
+function reg() { try { return LT.register(); } catch (e) { return null; } }
+function exact(R, no) { var h = null; try { h = R ? R.find(no) : null; } catch (e) { } return h && dkey(h.number) == dkey(no) ? h : null; }
+/* [{ k, num, rev = the revision it should have ("" = not known), title }] */
+function wanted() { var L = cfg.list, R = reg(), o = [], seen = {}, i, j;
+  var add = function (num, rev, title) { var k = dkey(num); if (!k || seen[k]) return; seen[k] = 1; o.push({ k: k, num: LT.trim(num), rev: U(rev), title: title || "" }); };
+  if (L.kind == "midp" && R) { var A = R.list(); for (i = 0; i < A.length; i++) if (A[i].inMidp) add(A[i].number, A[i].rev, A[i].title); }
+  if (L.kind == "set" && R) { var S = R.sets(); for (i = 0; i < S.length; i++) if (S[i].id == L.set) for (j = 0; j < (S[i].keys || []).length; j++) { var h = exact(R, S[i].keys[j]); add(h ? h.number : S[i].keys[j], h ? h.rev : "", h ? h.title : ""); } }
+  if (L.kind == "nums") for (i = 0; i < (L.nums || []).length; i++) { var t = U(L.nums[i]).replace(/\.(PDF|DWG|DWF|DWFX|RVT|NWC|NWD|IFC|XLSX|DOCX|DGN|PLT)$/, ""), h1 = exact(R, t); if (h1) { add(h1.number, h1.rev, h1.title); continue; } var sp = splitRev(t), h2 = exact(R, sp.base); add(h2 ? h2.number : sp.base, sp.rev || (h2 ? h2.rev : ""), h2 ? h2.title : ""); }
+  return o; }
+function listName() { var L = cfg.list, R, S, i; if (L.kind == "midp") return "The whole MIDP"; if (L.kind == "nums") return "Your pasted list"; if (L.kind == "set") { R = reg(); S = R ? R.sets() : []; for (i = 0; i < S.length; i++) if (S[i].id == L.set) return "My set: " + S[i].name; } return ""; }
+$("bL").onclick = function (e) { if (work) return; var r = this.getBoundingClientRect(), R = reg(), S = R ? R.sets() : [], m = [], i, n = 0;
+  if (R) { var A = R.list(); for (i = 0; i < A.length; i++) if (A[i].inMidp) n++; m.push({ label: "&#128209; The whole MIDP <span class=\"muted\">" + n + "</span>", fn: function () { setList({ kind: "midp" }); } }); }
+  for (i = 0; i < S.length; i++) (function (x) { m.push({ label: "&#9733; My set: " + esc(x.name) + ' <span class="muted">' + (x.keys || []).length + "</span>", fn: function () { setList({ kind: "set", set: x.id }); } }); })(S[i]);
+  if (m.length) m.push("-"); m.push({ label: "&#9998; Paste a list...", fn: function () { $("pT").value = (cfg.list.nums || []).join("\r\n"); $("pv").style.display = "block"; try { $("pT").focus(); } catch (x) { } } });
+  LT.menu(r.left, r.bottom + 2, m); (e || window.event).cancelBubble = true; };
+function setList(L) { cfg.list = L; changed(); }
+$("pNo").onclick = function () { $("pv").style.display = "none"; };
+$("pOk").onclick = function () { var a = $("pT").value.split(/[\r\n,;]+/), o = [], i; for (i = 0; i < a.length; i++) { var v = LT.trim(a[i].split("\t")[0]); if (v) o.push(v); } if (!o.length) { alert("Paste at least one drawing number."); return; } $("pv").style.display = "none"; setList({ kind: "nums", nums: o }); };
+
+/* ---------- the folders ---------- */
+function pick(k, title) { return function () { if (work) return; LT.pickFolderCb(title, function (f) { if (!f) return; cfg[k] = f; if (k == "central") { save(); try { top.__ltSkipV = (top.__ltSkipV || 0) + 1; } catch (e) { } } changed(); var w = folderBad(); if (w) alert(w); }, cfg[k]); }; }
+$("bA").onclick = pick("a", "Folder A: the folder with the latest files"); $("bB").onclick = pick("b", "Folder B: the folder to bring up to date"); $("bC").onclick = pick("central", "The central folder for superseded files");
+/* why these folders can't be used together ("" = fine) */
+function folderBad() { var a = cfg.a, b = cfg.b, c = cfg.central;
+  if (a && b && inside(a, b)) return a.toLowerCase() == b.toLowerCase() ? "Folder A and folder B are the same folder. Pick two different ones." : "Folder A is inside folder B. Pick another one, or the files would be counted twice.";
+  if (b && c && inside(c, b)) return "The superseded folder is inside folder B:\n" + c + "\n\nThe old files would still be in there and spoil your drawing count. Pick a folder outside B.";
+  if (c && ((b && inside(b, c)) || (a && inside(a, c)))) return "Folder " + (b && inside(b, c) ? "B" : "A") + " is inside the superseded folder. Pick another superseded folder.";
+  return ""; }
+function changed() { D = null; ROWS = []; INFO = null; SEL = {}; save(); draw(); }
+
+/* ---------- reading both folders ---------- */
+function say(t) { $("msg").innerHTML = t; }
+function check(after) { if (work) return; var w = !cfg.a ? "Pick folder A first (step 1)." : !cfg.b ? "Pick folder B first (step 2)." : !fso.FolderExists(cfg.a) ? "Folder A isn't there any more:\n" + cfg.a : !fso.FolderExists(cfg.b) ? "Folder B isn't there any more:\n" + cfg.b : folderBad();
+  if (w) { alert(w); return; } var L = wanted(); if (!L.length) { alert(cfg.list.kind ? "That list has no drawings any more. Pick a list (step 3)." : "Pick a list first (step 3)."); return; }
+  work = true; stopIt = false; SEL = {}; var got = {};
+  var tick = function (nm) { return function (st, p) { say("<b>Still working&hellip;</b> reading folder " + nm + ": " + st.files + " files, " + st.dirs + " folders <span class=\"muted\">" + esc(p.length > 60 ? "\u2026" + p.slice(-59) : p) + "</span>"); }; };
+  var stop = function () { return stopIt; }; D = null; ROWS = []; INFO = null; draw(); say("<b>Still working&hellip;</b>");
+  LT.readTree([cfg.a], { tick: tick("A"), stop: stop, skip: true, done: function (fa, sa) { got.a = fa; got.sa = sa;
+    if (stopIt) { work = false; draw(); say("Stopped. Nothing was changed."); return; }
+    LT.readTree([cfg.b], { tick: tick("B"), stop: stop, skip: true, done: function (fb, sb) { work = false; if (stopIt) { draw(); say("Stopped. Nothing was changed."); return; }
+      D = { a: keep(fa, true), b: keep(fb, false), L: L, bad: sb.bad, badA: sa.bad }; types(); build(); FL = nOn() ? "todo" : INFO.look ? "look" : "all"; draw(); if (after) after(); } }); } }); }
+/* each file: which drawing on the list it is. x = the name isn't exactly number + revision */
+function keep(F, isA) { var o = [], i; for (i = 0; i < F.length; i++) { var f = F[i]; if (isA && inside(f.p, cfg.b)) continue; if (cfg.central && inside(f.p, cfg.central)) continue; var j = f.n.lastIndexOf("."); f.ext = j > 0 ? f.n.substring(j + 1).toLowerCase() : ""; f.stem = j > 0 ? f.n.substring(0, j) : f.n; o.push(f); } return o; }
+function types() { var by = {}, i, all = [], K = {}; for (i = 0; i < D.L.length; i++) K[D.L[i].k] = D.L[i]; D.K = K; D.R = reg();
+  var tag = function (F) { for (var q = 0; q < F.length; q++) { var f = F[q], k = dkey(f.stem), s; f.k = ""; f.x = ""; f.rev = ""; if (K[k]) { f.k = k; continue; } s = splitRev(f.stem); k = dkey(s.base); if (K[k]) { f.k = k; f.rev = s.rev; continue; } f.x = near(f.stem); } };
+  tag(D.a); tag(D.b); for (i = 0; i < D.a.length; i++) if (D.a[i].k) by[D.a[i].ext] = (by[D.a[i].ext] || 0) + 1; for (i = 0; i < D.b.length; i++) if (D.b[i].k && !by[D.b[i].ext]) by[D.b[i].ext] = 0;
+  for (var e in by) if (by.hasOwnProperty(e)) all.push(e); all.sort(); D.by = by; D.all = all;
+  if (!cfg.types || !cfg.types.length) D.ty = by.pdf ? ["pdf"] : all.slice(0); else { D.ty = []; for (i = 0; i < cfg.types.length; i++) if (by.hasOwnProperty(cfg.types[i])) D.ty.push(cfg.types[i]); if (!D.ty.length) D.ty = all.slice(0); } }
+/* a drawing of the list with something else in its name ("... - Copy", a title behind it): shown, never copied by itself */
+function near(stem) { var h = null, k; try { h = D.R ? D.R.find(stem) : null; } catch (e) { } if (h) { k = dkey(h.number); if (D.K[k] && (dkey(stem).indexOf(k) >= 0 || /\d{5,}/.test(stem))) return k; } if (!D.R && D.L.length <= 400) for (k = 0; k < D.L.length; k++) if (dkey(stem).indexOf(D.L[k].k) >= 0) return D.L[k].k; return ""; }
+
+/* ---------- the plan ----------
+   row = { num, title, ext, g: todo | same | look | miss | extra, what, why, a, b, olds: [files that leave B], copy, can: may be put in, on } */
+function top1(F) { var b = null, i; for (i = 0; i < F.length; i++) { var c = b ? LT.revCmp(F[i].rev, b.rev) : 1; if (c > 0 || (c == 0 && F[i].t > b.t)) b = F[i]; } return b; }
+function build() { ROWS = []; var by = {}, i, j, put = function (F, s) { for (var q = 0; q < F.length; q++) if (F[q].k && D.ty.indexOf(F[q].ext) >= 0) { var id = F[q].k + "|" + F[q].ext; (by[id] || (by[id] = { a: [], b: [] }))[s].push(F[q]); } }; put(D.a, "a"); put(D.b, "b");
+  for (i = 0; i < D.L.length; i++) for (j = 0; j < D.ty.length; j++) { var x = by[D.L[i].k + "|" + D.ty[j]] || { a: [], b: [] }; ROWS.push(one(D.L[i], D.ty[j], x.a, x.b)); }
+  var odd = function (F, w) { for (var q = 0; q < F.length; q++) { var f = F[q]; if (D.ty.indexOf(f.ext) < 0) continue; if (f.x) ROWS.push({ num: D.K[f.x].num, title: "", ext: f.ext, g: "look", what: "Name isn't exact", why: "in " + w + ": " + f.n + ". Left alone. Fix its name first (Folder Check \u203a Tools \u203a Names)", a: w == "A" ? f : null, b: w == "B" ? f : null, olds: [], n: 0, oddB: w == "B" }); else if (!f.k && w == "B") ROWS.push({ num: f.stem, title: "", ext: f.ext, g: "extra", what: "Not on your list", why: "left alone", b: f, olds: [], n: 0 }); } }; odd(D.a, "A"); odd(D.b, "B");
+  count(); }
+function one(w, ext, As, Bs) { var a = null, b = top1(Bs), hi = top1(As), i, r = { num: w.num, title: w.title, want: w.rev, ext: ext, olds: [], n: Bs.length, k: w.k }, wantIn = [], note = "", older = [], twins = [];
+  if (w.rev) { for (i = 0; i < As.length; i++) if (As[i].rev == w.rev) wantIn.push(As[i]); a = top1(wantIn); } else a = hi;
+  for (i = 0; i < Bs.length; i++) if (Bs[i] !== b) (LT.revCmp(Bs[i].rev, b.rev) < 0 ? older : twins).push(Bs[i]);
+  var done = function (g, what, why, can) { r.g = g; r.what = what; r.why = why + (note ? ". " + note : ""); r.can = !!can; r.on = false; r.b = b;
+    /* nothing to copy, but B still has older revisions of it: only the latest may stay */
+    if (!r.copy && older.length) { var keepIt = false; for (var q = 0; q < older.length; q++) if (w.rev && older[q].rev == w.rev && b.rev != w.rev) keepIt = true;
+      r.olds = older; r.can = true; r.on = !keepIt; r.g = keepIt ? "look" : "todo"; r.why = what + ". B also has " + revs(older) + (keepIt ? ", the revision the list asks for: you decide" : ": moves out, only " + (b.rev || "the latest") + " stays"); r.what = "Tidy B"; }
+    else if (!r.copy && twins.length) { r.g = "look"; r.olds = twins; r.can = true; r.what = "In B " + (twins.length + 1) + " times"; r.why = "the same revision, in " + places(twins.concat([b])) + ". Put in = only the newest stays"; }
+    return r; };
+  if (!hi) { r.a = null; return b ? done(w.rev && LT.revCmp(b.rev, w.rev) < 0 ? "look" : "same", w.rev && LT.revCmp(b.rev, w.rev) < 0 ? "Behind the list" : "Nothing in A", "B has " + (b.rev || "it") + (w.rev && b.rev != w.rev ? ", the list says " + w.rev : "") + ", A has none") : done("miss", "Missing", "not in A and not in B"); }
+  if (!a) { /* A doesn't have the revision the list asks for */ r.a = hi; var c0 = hi.rev ? LT.revCmp(hi.rev, w.rev) : 0;
+    if (b && LT.revCmp(b.rev, hi.rev) > 0) return done(b.rev == w.rev ? "same" : "look", b.rev == w.rev ? "B is right already" : "B is newer than A", "B has " + b.rev + ", A only " + (hi.rev || "one without a revision") + (b.rev == w.rev ? "" : ", the list says " + w.rev));
+    if (b && same(hi, b)) return done("look", hi.rev ? (c0 < 0 ? "Behind the list" : "Ahead of the list") : "No revision in the name", "A and B both have " + (hi.rev || "the same file") + ", the list says " + w.rev);
+    if (c0 < 0) return done("look", "Not the right revision", "A only has " + hi.rev + ", the list says " + w.rev + ". Not copied");
+    r.copy = hi; r.olds = Bs; r.to = b ? dirOf(b.p) : cfg.b; return done("look", hi.rev ? "Ahead of the list" : "No revision in the name", (hi.rev ? "A has " + hi.rev : "A's file doesn't say which revision") + ", the list says " + w.rev + ". You decide", true); }
+  r.a = a; if (hi !== a && LT.revCmp(hi.rev, a.rev) > 0) note = "A also has " + hi.rev + ", but the list says " + w.rev;
+  if (!b) { r.copy = a; r.to = cfg.b; done("todo", "New", "not in B yet", true); r.on = true; return r; }
+  var c = LT.revCmp(a.rev, b.rev); r.to = dirOf(b.p);
+  if (c > 0) { r.copy = a; r.olds = Bs; done("todo", "Newer revision", (b.rev || "no revision") + " \u2192 " + a.rev, true); r.on = true; return r; }
+  if (c < 0) return done("look", "B is newer than A", "B has " + b.rev + ", A has " + (a.rev || "no revision") + ". Not copied");
+  if (same(a, b)) return done("same", "Up to date", "the same file" + (a.rev ? ", " + a.rev : ""));
+  r.copy = a; r.olds = Bs;
+  if (a.t > b.t + NEAR) { done("todo", "Newer date", (a.rev || "same name") + ", changed " + when(a.t), true); r.on = true; return r; }
+  return done("look", "B has a later date", "the same revision, but not the same file (" + kb(a.sz) + " in A, " + kb(b.sz) + " in B). Not copied, you decide", true); }
+/* the same size and B not older = the same file (Edge gives a copy today's date) */
+function same(a, b) { return a.sz == b.sz && a.t <= b.t + NEAR; }
+function kb(n) { return Math.max(1, Math.round(n / 1024)) + " KB"; }
+function revs(F) { var o = []; for (var i = 0; i < F.length; i++) o.push(F[i].rev || "one without a revision"); return o.join(", "); }
+function places(F) { var o = []; for (var i = 0; i < F.length; i++) o.push(inside(dirOf(F[i].p), cfg.b) && dirOf(F[i].p).length > cfg.b.length ? dirOf(F[i].p).substring(cfg.b.length + 1) : "B itself"); return o.join(" + "); }
+function nOn() { var n = 0; for (var i = 0; i < ROWS.length; i++) if (ROWS[i].on) n++; return n; }
+/* the count that matters: drawings on the list, in B now, in B after this, and are there more files than drawings */
+function count() { var o = { list: D.L.length, now: 0, after: 0, files: 0, dup: 0, copy: 0, move: 0, todo: 0, same: 0, look: 0, miss: 0, extra: 0, all: ROWS.length }, N = {}, A = {}, i, k;
+  for (i = 0; i < ROWS.length; i++) { var r = ROWS[i]; o[r.g]++; if (r.on) { if (r.copy) o.copy++; o.move += r.olds.length; } if (r.oddB) o.dup++; if (!r.k) continue; if (r.n) N[r.k] = 1; var left = r.on ? r.n - r.olds.length + (r.copy ? 1 : 0) : r.n; if (left) A[r.k] = 1; if (left > 1) o.dup++; o.files += left; }
+  for (k in N) if (N.hasOwnProperty(k)) o.now++; for (k in A) if (A.hasOwnProperty(k)) o.after++; INFO = o; }
+
+/* ---------- drawing it ---------- */
+var FN = { todo: "To do", look: "Look at these", same: "Up to date", miss: "Missing", extra: "In B, not on your list", all: "All" };
+function draw() { var i, h, k;
+  $("lA").innerHTML = esc(cfg.a) || '<span class="muted">not picked</span>'; $("lB").innerHTML = esc(cfg.b) || '<span class="muted">not picked</span>'; $("lC").innerHTML = esc(cfg.central) || '<span class="muted">not picked</span>'; $("lL").innerHTML = esc(listName()) || '<span class="muted">not picked</span>';
+  $("bCheck").innerHTML = D ? "&#8635; Check again" : "&#128269; Check what's new"; $("bCheck").disabled = work; $("bStop").style.display = work ? "" : "none"; LT.skipPaint($("skipL"));
+  var u = null; try { u = cfg.last ? LT.histGet(cfg.last) : null; } catch (e) { } $("bUndo").style.display = u && !u.undone && !work ? "" : "none"; if (u) $("bUndo").title = LT.runLabel(u);
+  if (!D) { $("cnt").innerHTML = $("flt").innerHTML = $("typ").innerHTML = $("resF").innerHTML = ""; $("bGo").style.display = $("bOut").style.display = $("bCsv").style.display = "none"; if (!work) say(""); $("res").innerHTML = work ? "" : '<div class="empty muted"><b>Brings folder B up to date from folder A.</b><br>&#8226; Only drawings on your list, only what is newer<br>&#8226; The old file moves to your superseded folder, so B keeps one file per drawing<br>&#8226; You see everything first, then press Copy<br><br>Do steps 1 to 4 on the left, then <b>Check what\'s new</b>.</div>'; return; }
+  var I = INFO, full = I.after == I.list;
+  $("cnt").innerHTML = '<div class="k"><b>' + I.list + '</b><span class="muted">drawings on your list</span></div><div class="k"><b>' + I.now + '</b><span class="muted">of them in B now</span></div><div class="k ' + (full ? "good" : "") + '"><b>' + I.after + " / " + I.list + '</b><span class="muted">in B after this</span></div><div class="k ' + (I.dup ? "badk" : "good") + '"><b>' + (I.dup ? I.dup : "&#10004;") + '</b><span class="muted">' + (I.dup ? "in B more than once after this" : "one file per drawing" + (D.ty.length > 1 ? " and type" : "")) + "</span></div>";
+  h = []; for (k in FN) if (FN.hasOwnProperty(k) && (I[k] || k == "todo" || k == "all")) h.push('<span class="fch' + (FL == k ? " on" : "") + '" data-f="' + k + '">' + FN[k] + " <b>" + I[k] + "</b></span>"); $("flt").innerHTML = h.join("");
+  h = ['<span class="muted small" style="margin:0 6px">File types:</span>']; for (i = 0; i < D.all.length; i++) h.push('<span class="fch ty' + (D.ty.indexOf(D.all[i]) >= 0 ? " on" : "") + '" data-ty="' + esc(D.all[i]) + '" title="' + D.by[D.all[i]] + ' in A">' + esc(D.all[i] || "(none)") + "</span>"); $("typ").innerHTML = h.join("");
+  rows(); foot(); }
+function rows() { var h = ['<table class="grid nofit"><tr><th>Drawing</th><th>In A</th><th>In B</th><th>What happens</th></tr>'], i, n = 0; SHOWN = [];
+  for (i = 0; i < ROWS.length; i++) { var r = ROWS[i]; if (FL != "all" && r.g != FL) continue; if (++n > 600) continue; SHOWN.push(i); h.push('<tr data-i="' + i + '" class="' + cls(i) + '"><td class="n">' + esc(r.num) + ' <span class="tag">' + esc(r.ext) + "</span>" + (r.title ? '<div class="s muted">' + esc(r.title) + "</div>" : "") + "</td><td>" + cell(r.a) + "</td><td>" + cell(r.b) + '</td><td data-w="1">' + act(r) + "</td></tr>"); }
+  h.push("</table>"); $("res").innerHTML = n ? h.join("") + (n > 600 ? '<div class="empty muted">&hellip; and ' + (n - 600) + " more (they count too). Save the list to see them all.</div>" : "") : '<div class="empty muted">' + (FL == "todo" ? "&#10004; Nothing to copy. Folder B has the latest of everything it can get from A." : "Nothing here.") + "</div>"; $("res").scrollTop = 0; }
+function cell(f) { return f ? "<b>" + esc(f.rev || "\u2013") + '</b><div class="s muted" title="' + esc(f.p) + '">' + when(f.t) + "</div>" : '<span class="muted">&ndash;</span>'; }
+function act(r) { return '<b class="' + (r.g == "todo" ? "ok" : r.g == "look" ? "warn" : r.g == "miss" ? "bad" : "muted") + '">' + esc(r.what) + "</b>" + (r.can ? (r.on ? "" : ' <span class="tag t-warn">left out</span>') : "") + '<div class="s muted">' + esc(r.why) + (r.on && r.olds.length ? "<br>&#128452; " + (r.olds.length == 1 ? "the old one goes" : r.olds.length + " old ones go") + " to the superseded folder" : "") + "</div>"; }
+function cls(i) { return (SEL[i] ? "rsel" : "") + (ROWS[i].can && !ROWS[i].on ? " off" : ""); }
+function foot() { var I = INFO, n = 0, on = 0, k; for (k in SEL) if (SEL.hasOwnProperty(k) && ROWS[k].can) { n++; if (ROWS[k].on) on++; }
+  $("bOut").style.display = n ? "" : "none"; $("bOut").innerHTML = (on ? "Leave out " : "Put in ") + n; $("bCsv").style.display = "";
+  $("resF").innerHTML = "Click a line to leave it out or put it in &middot; Ctrl = add &middot; Shift = range &middot; double-click = show the file";
+  var go = I.copy + I.move, bad = D.bad.length; $("bGo").style.display = go ? "" : "none"; $("bGo").disabled = !!bad; $("bGo").innerHTML = "&#9654; " + (I.copy ? "Copy " + plural(I.copy, "file") : "") + (I.move ? (I.copy ? ", move " : "Move ") + I.move + " old out" : "");
+  say(bad ? '<span class="bad">&#9888; ' + plural(bad, "folder") + " in B couldn't be read, so the count could be wrong. Nothing can be copied until that's solved: " + esc(D.bad[0]) + "</span>" : D.badA.length ? '<span class="warn">&#9888; ' + plural(D.badA.length, "folder") + " in A couldn't be read: " + esc(D.badA[0]) + "</span>" : ""); }
+$("flt").onclick = function (e) { e = e || window.event; var t = LT.up(e.target || e.srcElement, "data-f"); if (!t || work) return; FL = t.getAttribute("data-f"); SEL = {}; draw(); };
+$("typ").onclick = function (e) { e = e || window.event; var t = LT.up(e.target || e.srcElement, "data-ty"); if (!t || work) return; var x = t.getAttribute("data-ty"), i = D.ty.indexOf(x); if (i >= 0) { if (D.ty.length == 1) { LT.toast("At least one file type"); return; } D.ty.splice(i, 1); } else D.ty.push(x); cfg.types = D.ty.slice(0); save(); SEL = {}; build(); draw(); };
+function paint() { var T = $("res").getElementsByTagName("tr"); for (var i = 0; i < T.length; i++) { var x = T[i].getAttribute("data-i"); if (x == null) continue; T[i].className = cls(+x); T[i].cells[3].innerHTML = act(ROWS[x]); } foot(); }
+$("res").onclick = function (e) { e = e || window.event; var t = LT.up(e.target || e.srcElement, "data-i"); if (!t || work) return; var i = +t.getAttribute("data-i"), p = SHOWN.indexOf(i), q;
+  if (e.shiftKey && lastI >= 0) { if (!e.ctrlKey) SEL = {}; for (q = Math.min(p, lastI); q <= Math.max(p, lastI); q++) SEL[SHOWN[q]] = 1; } else if (e.ctrlKey) { if (SEL[i]) delete SEL[i]; else SEL[i] = 1; lastI = p; } else { SEL = {}; SEL[i] = 1; lastI = p; } paint(); };
+$("res").ondblclick = function (e) { e = e || window.event; var t = LT.up(e.target || e.srcElement, "data-i"); if (!t) return; var r = ROWS[+t.getAttribute("data-i")], f = r.a || r.b; if (f) try { LT.showInFolder(f.p); } catch (x) { } };
+$("bOut").onclick = function () { var any = false, k; for (k in SEL) if (SEL.hasOwnProperty(k) && ROWS[k].on) any = true; for (k in SEL) if (SEL.hasOwnProperty(k) && ROWS[k].can) ROWS[k].on = !any; count(); var f = FL; draw(); FL = f; };
+document.onkeydown = function (e) { e = e || window.event; var t = e.target || e.srcElement; if (e.keyCode == 27 && $("pv").style.display == "block") { $("pv").style.display = "none"; return; } if (/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName || "") || !D) return;
+  if (e.ctrlKey && e.keyCode == 65) { SEL = {}; for (var i = 0; i < SHOWN.length; i++) SEL[SHOWN[i]] = 1; paint(); if (e.preventDefault) e.preventDefault(); return false; } if (e.keyCode == 27) { SEL = {}; paint(); } };
+$("bCsv").onclick = function () { var o = [["Drawing", "Title", "Type", "List says", "A", "A date", "B", "B date", "Result", "Why", "Will be done"]], i; for (i = 0; i < ROWS.length; i++) { var r = ROWS[i]; o.push([r.num, r.title, r.ext, r.want || "", r.a ? r.a.rev || r.a.n : "", r.a ? when(r.a.t) : "", r.b ? r.b.rev || r.b.n : "", r.b ? when(r.b.t) : "", r.what, r.why, r.on ? "yes" : ""]); }
+  var p = LT.exportsDir() + "\\Copy-latest_" + LT.stamp() + ".csv"; try { LT.mkdirs(LT.exportsDir()); LT.writeCsv(p, o); LT.toast("Saved: " + fso.GetFileName(p)); LT.showInFolder(p); } catch (e) { alert("Couldn't save: " + (e.message || e)); } };
+
+/* ---------- doing it: old out first, then the new one in; if the new one fails, the old one goes back ---------- */
+function freeName(n) { var p = cfg.central + "\\" + n, i = n.lastIndexOf("."), s = i > 0 ? n.substring(0, i) : n, x = i > 0 ? n.substring(i) : "", k = 1; while (fso.FileExists(p)) { p = cfg.central + "\\" + s + " (" + LT.today() + (k > 1 ? " " + k : "") + ")" + x; k++; } return p; }
+function still(f) { return LT.fileSame(f.p, { sz: f.sz, tm: f.t }); }
+function doOne(r) { var ops = [], i, to, o; if (r.copy && !still(r.copy)) throw new Error("changed in A since the check"); for (i = 0; i < r.olds.length; i++) if (!still(r.olds[i])) throw new Error("changed in B since the check");
+  try { for (i = 0; i < r.olds.length; i++) { to = freeName(r.olds[i].n); fso.MoveFile(r.olds[i].p, to); ops.push(LT.histOp("move", r.olds[i].p, to)); }
+    if (r.copy) { to = r.to + "\\" + r.copy.n; if (fso.FileExists(to)) throw new Error("a file with that name is already there"); fso.CopyFile(r.copy.p, to, false); o = LT.fileStamp(to); if (!o || o.sz != r.copy.sz) { ops.push(LT.histOp("copy", r.copy.p, to)); throw new Error("the copy isn't complete"); } ops.push(LT.histOp("copy", r.copy.p, to)); }
+    return ops; }
+  catch (e) { var left = ""; for (i = ops.length - 1; i >= 0; i--) try { if (ops[i][0] == "copy") fso.DeleteFile(ops[i][2], true); else fso.MoveFile(ops[i][2], ops[i][1]); } catch (x) { left = " (the old file is now in the superseded folder)"; } throw new Error((e.message || "open in another program?") + left); } }
+function run() { if (work || !D || D.bad.length) return; var T = [], i; for (i = 0; i < ROWS.length; i++) if (ROWS[i].on) T.push(ROWS[i]); if (!T.length) return;
+  if (INFO.move) { if (!cfg.central) { alert("Pick the central superseded folder first (step 4). That's where the old files go."); return; } var w = folderBad(); if (w) { alert(w); return; } }
+  if (!LT.accGuard([cfg.b, INFO.move ? cfg.central : ""], "copying the latest files in, old ones out", INFO.copy + INFO.move)) return;
+  var ops = [], bad = [], n = 0, m = 0; if (INFO.move && !fso.FolderExists(cfg.central)) try { LT.mkdirsLog(cfg.central, ops); } catch (e) { alert("Couldn't make the superseded folder:\n" + cfg.central); return; }
+  work = true; stopIt = false; i = 0; $("bGo").style.display = "none"; $("bStop").style.display = ""; $("bCheck").disabled = true;
+  (function go() { var t = LT.now(), q; while (i < T.length && !stopIt && LT.now() - t < 150) { var r = T[i++]; try { var o = doOne(r); for (q = 0; q < o.length; q++) { ops.push(o[q]); if (o[q][0] == "copy") n++; else m++; } } catch (e) { bad.push(r.num + " (" + r.ext + "): " + (e.message || e)); } }
+    if (i < T.length && !stopIt) { say("<b>Still working&hellip;</b> " + i + " of " + T.length); window.setTimeout(go, 1); return; }
+    work = false; if (n + m) { cfg.last = LT.histAdd("Copy latest", "latest files copied to " + (fso.GetFileName(cfg.b) || cfg.b), ops); fix(cfg.last, n + m); save(); try { LT.diaryAdd("file", "Copy latest: " + plural(n, "file") + " to " + cfg.b + ", " + m + " old to superseded"); } catch (e2) { } }
+    var end = plural(n, "file") + " copied, " + m + " old moved out" + (i < T.length ? ", stopped at " + i + " of " + T.length : "");
+    check(function () { say('<span class="ok"><b>&#10004; ' + end + "</b></span> &middot; B now has " + INFO.now + " of " + INFO.list + " drawings on your list"); }); LT.toast(end);
+    if (bad.length) alert("Not done, left as they were:\n\n" + bad.slice(0, 15).join("\n") + (bad.length > 15 ? "\n... and " + (bad.length - 15) + " more" : "")); })(); }
+function fix(id, n) { try { var h = LT.histLoad(); for (var i = 0; i < h.runs.length; i++) if (h.runs[i].id == id && h.runs[i].n != n) { h.runs[i].n = n; LT.saveJson(LT.histFile(), h); } } catch (e) { } }
+$("bGo").onclick = run; $("bCheck").onclick = function () { check(); }; $("bStop").onclick = function () { stopIt = true; };
+$("bUndo").onclick = function () { if (work || !cfg.last) return; if (LT.histUndo(cfg.last)) { if (D) check(); else draw(); } };
+
+function look() { LT.applyLook(LT.VIEW_LOOK.concat(["#cnt .k{background:{panel};border:1px solid {line};border-radius:{r2}px}#cnt .k.good{background:{okSoft}}#cnt .k.good b{color:{ok}}#cnt .k.badk{background:{badSoft}}#cnt .k.badk b{color:{bad}}", ".fch{background:{panel};border:1px solid {line};border-radius:{rc}px;color:{muted}}.fch:hover{color:{text}}.fch.on{background:{accent};color:{accText};border-color:{accent}}.fch.ty{padding:1px 9px;margin:0 4px 0 0;font-size:.85em}", "#res tr.rsel td{background-color:{accSoft}!important}#res tr.off td{opacity:.6}#res td{border-bottom:1px solid {line}}"])); }
+window.ltTheme = look; window.ltReload = function () { if (!work) { load(); changed(); } };
+/* from Sort & copy: its two folders */
+window.ltReceive = function (what, v) { if (what == "ab" && v && !work) { if (v.a) cfg.a = v.a; if (v.b) cfg.b = v.b; if (v.list) cfg.list = v.list; changed(); } };
+look(); load(); draw(); LT.noSelect("#res,#flt,#typ"); LT.tabKeys();
+</script>
+</body>
+</html>

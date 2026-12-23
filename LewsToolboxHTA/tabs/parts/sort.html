@@ -134,6 +134,7 @@
  </div>
  <div id="mainp">
   <div class="tbar"><span id="sum"></span><span class="sp"></span>
+    <button class="btn primary small" id="bLatest" style="margin-right:8px" title="Compares the two folders first and copies only drawings on your list that are newer. The old ones go to your superseded folder">&#11014; Copy only the latest...</button>
     <span class="dd"><button class="btn small ddb">View &#9662;</button><span class="ddm r">
       <button class="btn" id="bOpenAll">&#9662; Open all folders</button><button class="btn" id="bShutAll">&#9656; Close all folders</button>
       <button class="btn" id="bNames" title="Every folder name back to its value">&#8634; Names back to normal</button><button class="btn" id="bUnpin" style="display:none" title="Files you dragged go back to the sorting"></button></span></span></div>
@@ -733,6 +734,7 @@ $("mid").onclick = function (e) { e = e || window.event; var b = LT.up(e.target 
 $("fromL").onclick = function (e) { e = e || window.event; var t = e.target || e.srcElement, r = LT.up(t, "data-fp"), d = LT.up(t, "data-dk"); if (r) fileClick(e, r.getAttribute("data-fp"), "fromL"); else if (d) dwgClick(e, d.getAttribute("data-dk")); };
 $("fromSeg").onclick = function (e) { e = e || window.event; var t = e.target || e.srcElement, v = t.getAttribute && t.getAttribute("data-v"); if (v == null) return; cfg.byDwg = v == "1"; save(); drawFrom(); foot(); };
 $("bTgt").onclick = tgtMenu;
+$("bLatest").onclick = function () { var t = cfg.target || {}, v = { a: cfg.folder, b: cfg.dest, list: t.kind == "set" ? { kind: "set", set: t.set } : t.kind == "nums" ? { kind: "nums", nums: t.nums } : null }; try { parent.openLatest(v); } catch (e) { } };
 $("cards").ondblclick = function (e) { e = e || window.event; var t = e.target || e.srcElement, d = LT.up(t, "data-dir"), r = LT.up(t, "data-fp") || LT.up(t, "data-rp"), dd = LT.up(t, "data-dk");
   if (dd && !r) { var fz = dkFiles(dd.getAttribute("data-dk")); if (fz.length) try { LT.showInFolder(fz[0]); } catch (x0) { } return; }
   if (d) { cfg.dest = d.getAttribute("data-dir"); SELR = {}; save(); draw(); return; }

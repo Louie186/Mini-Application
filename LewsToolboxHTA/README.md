@@ -1248,3 +1248,10 @@ A little break, under its own **FUN** heading in the menu: a slingshot game – 
 
 - A web link opens in a new Edge tab, only right after a click. Before, it was only copied. Files and folders work as before
 - Tables on a small window: only as many columns stay fixed as fit in 3/4 of the box, the others scroll along
+
+## Copy latest (2026.12.118)
+
+- Folder Check > Tools > **Copy latest** (`tabs/parts/latest.html`, settings `latest.json`), also a button in Sort & copy
+- Folder A, folder B, a list (whole MIDP / My set / pasted), one central superseded folder outside B
+- Newer revision, or the same revision with a newer date: copied to where the old one sits. The revision in the list decides; if A doesn't have it, nothing is copied and it is shown
+- B is read with its subfolders. Old file out first, then the new one in; if that fails the old one goes back. Undo = File History

@@ -14,7 +14,7 @@ module.exports = async ({ page, out }) => {
   await page.click('.nb[data-k="check"]'); await page.waitForTimeout(500);
   const c = page.frame({ url: /check\.html/ });
   const opts = await c.evaluate(() => [...$('fcSel').options].map(o => o.value).join(','));
-  ok(opts == 'quick,checkall,review,contents,sort,naming,swap,superseded,compare' && await c.evaluate(() => !$('fcSel').querySelector('optgroup[label^="Classic"]')), 'drop-down: no Groups / Submission check / Revisions, no "Classic views" (' + opts + ')');
+  ok(opts == 'quick,checkall,review,contents,latest,sort,naming,swap,superseded,compare' && await c.evaluate(() => !$('fcSel').querySelector('optgroup[label^="Classic"]')), 'drop-down: no Groups / Submission check / Revisions, no "Classic views" (' + opts + ')');
   await c.evaluate(() => ltReceive('view', 'groups')); await page.waitForTimeout(500);
   ok(await c.evaluate(() => cfg.view == 'contents'), 'an old link to Groups opens Contents');
   await c.evaluate(() => ltReceive('view', 'revisions')); await page.waitForTimeout(500);

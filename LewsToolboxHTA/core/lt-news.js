@@ -1,6 +1,12 @@
 /* Lew's Toolbox - What's new, newest first. Text only; loaded by the main window (LewsToolbox.hta), not by every tab (2026.12.107) */
 (function (L) {
   L.WHATS_NEW = [
+    { v: "2026.12.114", items: [
+      "Building > Set up: click a Units box and pick the units from cards, read from your Drawing Register for that tower. Click a card again for one more of the same",
+      "Building: typing still works. The cards narrow down as you type, Enter takes the first one, and a name that is not in the register stays the way you type it",
+      "Building: superior suite-A becomes SUPERIOR SUITE A, the way the register writes it, so one unit never turns into two",
+      "Building: hotel rooms and suites count as units"
+    ] },
     { v: "2026.12.113", items: [
       "Building reads your Drawing Register by itself: every unit you type gets its drawings and model from Tower, Typology and Model there, also after a new MIDP",
       "Building > Set up: each level line shows its units and how many drawings each one has. Click a unit to see them",

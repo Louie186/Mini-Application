@@ -43,12 +43,12 @@
       var t = f.text, pos = 0;
       return { get AtEndOfStream() { return pos >= t.length; }, ReadAll: function () { pos = t.length; return t; }, Read: function (n) { var s = t.substring(pos, pos + n); pos += n; return s; }, Close: function () { } };
     },
-    CopyFile: function (a, b, ow) {
+    CopyFile: function (a, b, ow) {   // like Windows: the copy keeps the date modified
       if (wildcard(a)) { var d = parentOf(a), fs = children(d, false); for (var i = 0; i < fs.length; i++) fso.CopyFile(fs[i].Path, b + "\\" + fs[i].Name, ow); return; }
       var f = FS.files[norm(a)]; if (!f) throw err("File not found: " + a);
       if (FS.dirs[norm(b)]) b = b + "\\" + nameOf(a);
       if (FS.files[norm(b)] && ow === false) throw err("File already exists");
-      FS.files[norm(b)] = { path: b, text: f.text, time: Date.now() }; addDirs(b); FS.log.push("copy " + a + " -> " + b);
+      FS.files[norm(b)] = { path: b, text: f.text, time: f.time }; addDirs(b); FS.log.push("copy " + a + " -> " + b);
     },
     MoveFile: function (a, b) {
       var f = FS.files[norm(a)]; if (!f) throw err("File not found: " + a);

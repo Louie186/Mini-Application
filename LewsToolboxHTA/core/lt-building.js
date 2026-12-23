@@ -36,7 +36,7 @@
 
   /* ---------- units ---------- */
   var ROOM = /\b(LOBBY|SHOPS?|RETAIL|GYM|PLANT|PARKING|CAR ?PARK|OFFICES?|POOL|STORES?|STORAGE|AMENIT|LOUNGE|REFUSE|ROOF|GARDEN|MEP|BOH|KIDS|MAJLIS|PRAYER|RECEPTION|CAFE|RESTAURANT|CORE|TERRACE|CLUB|SERVICE|MECHANICAL|ELECTRICAL|SPA|CINEMA|NURSERY|HALL)/;
-  B.home = function (t) { if (/(^|[^A-Z])(FOH|BOH|MEP|PLANT|PARKING|CAR PARK|PODIUM|HOTEL|AMENIT(Y|IES)|POOL|CORRIDORS?|LIFT)([^A-Z]|$)/.test(U(t)) && B.beds(t) == null) return false; return !ROOM.test(U(t)); };
+  B.home = function (t) { if (/\b(SUITES?|GUEST ?ROOMS?|HOTEL ROOMS?|KING|QUEEN|TWIN|VILLA|DUPLEX|PENTHOUSE|STUDIO)\b/.test(U(t)) && !/\b(FOH|BOH|LOBBY|CORRIDORS?)\b/.test(U(t))) return true; if (/(^|[^A-Z])(FOH|BOH|MEP|PLANT|PARKING|CAR PARK|PODIUM|HOTEL|AMENIT(Y|IES)|POOL|CORRIDORS?|LIFT)([^A-Z]|$)/.test(U(t)) && B.beds(t) == null) return false; return !ROOM.test(U(t)); };
   B.beds = function (t) { t = U(t); if (/^(STUDIO|STD?\b)/.test(t)) return 0; var m = /^(\d)\s*-?\s*B/.exec(t); return m ? +m[1] : null; };
   /* "2BRA, 1BRA x3, 2BRA #8" in the order of the unit numbers -> [{ t, n }]; #8 = the numbers go on from 8 */
   B.units = function (txt) { var o = [], n = 1, ps = ("" + (txt || "")).split(/[,;\n]+/);
@@ -71,6 +71,17 @@
   /* a unit type here: what the register says (minus what Lew took off) + what Lew added by hand. o.r = its name in the register when that differs */
   B.info = function (x, t) { var o = (x.t || {})[U(t)] || {}, e = index(x)[N(o.r || t)], d = [], i, auto = []; for (i = 0; e && i < e.d.length; i++) if (!has(o.off || [], e.d[i]) && !has(d, e.d[i])) { d.push(e.d[i]); auto.push(e.d[i]); } for (i = 0; i < (o.d || []).length; i++) if (!has(d, o.d[i])) d.push(o.d[i]);
     return { d: d, auto: auto, m: o.m || (e ? e.m : ""), am: e ? e.m : "", own: o.m || "", a: o.a || "", x: o.x || "", r: o.r || "", known: !!e, off: (o.off || []).length }; };
+  /* the text of a line in pieces and back: "2BRA, 1BRA x3 #8" <-> [{ t, c, h }] (2026.12.114) */
+  B.pieces = function (txt) { var o = [], ps = ("" + (txt || "")).split(/[,;\n]+/); for (var i = 0; i < ps.length; i++) { var p = L.trim(ps[i]), h = "", m, a; if (!p) continue; if ((m = /\s*#\s*(\d+)\s*$/.exec(p))) { h = m[1]; p = L.trim(p.substring(0, m.index)); } a = B.units(p); if (a.length) o.push({ t: a[0].t, c: a.length, h: h }); } return o; };
+  B.join = function (a) { var o = []; for (var i = 0; i < a.length; i++) if (a[i].c > 0) o.push(a[i].t + (a[i].c > 1 ? " x" + a[i].c : "") + (a[i].h ? " #" + a[i].h : "")); return o.join(", "); };
+  /* the cards to pick from: the register's typologies of this tower, then names typed before in this building that are not in it: [{ t, d: drawings, own }] */
+  B.cards = function (x) { var ix = index(x), o = [], s = {}, k, i, t = B.types(x); for (k in ix) if (ix.hasOwnProperty(k)) { var nm = ix[k].t, a = nm.split(/\s*[,;\/&+]\s*|\s+and\s+/i); for (i = 0; i < a.length; i++) if (N(a[i]) == k) nm = L.trim(a[i]); s[k] = 1; o.push({ t: nm, d: ix[k].d.length, own: false }); }
+    for (i = 0; i < t.length; i++) if (!s[N(t[i])]) { s[N(t[i])] = 1; o.push({ t: t[i], d: 0, own: true }); }
+    var nat = function (v) { return U(v).replace(/\d+/g, function (z) { return ("0000" + z).slice(-5); }); }, bd = function (c) { var z = B.beds(c.t); return z == null ? 99 : z; }; o.sort(function (p, q) { return bd(p) - bd(q) || (nat(p.t) < nat(q.t) ? -1 : 1); }); return o; };
+  /* cards that have every word typed, dashes and spaces ignored */
+  B.match = function (cards, txt) { var w = U(txt).split(/[^A-Z0-9]+/), o = [], i, j; for (i = 0; i < cards.length; i++) { for (j = 0; j < w.length; j++) if (w[j] && N(cards[i].t).indexOf(w[j]) < 0) break; if (j == w.length) o.push(cards[i]); } return o; };
+  /* "superior suite-a" -> the way the register writes it; what was kept for the old spelling goes along */
+  B.snap = function (x, txt) { var c = B.cards(x), p = B.pieces(txt), i, j; for (i = 0; i < p.length; i++) for (j = 0; j < c.length; j++) if (N(c[j].t) && N(c[j].t) == N(p[i].t)) { var a = U(p[i].t), z = U(c[j].t); if (a != z && x.t && x.t[a] && !x.t[z]) { x.t[z] = x.t[a]; delete x.t[a]; } p[i].t = c[j].t; break; } return B.join(p); };
   /* the register has no such typology in this tower: the closest names it does have */
   B.near = function (x, t) { var ix = index(x), k, o = [], n = N(t), h = /^(\d+[A-Z]+?)(?:[A-Z]?\d*)$/.exec(n), i; for (k in ix) if (ix.hasOwnProperty(k) && k != n && (k.indexOf(n) == 0 || n.indexOf(k) == 0)) o.push(ix[k].t); if (!o.length && B.beds(t) != null) for (k in ix) if (ix.hasOwnProperty(k) && B.beds(k) === B.beds(t)) o.push(ix[k].t); return o.sort().slice(0, 8); };
   function wordRe(t) { var s = N(t).split("").join("[\\s_.-]*"); return new RegExp("(^|[^A-Z0-9])" + s + "S?(?![A-Z0-9])"); }

@@ -18,7 +18,7 @@ It does not ask for any exception or change to security settings.
 | --- | --- |
 | PowerShell, cmd, cscript / wscript, batch or other scripts | **Never started.** No `WScript.Shell.Run` / `Exec` anywhere in the code |
 | Hidden or background programs | **None.** No hidden browser, no hidden Word. Excel is the one exception: it is opened invisibly to read and write workbooks (see below) |
-| Internet / network requests | **None.** No HTTP requests, downloads, uploads, web icons or telemetry. Links are opened only when the user clicks them, in the user's normal browser |
+| Internet / network requests | **None.** No HTTP requests, downloads, uploads, web icons or telemetry. Links are opened only when the user clicks them, in the user's normal browser (in the Edge version: a new tab, since 2026.12.117) |
 | Registry | **No reads, no writes, no deletes** |
 | Shortcuts, start-up entries, scheduled tasks, services | **None created** |
 | Changing its own files | **Never.** The program does not rewrite its own `.hta` / `.js` files |

@@ -391,7 +391,7 @@
      - open a dwg / rvt / Office file -> the path is copied + a toast "paste it in Explorer"
      - open a folder / show in folder -> the path is copied + a toast
      - open a PDF, picture or text    -> a new Edge tab
-     - web links                      -> not opened (Safe Edition); copied
+     - web links                      -> a new Edge tab, only right after a click by the user (2026.12.117); otherwise copied
      - Recycle Bin (Bulk Files Undo)  -> moved to "_Deleted\<date>" next to the file, logged there, with Undo in the toast
      - file dates                     -> Edge can't set them: on disk a copy gets today's date; the toolbox remembers the
                                          original date, so its "same file" checks still work
@@ -436,12 +436,19 @@
   const MIME = { pdf: "application/pdf", png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", gif: "image/gif", bmp: "image/bmp", svg: "image/svg+xml", txt: "text/plain", csv: "text/plain", log: "text/plain", json: "text/plain", htm: "text/html", html: "text/html" };
   const FB = {
     async open(p) {
-      p = clean(p);
+      p = ("" + p).trim(); if (!/^(https?:|mailto:|www\.)/i.test(p)) p = clean(p);
       if (/^mailto:/i.test(p)) { FB.mailto(p); return; }
-      if (/^(https?:|www\.)/i.test(p)) { copy(p); ui.toast("Web links don't open from the toolbox (Safe Edition). Copied: " + p); return; }
+      if (/^(https?:|www\.)/i.test(p)) { FB.web(p); return; }
       if (D.has(norm(p))) { FB.explore(p); return; }
       if (F.has(norm(p)) && VIEW.test(p)) { const f = await loadBytes(p); const b = f.text != null ? utf8(f.text) : f.bytes; const u = URL.createObjectURL(new Blob([b], { type: MIME[p.split(".").pop().toLowerCase()] || "application/octet-stream" })); W.open(u, "_blank"); setTimeout(() => URL.revokeObjectURL(u), 60000); FB.last = { kind: "tab", path: p }; return; }
       return engSend({ kind: "open", path: p }, () => { copy(p); FB.last = { kind: "copied", path: p }; ui.toast("Edge can't open this kind of file. Path copied - paste it in Explorer: " + nameOf(p)); });
+    },
+    /* a web link: always its own tab, that tab gets no hold on the toolbox (noopener). Never by itself: without a fresh click it is only copied */
+    web(p) {
+      let u = null; try { u = new URL(/^www\./i.test(p) ? "https://" + p : p); } catch (e) { }
+      const A = W.navigator.userActivation;
+      if (!u || !/^https?:$/.test(u.protocol) || (A && !A.isActive)) { copy(p); FB.last = { kind: "copied", path: p }; ui.toast("Link copied - paste it in a new tab: " + p); return; }
+      const a = document.createElement("a"); a.href = u.href; a.target = "_blank"; a.rel = "noopener noreferrer"; a.style.display = "none"; document.body.appendChild(a); a.click(); a.remove(); FB.last = { kind: "web", url: u.href }; ui.toast("Opened in a new tab: " + u.host);
     },
     explore(p) { p = clean(p); return engSend({ kind: "explore", path: p }, () => { copy(p); FB.last = { kind: "copied", path: p }; ui.toast((D.has(norm(p)) ? "Folder" : "File") + " path copied - paste it in Explorer's address bar: " + p); }); },
     mailto(url) { const a = document.createElement("a"); a.href = url; a.style.display = "none"; document.body.appendChild(a); try { a.click(); } catch (e) { } a.remove(); FB.last = { kind: "mailto", url }; },

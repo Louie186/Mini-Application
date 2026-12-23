@@ -1243,3 +1243,8 @@ A little break, under its own **FUN** heading in the menu: a slingshot game – 
 - **Ctrl+A** = all rows; drag over rows, Shift+click or Shift+arrows = some. Then style, Ctrl+C, Ctrl+X, Tab, Delete work on all of them (Ctrl+Z undoes)
 - **Font, size, colour, bold, italic, underline, highlight** on the words or rows selected, titles too. Nothing selected: font and size are for the whole notebook. Colour > Clear all styles
 - **Tab** at the start of a row = one level in; after words = the words behind it line up under the same title. In the email that is a table without lines
+
+## Web links in the Edge version (2026.12.117)
+
+- A web link opens in a new Edge tab, only right after a click. Before, it was only copied. Files and folders work as before
+- Tables on a small window: only as many columns stay fixed as fit in 3/4 of the box, the others scroll along

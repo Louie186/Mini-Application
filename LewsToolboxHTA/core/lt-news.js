@@ -1,6 +1,10 @@
 /* Lew's Toolbox - What's new, newest first. Text only; loaded by the main window (LewsToolbox.hta), not by every tab (2026.12.107) */
 (function (L) {
   L.WHATS_NEW = [
+    { v: "2026.12.117", items: [
+      "Edge version: a web link you click now opens in its own new tab. The toolbox stays open where it was",
+      "Tables on a small window: only as many columns stay fixed as fit, so they no longer cover the others, and you can't scroll far past the end any more"
+    ] },
     { v: "2026.12.116", items: [
       "Notebook: Ctrl+A selects all your notes; drag over rows or Shift+click selects some. Then style, copy, move in or delete them together",
       "Notebook: font, size, colour, bold, italic, underline and highlight on any words you select, titles too. Nothing selected: font and size are for the whole notebook",

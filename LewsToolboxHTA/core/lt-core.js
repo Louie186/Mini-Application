@@ -1063,7 +1063,7 @@ var LT = (function () {
     return o; };
 
   /* ---------- version + "What's new" (shown once after an update; newest first) ---------- */
-  L.VERSION = "2026.12.116";
+  L.VERSION = "2026.12.117";
   /* is version a older than b? number by number, so .100 comes after .99 */
   L.verOlder = function (a, b) {
     var x = String(a || "").split("."), y = String(b || "").split(".");
@@ -1379,6 +1379,8 @@ var LT = (function () {
      - column titles: a copy of the heading row sits OUTSIDE the scroll area, on top of it, so scrolling
        down never moves it (nothing to catch up). Sideways it slides with the columns. Ticking, clicking
        and dragging a column edge on it act on the real heading. */
+  /* the fixed columns may take at most 3/4 of the box: only as many as fit stay in place (on a small window), the others scroll along. All of them would hide the rest and push the table wider and wider. Gives how many (counted in columns) */
+  function fzFits(box) { var T = box.getElementsByTagName("table"), i, q, w, c, n = 99, k; for (i = 0; i < T.length; i++) if (hasCls(T[i], "grid") && T[i].rows.length) { c = T[i].rows[0].cells; w = k = 0; for (q = 0; q < c.length && hasCls(c[q], "fz"); q++) { w += c[q].offsetWidth; if (w > box.clientWidth * 0.75) { n = Math.min(n, k); break; } k += c[q].colSpan || 1; } } return n; }
   function fzRules() {
     if (!gridCss) { gridCss = document.createElement("style"); document.getElementsByTagName("head")[0].appendChild(gridCss); }
     var sc = document.querySelectorAll ? document.querySelectorAll("[data-fzc]") : [], r = [], changed = false;
@@ -1386,7 +1388,8 @@ var LT = (function () {
       var box = sc[i], id = box.getAttribute("data-fzc");
       if (box.className == "fhc") continue;
       if (box.__sl !== box.scrollLeft) { box.__sl = box.scrollLeft; changed = true; }
-      r.push('[data-fzc="' + id + '"] .fz{left:' + box.scrollLeft + "px}");
+      var fit = fzFits(box), me = '[data-fzc="' + id + '"] '; r.push(me + ".fz{left:" + (fit == 99 ? box.scrollLeft : 0) + "px}");
+      if (fit < 99) for (var fk = 0; fk < fit; fk++) r.push(me + "td.z" + fk + "{left:" + box.scrollLeft + "px;z-index:2}" + me + "th.z" + fk + "{left:" + box.scrollLeft + "px;z-index:6}");
       var bg = css(box, "backgroundColor"); if (bg && bg != "transparent" && !/rgba\([^)]*,\s*0\)/.test(bg)) r.push('[data-fzc="' + id + '"] td.fz{background-color:' + bg + "}");
     }
     var txt = r.join("\n"); if (changed || gridCss.__t !== txt) { gridCss.__t = txt; setCss(gridCss, txt); }
@@ -1490,7 +1493,7 @@ var LT = (function () {
     // mark the frozen cells (only plain cells - full-width group rows keep scrolling)
     for (var r = 0; r < tb.rows.length; r++) {
       var cells = tb.rows[r].cells, pos = 0;
-      for (var q = 0; q < cells.length && pos < nf; q++) { var span = cells[q].colSpan || 1; if (pos + span <= nf) cells[q].className += (pos + span == nf ? " fz fzl" : " fz"); pos += span; }
+      for (var q = 0; q < cells.length && pos < nf; q++) { var span = cells[q].colSpan || 1; if (pos + span <= nf) cells[q].className += (pos + span == nf ? " fz fzl" : " fz") + " z" + (pos + span - 1); pos += span; }
     }
     var sc = scroller(tb);
     if (sc && !sc.getAttribute("data-fzc")) {

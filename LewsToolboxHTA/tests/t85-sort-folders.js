@@ -46,7 +46,7 @@ module.exports = async ({ page, out }) => {
   ok(await s.evaluate(() => /Checked: Copy 4 file\(s\)/.test($('planH').innerText) && /new there/.test($('planL').innerText) && !$('plRun').disabled), 'Check first: the plan (4 new there) before anything is copied');
   await s.click('#plRun'); await page.waitForTimeout(200);
   ok(await page.evaluate(() => LT.fso.FileExists('P:\\Sorted\\Tower 1\\PDF\\5013-KEO-T1-ZZ-SEC-INT-10100-T1.pdf') && LT.fso.FileExists('P:\\Sorted\\T2\\PDF\\5013-KEO-T2-ZZ-PLN-INT-30100-T2.pdf') && LT.fso.FileExists('P:\\Issue\\5013-KEO-T1-ZZ-SEC-INT-10100-T1.pdf')), 'Copy: files copied into Tower 1\\PDF, T2\\PDF...; originals stay');
-  await s.click('#bGo'); await page.waitForTimeout(200);
+  await s.click('#bGo'); await s.waitForFunction(() => $('plRun').disabled && /already there/.test($('planL').innerText), null, { timeout: 5000 }).catch(() => { });
   ok(await s.evaluate(() => $('plRun').disabled && /already there/.test($('planL').innerText) && ltSort.tagOf(picked()[0]).g == 'same'), 'run again: all = already there (the same file), nothing to run - nothing overwritten');
   await s.click('#plClear');
   /* undo needs the last run - copy once more into a new place, then undo */

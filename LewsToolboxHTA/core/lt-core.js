@@ -883,7 +883,7 @@ var LT = (function () {
     for (var m = 0; m < (P.models || []).length; m++) { var mk = up(P.models[m].tower) + "|" + up(P.models[m].typo); if (!mm[mk]) mm[mk] = P.models[m].model; }
     for (var k in D) if (D.hasOwnProperty(k)) { var ns = k.split(/[-_ .]+/); for (var j = 0; j < ns.length; j++) if (/^\d{3,}$/.test(ns[j])) { seq[ns[j]] = k; cnt[ns[j]] = (cnt[ns[j]] || 0) + 1; } }
     return { name: name, id: id,
-      list: function () { var o = []; for (var k4 in D) if (D.hasOwnProperty(k4)) { var d4 = D[k4]; o.push({ key: k4, number: d4.num || k4, title: d4.title || "", link: d4.link || "", cat: d4.cat || "", tower: d4.tower || "", typo: d4.typo || "", inMidp: d4.inMidp !== false, rev: d4.rev || "", scope: d4.scope || "" }); } return o; },
+      list: function () { var o = []; for (var k4 in D) if (D.hasOwnProperty(k4)) { var d4 = D[k4]; o.push({ key: k4, number: d4.num || k4, title: d4.title || "", link: d4.link || "", cat: d4.cat || "", tower: d4.tower || "", typo: d4.typo || "", inMidp: d4.inMidp !== false, rev: d4.rev || "", scope: d4.scope || "", model: d4.model || (d4.typo && d4.typo != "-" ? mm[up(d4.tower || "") + "|" + up(d4.typo)] || d4.impModel || "" : "") }); } return o; },
       /* your own drawing sets (Drawing Register > My sets): [{ id, name, keys: [drawing keys] }] */
       sets: function () { return P.sets || []; },
       /* where a model opens: its link in the models table, or from an imported drawing list (Path column), or a file named like it
@@ -1063,7 +1063,7 @@ var LT = (function () {
     return o; };
 
   /* ---------- version + "What's new" (shown once after an update; newest first) ---------- */
-  L.VERSION = "2026.12.112";
+  L.VERSION = "2026.12.113";
   /* is version a older than b? number by number, so .100 comes after .99 */
   L.verOlder = function (a, b) {
     var x = String(a || "").split("."), y = String(b || "").split(".");

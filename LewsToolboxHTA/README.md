@@ -537,7 +537,7 @@ One list of every drawing in a project, kept up to date from the MIDP. One regis
 - **Set up, once per project:**
   1. One line per group of levels that are the same: Levels `1-10, 12`, Units `2BRA, 1BRA x4, 2BRA` (typed in the order of the unit numbers). `#8` lets the numbers go on from 08. Levels can also be `B2-B1, G, M, P1-P3, R`
   2. Drawings and model for whole levels
-  3. Drawings, model, area and a note for each unit type, for this building only. Coloured ones are suggestions from the Drawing Register; any drawing can be picked by hand
+  3. Drawings, model, area and a note for each unit type, for this building only. The drawings and the model come from the Drawing Register by themselves (same Tower and Typology, read live, 2026.12.113); take one off with x or add another by hand. A unit the register does not know is pointed out
 - **Buildings** menu: new, copy (levels and units only, because drawings belong to one building), delete
 - **Edge version:** real 3D (click a level, then a unit; drag to turn; Evening; Present). **Flat** is the light view for a slow PC and the one the HTA uses. The rooms are drawn from the number of bedrooms, they are not your plans
 - A drawing opens its Drawing Passport. Model names are only shown, models are never opened

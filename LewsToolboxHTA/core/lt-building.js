@@ -36,7 +36,7 @@
 
   /* ---------- units ---------- */
   var ROOM = /\b(LOBBY|SHOPS?|RETAIL|GYM|PLANT|PARKING|CAR ?PARK|OFFICES?|POOL|STORES?|STORAGE|AMENIT|LOUNGE|REFUSE|ROOF|GARDEN|MEP|BOH|KIDS|MAJLIS|PRAYER|RECEPTION|CAFE|RESTAURANT|CORE|TERRACE|CLUB|SERVICE|MECHANICAL|ELECTRICAL|SPA|CINEMA|NURSERY|HALL)/;
-  B.home = function (t) { return !ROOM.test(U(t)); };
+  B.home = function (t) { if (/(^|[^A-Z])(FOH|BOH|MEP|PLANT|PARKING|CAR PARK|PODIUM|HOTEL|AMENIT(Y|IES)|POOL|CORRIDORS?|LIFT)([^A-Z]|$)/.test(U(t)) && B.beds(t) == null) return false; return !ROOM.test(U(t)); };
   B.beds = function (t) { t = U(t); if (/^(STUDIO|STD?\b)/.test(t)) return 0; var m = /^(\d)\s*-?\s*B/.exec(t); return m ? +m[1] : null; };
   /* "2BRA, 1BRA x3, 2BRA #8" in the order of the unit numbers -> [{ t, n }]; #8 = the numbers go on from 8 */
   B.units = function (txt) { var o = [], n = 1, ps = ("" + (txt || "")).split(/[,;\n]+/);
@@ -48,7 +48,6 @@
   B.types = function (x) { var o = [], s = {}, i, j; for (i = 0; i < (x.g || []).length; i++) { var u = B.units(x.g[i].u); for (j = 0; j < u.length; j++) if (!s[U(u[j].t)]) { s[U(u[j].t)] = 1; o.push(u[j].t); } }
     return o.sort(function (a, b) { var h = function (t) { var d = B.beds(t); return !B.home(t) ? 99 : d == null ? 50 : d; }; return h(a) - h(b) || (U(a) < U(b) ? -1 : 1); }); };
   B.color = function (x, t) { var a = B.types(x); for (var i = 0; i < a.length; i++) if (U(a[i]) == U(t)) return B.COL[i % B.COL.length]; return "#aab0b6"; };
-  B.info = function (x, t) { return (x.t || {})[U(t)] || {}; };
   /* everything about a type in one building */
   B.typeAt = function (x, t) { var lv = B.levels(x), o = { ks: [], n: 0, per: [], nos: [] }, i, j; for (i = 0; i < lv.length; i++) { var u = B.units(lv[i].g.u), c = 0, w = []; for (j = 0; j < u.length; j++) if (U(u[j].t) == U(t)) { c++; if (u[j].n) w.push(B.no(x, lv[i].k, u[j].n)); }
       if (!c) continue; o.ks.push(lv[i].k); o.n += c; o.nos.push({ k: lv[i].k, a: w }); var p = o.per[o.per.length - 1]; if (p && p.c == c) p.ks.push(lv[i].k); else o.per.push({ c: c, ks: [lv[i].k] }); } return o; };
@@ -58,14 +57,31 @@
   function bedName(d) { return d === 0 ? "studio" : d + " bedroom" + (d > 1 ? "s" : ""); }
 
   /* ---------- the Drawing Register: which drawings could belong here ---------- */
-  function isB(x, tw) { return N(tw) == N(x.c) || N(tw) == N(x.n); }
-  function mine(x, all, d) { if (!d.tower || d.tower == "-" || isB(x, d.tower)) return true; for (var i = 0; i < all.length; i++) if (all[i] !== x && isB(all[i], d.tower)) return false; return false === (!!x.c); };
+  function parts(s) { var a = ("" + (s || "")).split(/[,;\/&+]+|\band\b/i), o = []; for (var i = 0; i < a.length; i++) if (N(a[i])) o.push(N(a[i])); return o; }
+  /* a drawing's towers: its Tower in the register; nothing there = the T1 / T2 inside its number */
+  function towersOf(d) { var o = d.tower && d.tower != "-" ? parts(d.tower) : [], i, a; if (!o.length) { a = U(d.number).split(/[-_ .]+/); for (i = 0; i < a.length; i++) if (/^T\d{1,2}$/.test(a[i])) o.push(a[i]); } return o; }
+  /* the towers in the register: ["T1", "T2"] */
+  B.towers = function (list) { if (list._tw) return list._tw; var o = [], s = {}; for (var i = 0; i < list.length; i++) { var a = towersOf(list[i]); for (var j = 0; j < a.length; j++) if (!s[a[j]]) { s[a[j]] = 1; o.push(a[j]); } } return (list._tw = o.sort()); };
+  /* which of them is this building? its short name first, then its name ("Tower 1" = T1); "" = can't tell */
+  B.towerOf = function (x, list) { var T = B.towers(list), c = N(x.c), n = N(x.n), t = n.replace(/^TOWER0*(?=\d)/, "T"); return has(T, c) ? c : has(T, n) ? n : has(T, t) ? t : ""; };
+  function mine(x, list, d) { var T = towersOf(d); return !T.length || (B.towerOf(x, list) !== "" && has(T, B.towerOf(x, list))); }
+  /* the register, read live: B.reg() gives its drawings; the unit's Typology + Tower there = its drawings and model here (2026.12.113) */
+  B.reg = function () { return []; };
+  function index(x) { var list = B.reg(), tw = B.towerOf(x, list), c = list._ix = list._ix || {}, i, j; if (c["t" + tw]) return c["t" + tw]; var o = c["t" + tw] = {}; for (i = 0; i < list.length; i++) { var d = list[i], a = d.typo && d.typo != "-" ? parts(d.typo) : []; if (!a.length || !mine(x, list, d)) continue; for (j = 0; j < a.length; j++) { var e = o[a[j]] = o[a[j]] || { t: L.trim(d.typo), d: [], c: {}, m: "" }; e.d.push(d.number); if (d.model) { e.c[d.model] = (e.c[d.model] || 0) + 1; if (!e.m || e.c[d.model] > e.c[e.m]) e.m = d.model; } } } return o; }
+  /* a unit type here: what the register says (minus what Lew took off) + what Lew added by hand. o.r = its name in the register when that differs */
+  B.info = function (x, t) { var o = (x.t || {})[U(t)] || {}, e = index(x)[N(o.r || t)], d = [], i, auto = []; for (i = 0; e && i < e.d.length; i++) if (!has(o.off || [], e.d[i]) && !has(d, e.d[i])) { d.push(e.d[i]); auto.push(e.d[i]); } for (i = 0; i < (o.d || []).length; i++) if (!has(d, o.d[i])) d.push(o.d[i]);
+    return { d: d, auto: auto, m: o.m || (e ? e.m : ""), am: e ? e.m : "", own: o.m || "", a: o.a || "", x: o.x || "", r: o.r || "", known: !!e, off: (o.off || []).length }; };
+  /* the register has no such typology in this tower: the closest names it does have */
+  B.near = function (x, t) { var ix = index(x), k, o = [], n = N(t), h = /^(\d+[A-Z]+?)(?:[A-Z]?\d*)$/.exec(n), i; for (k in ix) if (ix.hasOwnProperty(k) && k != n && (k.indexOf(n) == 0 || n.indexOf(k) == 0)) o.push(ix[k].t); if (!o.length && B.beds(t) != null) for (k in ix) if (ix.hasOwnProperty(k) && B.beds(k) === B.beds(t)) o.push(ix[k].t); return o.sort().slice(0, 8); };
   function wordRe(t) { var s = N(t).split("").join("[\\s_.-]*"); return new RegExp("(^|[^A-Z0-9])" + s + "S?(?![A-Z0-9])"); }
   B.wordRe = wordRe;
-  B.sugType = function (x, all, t, list) { var o = [], re = wordRe(t), have = B.info(x, t).d || []; for (var i = 0; i < list.length; i++) { var d = list[i], a = ("" + d.typo).split(/[,;\/&+]+/), hit = false; for (var j = 0; j < a.length; j++) if (N(a[j]) && N(a[j]) == N(t)) hit = true; if (!hit && !re.test(U(d.title))) continue; if (has(have, d.number) || !mine(x, all, d)) continue; o.push(d); } return o; };
-  B.sugLevel = function (x, all, g, list) { var ks = B.lvList(g.lv).k, o = [], ts = B.types(x), re = []; for (var q = 0; q < ts.length; q++) re.push(wordRe(ts[q]));
-    for (var i = 0; i < list.length; i++) { var d = list[i], s = U(d.title), m, k = ""; if (has(g.d || [], d.number) || (d.typo && d.typo != "-")) continue; if (/\bGROUND\b/.test(s)) k = "G"; else if ((m = /\b(?:LEVELS?|LVL|L)\s*-?\s*0*(\d+)\b/.exec(s)) || (m = /\b0*(\d+)(?:ST|ND|RD|TH)\s+(?:FLOOR|LEVEL)/.exec(s))) k = oneLv(m[1]); else if ((m = /\bBASEMENT\s*0*(\d*)/.exec(s))) k = "B" + (m[1] || 1); else if (/\bROOF\b/.test(s)) k = "R";
-      if (!k || !has(ks, k) || !mine(x, all, d)) continue; for (q = 0; q < re.length; q++) if (re[q].test(s)) break; if (q == re.length) o.push(d); } return o; };
+  /* only suggestions: the unit type is in the title, but not in the register's Typology */
+  B.sugType = function (x, t, list) { var o = [], re = wordRe(t), y = B.info(x, t), off = ((x.t || {})[U(t)] || {}).off || []; for (var i = 0; i < list.length; i++) { var d = list[i]; if ((d.typo && d.typo != "-") || !re.test(U(d.title)) || has(y.d, d.number) || has(off, d.number) || !mine(x, list, d)) continue; o.push(d); } return o; };
+  /* the levels a title names: "LEVEL 04", "LEVELS 04-15", "12TH FLOOR", "GROUND" */
+  B.titleLv = function (s) { s = U(s); var m, o = [], i; if (/\bGROUND\b/.test(s)) return ["G"]; if ((m = /\b(?:LEVELS?|LVLS?|L)\s*-?\s*0*(\d+)\s*(?:-|\u2013|TO)\s*(?:LEVELS?|LVL|L)?\s*0*(\d+)\b(?!\s*-?\s*BE?D?R)/.exec(s)) && +m[2] > +m[1] && +m[2] - m[1] < 150) { for (i = +m[1]; i <= +m[2]; i++) o.push("" + i); return o; }
+    if ((m = /\b(?:LEVELS?|LVL|L)\s*-?\s*0*(\d+)\b/.exec(s)) || (m = /\b0*(\d+)(?:ST|ND|RD|TH)\s+(?:FLOOR|LEVEL)/.exec(s))) return [oneLv(m[1])]; if ((m = /\bBASEMENT\s*0*(\d*)/.exec(s))) return ["B" + (m[1] || 1)]; return /\bROOF\b/.test(s) ? ["R"] : []; };
+  B.sugLevel = function (x, g, list) { var ks = B.lvList(g.lv).k, o = [], ts = B.types(x), re = [], q; for (q = 0; q < ts.length; q++) if (B.home(ts[q])) re.push(wordRe(ts[q]));
+    for (var i = 0; i < list.length; i++) { var d = list[i], s = U(d.title); if (has(g.d || [], d.number) || (d.typo && d.typo != "-")) continue; var lv = B.titleLv(s), hit = false; for (q = 0; q < lv.length && !hit; q++) hit = has(ks, lv[q]); if (!hit || !mine(x, list, d)) continue; for (q = 0; q < re.length; q++) if (re[q].test(s)) break; if (q == re.length) o.push(d); } return o; };
 
   /* ---------- quick answers ---------- */
   var NUM = { ONE: 1, TWO: 2, THREE: 3, FOUR: 4, FIVE: 5, SIX: 6 };

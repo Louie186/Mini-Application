@@ -1,6 +1,12 @@
 /* Lew's Toolbox - What's new, newest first. Text only; loaded by the main window (LewsToolbox.hta), not by every tab (2026.12.107) */
 (function (L) {
   L.WHATS_NEW = [
+    { v: "2026.12.113", items: [
+      "Building reads your Drawing Register by itself: every unit you type gets its drawings and model from Tower, Typology and Model there, also after a new MIDP",
+      "Building > Set up: each level line shows its units and how many drawings each one has. Click a unit to see them",
+      "Building: a unit the register doesn't know is pointed out, with the closest names to pick from",
+      "Building: the 3D button always takes you to the building (before, nothing seemed to happen when Set up or Overview was open), with a loading box while it works, and Try again if the 3D does not start","Building: level suggestions keep to the right tower (also when only the drawing number says T1 or T2), and a title like LEVELS 04-15 now counts for all those levels"
+    ] },
     { v: "2026.12.112", items: [
       "Building (new, in the Work group): your project as a building, with an Ask box for quick answers in a meeting",
       "Ask in your own words: what level is 805, what units are on level 8, where is 2BRA, how many 2 bed, or a drawing number",

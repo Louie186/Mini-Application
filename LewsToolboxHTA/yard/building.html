@@ -12,6 +12,8 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;cursor:grab}c
 'use strict';
 const $=i=>document.getElementById(i),esc=s=>(''+s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 /* ================= 3D ================= */
+/* the tab shows a loading box until the first picture; it is told when the 3D cannot start (2026.12.113) */
+let say=false,shown=false;const fail=()=>{try{parent.bldFail()}catch(e){}};addEventListener("error",()=>{if(!shown)fail()});$("c").addEventListener("webglcontextlost",fail);
 /* same fix as in yard.html: inside the toolbox's tab three.js took the drawing area for the old WebGL */
 try{Object.defineProperty(WebGL2RenderingContext,Symbol.hasInstance,{value:x=>Object.prototype.toString.call(x)==='[object WebGL2RenderingContext]'})}catch(e){}
 const RD=new THREE.WebGLRenderer({canvas:$('c'),antialias:true}),SC=new THREE.Scene(),CM=new THREE.PerspectiveCamera(36,1,1,900);
@@ -81,7 +83,7 @@ if(INN)INN.us.forEach((m,i)=>{const y=.4+(i==un?1.5:i==hov?.5:0);m.position.y+=(
 CM.position.set(cam.x+cam.r*Math.sin(cam.p)*Math.sin(cam.a),Math.max(2,cam.y+cam.r*Math.cos(cam.p)),cam.z+cam.r*Math.sin(cam.p)*Math.cos(cam.a));CM.lookAt(cam.x,cam.y,cam.z);
 if(!pres&&off&&innerWidth>900)CM.setViewOffset(innerWidth,innerHeight,130,0,innerWidth,innerHeight);else if(pres)CM.setViewOffset(innerWidth,innerHeight,-innerWidth*.1,innerHeight*.04,innerWidth,innerHeight);else CM.clearViewOffset();
 fog();const s=INN?Math.max(32,D[b].W*.75):Math.max(105,TW[b].h);SU.target.position.set(cam.x,cam.y,0);SU.position.set(cam.x+68,cam.y+120,cam.z+78);const c=SU.shadow.camera;if(c.right!=s){c.left=c.bottom=-s;c.right=c.top=s;c.near=10;c.far=420;c.updateProjectionMatrix()}
-RD.render(SC,CM);LB.forEach((d,i)=>{INN.us[i].getWorldPosition(V);V.y+=3.1;V.project(CM);d.style.transform=`translate(-50%,-50%) translate(${(V.x+1)/2*innerWidth}px,${(1-V.y)/2*innerHeight}px)`;d.className='lb'+(i==un?' on':'')});requestAnimationFrame(frame)}
+RD.render(SC,CM);LB.forEach((d,i)=>{INN.us[i].getWorldPosition(V);V.y+=3.1;V.project(CM);d.style.transform=`translate(-50%,-50%) translate(${(V.x+1)/2*innerWidth}px,${(1-V.y)/2*innerHeight}px)`;d.className='lb'+(i==un?' on':'')});if(say){say=false;shown=true;requestAnimationFrame(()=>{try{parent.bldDrawn()}catch(e){}})}requestAnimationFrame(frame)}
 function size(){if(!innerWidth)return;RD.setSize(innerWidth,innerHeight,false);CM.aspect=innerWidth/innerHeight;CM.updateProjectionMatrix()}addEventListener('resize',size);
 const RC=new THREE.Raycaster;function hit(e){RC.setFromCamera({x:e.clientX/innerWidth*2-1,y:1-e.clientY/innerHeight*2},CM);if(INN){const h=RC.intersectObjects(INN.us)[0];return h?{u:h.object.userData.u}:null}const L=[];TW.forEach(t=>Object.values(t.l).forEach(q=>q.y>=0&&L.push(...q.o.children)));const h=RC.intersectObjects(L)[0];return h?h.object.userData:null}
 const cv=$('c');cv.onpointerdown=e=>{drag={x:e.clientX,y:e.clientY,a:go.a,p:go.p,m:0};cv.setPointerCapture(e.pointerId);cv.className='dg'};
@@ -93,7 +95,7 @@ cv.onwheel=e=>{e.preventDefault();go.r=Math.max(16,Math.min(420,go.r*(1+Math.sig
 function tell(B,k,u){try{parent.bldPick(B,k,u)}catch(e){}}
 addEventListener('keydown',e=>{if(!e.ctrlKey&&!e.altKey&&!e.metaKey)try{if(parent.bldKey(e.key))e.preventDefault()}catch(x){}});
 /* s = { key, data: [{ levels: [{ k, below, ground, units: [{ t, no, home, beds, c }] }] }], b, k, u, hl, ev, pres, off } */
-let first=true;window.bldShow=s=>{const re=s.key!==KEY||s.hl!==hl||s.ev!==ev||(s.hl&&s.b!==b),mv=re||s.b!==b||s.k!==lv,cm=first||s.key!==KEY||s.b!==b||s.k!==lv||s.u!==un||!!s.pres!==pres||s.off!==off;if(s.key!==KEY)D=s.data;KEY=s.key;b=s.b;lv=s.k;un=s.u;hl=s.hl||'';ev=!!s.ev;pres=!!s.pres;off=s.off;hov=-1;if(re)build();if(mv)openIn();light();if(cm)aim();if(first&&TW.length){first=false;Object.assign(cam,go,{r:go.r*1.5,a:go.a+.9})}};
+let first=true;window.bldShow=s=>{if(s.key!==KEY)say=true;const re=s.key!==KEY||s.hl!==hl||s.ev!==ev||(s.hl&&s.b!==b),mv=re||s.b!==b||s.k!==lv,cm=first||s.key!==KEY||s.b!==b||s.k!==lv||s.u!==un||!!s.pres!==pres||s.off!==off;if(s.key!==KEY)D=s.data;KEY=s.key;b=s.b;lv=s.k;un=s.u;hl=s.hl||'';ev=!!s.ev;pres=!!s.pres;off=s.off;hov=-1;if(re)build();if(mv)openIn();light();if(cm)aim();if(first&&TW.length){first=false;Object.assign(cam,go,{r:go.r*1.5,a:go.a+.9})}};
 size();light();requestAnimationFrame(frame);try{parent.bldReady&&parent.bldReady()}catch(e){}
 window.__b={snap(){for(const k in cam)cam[k]=go[k];TW.forEach(t=>Object.values(t.l).forEach(q=>q.off=q.to));if(INN)INN.us.forEach((m,i)=>m.position.y=.4+(i==un?1.5:0))},spot(u){return LB[u].getBoundingClientRect()},get st(){return{b,lv,un,towers:TW.length,W:D.map(x=>x.W),calls:RD.info.render.calls,tri:RD.info.render.triangles,open:!!INN}}};
 </script></body></html>

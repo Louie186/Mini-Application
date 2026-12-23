@@ -686,6 +686,15 @@ function opfsPicker() { if (window !== window.top) return; window.__pickQ = []; 
     await dg.evaluate(() => { view = "list"; render(); });
   }
 
+  // Notebook (.111)
+  { const n0 = errors.length, nb = await tab("notebook"); await nb.evaluate(() => { data.books.unshift(NB.fresh("Edge notes", LT.today(), "b")); openBook(data.books[0].id); caret(0); }); await page.keyboard.type("1. Doors"); await page.keyboard.press("Enter"); await page.keyboard.type("Lift"); await page.waitForTimeout(150);
+    ok(await nb.evaluate(() => NB.nums(book()).join() === "1.,1.1"), "Notebook in Edge: typing 1. sets the numbering");
+    await nb.evaluate(() => { const s = NB.row("s", 1, ""); s.s = [{ t: "box", c: 1, p: [[20, 20], [200, 120]] }]; under(s); at = 1; const c = document.createElement("canvas"); c.width = 40; c.height = 20; c.getContext("2d").fillRect(0, 0, 40, 20); addPic(c.toDataURL("image/png")); }); await page.waitForTimeout(900);
+    ok(await nb.evaluate(() => { const r = book().rows.find(r => r.k === "p"), m = document.querySelector(".pc img"); return !!r.file && m.naturalWidth === 40; }), "Notebook in Edge: a snip is saved as a file and shows");
+    await nb.click("#bMail"); await page.waitForTimeout(500); ok(await nb.evaluate(() => (window.__out.match(/src="data:image\/png/g) || []).length === 2 && !!window.__way), "Notebook in Edge: Copy for email has the sketch and the snip inside (way " + await nb.evaluate(() => window.__way) + ")");
+    await nb.click("#mkM"); await page.waitForTimeout(700); ok(await shell.evaluate(() => { const f = document.getElementById("f_tracker"); return f.style.display === "block" && f.offsetLeft === 236; }), "Notebook in Edge: a meeting opens beside the side menu");
+    const tk = await fr(/tabs\/tracker\.html$/); await tk.evaluate(() => { const M = meets(); M.splice(M.indexOf(mtCur()), 1); save(); }); await shell.evaluate(() => LTMain.show("tracker")); await page.waitForTimeout(300); ok(await tk.evaluate(() => !MTONLY && !!$("tHead").offsetWidth) && errors.length === n0, "Tasks is whole again, no page errors " + errors.slice(n0).join(" | ").slice(0, 200)); }
+
   // Issue Day + Morning brief + Passport (.108-.110) on the real (pretend) disk
   { const is = await tab("issue"), was = JSON.stringify(names(await memDir("P:\\Jobs\\Print")));
     await is.evaluate(() => { S.to = "P:\\Jobs\\IssOut"; S.dated = false; ltReceive("folder", "P:\\Jobs\\Print"); }); await page.waitForTimeout(900);

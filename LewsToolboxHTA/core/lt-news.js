@@ -1,6 +1,15 @@
 /* Lew's Toolbox - What's new, newest first. Text only; loaded by the main window (LewsToolbox.hta), not by every tab (2026.12.107) */
 (function (L) {
   L.WHATS_NEW = [
+    { v: "2026.12.111", items: [
+      "Notebook (new, in the Work group): notes with numbering that follows what you type - 1. or I. or A. at the first title, and the rest continues",
+      "Levels: Title, Subtitle, Item, Small item. Enter, Tab and Alt+arrows do everything; bullets, tick boxes and plain text too",
+      "Draw under any row, paste a snip or picture, add a link, and turn a row into a task (the rows under it become its checklist)",
+      "Copy for email: layout, numbers and sketches go into the email. More has Copy as text and Print / save as PDF",
+      "Bold, italic and highlight on the words you select; one font and text size for the whole notebook",
+      "Meetings moved from Tasks into the Notebook's side menu; everything in them works as before",
+      "Holiday cover: a ready start under + New notebook"
+    ] },
     { v: "2026.12.110", items: [
       "Morning brief (new, on Home): what to do first and why, who to chase, and what changed in the folders you watch",
       "The morning message has a button to open it; files in it open their Drawing Passport",

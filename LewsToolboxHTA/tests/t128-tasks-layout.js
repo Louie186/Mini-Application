@@ -44,7 +44,7 @@ module.exports = async ({ page, out }) => {
   await t.evaluate(() => { data.view = 'tm'; save(); render(); });
   ok(await t.evaluate(() => /twide/.test(document.body.className) && getComputedStyle($('tSide')).display == 'none'), 'Task manager / Planner / Meetings use the full width (side + details hidden)');
   await t.evaluate(() => { data.view = 'open'; save(); render(); });
-  await t.click('#tFlow [data-fw="mt"]'); ok(await t.evaluate(() => data.view == 'mt' && /on/.test(document.querySelector('#tFlow [data-fw="mt"]').className)), 'flow strip: Meetings opens the Meetings view');
+  await t.click('#tFlow [data-fw="mt"]'); await page.waitForTimeout(500); ok(await page.evaluate(() => current == 'notebook') && await t.evaluate(() => MTONLY && data.view == 'mt'), 'flow strip: Notebook opens the Notebook with the meetings (.111)'); await page.evaluate(() => show('tracker')); await page.waitForTimeout(300);
   await t.evaluate(() => { data.view = 'open'; data.tlGrp = 'due'; save(); render(); });
   await page.screenshot({ path: out + '/t128-tasks.png' });
 };

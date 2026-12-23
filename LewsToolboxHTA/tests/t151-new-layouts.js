@@ -50,7 +50,7 @@ module.exports = async ({ page, out, drag, errors }) => {
   ok(await t.evaluate(() => /6 days, chase\?/.test(document.querySelector('[data-nwt="TL-027"]').innerText)), 'waiting 6 days = "chase?"');
   await t.click('[data-nwt="TL-027"] [data-nwa="chase"]'); ok(await t.evaluate(() => /Copy a reminder for Mark/.test(document.getElementById('menu').innerText)), 'chase = a ready reminder'); await t.evaluate(() => LT.hideMenu());
   // ---------- Meetings ----------
-  await t.click('#views [data-v="mt"]'); await page.waitForTimeout(300);
+  await t.evaluate(() => { data.view = 'mt'; save(); render(); }); await page.waitForTimeout(300);
   ok(await t.evaluate(() => !!$('mrDemo')), 'Meetings: a start page with an example');
   await t.click('#mrDemo'); await page.waitForTimeout(1300); await shot('meet-small');
   ok(await t.evaluate(() => document.querySelectorAll('.mrr').length == 6 && [...document.querySelectorAll('.mrk')].map(x => x.innerText.trim()).join() == 'Info,Action,Decision,Note,Action,Question'), 'the example: 6 rows with their kinds');

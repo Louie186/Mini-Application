@@ -529,6 +529,15 @@ One list of every drawing in a project, kept up to date from the MIDP. One regis
 - No finish date yet? It still draws your actual progress and asks for the date
 - **Export (CSV)** – week by week, planned and issued, to make your own chart in Excel
 
+## 📓 Notebook (2026.12.111)
+- New tab `tabs/notebook.html`, thinking part `core/lt-notebook.js`, data `notebook.json` (pictures in `snips\nb-<notebook>\`)
+- **Smart numbering:** type `1.`, `A.`, `(a)` or `II.` at the start of a row and the whole level follows; a number that fits another level moves the row there. Ready styles: `I. i. a. 1.` (start), `1. 1.1 1.1.1`, `1. a. i.`, `A. 1. a. i.`, `I. A. 1. a.`
+- **Keys:** Enter = next row (empty row = one level up), Tab / Shift+Tab = level, Alt+arrows = move with everything under it, Ctrl+B / Ctrl+I, Ctrl+Z / Ctrl+Y
+- **Paste** many lines: their numbers, bullets and tick boxes give the levels
+- Sketch, snip / picture, link, **Make a task** (rows under it = checklist)
+- **Copy for email** (titles bold, items not; sketches and pictures inside), Copy as text, Print / save as PDF
+- **Meetings** are in its side menu; Tasks still keeps them and makes the tasks (its page shows the meeting screen beside the menu)
+
 ## ☀ Morning brief + suggestions (2026.12.110)
 - **Home > Morning brief** (`tabs/parts/brief.html`, brain `core/lt-brief.js`): up to 5 things to do first with the reason, who to chase (late work, transmittals for comment / approval / action with no reply after 7 days), files changed in the watched folders, what's coming up
 - It also spots: work that came back and needs checking, a transmittal answered C or D, a new file for a drawing in one of your open tasks, an Issue Day left half way

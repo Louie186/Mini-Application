@@ -88,6 +88,7 @@
 .pnsum{padding:6px 14px 8px}.pnh{margin-top:6px}.pnh .chip{display:inline-block;border-radius:14px;padding:2px 10px;margin:0 6px 4px 0;font-size:.88em}.pnhrs{white-space:nowrap;margin:0 8px}.pnhrs input{margin:0 6px 0 4px}.pnhh{font-size:.8em;opacity:.75}.pnhd{font-size:.8em;margin-left:4px}.pnwrap{display:flex;height:calc(100% - 96px);min-height:360px;padding:0 14px 12px}.pnleft{flex:0 0 400px;display:flex;flex-direction:column;margin-right:12px;min-height:0}.pnlh{flex:none;padding:6px 8px;font-weight:600}.pnlist{flex:1 1 auto;overflow:auto;min-height:0}
 .pncal{flex:1 1 auto;overflow:auto;min-width:0}.pncg{border-collapse:separate;border-spacing:4px;width:100%;table-layout:fixed}.pncg th{font-size:.8em;text-align:left;padding:2px 6px}
 .pnd{vertical-align:top;height:86px;padding:4px 5px}.pnbox{height:150px;overflow-x:hidden;overflow-y:auto}.pndh{font-size:.85em;margin-bottom:3px;white-space:nowrap}.pnn{font-size:.85em;padding:0 6px;margin-left:4px}.pnc{font-size:.8em;padding:1px 5px;margin:1px 0;cursor:grab;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;-ms-user-select:none;user-select:none}.pnday{font-size:.78em;margin-left:6px}
+body.mtonly #tHead,body.mtonly #vrow,body.mtonly #tSide,body.mtonly #det,body.mtonly #mrL{display:none!important}
 #snipCatch{position:fixed;left:-3000px;top:0;width:40px;height:40px;overflow:hidden;opacity:0}
 #eSnips{display:flex;flex-wrap:wrap;margin-bottom:4px}#eSnips .snp{position:relative;width:132px;height:84px;margin:0 8px 8px 0;cursor:zoom-in;overflow:hidden;text-align:center}#eSnips .snp img{max-width:130px;max-height:82px}#eSnips .snx{position:absolute;right:2px;top:0;padding:0 5px;cursor:pointer;font-weight:bold}
 .snc{cursor:zoom-in}
@@ -205,7 +206,7 @@ table.cal td.busy .ev{display:inline-block;margin-right:3px;max-width:100%}.evc{
 </head>
 <body>
 <div id="app">
-  <div id="tHead"><b class="tth">&#128203; Tasks</b><span class="muted small" id="tSub"></span><span class="sp"></span><button class="btn" id="bMap" title="Show your tasks as a star map, right here (click again or Esc to go back)">&#10024; Map</button><span class="tflow" id="tFlow"><span data-fw="mt">&#128221; Meetings</span><span data-fw="tasks" class="on">&#128203; Tasks</span><span data-fw="delegate">&#128100; Delegate</span><span data-fw="transmittal">&#128228; Transmittal</span><span data-fw="diary">&#128210; Diary</span></span></div>
+  <div id="tHead"><b class="tth">&#128203; Tasks</b><span class="muted small" id="tSub"></span><span class="sp"></span><button class="btn" id="bMap" title="Show your tasks as a star map, right here (click again or Esc to go back)">&#10024; Map</button><span class="tflow" id="tFlow"><span data-fw="mt" title="Notes and meetings">&#128211; Notebook</span><span data-fw="tasks" class="on">&#128203; Tasks</span><span data-fw="delegate">&#128100; Delegate</span><span data-fw="transmittal">&#128228; Transmittal</span><span data-fw="diary">&#128210; Diary</span></span></div>
   <div id="mapPane" style="display:none;flex:1 1 0px;height:0;min-height:0;overflow:hidden;padding:0 10px 10px"><iframe id="mapFr" frameborder="0" style="width:100%;height:100%;border:0"></iframe></div>
   <div id="vrow" class="bar2"><div id="tChips"></div><span class="sp"></span><div id="views"></div></div>
   <div id="tBody">
@@ -387,7 +388,7 @@ function load() {
 }
 function tidy() {   /* also after changes came in from the other window */
   if (!data.tasks) data.tasks = [];
-  data.seq = data.seq || 0; if (data.view == "links") data.view = "flow"; if (data.view == "plan") data.view = "tm";   /* Planner is part of the Task manager now (.74) */
+  if (MTONLY) data.view = "mt"; data.seq = data.seq || 0; if (data.view == "links") data.view = "flow"; if (data.view == "plan") data.view = "tm";   /* Planner is part of the Task manager now (.74) */
   for (var i = 0; i < data.tasks.length; i++) { var t = data.tasks[i]; if (!t.log) t.log = []; if (STATUSES.indexOf(t.status) < 0) t.status = "To do"; if (PRIOS.indexOf(t.priority) < 0) t.priority = "Normal";
     t.subs = t.subs || []; t.refs = t.refs || []; t.who = t.who || ""; if (!t.code) t.code = nextCode(); }
 }
@@ -415,7 +416,15 @@ function loadFeed() {
   if (changed) save();
 }
 function stampDone() { for (var i = 0; i < data.tasks.length; i++) { var s = data.tasks[i].subs || []; for (var j = 0; j < s.length; j++) { if (s[j].status == "Done") { if (!s[j].doneOn) s[j].doneOn = LT.today(); } else if (s[j].doneOn) delete s[j].doneOn; } } }
-function save() { stampDone(); itemRel(); try { LT.saveJson(FILE(), data); } catch (e) { alert("Your tasks couldn't be saved to:\n" + FILE()); return; } linkNow(); mapPush(); }
+/* meetings live in the Notebook tab (2026.12.111): there this page shows only its meeting screen. The view Tasks had before is what gets saved */
+var MTONLY = false, MTBACK = "now";
+function put() { var v = data.view; if (MTONLY) data.view = MTBACK; try { LT.saveJson(FILE(), data); } finally { data.view = v; } }
+function toMeet(id) { try { var m = LT.main(); if (m && m.pane && !MTONLY) { m.send("notebook", "meeting", id || "last"); return true; } } catch (e) { } return false; }
+function mtOnly(id) { var on = id != "off"; if (!on && !MTONLY) return; if (on && !MTONLY) { if (MAPON) mapShow(false); MTBACK = data.view == "mt" ? "now" : data.view; } if (!on) { MTONLY = false; if (data.view == "mt") data.view = MTBACK; }
+  else { MTONLY = true; data.view = "mt"; MT.nb = false; MT.sel = {}; MR.play = true; if (id == "new") mrNew(); else if (id == "example") mrDemo(); else if (id != "last") data.mtSel = id; }
+  render(); if (id == "new" && MT.mode != "text") mrTitle(); }
+function mtTell() { if (MTONLY) try { LT.main().post("notebook", "meets", (mtCur() || {}).id || ""); } catch (e) { } }
+function save() { stampDone(); itemRel(); mtTell(); try { put(); } catch (e) { alert("Your tasks couldn't be saved to:\n" + FILE()); return; } linkNow(); mapPush(); }
 /* ---------- Map inside Tasks (2026.12.93): one button shows / hides it; it reads the tasks in memory and changes them through here ---------- */
 var MAPON = false;
 function mapWin() { try { var w = $("mapFr").contentWindow; return w && w.ltReceive ? w : null; } catch (e) { return null; } }
@@ -435,13 +444,13 @@ window.mapHost = {
   yardAdd: function (o) { var t = parse(o.title || "", todayD()), d = null; if (!LT.trim(t.title)) return { error: "Type what needs doing first." };
     if (o.due) { d = parseDate(o.due); if (!d) return { error: "That date can't be read." }; t.due = d; }
     if (o.project) t.project = LT.trim(o.project); if (o.high) t.priority = "High"; if (!o.sure) { d = dupsOf(t); if (d.length) return { dup: d[0].t.title }; }
-    addTask(t); if (o.start) setStatus(t, "Doing"); save(); if (!MAPON) render(); return { id: t.id, code: t.code, title: t.title }; },
+    if (o.note) t.notes = o.note; addTask(t); for (d = 0; d < (o.subs || []).length; d++) t.subs.push({ code: t.code + "." + (d + 1), title: o.subs[d].title, who: "", due: "", status: o.subs[d].done ? "Done" : "To do", refs: [] }); if (o.start) setStatus(t, "Doing"); save(); if (!MAPON) render(); return { id: t.id, code: t.code, title: t.title }; },
   open: function (what, id) { mapShow(false); window.ltReceive(what, id); },
   close: function () { mapShow(false); }
 };
 /* a delegated task keeps one checklist: what changed here goes to Delegate (and what changed there comes here) */
 function linkNow() { var DP = LT.dataPath("delegate.json"), Df = LT.readJson(DP, null); if (!Df || !Df.tasks || !Df.tasks.length) return false;
-  var r = LT.linkSync(data, Df); try { if (r.t) LT.saveJson(FILE(), data); if (r.d) { LT.saveJson(DP, Df); if (LT.main() && LT.main().post) LT.main().post("delegate", "linked", ""); } } catch (e) { } return r.t; }
+  var r = LT.linkSync(data, Df); try { if (r.t) put(); if (r.d) { LT.saveJson(DP, Df); if (LT.main() && LT.main().post) LT.main().post("delegate", "linked", ""); } } catch (e) { } return r.t; }
 /* codes also used by a different task in Delegate (made there, not from Tasks) */
 var DCLASH = {};
 function clashCodes() { DCLASH = {}; var Df = LT.readJson(LT.dataPath("delegate.json"), null); if (!Df || !Df.tasks) return; for (var i = 0; i < Df.tasks.length; i++) { var d = Df.tasks[i]; if (d.code && (!d.log || d.log.toLowerCase() != d.code.toLowerCase())) DCLASH[d.code.toLowerCase()] = d.title || ""; } }
@@ -530,6 +539,9 @@ function pick(view) {
 }
 
 function render() {
+  if (MTONLY && data.view != "mt") { MTONLY = false; try { LT.main().show("tracker"); } catch (e) { } }
+  if (/ ?\bmtonly\b/.test(document.body.className) != MTONLY) document.body.className = document.body.className.replace(/ ?\bmtonly\b/, "") + (MTONLY ? " mtonly" : "");
+  mtTell();
   clashCodes();
   // project list
   var keep = $("proj").value, seen = {}, ps = [], a = all();
@@ -544,7 +556,7 @@ function render() {
   var LV = [["today", "Today"], ["week", "This week"], ["overdue", "Overdue"], ["todel", "To delegate"], ["waiting", "Waiting on others"], ["hold", "On hold"], ["open", "All open"], ["dup", "Duplicates"], ["done", "Done"]], isL = false, ops = "";
   for (var v = 0; v < LV.length; v++) { var k = LV[v][0], n = pick(k).length; if (k == "dup" && !n && data.view != k) continue; if (data.view == k) isL = true;
     ops += '<option value="' + k + '"' + (data.view == k ? " selected" : "") + ">" + LV[v][1] + " (" + n + ")" + ((k == "overdue" || k == "dup") && n ? "  ⚠" : "") + "</option>"; }
-  var BV = [["now", "\u26A1 Now"], ["all", "All tasks", pick("all").length], ["board", "Board"], ["cal", "Calendar"], ["flow", "🗺 Workflow"], ["ck", "\u2611 Checklist"], ["tm", "\ud83e\udded Task manager"], ["mt", "\ud83d\udcdd Meetings"]];
+  var BV = [["now", "\u26A1 Now"], ["all", "All tasks", pick("all").length], ["board", "Board"], ["cal", "Calendar"], ["flow", "🗺 Workflow"], ["ck", "\u2611 Checklist"], ["tm", "\ud83e\udded Task manager"]];
   for (var b0 = 0; b0 < BV.length; b0++) h += '<button class="btn' + (data.view == BV[b0][0] ? " on" : "") + '" data-v="' + BV[b0][0] + '">' + BV[b0][1] + (BV[b0][2] != null ? " &nbsp;" + BV[b0][2] : "") + "</button>";
   h += '<span class="lbl">List:</span><select id="vSel" class="' + (isL ? "on" : "") + '" title="Today, this week, overdue, to delegate, waiting, on hold, all open, done">' + (isL ? "" : '<option value="">Choose a list&hellip;</option>') + ops + "</select>";
   $("views").innerHTML = h; $("vSel").onchange = function () { if (!this.value) return; data.view = this.value; save(); render(); };
@@ -602,8 +614,9 @@ function lGroupKey(t, by) { if (by == "grp") { var g = (t.groups || [])[0], gg =
 $("tChips").onclick = function (e) { var c = LT.up(e.target || e.srcElement, "data-tch"); if (!c) return; data.view = c.getAttribute("data-tch"); save(); render(); };
 $("tLists").onclick = function (e) { var c = LT.up(e.target || e.srcElement, "data-tli"); if (!c) return; data.view = c.getAttribute("data-tli"); LSEL = {}; save(); render(); };
 $("tFlow").onclick = function (e) { var c = LT.up(e.target || e.srcElement, "data-fw"); if (!c) return; var k = c.getAttribute("data-fw");
+  if (k == "mt" && toMeet()) return;
   if (k == "mt" || k == "tasks") { data.view = k == "mt" ? "mt" : (data.view == "mt" ? "open" : data.view); save(); render(); return; } try { LT.main().show(k); } catch (x) { } };
-$("bFromMt").onclick = function () { data.view = "mt"; save(); render(); };
+$("bFromMt").onclick = function () { if (toMeet()) return; data.view = "mt"; save(); render(); };
 $("lAct").onclick = function (e) { var c = LT.up(e.target || e.srcElement, "data-la"); if (c) lAct(c.getAttribute("data-la")); };
 document.addEventListener ? document.addEventListener("keydown", lKeys, false) : document.attachEvent("onkeydown", lKeys);
 function lKeys(e) { e = e || window.event; if (!isListView() || anyOv()) return; var tg = e.target || e.srcElement; if (tg && /INPUT|TEXTAREA|SELECT/.test(tg.tagName)) return;
@@ -2514,7 +2527,7 @@ function mtView() { var m = mtCur(), M = meets(), h = [], i;
   h.push('</div><div class="tmcard tmmid"><div class="tmch"><b>Notes</b><span class="muted small">type or paste (Word, Outlook, Teams&hellip;)</span></div><div class="tmcl" style="padding:0"><textarea id="mtTx" spellcheck="false" placeholder="ACTION: @Sam update wall types T1 by Fri\nDECISION: ...\nINFO: ...">' + esc(m.text || "") + '</textarea></div></div>');
   h.push('<div class="tmcard tmright mtr"><div class="tmch"><b>What it read</b><span class="muted small" id="mtCnt"></span></div><div class="tmcl" id="mtRes"></div></div></div>');
   $("main").innerHTML = h.join(""); $("hint").innerHTML = ""; mtRes(); mtBind(m); $("mtRows").onclick = function () { mrMode("rows"); }; }
-function mtNbLabel(n) { return "&#128466; Notebook" + (n ? ' <b class="nbst rvb">' + n + " to review</b>" : ""); }
+function mtNbLabel(n) { return "&#128466; Kept notes" + (n ? ' <b class="nbst rvb">' + n + " to review</b>" : ""); }
 function mtNbFix() { var b = $("mtNb"); if (b && !MT.nb) b.innerHTML = mtNbLabel(nbCount().rv); }
 function mtRes() { var m = mtCur(); if (!m) return; if ($("mrW")) { mrDraw(); return; } mtNbFix(); var R = mtLines(m), h = [], na = 0, nd = 0, ni = 0, nw = 0, nm = 0, i;
   h.push('<div class="mth"><span>Kind</span><span>Who</span><span class="mtw">What</span><span>Due</span><span>Waits for</span></div>');
@@ -3109,6 +3122,8 @@ window.ltReceive = function (what, value) {
   if (what == "map") { mapShow(value != "hide"); return; }
   /* from the Map (.88) */
   if (what == "open-task" && value) { load(); var ot = byId(value); if (ot) { render(); edit(ot); } return; }
+  if (what == "mt-only") { mtOnly(value); return; }
+  if (what == "open-meeting" && value && toMeet(value)) return;
   if (what == "open-meeting" && value) { load(); data.mtSel = value; data.view = "mt"; MT.sel = {}; save(); render(); return; }
   if (what == "set-status" && value) { var sp = ("" + value).split("|"), stt = byId(sp[0]); if (stt && sp[1]) { setStatus(stt, sp[1]); save(); render(); } return; }
   /* Delegate changed a linked checklist: read it again (the open task window keeps going) */
@@ -3117,7 +3132,7 @@ window.ltReceive = function (what, value) {
   else if (what == "view") { data.view = value; save(); render(); }
   /* from Present > After: the meeting's notes into Meetings (the same pack updates the same meeting; nothing is made until Create tasks) */
   else if (what == "meet-add" && value) { var o = JSON.parse(value), M = meets(), mm = null, mi; for (mi = 0; mi < M.length; mi++) if (o.pack && M[mi].pack == o.pack) mm = M[mi];
-    if (!mm) { mm = mtNew(); mm.pack = o.pack || ""; } mm.title = o.title || mm.title; mm.date = o.date || mm.date; mm.text = o.text || ""; data.mtSel = mm.id; data.view = "mt"; save(); render(); }
+    if (!mm) { mm = mtNew(); mm.pack = o.pack || ""; } mm.title = o.title || mm.title; mm.date = o.date || mm.date; mm.text = o.text || ""; data.mtSel = mm.id; save(); if (toMeet(mm.id)) return; data.view = "mt"; save(); render(); }
   /* from the top bar's + New */
   else if (what == "new-task") edit(null);
   else if (what == "from-list") { var L = JSON.parse(value), t = blank(); t.title = L.title || "Checklist"; t.project = L.project || ""; if (L.setId) { var RR = LT.register(); t.midp = { set: L.setId, reg: RR ? RR.id : "" }; }   // from the Drawing Register: My list / My set -> a checklist, in that order
@@ -3130,7 +3145,7 @@ window.ltReceive = function (what, value) {
   /* from Delegate: the task is handed out  { log: "TL-001", code: "T004", to: "Sam", tr: "TR-005" } */
   else if (what == "delegated") { var v = JSON.parse(value), t = byCode(v.log); if (t) { t.delegated = { code: v.code, to: v.to, on: LT.today(), tr: v.tr || "" }; LT.taskEvent(t, "Delegated to " + v.to + " as " + v.code + (v.tr ? " (" + v.tr + ")" : "")); if (t.status == "To do") t.status = "Waiting"; save(); render(); } }
 };
-look(); load(); { var s98 = LT.settings(); MT.mode = s98.mtMode || "rows"; if (!s98.now98) { s98.now98 = 1; LT.saveSettings(s98); data.view = "now"; } }   /* .98: opens once on the new layout, after that where you left it */
+look(); load(); { var s98 = LT.settings(); MT.mode = s98.mtMode || "rows"; if (!s98.now98) { s98.now98 = 1; LT.saveSettings(s98); data.view = "now"; } if (data.view == "mt") try { if (LT.main().pane) data.view = "now"; } catch (e) { } }   /* meetings are in the Notebook now (.111) */   /* .98: opens once on the new layout, after that where you left it */
 syncLists(); takeNotes(); linkNow(); render(); LT.tabKeys(); LT.datePicker(function (i) { return i.id == "eDue" || /(^| )sD( |$)/.test(i.className); });
 LT.noSelect("#main, #tmList, .tqdays, #det, #mpList");
 var sgProj = LT.suggestUnder("eProj", function () { return LT.guess("project", { title: $("eTitle").value }); }, ["eTitle"]);

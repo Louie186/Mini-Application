@@ -1,6 +1,12 @@
 /* Lew's Toolbox - What's new, newest first. Text only; loaded by the main window (LewsToolbox.hta), not by every tab (2026.12.107) */
 (function (L) {
   L.WHATS_NEW = [
+    { v: "2026.12.115", items: [
+      "Edge version: a folder that was deleted, renamed or moved no longer blocks the start. The toolbox opens without it and tells you which one",
+      "Edge version: a loading screen shows which folder is being read, how many files, and that nothing is changed. You can skip a slow folder",
+      "Edge version: the list of folders is gone from the start screen. Folders... shows it when you want it, with Forget and Set location",
+      "Edge version: a picked folder never gets a guessed location (toolbox folder + name) any more. It is worked out from folders the toolbox knows, or asked once with Copy as path"
+    ] },
     { v: "2026.12.114", items: [
       "Building > Set up: click a Units box and pick the units from cards, read from your Drawing Register for that tower. Click a card again for one more of the same",
       "Building: typing still works. The cards narrow down as you type, Enter takes the first one, and a name that is not in the register stays the way you type it",

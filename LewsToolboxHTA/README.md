@@ -1225,3 +1225,9 @@ A little break, under its own **FUN** heading in the menu: a slingshot game – 
 - Plain JavaScript (ES5) only – the HTA engine is Internet Explorer 11
 - `tabs\launcher.html` is made from QuickLaunch's code: `python3 LewsToolboxHTA/tools/build_launcher.py`
 - `tests\` runs the pages in Chromium with a pretend Windows (`tests/mock-windows.js`); not shipped in the zip
+
+## Start of the Edge version (2026.12.115)
+
+- A loading screen shows the folder being read and that nothing is changed; **Skip this folder** opens the toolbox without it
+- A folder that is gone never blocks the start; the data folder must be readable, or the toolbox says so and does not open empty
+- **Folders...** (start screen and folder picker): Forget, Set location. Locations are never guessed

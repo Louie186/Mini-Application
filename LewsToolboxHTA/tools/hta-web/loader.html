@@ -14,6 +14,10 @@ html,body{margin:0;height:100%;overflow:hidden;font:14px "Segoe UI",system-ui,sa
 .bxb{height:32px;padding:0 14px;font:inherit;font-weight:600;border-radius:6px;border:1px solid #c5cbd3;background:#fff;cursor:pointer}
 .bxb.pri{background:#2f5d8a;border-color:#2f5d8a;color:#fff}.bxRow{display:flex;gap:8px;margin-top:16px;justify-content:flex-end}
 #bxRoots{margin:8px 0 0;padding:0;list-style:none;font-size:13px}#bxRoots li{padding:4px 0;border-bottom:1px solid #eef0f3}
+#bxLoad{display:none;text-align:center}#bxLoad .sp{width:52px;height:52px;margin:4px auto 16px;border-radius:50%;border:5px solid #e3e7ec;border-top-color:#2f5d8a;animation:bxsp 1s linear infinite}@keyframes bxsp{to{transform:rotate(360deg)}}
+#bxLoad h3{margin:0 0 4px;font-size:16px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#bxLoad .bar{height:6px;border-radius:3px;background:#e3e7ec;margin:16px 0 14px;overflow:hidden}#bxLoad .bar i{display:block;height:100%;width:0;background:#2f5d8a;transition:width .3s}
+#bxLoad .bxRow{justify-content:center}#bxFail{display:none}.bxOk{color:#2c6e49;font-weight:600}.lnk{background:none;border:0;padding:0;font:inherit;color:#2f5d8a;text-decoration:underline;cursor:pointer}
+#bxManage .bxCard{width:680px;display:flex;flex-direction:column;max-height:80vh}#bxManL{overflow:auto;margin-top:8px;flex:1 1 auto;min-height:60px}#bxManL .mr{display:flex;align-items:center;padding:8px 0;border-bottom:1px solid #eef0f3}#bxManL .mr>div{flex:1 1 0px;width:0;min-width:0;overflow-wrap:anywhere;font-size:13px}#bxManL .mr .bxb{height:28px;margin-left:8px;flex:none}.wrn{color:#9a5b00}#bxRootSay{color:#a3261f;min-height:18px;margin:6px 0 0;font-size:13px}
 .ov{position:fixed;inset:0;background:rgba(15,20,25,.35);display:none;align-items:center;justify-content:center;z-index:90}
 #bxPick .bxCard{width:640px;display:flex;flex-direction:column;max-height:80vh}
 #bxTree{flex:1 1 0px;min-height:240px;overflow:auto;border:1px solid #d5d9df;border-radius:6px;margin-top:10px;outline:none;user-select:none}
@@ -40,17 +44,19 @@ html,body{margin:0;height:100%;overflow:hidden;font:14px "Segoe UI",system-ui,sa
     <label for="bxUser">Your Windows user name</label><input id="bxUser" spellcheck="false">
     <div class="bxRow" style="justify-content:flex-start"><button class="bxb pri" id="bxData">Pick the toolbox data folder...</button></div>
   </div>
-  <ul id="bxRoots"></ul>
-  <div class="bxRow"><button class="bxb" id="bxAddR">Add a project folder...</button><button class="bxb pri" id="bxGo">Open the toolbox</button></div>
+  <div class="bxRow" id="bxBtns"><button class="lnk" id="bxFolders" style="margin-right:auto"></button><button class="bxb" id="bxAddR">Add a folder...</button><button class="bxb pri" id="bxGo">Open the toolbox</button></div>
+  <div id="bxLoad"><div class="sp"></div><h3></h3><p class="lt"></p><div class="bar"><i></i></div><p><span class="bxOk">Only reading.</span> Nothing is changed, moved or deleted.</p><div class="bxRow"><button class="bxb" id="bxSkipF" style="visibility:hidden">Skip this folder</button></div></div>
+  <div id="bxFail"><p></p><div class="bxRow"><button class="bxb" id="bxFailP">Pick the data folder again...</button><button class="bxb pri" id="bxFailA">Try again</button></div></div>
 </div></div>
+<div class="ov" id="bxManage" style="z-index:92"><div class="bxCard"><h3 style="margin:0;font-size:16px;font-weight:600">Folders the toolbox remembers</h3><p>Forget only takes it off this list. The folder and its files stay where they are.</p><div id="bxManL"></div><div class="bxRow"><button class="bxb" id="bxManA" style="margin-right:auto">Forget all but the data folder</button><button class="bxb pri" id="bxManX">Done</button></div></div></div>
 <div class="ov" id="bxPick"><div class="bxCard"><h3 style="margin:0;font-size:16px;font-weight:600"></h3>
   <div id="bxTree" tabindex="0"></div>
   <label for="bxPath">Picked</label><input id="bxPath" spellcheck="false">
-  <div class="bxRow"><button class="bxb" id="bxAdd" style="margin-right:auto">Add a folder to the toolbox...</button><button class="bxb" id="bxCancel">Cancel</button><button class="bxb pri" id="bxOk">Pick</button></div>
+  <div class="bxRow"><button class="bxb" id="bxAdd" style="margin-right:auto">Add a folder to the toolbox...</button><button class="bxb" id="bxMan">Folders...</button><button class="bxb" id="bxCancel">Cancel</button><button class="bxb pri" id="bxOk">Pick</button></div>
 </div></div>
-<div class="ov" id="bxRoot"><div class="bxCard"><h3 style="margin:0;font-size:16px;font-weight:600">Where is "<b></b>"?</h3>
-  <p>Edge only tells the toolbox the folder's name. Paste its full path once (in Explorer: click the address bar, copy).</p>
-  <input id="bxRootIn" spellcheck="false" placeholder="P:\Projects\Akala">
+<div class="ov" id="bxRoot" style="z-index:96"><div class="bxCard"><h3 style="margin:0;font-size:16px;font-weight:600">Where is "<b></b>"?</h3>
+  <p>Edge tells the toolbox only the folder's name, not where it is. So paste its location once:</p><ol style="margin:0 0 10px;padding-left:20px;line-height:1.7;color:#4a525c"><li>In Windows Explorer, right-click that folder and choose <b>Copy as path</b></li><li>Click in the box below and press <b>Ctrl+V</b></li></ol>
+  <input id="bxRootIn" spellcheck="false" placeholder="P:\Projects\Akala"><div id="bxRootSay"></div>
   <div class="bxRow"><button class="bxb" id="bxRootNo">Cancel</button><button class="bxb pri" id="bxRootOk">Use this folder</button></div>
 </div></div>
 <div id="bxBusy"><h4></h4><div class="bm"></div><div class="bp"></div><div class="bxRow" style="margin-top:8px"><button class="bxb" id="bxStop">Stop</button></div></div>
@@ -66,26 +72,40 @@ html,body{margin:0;height:100%;overflow:hidden;font:14px "Segoe UI",system-ui,sa
   const bundle = JSON.parse($("ltBundle").textContent);
   $("bxRetry").onclick = () => B.retry(); $("bxSkip").onclick = () => B.skip();
   $("bxStop").onclick = () => { window.__ltStopScan = true; };
-  const st = await B.start({ bundle });
-  const paint = () => { const L = B.ROOTS.filter(r => r.kind === "disk").map(r => r.path); for (const x of st.saved) if (!L.some(p => p.toLowerCase() === x.path.toLowerCase())) L.push(x.path);
-    $("bxRoots").innerHTML = L.map(p => "<li>" + p.replace(/</g, "&lt;") + (B.DATA && p.toLowerCase() === B.DATA.toLowerCase() ? " <span style=\"color:#6b7480\">(data)</span>" : "") + "</li>").join(""); };
+  const st = await B.start({ bundle }), esc = t => ("" + t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;"), low = t => ("" + t).toLowerCase();
   const first = () => !B.DATA;
-  const msg = () => { $("bxFirst").style.display = first() ? "" : "none"; $("bxGo").textContent = first() ? "Open the toolbox" : st.saved.length ? "Allow and open" : "Open the toolbox";
-    $("bxMsg").textContent = first() ? "First time in Edge: pick the toolbox's data folder once (LewsToolbox-data, next to LewsToolbox.hta). Then any project folders you work in. Edge remembers them; next time it is one click."
-      : st.saved.length ? "One click gives the toolbox your folders back (Edge asks once each session)." : "Add the folders you work in, then open the toolbox."; };
+  /* the start card: no list, only how many (Lew, 2026.12.115) */
+  const msg = async () => { const L = await B.savedRoots(), n = L.filter(r => low(r.path) !== low(B.DATA)).length; $("bxFirst").style.display = first() ? "" : "none";
+    $("bxFolders").style.display = n ? "" : "none"; $("bxFolders").textContent = n + (n === 1 ? " folder" : " folders") + " remembered"; $("bxFolders").dataset.n = n;
+    $("bxMsg").textContent = first() ? "First time in Edge: pick the toolbox's data folder once (LewsToolbox-data, next to LewsToolbox.hta). Then any project folders you work in. Edge remembers them; next time it is one click." : L.length ? "One click opens it with your folders. If Edge asks, choose Allow." : "Add the folders you work in, then open the toolbox."; };
   $("bxUser").value = B.ENV.username === "User" ? "" : B.ENV.username;
-  msg(); paint();
+  await msg();
   const user = async () => { const u = $("bxUser").value.trim(); if (u) { B.ENV.username = u; await B.kvSet("username", u); } };
-  $("bxData").onclick = async () => { await user(); const r = await B.pickData(); if (r) { msg(); paint(); } };
-  $("bxAddR").onclick = async () => { if (first()) { B.ui.toast("Pick the toolbox data folder first"); return; } const r = await B.addRootAsk(); if (r) paint(); };
-  $("bxGo").onclick = async () => {
+  $("bxData").onclick = async () => { await user(); const r = await B.pickData(); if (r) await msg(); };
+  $("bxAddR").onclick = async () => { if (first()) { B.ui.toast("Pick the toolbox data folder first"); return; } const r = await B.addRootAsk(); if (r) await msg(); };
+  /* Folders: forget one, or put its location right */
+  const folders = window.__ltFolders = () => new Promise(res => { const paint = async () => { const L = (await B.savedRoots()).filter(r => low(r.path) !== low(B.DATA));
+      $("bxManL").innerHTML = L.map(r => '<div class="mr"><div>' + esc(r.path) + (B.guessed(r) ? '<br><span class="wrn">Guessed location, probably wrong</span>' : "") + '</div><button class="bxb" data-mv="' + esc(r.path) + '">Set location</button><button class="bxb" data-fg="' + esc(r.path) + '">Forget</button></div>').join("") || "<p>Only the data folder.</p>"; $("bxManA").style.display = L.length ? "" : "none"; };
+    $("bxManL").onclick = async e => { const m = e.target.dataset.mv, f = e.target.dataset.fg; if (m) await B.moveRoot(m); else if (f) await B.forget(f); else return; await paint(); };
+    $("bxManA").onclick = async () => { if (!confirm("Forget all folders but the data folder?\n\nNothing on your disk changes. You pick a folder again when you need it.")) return; for (const r of await B.savedRoots()) await B.forget(r.path); await paint(); };
+    $("bxManX").onclick = async () => { $("bxManage").style.display = "none"; await msg(); res(); }; paint().then(() => { $("bxManage").style.display = "flex"; }); });
+  $("bxFolders").onclick = folders;
+  /* the loading screen */
+  let skip = null; $("bxSkipF").onclick = () => { if (skip) skip(); };
+  const load = { step(t, x, part, can, tip) { const b = $("bxLoad"); b.querySelector("h3").textContent = t; b.querySelector("h3").title = tip || ""; b.querySelector(".lt").textContent = x; b.querySelector(".bar i").style.width = Math.round(4 + part * 96) + "%"; $("bxSkipF").style.visibility = can ? "visible" : "hidden"; },
+    wait(t, x) { if (t) { this.step(t, x, 0, true); $("bxSkipF").textContent = "Open without them"; } else $("bxSkipF").textContent = "Skip this folder"; return new Promise(r => { skip = r; }); } };
+  const show = w => { $("bxLoad").style.display = w === "load" ? "block" : "none"; $("bxFail").style.display = w === "fail" ? "block" : "none"; $("bxBtns").style.display = w ? "none" : "flex"; $("bxMsg").style.display = w ? "none" : ""; };
+  const go = $("bxGo").onclick = async () => {
     if (first()) { B.ui.toast("Pick the toolbox data folder first"); return; }
-    await user(); $("bxGo").disabled = true; $("bxMsg").textContent = "Reading your folders...";
-    await B.open(st);
+    show("load"); load.step("Starting", "One moment", 0, false); let out;
+    try { await user(); out = await B.open(st, load); }
+    catch (e) { console.warn("lt start", e); $("bxFail").querySelector("p").textContent = "The toolbox could not start. Nothing was changed. " + (e && (e.message || e.name) || e); show("fail"); return; }
     const shell = $("bxShell");
     Object.defineProperty(window, "LTMain", { configurable: true, get: () => { try { return shell.contentWindow.LTMain; } catch (e) { return null; } } });
     shell.srcdoc = B.page("LewsToolbox.hta"); shell.style.display = "block"; $("bxStart").style.display = "none";
+    if (out.length) B.ui.toast("Left out this time: " + out.slice(0, 3).map(o => o.path + " (" + o.why + ")").join(", ") + (out.length > 3 ? " and " + (out.length - 3) + " more" : ""), { label: "Folders...", fn: folders });
   };
+  $("bxFailA").onclick = go; $("bxFailP").onclick = async () => { const r = await B.pickData(); if (r) go(); };
 })();
 </script>
 </body>

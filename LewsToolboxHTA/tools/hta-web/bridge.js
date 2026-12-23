@@ -148,15 +148,15 @@
   /* ---------------- reading folders (background, with the "still working" box) ---------------- */
   let stopScan = false;
   async function scanDisk(r, p, prog, depth) {
-    if (stopScan || W.__ltStopScan) return; const d = addDir(p, r); d.seen = Date.now(); const h = await dirHandle(p);
+    if (stopScan || W.__ltStopScan || (prog && prog.stop)) return; const d = addDir(p, r); d.seen = Date.now(); const h = await dirHandle(p);
     const kids = [];
-    for await (const [name, kh] of h.entries()) kids.push([name, kh]);
+    for await (const [name, kh] of h.entries()) { if (prog && prog.stop) return; kids.push([name, kh]); }
     const files = kids.filter(k => k[1].kind === "file"), dirs = kids.filter(k => k[1].kind === "directory");
     for (let i = 0; i < files.length; i += 32) {
       await Promise.all(files.slice(i, i + 32).map(async ([name, kh]) => {
         const fp = p + "\\" + name, n = norm(fp); if (PENDING.has(n)) return;
         if (F.has(n) && F.get(n).bytes && isData(fp)) return;   // watchData keeps these
-        const file = await kh.getFile(), old = F.get(n), tm = TIMES[n];
+        let file; try { file = await kh.getFile(); } catch (e) { if (!prog || !prog.bad) throw e; prog.bad.push(fp); return; } if (prog && prog.stop) return; const old = F.get(n), tm = TIMES[n];
         const time = tm && tm.size === file.size && tm.lm === file.lastModified ? tm.t : file.lastModified;
         const same = old && old.size === file.size && old.time === time;
         addFile(fp, { size: file.size, time, bytes: same ? old.bytes : null });
@@ -165,13 +165,13 @@
       }));
       if (prog) ui.busyMsg(prog, p);
     }
-    const here = new Set(files.map(k => norm(p + "\\" + k[0])));
+    if (prog && prog.stop) return; const here = new Set(files.map(k => norm(p + "\\" + k[0])));
     for (const fp of [...d.files]) if (!here.has(fp) && !PENDING.has(fp)) dropFile(F.get(fp) ? F.get(fp).path : fp);
     for (const [name] of dirs) {
       const sp = p + "\\" + name;
       if (D.has(norm(sp)) && D.get(norm(sp)).root && D.get(norm(sp)).root !== r) continue;   // a bundled folder (tabs, core) wins
       addDir(sp, r); if (prog) prog.dirs++;
-      if (depth !== 0) await scanDisk(r, sp, prog, depth == null ? null : depth - 1);
+      if (depth !== 0) try { await scanDisk(r, sp, prog, depth == null ? null : depth - 1); } catch (e) { if (!prog || !prog.bad || (prog.stop)) throw e; prog.bad.push(sp); }
     }
   }
   async function loadBytes(p) {
@@ -642,42 +642,63 @@
       const done = p => { box.style.display = "none"; tree.onclick = tree.ondblclick = $("bxOk").onclick = $("bxCancel").onclick = $("bxAdd").onclick = box.onkeydown = null; res(p); };
       draw();
       /* start: open the tree down to that folder and pick it */
-      if (start && D.has(norm(start))) { const chain = []; for (let q = D.get(norm(start)).path; q; q = parentOf(q)) { chain.unshift(q); if (ROOTS.some(r => r.kind === "disk" && r.n === norm(q))) break; }
-        for (const q of chain) { const el = tree.querySelector('.pr[data-p="' + CSS.escape(q) + '"]'); if (!el) break; if (q === chain[chain.length - 1]) { choose(el); el.scrollIntoView({ block: "nearest" }); } else if (!el.classList.contains("open")) toggle(el); } }
+      const reveal = start => { if (!start || !D.has(norm(start))) return; const chain = []; for (let q = D.get(norm(start)).path; q; q = parentOf(q)) { chain.unshift(q); if (ROOTS.some(r => r.kind === "disk" && r.n === norm(q))) break; }
+        for (const q of chain) { const el = tree.querySelector('.pr[data-p="' + CSS.escape(q) + '"]'); if (!el) break; if (q === chain[chain.length - 1]) { choose(el); el.scrollIntoView({ block: "nearest" }); } else if (!el.classList.contains("open")) toggle(el); } }; reveal(start);
       tree.onclick = e => { const el = e.target.closest(".pr"); if (!el) return; if (e.target.classList.contains("tw")) { toggle(el); return; } choose(el); };
       tree.ondblclick = e => { const el = e.target.closest(".pr"); if (!el) return; if (el.classList.contains("d")) toggle(el); else if (mode === "file") done(el.dataset.p); };
       const ok = () => { const p = clean(path.value.trim()); if (!p) return; const want = mode === "folder" ? D.has(norm(p)) : F.has(norm(p));
         if (!want) { toast(mode === "folder" ? "That folder isn't in a folder the toolbox may use. Add it first." : "Pick a file in the list."); return; } done((mode === "folder" ? D.get(norm(p)) : F.get(norm(p))).path); };
       $("bxOk").onclick = ok; $("bxCancel").onclick = () => done(null);
       box.onkeydown = e => { if (e.key === "Escape") done(null); else if (e.key === "Enter") ok(); };
-      $("bxAdd").onclick = async () => { const r = await addRootAsk(); if (r) { draw(); const el = tree.querySelector('.pr[data-p="' + CSS.escape(r.path) + '"]'); if (el) choose(el); } };
+      $("bxAdd").onclick = async () => { const r = await addRootAsk(); if (r) { draw(); reveal(r.path); path.value = r.path; } };
+      $("bxMan").onclick = async () => { await W.__ltFolders(); draw(); };
       setTimeout(() => tree.focus(), 0);
     }); }
     /* a folder's Windows path: the browser only tells the folder's name, so Lew pastes it once (Explorer address bar) */
-    function askPath(name, guess) { return new Promise(res => { const b = $("bxRoot"), i = $("bxRootIn"); b.querySelector("b").textContent = name; i.value = guess || ""; b.style.display = "flex"; i.focus();
+    function askPath(name, guess) { return new Promise(res => { const b = $("bxRoot"), i = $("bxRootIn"); b.querySelector("b").textContent = name; i.value = guess || ""; b.style.display = "flex"; $("bxRootSay").textContent = ""; i.focus();
       const end = v => { b.style.display = "none"; $("bxRootOk").onclick = $("bxRootNo").onclick = i.onkeydown = null; res(v); };
-      $("bxRootOk").onclick = () => { const v = clean(i.value.trim()); if (!/^([a-z]:|\\\\[^\\]+\\[^\\]+)(\\|$)/i.test(v + "\\")) { i.focus(); toast("Paste the full path, for example P:\\Projects\\Akala"); return; } if (nameOf(v).toLowerCase() !== name.toLowerCase() && !confirm("The path ends in \"" + nameOf(v) + "\" but the folder you picked is \"" + name + "\". Use it anyway?")) return; end(v); };
+      $("bxRootOk").onclick = () => { const v = clean(i.value.trim().replace(/^"+|"+$/g, "").trim()); if (!/^([a-z]:|\\\\[^\\]+\\[^\\]+)(\\|$)/i.test(v + "\\")) { i.focus(); $("bxRootSay").textContent = "Paste the full path, for example P:\\Projects\\Akala"; return; } if (nameOf(v).toLowerCase() !== name.toLowerCase() && !/^([a-z]:|\\\\[^\\]+\\[^\\]+)$/i.test(v)) { i.focus(); $("bxRootSay").textContent = "This path ends in \"" + nameOf(v) + "\", but you picked \"" + name + "\". Paste the path of the folder you picked."; return; } end(v); };
       $("bxRootNo").onclick = () => end(null); i.onkeydown = e => { if (e.key === "Enter") $("bxRootOk").click(); else if (e.key === "Escape") end(null); }; }); }
     return { toast, reading, saving, busy, busyMsg, picker, askPath };
   })();
 
   /* ---------------- granted folders ---------------- */
-  async function saveRoots() { const list = ROOTS.filter(r => r.kind === "disk").map(r => ({ path: r.path, handle: r.handle }));   /* a folder not allowed this time stays remembered */
+  async function saveRoots() { const list = ROOTS.filter(r => r.kind === "disk").map(r => ({ path: r.path, handle: r.handle, sure: !!r.sure }));   /* a folder not allowed this time stays remembered */
     const old = W.__ltRootsMemOnly || (await kvGet("roots").catch(() => null)) || []; for (const o of old) if (!list.some(x => norm(x.path) === norm(o.path))) list.push(o);
     try { await kvSet("roots", list); } catch (e) { await kvSet("roots", []); W.__ltRootsMemOnly = list; } }
-  async function addRoot(handle, path, scan) {
+  async function addRoot(handle, path, scan, sure) {
     path = clean(path); const old = ROOTS.findIndex(r => r.n === norm(path)); if (old >= 0) ROOTS.splice(old, 1);
-    const r = { path, n: norm(path), kind: "disk", handle }; ROOTS.push(r); addDir(path, r);
+    const r = { path, n: norm(path), kind: "disk", handle, sure: !!sure }; ROOTS.push(r); addDir(path, r);
     for (let p = parentOf(path); p; p = parentOf(p)) if (!D.has(norm(p))) { const d = addDir(p, null); d.virtual = true; }   // parents exist (read only) so "does this folder exist" works up the path
     for (const [k, d] of D) if (k === r.n || k.startsWith(r.n + "\\")) if (!d.root || d.root.kind !== "bundle") d.root = r;
     await saveRoots(); if (scan !== false) await scanTree(path); return r;
   }
+  const savedRoots = async () => W.__ltRootsMemOnly || (await kvGet("roots").catch(() => null)) || [];
+  const setSaved = async l => { if (W.__ltRootsMemOnly) W.__ltRootsMemOnly = l; try { await kvSet("roots", l); } catch (e) { W.__ltRootsMemOnly = l; } };
+  /* before 2026.12.115 the box was filled in with "toolbox folder + name": those locations are not trusted */
+  const guessed = r => !r.sure && !!DATA && norm(r.path) !== norm(DATA) && norm(parentOf(r.path)) === norm(parentOf(DATA));
+  /* where is the folder Lew picked? Edge tells only its name, but it can compare it with a folder whose place is known: the same, inside it, or around it. null = not known (then ask, never guess) */
+  async function placeOf(h) {
+    const all = (await savedRoots()).concat(ROOTS.filter(r => r.kind === "disk")).filter(r => !guessed(r));
+    for (const r of all) try { const a = await r.handle.resolve(h); if (a) return { path: [clean(r.path)].concat(a).join("\\"), inside: a.length > 0 }; } catch (e) { }
+    for (const r of all) try { const a = await h.resolve(r.handle); if (a && a.length) { let p = r.path; for (let i = 0; i < a.length; i++) p = parentOf(p); if (p && nameOf(p).toLowerCase() === h.name.toLowerCase()) return { path: p, inside: false }; } } catch (e) { }
+    return null;
+  }
   async function addRootAsk() {
     let h; try { h = await W.showDirectoryPicker({ mode: "readwrite", id: "lt-root" }); } catch (e) { return null; }
     if ((await h.requestPermission({ mode: "readwrite" })) !== "granted") { ui.toast("The toolbox needs read and write access to that folder."); return null; }
-    const known = ROOTS.find(r => r.kind === "disk"); const guess = known ? parentOf(known.path) + "\\" + h.name : "";
-    const p = await ui.askPath(h.name, guess); if (!p) return null; return addRoot(h, p);
+    const at = await placeOf(h);
+    if (at) { const r = rootOf(at.path); if (r && r.kind === "disk" && at.inside) { if (!D.has(norm(at.path))) addDir(at.path, r); await scanTree(at.path); return { path: at.path }; } return addRoot(h, at.path, true, true); }
+    const p = await ui.askPath(h.name, ""); if (!p) return null;
+    /* the same folder was kept under a guessed place: that one goes */
+    for (const o of await savedRoots()) try { if (guessed(o) && norm(o.path) !== norm(p) && await o.handle.isSameEntry(h)) await forget(o.path); } catch (e) { }
+    return addRoot(h, p, true, true);
   }
+  /* out of the toolbox's memory only; nothing on the disk is touched */
+  function unload(p) { const n = norm(p), i = ROOTS.findIndex(r => r.kind === "disk" && r.n === n); if (i < 0) return; ROOTS.splice(i, 1); const inner = ROOTS.filter(r => r.kind === "disk" && r.n.startsWith(n + "\\")); dropDir(p); return inner; }
+  async function forget(p) { if (norm(p) === norm(DATA)) return; for (const r of unload(p) || []) { addDir(r.path, r); await scanTree(r.path); } await setSaved((await savedRoots()).filter(o => norm(o.path) !== norm(p))); }
+  async function moveRoot(p) { const o = (await savedRoots()).find(x => norm(x.path) === norm(p)); if (!o) return null; const to = await ui.askPath(nameOf(p), guessed(o) ? "" : o.path); if (!to) return null; const was = ROOTS.some(r => r.kind === "disk" && r.n === norm(p)); await forget(p);
+    if (was) await addRoot(o.handle, to, OPENED, true); else await setSaved((await savedRoots()).filter(x => norm(x.path) !== norm(to)).concat([{ path: clean(to), handle: o.handle, sure: true }])); return to; }
 
   /* ---------------- start ---------------- */
   let DATA = "", OPENED = false;
@@ -704,9 +725,11 @@
     return r;
   }
   /* later starts: one click gives every remembered folder back (all asked at once, inside that click) */
-  async function allow(saved) {
-    const res = await Promise.all(saved.map(s => (async () => { try { let q = await s.handle.queryPermission({ mode: "readwrite" }); if (q !== "granted") q = await s.handle.requestPermission({ mode: "readwrite" }); return q === "granted"; } catch (e) { console.warn("lt-bridge root", s.path, e); return false; } })()));
-    const no = []; for (let i = 0; i < saved.length; i++) { if (res[i]) { if (!ROOTS.some(r => r.kind === "disk" && r.n === norm(saved[i].path))) await addRoot(saved[i].handle, saved[i].path, false); } else no.push(saved[i].path); }
+  async function allow(saved, load) {
+    const res = saved.map(() => null), ask = saved.map((s, i) => (async () => { try { let q = await s.handle.queryPermission({ mode: "readwrite" }); if (q !== "granted") q = await s.handle.requestPermission({ mode: "readwrite" }); res[i] = q === "granted"; } catch (e) { console.warn("lt-bridge root", s.path, e); res[i] = false; } })());
+    const di = saved.findIndex(s => norm(s.path) === norm(DATA)), rest = Promise.all(ask);
+    if (load) { if (di >= 0) { load.step("Waiting for Edge", "If Edge asks, choose Allow (top left of the window)", 0, false); await ask[di]; } await Promise.race([rest, load.wait("Waiting for Edge", "If Edge asks, choose Allow (top left of the window)")]); } else await rest;
+    const no = []; for (let i = 0; i < saved.length; i++) { if (res[i]) { if (!ROOTS.some(r => r.kind === "disk" && r.n === norm(saved[i].path))) await addRoot(saved[i].handle, saved[i].path, false, saved[i].sure); } else no.push(saved[i].path); }
     return no;
   }
   /* private settings (the HTA keeps them in %APPDATA%): IndexedDB. Made when the toolbox opens, so the user name typed on the start screen counts */
@@ -716,9 +739,12 @@
     const locals = await idb("local", "readonly", s => s.getAllKeys());
     for (const k of locals || []) { const v = await idb("local", "readonly", s => s.get(k)); if (v && v.bytes && (norm(v.path) === lr.n || norm(v.path).startsWith(lr.n + "\\"))) { addDir(parentOf(v.path), lr); addFile(v.path, { size: v.bytes.length, time: Date.now(), bytes: v.bytes }); } }
   }
-  async function open(st) {
-    await localRoot();
-    if (st && st.saved) { const no = await allow(st.saved.filter(s => !ROOTS.some(r => r.kind === "disk" && r.n === norm(s.path)))); if (no.length) ui.toast("Not allowed (left out this time): " + no.join(", ")); }
+  /* load (loader.html) = the loading screen: step(title, text, part done, can skip), wait() = a promise that ends when Lew clicks Skip.
+     Gives back what was left out: [{ path, why }]. A folder that is gone, not allowed or skipped never stops the start (2026.12.115) */
+  async function open(st, load) {
+    const out = []; await localRoot();
+    if (st) { const sv = await savedRoots(), no = await allow(sv.filter(s => !ROOTS.some(r => r.kind === "disk" && r.n === norm(s.path))), load); for (const p of no) out.push({ path: p, why: "not allowed" }); }
+    if (!ROOTS.some(r => r.kind === "disk" && r.n === norm(DATA))) throw err("Edge has no permission for the toolbox's data folder:\n" + DATA);
     /* the data folder isn't next to the program: tell the toolbox where it is (its own settings file, like the HTA's Settings > Data folder) */
     if (DATA && norm(DATA) !== norm(APP + "\\LewsToolbox-data")) {
       const sf = wsh.ExpandEnvironmentStrings("%APPDATA%") + "\\LewsToolbox\\settings-hta.json"; let js = {};
@@ -732,12 +758,21 @@
     /* read every granted folder (names, sizes, dates); the data folder's small files are read in full */
     const dn = norm(DATA || APP + "\\LewsToolbox-data");
     const prog = { files: 0, dirs: 0, load: [], t0: Date.now(), want: (p, size) => { const n = norm(p); if (size >= 4e6 || !n.startsWith(dn + "\\")) return false; const rest = n.substring(dn.length + 1); return rest.indexOf("\\") < 0 || /^(saves|register|coord|present|sort-undo|swap-undo|names-undo|superseded-undo)\\/.test(rest); } };
-    ui.busy(true, "Reading your folders...");
-    try { for (const r of ROOTS.filter(r => r.kind === "disk")) await scanDisk(r, r.path, prog); for (const p of prog.load) await loadBytes(p); }
-    finally { ui.busy(false); }
-    OPENED = true;
+    const disks = ROOTS.filter(r => r.kind === "disk").sort((a, b) => (b.n === norm(DATA)) - (a.n === norm(DATA)));
+    for (let i = 0; i < disks.length; i++) { const r = disks[i], isD = r.n === norm(DATA), pg = Object.assign({}, prog, { files: 0, dirs: 0, load: prog.load, t0: Date.now(), bad: [], stop: false }); W.__ltStopScan = false;
+      let tick = 0; const show = () => load && load.step(isD ? "Reading your toolbox data" : "Reading " + nameOf(r.path), pg.files + " files, " + pg.dirs + " folders read", i / disks.length, !isD, r.path);
+      show(); tick = setInterval(show, 200);
+      try { const run = scanDisk(r, r.path, pg).then(() => "ok"); const e = isD || !load ? await run : await Promise.race([run, load.wait().then(() => "skip")]);
+        if (e === "skip") { pg.stop = true; run.catch(() => { }); unload(r.path); out.push({ path: r.path, why: "skipped" }); }
+        else if (pg.bad.length) out.push({ path: pg.bad[0] + (pg.bad.length > 1 ? " and " + (pg.bad.length - 1) + " more" : ""), why: "could not be read", part: true }); }
+      catch (e) { pg.stop = true; if (isD) throw err("The toolbox's data folder can't be read:\n" + DATA + "\n" + (e && (e.message || e.name) || e)); unload(r.path); out.push({ path: r.path, why: e && e.name === "NotFoundError" ? "not there any more" : "could not be read", gone: !!e && e.name === "NotFoundError" }); }
+      finally { clearInterval(tick); } }
+    /* a folder inside one that was left out is read again */
+    for (const r of disks) if (ROOTS.includes(r) && !D.has(r.n)) { addDir(r.path, r); await scanDisk(r, r.path, Object.assign({}, prog, { bad: [] })).catch(() => { }); }
+    if (load) load.step("Opening", "Almost there", 1, false); for (const p of prog.load) await loadBytes(p).catch(e => { console.warn("lt-bridge load", p, e); });
+    OPENED = true; return out;
   }
 
-  W.__ltBridge = { safeSave, watchData, install, afterCore, page, start, open, pickData, allow, addRoot, addRootAsk, retry, skip, idle, pick, pickSync, ui, kvSet, kvGet, ENV, FB, WAIT,
+  W.__ltBridge = { safeSave, watchData, install, afterCore, page, start, open, pickData, allow, addRoot, addRootAsk, savedRoots, guessed, forget, moveRoot, placeOf, retry, skip, idle, pick, pickSync, ui, kvSet, kvGet, ENV, FB, WAIT,
     get APP() { return APP; }, get DATA() { return DATA; }, picSrc, htmlPics, pathOfUrl, F, D, ROOTS, Q, get qErr() { return qErr; }, loadBytes, xlPrepare, XL, enc16, dec16, norm };
 })();

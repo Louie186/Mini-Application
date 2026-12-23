@@ -74,12 +74,13 @@ function opfsPicker() { if (window !== window.top) return; window.__pickQ = []; 
   ok(await page.evaluate(() => /First time/.test(document.getElementById("bxMsg").textContent) && document.getElementById("bxFirst").style.display === ""), "first start: asks for the toolbox data folder");
   // 1 the data folder, picked once (Edge's folder picker; Lew pastes its path once)
   await page.fill("#bxUser", "lew");
-  const grant = async (name, winPath, btn) => { await page.evaluate(n => window.__pickQ.push(n), name); await page.click(btn || "#bxAddR"); await page.waitForSelector("#bxRoot", { state: "visible" }); await page.fill("#bxRootIn", winPath); await page.click("#bxRootOk"); await page.waitForFunction(p => [...document.querySelectorAll("#bxRoots li")].some(l => l.textContent.indexOf(p) === 0), winPath); };
+  const grant = async (name, winPath, btn) => { await page.evaluate(n => window.__pickQ.push(n), name); await page.click(btn || "#bxAddR"); await page.waitForSelector("#bxRoot", { state: "visible" }); await page.fill("#bxRootIn", winPath); await page.click("#bxRootOk"); await page.waitForFunction(p => window.__ltBridge.ROOTS.some(r => r.path === p), winPath); };
   await grant("LT/LewsToolbox-data", "C:\\LT\\LewsToolbox-data", "#bxData");
+  await page.waitForFunction(() => document.getElementById("bxFirst").style.display === "none");
   ok(await page.evaluate(() => window.__ltBridge.DATA === "C:\\LT\\LewsToolbox-data" && window.__ltBridge.APP === "C:\\LT" && document.getElementById("bxFirst").style.display === "none"), "data folder picked: C:\\LT\\LewsToolbox-data (the toolbox sits in C:\\LT)");
   // 2 a project folder
   await grant("Jobs", "P:\\Jobs");
-  ok(await page.evaluate(() => document.querySelectorAll("#bxRoots li").length === 2), "two folders given: the data folder and P:\\Jobs");
+  ok(await page.evaluate(() => window.__ltBridge.ROOTS.filter(r => r.kind === "disk").length === 2), "two folders given: the data folder and P:\\Jobs");
   await page.click("#bxGo");
   await page.waitForFunction(() => { try { return !!(window.LTMain && document.getElementById("bxShell").contentWindow.LT); } catch (e) { return false; } }, null, { timeout: 20000 });
   await page.waitForTimeout(1500);
@@ -169,7 +170,7 @@ function opfsPicker() { if (window !== window.top) return; window.__pickQ = []; 
   } else {
     // real handles were kept in IndexedDB: reload = one click, folders come back
     await page.reload(); await page.waitForFunction(() => { const m = document.getElementById("bxMsg"); return m && !/Starting/.test(m.textContent); });
-    ok(await page.evaluate(() => document.querySelectorAll("#bxRoots li").length === 2 && !/First time/.test(document.getElementById("bxMsg").textContent) && document.getElementById("bxGo").textContent === "Allow and open"), "after a reload: the two folders are remembered (handles in IndexedDB), one button: Allow and open");
+    ok(await page.evaluate(() => /^1 folder remembered/.test(document.getElementById("bxFolders").textContent) && !document.getElementById("bxRoots") && !/First time/.test(document.getElementById("bxMsg").textContent) && document.getElementById("bxGo").textContent === "Open the toolbox"), "after a reload: the folders are remembered (handles in IndexedDB), no list, one button");
     await page.click("#bxGo"); await page.waitForFunction(() => { try { return !!document.getElementById("bxShell").contentWindow.LT; } catch (e) { return false; } }, null, { timeout: 20000 });
     const sh2 = await fr(/LewsToolbox\.hta$/);
     ok(await sh2.evaluate(n => !!LT.readJson(LT.registerFile("p1"), null) && LT.fso.FileExists("P:\\Jobs\\WIP\\Issue\\" + n + "30100-T1.pdf"), N), "after a reload: the register and the project files read back from disk");

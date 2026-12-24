@@ -1255,3 +1255,8 @@ A little break, under its own **FUN** heading in the menu: a slingshot game – 
 - Folder A, folder B, a list (whole MIDP / My set / pasted), one central superseded folder outside B
 - Newer revision, or the same revision with a newer date: copied to where the old one sits. The revision in the list decides; if A doesn't have it, nothing is copied and it is shown
 - B is read with its subfolders. Old file out first, then the new one in; if that fails the old one goes back. Undo = File History
+
+## Adding a folder by its path, Edge version (2026.12.119)
+
+- A path pasted in the folder window (`#bxPath`) goes along with **Add this folder**: copied to the clipboard, the Windows window starts in the nearest known folder, the location isn't asked again
+- The picked folder must have the same name as the path (or, when its place is known, be exactly that folder), else it isn't added

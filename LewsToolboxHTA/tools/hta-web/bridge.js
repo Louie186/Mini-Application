@@ -645,8 +645,8 @@
         return ds.map(x => row(x, true, depth)).join("") + fs.map(x => row(x, false, depth)).join(""); };
       const draw = () => { tree.innerHTML = ROOTS.filter(r => r.kind === "disk").map(r => row(r.path, true, 0)).join("") || '<div class="muted">No folders yet. Add one below.</div>'; };
       const toggle = el => { const k = el.nextElementSibling; if (!k || !k.classList.contains("kids")) return; const open = !el.classList.contains("open"); el.classList.toggle("open", open); if (open && !k.dataset.done) { const depth = (parseInt(el.style.paddingLeft) - 10) / 18 + 1; k.innerHTML = kidsHtml(el.dataset.p, depth); k.dataset.done = 1; } k.style.display = open ? "block" : "none"; };
-      const choose = el => { if (cur) cur.classList.remove("on"); cur = el; el.classList.add("on"); path.value = el.dataset.p; };
-      const done = p => { box.style.display = "none"; tree.onclick = tree.ondblclick = $("bxOk").onclick = $("bxCancel").onclick = $("bxAdd").onclick = box.onkeydown = null; res(p); };
+      const choose = el => { if (cur) cur.classList.remove("on"); cur = el; el.classList.add("on"); path.value = el.dataset.p; $("bxHow").style.display = "none"; $("bxAdd").classList.remove("pri"); $("bxOk").classList.add("pri"); $("bxAdd").textContent = "Add a folder to the toolbox..."; };
+      const done = p => { box.style.display = "none"; tree.onclick = tree.ondblclick = $("bxOk").onclick = $("bxCancel").onclick = $("bxAdd").onclick = box.onkeydown = path.oninput = null; res(p); };
       draw();
       /* start: open the tree down to that folder and pick it */
       const reveal = start => { if (!start || !D.has(norm(start))) return; const chain = []; for (let q = D.get(norm(start)).path; q; q = parentOf(q)) { chain.unshift(q); if (ROOTS.some(r => r.kind === "disk" && r.n === norm(q))) break; }
@@ -654,17 +654,21 @@
       tree.onclick = e => { const el = e.target.closest(".pr"); if (!el) return; if (e.target.classList.contains("tw")) { toggle(el); return; } choose(el); };
       tree.ondblclick = e => { const el = e.target.closest(".pr"); if (!el) return; if (el.classList.contains("d")) toggle(el); else if (mode === "file") done(el.dataset.p); };
       const ok = () => { const p = clean(path.value.trim()); if (!p) return; const want = mode === "folder" ? D.has(norm(p)) : F.has(norm(p));
-        if (!want) { toast(mode === "folder" ? "That folder isn't in a folder the toolbox may use. Add it first." : "Pick a file in the list."); return; } done((mode === "folder" ? D.get(norm(p)) : F.get(norm(p))).path); };
+        if (!want && typed()) { add(); return; } if (!want) { toast(mode === "folder" ? "That folder isn't in a folder the toolbox may use. Add it first." : "Pick a file in the list."); return; } done((mode === "folder" ? D.get(norm(p)) : F.get(norm(p))).path); };
       $("bxOk").onclick = ok; $("bxCancel").onclick = () => done(null);
       box.onkeydown = e => { if (e.key === "Escape") done(null); else if (e.key === "Enter") ok(); };
-      $("bxAdd").onclick = async () => { const r = await addRootAsk(); if (r) { draw(); reveal(r.path); path.value = r.path; } };
+      /* a path typed or pasted here that the toolbox doesn't know yet goes along: copied for the Windows window, and not asked again afterwards */
+      const typed = () => { let v = fullPath(path.value); if (v && mode === "file" && !F.has(norm(v)) && !D.has(norm(v)) && /\.[a-z0-9]{2,5}$/i.test(v)) v = parentOf(v); return v && !D.has(norm(v)) && !F.has(norm(v)) ? v : D.has(norm(v)) && D.get(norm(v)).virtual ? v : ""; };
+      const hint = () => { const t = typed(), h = $("bxHow"); h.style.display = t ? "block" : "none"; $("bxAdd").classList.toggle("pri", !!t); $("bxOk").classList.toggle("pri", !t); $("bxAdd").textContent = t ? "Add this folder" : "Add a folder to the toolbox..."; };
+      const add = async () => { const was = fullPath(path.value), r = await addRootAsk(typed()); if (r) { draw(); reveal(r.path); path.value = mode === "file" && F.has(norm(was)) ? was : r.path; } hint(); };
+      path.oninput = hint; hint(); $("bxAdd").onclick = add;
       $("bxMan").onclick = async () => { await W.__ltFolders(); draw(); };
       setTimeout(() => tree.focus(), 0);
     }); }
     /* a folder's Windows path: the browser only tells the folder's name, so Lew pastes it once (Explorer address bar) */
     function askPath(name, guess) { return new Promise(res => { const b = $("bxRoot"), i = $("bxRootIn"); b.querySelector("b").textContent = name; i.value = guess || ""; b.style.display = "flex"; $("bxRootSay").textContent = ""; i.focus();
       const end = v => { b.style.display = "none"; $("bxRootOk").onclick = $("bxRootNo").onclick = i.onkeydown = null; res(v); };
-      $("bxRootOk").onclick = () => { const v = clean(i.value.trim().replace(/^"+|"+$/g, "").trim()); if (!/^([a-z]:|\\\\[^\\]+\\[^\\]+)(\\|$)/i.test(v + "\\")) { i.focus(); $("bxRootSay").textContent = "Paste the full path, for example P:\\Projects\\Akala"; return; } if (nameOf(v).toLowerCase() !== name.toLowerCase() && !/^([a-z]:|\\\\[^\\]+\\[^\\]+)$/i.test(v)) { i.focus(); $("bxRootSay").textContent = "This path ends in \"" + nameOf(v) + "\", but you picked \"" + name + "\". Paste the path of the folder you picked."; return; } end(v); };
+      $("bxRootOk").onclick = () => { const v = fullPath(i.value); if (!v) { i.focus(); $("bxRootSay").textContent = "Paste the full path, for example P:\\Projects\\Akala"; return; } if (nameOf(v).toLowerCase() !== name.toLowerCase() && !/^([a-z]:|\\\\[^\\]+\\[^\\]+)$/i.test(v)) { i.focus(); $("bxRootSay").textContent = "This path ends in \"" + nameOf(v) + "\", but you picked \"" + name + "\". Paste the path of the folder you picked."; return; } end(v); };
       $("bxRootNo").onclick = () => end(null); i.onkeydown = e => { if (e.key === "Enter") $("bxRootOk").click(); else if (e.key === "Escape") end(null); }; }); }
     return { toast, reading, saving, busy, busyMsg, picker, askPath };
   })();
@@ -691,12 +695,20 @@
     for (const r of all) try { const a = await h.resolve(r.handle); if (a && a.length) { let p = r.path; for (let i = 0; i < a.length; i++) p = parentOf(p); if (p && nameOf(p).toLowerCase() === h.name.toLowerCase()) return { path: p, inside: false }; } } catch (e) { }
     return null;
   }
-  async function addRootAsk() {
-    let h; try { h = await W.showDirectoryPicker({ mode: "readwrite", id: "lt-root" }); } catch (e) { return null; }
+  /* typed or pasted text -> a full Windows path, without the quotes of "Copy as path"; "" = not a full path */
+  const fullPath = t => { const v = clean(("" + (t || "")).trim().replace(/^"+|"+$/g, "").trim()); return /^([a-z]:|\\\\[^\\]+\\[^\\]+)(\\|$)/i.test(v + "\\") ? v : ""; };
+  /* want = the path Lew already gave: it is copied for the Windows window (Ctrl+V there), the window starts in the nearest folder the toolbox knows, and the location isn't asked a second time */
+  async function addRootAsk(want) {
+    const o = { mode: "readwrite", id: "lt-root" };
+    if (want) { const n = norm(want), near = ROOTS.filter(r => r.kind === "disk" && !guessed(r)).map(r => { const a = r.n.split("\\"), b = n.split("\\"); let i = 0; while (i < a.length && a[i] === b[i]) i++; return [i, r]; }).sort((a, b) => b[0] - a[0])[0]; if (near && near[0] > 1) o.startIn = near[1].handle;
+      copy(want); ui.toast("Path copied. In the Windows window: click in the Folder box, Ctrl+V, then Select Folder"); await new Promise(r => setTimeout(r, 60)); }
+    let h; try { h = await W.showDirectoryPicker(o); } catch (e) { return null; }
+    if (want && h.name.toLowerCase() !== nameOf(want).toLowerCase() && !/^([a-z]:|\\\\[^\\]+\\[^\\]+)$/i.test(want)) { ui.toast("Not added: you gave ..." + "\\" + nameOf(want) + ", but the folder picked is " + h.name + ". Press Add this folder and paste the path again (Ctrl+V)."); return null; }
     if ((await h.requestPermission({ mode: "readwrite" })) !== "granted") { ui.toast("The toolbox needs read and write access to that folder."); return null; }
     const at = await placeOf(h);
+    if (want && at && norm(at.path) !== norm(want)) { ui.toast("Not added: the folder picked is " + at.path + ", not the one you gave. Paste the path again (Ctrl+V)."); return null; }
     if (at) { const r = rootOf(at.path); if (r && r.kind === "disk" && at.inside) { if (!D.has(norm(at.path))) addDir(at.path, r); await scanTree(at.path); return { path: at.path }; } return addRoot(h, at.path, true, true); }
-    const p = await ui.askPath(h.name, ""); if (!p) return null;
+    const p = want || await ui.askPath(h.name, ""); if (!p) return null;
     /* the same folder was kept under a guessed place: that one goes */
     for (const o of await savedRoots()) try { if (guessed(o) && norm(o.path) !== norm(p) && await o.handle.isSameEntry(h)) await forget(o.path); } catch (e) { }
     return addRoot(h, p, true, true);

@@ -1,6 +1,10 @@
 /* Lew's Toolbox - What's new, newest first. Text only; loaded by the main window (LewsToolbox.hta), not by every tab (2026.12.107) */
 (function (L) {
   L.WHATS_NEW = [
+    { v: "2026.12.119", items: [
+      "Edge version: paste a folder path in the folder window and press Add this folder. The path is copied for you, so in the Windows window it's only Ctrl+V and Select Folder",
+      "Edge version: the location isn't asked a second time, and a folder with another name than the path you gave is refused, so a wrong folder can't slip in"
+    ] },
     { v: "2026.12.118", items: [
       "New: Copy latest (Folder Check > Tools, or the button in Sort & copy). Brings folder B up to date from folder A: only drawings on your list, only what is newer",
       "Copy latest: pick the list each time, the whole MIDP, a My set or a pasted list. If A doesn't have the revision the MIDP asks for, it isn't copied and you see it",

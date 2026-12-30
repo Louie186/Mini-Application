@@ -1256,6 +1256,14 @@ A little break, under its own **FUN** heading in the menu: a slingshot game – 
 - Newer revision, or the same revision with a newer date: copied to where the old one sits. The revision in the list decides; if A doesn't have it, nothing is copied and it is shown
 - B is read with its subfolders. Old file out first, then the new one in; if that fails the old one goes back. Undo = File History
 
+## Building: time of day, model view, floors and rooms (2026.12.120)
+- **Edge version.** Time slider 4:30 - 8:30 PM (sun, sky, windows, street lamps); city, garden and streets around the towers
+- **Highlight floors:** list of all levels with heights; point = the floor lights up on the tower, click = floor card, *Open this floor* or a second click opens it
+- **Rooms:** pick a unit, click a pin or *Step inside*. Four sample rooms (own renders, `yard\rooms\*.webp`), marked as samples. *Explore* goes there directly
+- **View:** realistic / model in grey / both; front, corner, back, from above, from the street; turn slowly on or off
+- **Set up:** optional place, outlook, floor to floor, ground floor level, and a height per line. Heights are only counted from what is typed
+- **Present** also shows day to night, the floors one by one, and the rooms
+
 ## Adding a folder by its path, Edge version (2026.12.119)
 
 - A path pasted in the folder window (`#bxPath`) goes along with **Add this folder**: copied to the clipboard, the Windows window starts in the nearest known folder, the location isn't asked again

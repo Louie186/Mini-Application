@@ -14,6 +14,8 @@ const add = rel => {
     t = t.replace(/(^|[^.\w$])location\.(href|pathname)\b/g, (m, pre, k) => { n++; return pre + "(window.__ltHref||location." + k + ")"; });
     if (n) rewrites[rel] = n;
   }
+  /* the sample rooms of Building (.120): plain pictures; here they go inside the page because the Edge version is one file */
+  if (rel === "yard/building.html") t = t.replace(/src="(rooms\/[a-z_]+\.webp)"/g, (m, f) => 'src="data:image/webp;base64,' + fs.readFileSync(path.join(APP, "yard", f)).toString("base64") + '"');
   files[rel] = t;
 };
 add("LewsToolbox.hta");

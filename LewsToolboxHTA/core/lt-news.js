@@ -1,6 +1,14 @@
 /* Lew's Toolbox - What's new, newest first. Text only; loaded by the main window (LewsToolbox.hta), not by every tab (2026.12.107) */
 (function (L) {
   L.WHATS_NEW = [
+    { v: "2026.12.120", items: [
+      "🏙 Building, Edge version: made after the video you sent. A time slider from 4:30 to 8:30 PM: golden hour, dusk, night, and the windows light up",
+      "Highlight floors: the list shows every level with its height, point at one and it lights up on the tower. Click = the floor card, then Open this floor",
+      "Pick a unit: pins on its rooms. Click one to step inside: living room, kitchen, main bedroom, bathroom. They are sample rooms, not your design",
+      "Explore takes you straight into a unit type. View: realistic, model in grey, or both at once, and other camera positions",
+      "A city, sky, garden, streets and cars around your towers. Present now also shows day to night, the floors and the rooms",
+      "Set up has new optional boxes: place, outlook, floor to floor and ground floor level. Heights show only when you type them, also in the answers (level 8 = +28.8 m)"
+    ] },
     { v: "2026.12.119", items: [
       "Edge version: paste a folder path in the folder window and press Add this folder. The path is copied for you, so in the Windows window it's only Ctrl+V and Select Folder",
       "Edge version: the location isn't asked a second time, and a folder with another name than the path you gave is refused, so a wrong folder can't slip in"

@@ -1,0 +1,15 @@
+// Building .120: floor heights from what is typed, floor level in the answers, new fields in Set up; no 3D-only buttons in the HTA
+module.exports = async ({ page, out }) => {
+  const ok = (c, w) => console.log((c ? 'PASS ' : 'FAIL ') + w);
+  await page.setViewportSize({ width: 1280, height: 800 }); await page.evaluate(() => LTMain.show('building')); await page.waitForFunction(() => Array.from(document.querySelectorAll('iframe')).some(f => { try { return f.contentWindow.act && f.contentWindow.BLDOK !== 0; } catch (e) { return false; } }));
+  const f = page.frame({ url: /building\.html/ }); await f.waitForFunction(() => !!window.act && !!window.B);
+  const h = await f.evaluate(() => { const g = (lv, h) => ({ id: lv, n: lv, lv, u: '1BRA x2', d: [], m: '', h }), x = { n: 'T', f: '{L}{UU}', fh: '3,5', gl: '1.2', g: [g('B2-B1', '4'), g('G', '6'), g('1-3, 5')] }, o = B.heights(x), none = B.heights({ g: [g('G-3')] }), part = B.heights({ g: [g('G', '5'), g('1-2')] }); return { o, none, part, m: [B.m(0, true), B.m(-4.5, true), B.m(3.55), B.m(3.6), B.m(1.125)] }; });
+  const at = k => h.o[k].at; ok(at('G') === 1.2 && Math.abs(at('1') - 7.2) < 1e-9 && Math.abs(at('5') - 17.7) < 1e-9 && Math.abs(at('B1') + 2.8) < 1e-9 && Math.abs(at('B2') + 6.8) < 1e-9, 'heights: a line of its own, basements down, skipped level 4 counted as not there: ' + JSON.stringify(h.o));
+  ok(h.none.any === false && h.none['1'].at === null && h.part['1'].at === 5 && h.part['2'].at === null, 'nothing typed = no height, never guessed');
+  ok(h.m.join() === '+0.0 m,-4.5 m,3.55 m,3.6 m,1.13 m' || h.m.join() === '+0.0 m,-4.5 m,3.55 m,3.6 m,1.12 m', 'written the same way: ' + h.m.join());
+  const a = await f.evaluate(() => { act('exa'); const r = B.ask('level 8 tower 1', all(), dwg)[0]; pick(0, '8', null); return { r: r.rows.map(x => x.join(' ')).join('|'), sd: $('sd').innerText, tb: $('tb').innerText, hf: $('hf').offsetHeight, lv: $('lg').querySelectorAll('.lv').length }; });
+  ok(/Floor level \+28\.8 m/.test(a.r) && /Floor to floor 3\.6 m/.test(a.r), 'the Ask answer gives the floor level: ' + a.r); ok(/8\s*units on this floor/.test(a.sd) && /The sea\s*outlook/.test(a.sd) && !/Open this floor|Step inside/.test(a.sd), 'the floor card in the HTA has the facts, not the 3D buttons');
+  ok(!/View|Explore|Present/.test(a.tb) && !a.hf && a.lv === 15, 'the 3D buttons are only in Edge'); await page.screenshot({ path: out + '/card.png' });
+  await f.evaluate(() => { act('own'); act('new'); }); await f.fill('[data-x="fh"]', '3.4'); await f.fill('[data-x="ol"]', 'The park'); await f.fill('[data-g="1"][data-p="lv"]', '1-4'); await f.fill('[data-g="0"][data-p="h"]', '5'); await f.press('[data-g="0"][data-p="h"]', 'Tab'); await page.waitForTimeout(200);
+  const d = await page.evaluate(() => LT.readJson(LT.dataPath('building.json'), null).sets[0].b[0]); ok(d.fh === '3.4' && d.ol === 'The park' && d.g[0].h === '5', 'saved with the building: ' + JSON.stringify([d.fh, d.ol, d.g[0].h])); ok(await f.evaluate(() => B.heights(X())['2'].at === 8.4), 'level 2 = 5 + 3.4'); await page.screenshot({ path: out + '/setup.png' });
+};

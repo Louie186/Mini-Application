@@ -367,6 +367,8 @@ var LT = (function () {
   /* file picker: the HTA engine gives the full path from a file input */
   /* a view inside Folder Check picked a folder: the other views use it too */
   L.folderPicked = function (f) { try { if (f && window.parent !== window && window.parent.ltFolderPicked) window.parent.ltFolderPicked(f); } catch (e) { } };
+  /* the text of a file outside the data folder, handed to fn(text) or fn(null, why). At once here; the Edge version has to fetch it first */
+  L.readTextCb = function (p, fn) { var t = null, w = ""; try { t = L.readText(p); } catch (e) { w = e.message || "" + e; } fn(t, w); };
   L.pickFile = function (cb) {
     var inp = document.createElement("input"); inp.type = "file"; inp.style.display = "none"; document.body.appendChild(inp);
     inp.onchange = function () { var v = inp.value; try { document.body.removeChild(inp); } catch (e) { } if (v) cb(v); };
@@ -1063,7 +1065,7 @@ var LT = (function () {
     return o; };
 
   /* ---------- version + "What's new" (shown once after an update; newest first) ---------- */
-  L.VERSION = "2026.12.120";
+  L.VERSION = "2026.12.121";
   /* is version a older than b? number by number, so .100 comes after .99 */
   L.verOlder = function (a, b) {
     var x = String(a || "").split("."), y = String(b || "").split(".");

@@ -88,7 +88,7 @@
   /* cards that have every word typed, dashes and spaces ignored */
   B.match = function (cards, txt) { var w = U(txt).split(/[^A-Z0-9]+/), o = [], i, j; for (i = 0; i < cards.length; i++) { for (j = 0; j < w.length; j++) if (w[j] && N(cards[i].t).indexOf(w[j]) < 0) break; if (j == w.length) o.push(cards[i]); } return o; };
   /* "superior suite-a" -> the way the register writes it; what was kept for the old spelling goes along */
-  B.snap = function (x, txt) { var c = B.cards(x), p = B.pieces(txt), i, j; for (i = 0; i < p.length; i++) for (j = 0; j < c.length; j++) if (N(c[j].t) && N(c[j].t) == N(p[i].t)) { var a = U(p[i].t), z = U(c[j].t); if (a != z && x.t && x.t[a] && !x.t[z]) { x.t[z] = x.t[a]; delete x.t[a]; } p[i].t = c[j].t; break; } return B.join(p); };
+  B.snap = function (x, txt) { var c = B.cards(x), p = B.pieces(txt), i, j; for (i = 0; i < p.length; i++) for (j = 0; j < c.length; j++) if (N(c[j].t) && N(c[j].t) == N(p[i].t)) { var a = U(p[i].t), z = U(c[j].t); if (a != z && x.t && x.t[a] && !x.t[z]) { x.t[z] = x.t[a]; delete x.t[a]; } if (a != z && B.moved) B.moved(x, a, z); p[i].t = c[j].t; break; } return B.join(p); };
   /* the register has no such typology in this tower: the closest names it does have */
   B.near = function (x, t) { var ix = index(x), k, o = [], n = N(t), h = /^(\d+[A-Z]+?)(?:[A-Z]?\d*)$/.exec(n), i; for (k in ix) if (ix.hasOwnProperty(k) && k != n && (k.indexOf(n) == 0 || n.indexOf(k) == 0)) o.push(ix[k].t); if (!o.length && B.beds(t) != null) for (k in ix) if (ix.hasOwnProperty(k) && B.beds(k) === B.beds(t)) o.push(ix[k].t); return o.sort().slice(0, 8); };
   function wordRe(t) { var s = N(t).split("").join("[\\s_.-]*"); return new RegExp("(^|[^A-Z0-9])" + s + "S?(?![A-Z0-9])"); }

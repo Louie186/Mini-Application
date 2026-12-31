@@ -1256,6 +1256,15 @@ A little break, under its own **FUN** heading in the menu: a slingshot game – 
 - Newer revision, or the same revision with a newer date: copied to where the old one sits. The revision in the list decides; if A doesn't have it, nothing is copied and it is shown
 - B is read with its subfolders. Old file out first, then the new one in; if that fails the old one goes back. Undo = File History
 
+## Building: unit layouts from DXF (2026.12.121)
+- **Set up > 3 Layout of each unit type:** pick a folder with one DXF per unit type, named like the unit (`2BRA.dxf`, `Tower 1 - 2BRA.dxf`). Check, then *Use these layouts*
+- Reads ordinary (ASCII) DXF: lines, polylines, arcs, blocks, texts. Not DWG, RVT, PDF or binary DXF
+- Layers are recognised by name (WALL, DOOR, GLAZ, AREA ...); others are chosen by hand once and remembered. Switched-off layers are left out
+- Revit: a view with only walls, doors, windows and room names; export rooms as polylines
+- Every building has its own layouts, in `building-layouts.json`. The DXF files are only read
+- *Mirror this unit* works for that unit on all levels of its line in Set up; *Turn* picks the side with the windows
+- Units are fitted to the depth of the drawn floor; their place on the floor is not the real plan yet
+
 ## Building: time of day, model view, floors and rooms (2026.12.120)
 - **Edge version.** Time slider 4:30 - 8:30 PM (sun, sky, windows, street lamps); city, garden and streets around the towers
 - **Highlight floors:** list of all levels with heights; point = the floor lights up on the tower, click = floor card, *Open this floor* or a second click opens it

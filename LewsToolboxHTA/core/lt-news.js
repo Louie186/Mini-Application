@@ -1,6 +1,14 @@
 /* Lew's Toolbox - What's new, newest first. Text only; loaded by the main window (LewsToolbox.hta), not by every tab (2026.12.107) */
 (function (L) {
   L.WHATS_NEW = [
+    { v: "2026.12.121", items: [
+      "📐 Building reads your unit DXF files: Set up > part 3, pick the folder with one DXF per unit type, named like the unit (2BRA.dxf). You check them first, then use them",
+      "It reads walls, doors, windows, fittings and room names. If it can't tell which layer is the walls it asks, and remembers your choice",
+      "A unit with a layout shows its real rooms: a small plan on the right, and in 3D in the Edge version",
+      "Mirror this unit: for the units that are turned over. Turn: when the windows are on another side",
+      "Each tower keeps its own layouts. The DXF files are only read, never changed. BOH and the exterior come later",
+      "Fixed: a black strip could show above the side panel in the 3D building. Forklift rush: the green ring no longer lands on your own forklift"
+    ] },
     { v: "2026.12.120", items: [
       "🏙 Building, Edge version: made after the video you sent. A time slider from 4:30 to 8:30 PM: golden hour, dusk, night, and the windows light up",
       "Highlight floors: the list shows every level with its height, point at one and it lights up on the tower. Click = the floor card, then Open this floor",

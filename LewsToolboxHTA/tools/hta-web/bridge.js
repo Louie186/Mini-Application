@@ -605,6 +605,7 @@
     L.pickFolder = (title) => pickSync(win, title || "Pick a folder", "folder");
     /* the answer is handed over on its own turn, so an error in the page shows like any click error */
     L.pickFolderCb = (title, fn, start) => { pick(title || "Pick a folder", "folder", start).then(p => win.setTimeout(() => fn(p || null), 0), e => { ui.toast("Couldn't read that folder: " + (e && (e.message || e.name))); win.setTimeout(() => fn(null), 0); }); };
+    L.readTextCb = (p, fn) => { const say = (t, w) => win.setTimeout(() => fn(t, w), 0); if (!F.get(norm(p))) return say(null, "The file is not there any more"); const had = !!F.get(norm(p)).bytes; loadBytes(p).then(f => { const g = F.get(norm(p)); if (g && g !== f) { if (!g.bytes) g.bytes = f.bytes; f = g; } /* the folder was looked through again meanwhile: a new entry for the same file */ let t = null, w = ""; try { t = L.readText(p); } catch (e) { w = e.message; } const r = rootOf(p); if (!had && r && r.kind === "disk") f.bytes = null; say(t, w); }, e => { const f = F.get(norm(p)); if (f) f.loading = null; say(null, (e && e.message) || "" + e); }); };   /* not kept in memory afterwards: these files can be big */
     L.pickFile = cb => { pick("Pick a file", "file").then(p => { if (p) win.setTimeout(() => cb(p), 0); }); };
     L.mail = FB.mail;
   }

@@ -701,6 +701,7 @@ function opfsPicker() { if (window !== window.top) return; window.__pickQ = []; 
   }
 
   await require("./test-building.js")({ page, shell, fr, ok, errors, shot: SHOT.replace(/\.png$/, "-bld") });
+  await require("./test-dxf.js")({ page, shell, fr, ok, errors });
 
   // Notebook (.111)
   { const n0 = errors.length, nb = await tab("notebook"); await nb.evaluate(() => { data.books.unshift(NB.fresh("Edge notes", LT.today(), "b")); openBook(data.books[0].id); caret(0); }); await page.keyboard.type("1. Doors"); await page.keyboard.press("Enter"); await page.keyboard.type("Lift"); await page.waitForTimeout(150);
